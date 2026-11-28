@@ -248,6 +248,15 @@ def main() -> int:
         "week": week,
         "channels": channels,
     }
+
+    # 값이 하나도 안 바뀌었으면 fetched_at 도 그대로 둔다 — 커밋이 쌓이지 않도록.
+    if previous and previous == channels:
+        try:
+            old = json.loads(FEED_PATH.read_text(encoding="utf-8"))
+            if old.get("week") == week:
+                feed["fetched_at"] = old.get("fetched_at", feed["fetched_at"])
+        except (ValueError, OSError):
+            pass
     FEED_PATH.parent.mkdir(parents=True, exist_ok=True)
     FEED_PATH.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("wrote", FEED_PATH.relative_to(ROOT))
