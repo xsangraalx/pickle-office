@@ -753,7 +753,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
 
     $("#desk-count").textContent = agents.length + " DESKS" + (pending.length ? " + " + pending.length + " 대기" : "");
     $("#pins").addEventListener("click", (e) => {
-      const b = e.target.closest(".pin");
+      const b = e.target.closest(".pin, .room-zone");
       if (!b) return;
       if (b.dataset.room) selectRoom(b.dataset.room);
       else selectAgent(b.dataset.agent);
