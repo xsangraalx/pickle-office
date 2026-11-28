@@ -4,7 +4,8 @@
 따뜻한 원목 데스크 4개와 가운데 라운지가 있는 3D 미니어처 오피스를 크림·세이지 톤의
 미니멀 스튜디오 감각으로 풀어냈습니다.
 
-- **Live** — GitHub Pages: `https://xsangraalx.github.io/pickle-office/`
+- **공개 주소** — `https://xsangraalx.github.io/pickle-office/`
+  (저장소 **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`** 를 한 번 켜면 위 주소로 열립니다.)
 - **정적 페이지** — 빌드 도구 없이 `index.html` 하나와 JSON 2개로 동작합니다.
 - **공개 저장소** — 개인정보·정산 금액·계정 비밀번호는 담지 않습니다.
 
