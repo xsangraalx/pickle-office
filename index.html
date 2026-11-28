@@ -232,6 +232,14 @@ ul,ol{list-style:none}
 
 /* radar */
 .radar-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.rboards{display:flex;flex-direction:column;gap:9px}
+.rboard{border-radius:11px;border:1px solid var(--line-soft);background:rgba(255,253,249,.72);padding:9px 10px 10px}
+.rb-head{display:flex;align-items:center;gap:6px;font-size:11px}
+.rb-ch{font-weight:800;color:var(--ink);font-size:11.5px}
+.rb-owner{font-size:9.5px;font-weight:800;color:var(--sage-d);background:var(--sage-l);border:1px solid var(--sage-m);border-radius:999px;padding:0 6px}
+.rb-head .tag{margin-left:auto}
+.rb-sub{font-size:10px;font-weight:700;color:var(--ink-3);margin:4px 0 7px}
+.rb-note{font-size:10.5px;font-weight:700;color:var(--ink-3);line-height:1.45}
 .panel{border-radius:var(--r-md);border:1px solid var(--line-soft);background:linear-gradient(180deg,#FFFDF9,#FAF5EA);padding:11px 12px}
 .panel h3{font-size:11.5px;font-weight:800;display:flex;align-items:center;gap:6px;margin-bottom:9px;color:var(--ink-2)}
 .panel h3 .tag{margin-left:auto}
@@ -566,14 +574,14 @@ tr.tatu td{background:rgba(238,243,236,.35)}
           <span class="sect-num">06</span>
           <div>
             <h2 class="sect-title" id="s6t">키챌 · 체험단 레이더</h2>
-            <p class="sect-sub">Top3 이탈 키워드 · pickle-ops 신규 체험단</p>
+            <p class="sect-sub">채널별 Top3 이탈 키워드 · pickle-ops 신규 체험단</p>
           </div>
           <div class="sect-tags"><span class="tag live" id="radar-scan">스캔 —</span><span class="tag live" id="radar-tag">실데이터</span></div>
         </div>
         <div class="radar-grid">
           <div class="panel">
-            <h3>Top3 이탈 키워드<span class="tag live" id="dep-tag">실데이터</span></h3>
-            <ol class="dep" id="dep-list"></ol>
+            <h3>채널별 키챌 레이더<span class="tag live" id="dep-tag">실데이터</span></h3>
+            <div class="rboards" id="radar-boards"></div>
           </div>
           <div class="panel">
             <h3>신규 체험단<span class="tag live">pickle-ops</span></h3>
@@ -986,23 +994,43 @@ tr.tatu td{background:rgba(238,243,236,.35)}
   function renderRadar() {
     const r = office.radar || {};
     const dep = r.departure || {};
-    const items = dep.items || [];
-    const showDep = showOwner("곰뎅");
-    const showNc = showOwner("꼬미");
-    const max = Math.max(1, ...items.map((i) => i.keywords || 0));
-    $("#dep-list").innerHTML = showDep ? items.map((it, i) =>
-      "<li><span class=\"rk\">" + (i + 1) + "</span>" +
-        "<span><span class=\"nm\">" + esc(it.topic) + "</span><span class=\"barg\"><i style=\"width:" +
-          Math.round(((it.keywords || 0) / max) * 100) + '%"></i></span></span>' +
-        '<span class="ct">' + num(it.keywords) + "<small class=\"" + (it.delta >= 0 ? "delta-up" : "delta-down") + "\">" +
-          (it.delta >= 0 ? "▲" : "▼") + Math.abs(it.delta) + "</small></span></li>"
-    ).join("") : emptyNote("곰뎅(뷰티) 담당 키챌 레이더입니다", "li");
+    const liv = r.living || {};
+    const boards = [
+      {
+        channel: dep.channel || "뷰티", owner: dep.owner || "곰뎅", label: dep.label || "Top3 이탈 키워드",
+        window: dep.window || "", real: dep.sample === false, linked: dep.linked !== false, items: dep.items || [],
+        note: dep.note || "이번 회차에 Top3에서 빠진 키워드가 없습니다"
+      },
+      {
+        channel: liv.channel || "리빙", owner: liv.owner || "꼬미", label: liv.label || "리빙 키챌 순위",
+        window: liv.window || "", real: liv.sample === false, linked: liv.linked !== false, items: liv.items || [],
+        note: liv.note || "리빙 키챌 순위가 아직 연결되지 않았습니다"
+      }
+    ].filter((b) => showOwner(b.owner));
+
+    $("#radar-boards").innerHTML = boards.length ? boards.map((b) => {
+      const max = Math.max(1, ...b.items.map((i) => i.keywords || 0));
+      const list = b.items.length ? '<ol class="dep">' + b.items.map((it, i) =>
+        "<li><span class=\"rk\">" + (i + 1) + "</span>" +
+          "<span><span class=\"nm\">" + esc(it.topic) + "</span><span class=\"barg\"><i style=\"width:" +
+            Math.round(((it.keywords || 0) / max) * 100) + '%"></i></span></span>' +
+          '<span class="ct">' + num(it.keywords) + "<small class=\"" + (it.delta >= 0 ? "delta-up" : "delta-down") + "\">" +
+            (it.delta >= 0 ? "▲" : "▼") + Math.abs(it.delta) + "</small></span></li>"
+      ).join("") + "</ol>" : '<p class="rb-note">' + esc(b.note) + "</p>";
+      return '<div class="rboard"><div class="rb-head"><span class="rb-ch">' + esc(b.channel) + "</span>" +
+        '<span class="rb-owner">' + esc(b.owner) + "</span>" +
+        '<span class="tag ' + (b.linked === false ? "sample" : b.real ? "live" : "sample") + '">' +
+        (b.linked === false ? "미연동" : b.real ? "실데이터" : "샘플") + "</span></div>" +
+        '<div class="rb-sub">' + esc(b.label) + (b.window ? " · " + esc(b.window) : "") + "</div>" + list + "</div>";
+    }).join("") : emptyNote(filterName() + " 담당 채널 레이더가 없습니다");
 
     const nc = r.new_campaigns || {};
+    const ncOwner = nc.owner || "꼬미";
+    const showNc = showOwner(ncOwner);
     $("#new-live").textContent = showNc ? num(nc.live) : "—";
     const at = nc.live_at ? nc.live_at.replace("T", " ").slice(5, 16) : "";
     $("#new-live-note").textContent = !showNc
-      ? "꼬미 담당 · 48시간 통합 체험단 스캔"
+      ? ncOwner + " 담당 · 48시간 통합 체험단 스캔"
       : (nc.live_source || "pickle-ops") + (at ? " · " + at + " 스캔" : "");
     $("#new-plat").innerHTML = showNc ? (nc.by_platform || []).map((p) =>
       "<span>" + esc(p.platform) + " <b>" + num(p.count) + "</b></span>"
@@ -1011,19 +1039,23 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       : "") : "";
     $("#radar-scan").textContent = "스캔 " + (at ? at.slice(6) : "—");
     const depReal = dep.sample === false;
+    const livReal = liv.sample === false;
     const ncReal = nc.sample !== true;
     const rtag = $("#radar-tag");
     if (rtag) {
-      const allReal = depReal && ncReal;
-      rtag.textContent = allReal ? "실데이터" : (depReal || ncReal ? "일부 샘플" : "샘플");
+      const allReal = depReal && livReal && ncReal;
+      const anyReal = depReal || livReal || ncReal;
+      rtag.textContent = allReal ? "실데이터" : anyReal ? "일부 샘플" : "샘플";
       rtag.className = "tag " + (allReal ? "live" : "sample");
     }
     const dtag = $("#dep-tag");
     if (dtag) {
-      dtag.textContent = depReal ? "실데이터" : "샘플";
-      dtag.className = "tag " + (depReal ? "live" : "sample");
+      const allReal = depReal && livReal;
+      dtag.textContent = allReal ? "실데이터" : (depReal || livReal ? "일부 샘플" : "샘플");
+      dtag.className = "tag " + (allReal ? "live" : "sample");
     }
   }
+
 
   /* ---------------- 04 blockers ---------------- */
   function renderBlockers() {

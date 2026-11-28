@@ -110,10 +110,19 @@
 ```json
 "radar": {
   "departure": {
-    "label": "Top3 이탈 키워드", "window": "최근 7일", "sample": true,
+    "channel": "뷰티", "owner": "곰뎅",
+    "label": "Top3 이탈 키워드", "window": "최근 7일", "sample": false,
     "items": [{ "topic": "생활건강", "keywords": 12, "delta": 3 }]
   },
+  "living": {
+    "channel": "리빙", "owner": "꼬미",
+    "label": "리빙 키챌 순위", "window": "최근 7일", "sample": false,
+    "linked": false,
+    "note": "리빙 키챌 순위가 아직 연결되지 않았습니다",
+    "items": []
+  },
   "new_campaigns": {
+    "channel": "리빙", "owner": "꼬미",
     "live": 0, "live_at": "2026-11-29T00:15:00+09:00",
     "live_source": "pickle-ops · campaigns/latest.json",
     "sample_candidates": 6,
@@ -122,8 +131,11 @@
 }
 ```
 
+- 채널별 레이더는 `owner` 로 담당자가 정해집니다 — `뷰티` 는 곰뎅, `리빙` 은 꼬미입니다.
+  화면의 캐릭터 필터를 누르면 그 담당자 채널의 레이더만 보입니다.
+- `items` 가 비어 있고 `linked: false` 면 수치가 아직 없다는 뜻으로 `note` 를 그대로 보여 줍니다.
 - `departure.items` 최대 3개를 권장합니다(막대는 최댓값 기준 상대 폭).
-- `new_campaigns.live` 는 `pickle-ops` 스캔 결과의 실제 건수입니다.
+- `new_campaigns.live` 는 `pickle-ops` 스캔 결과의 실제 건수이고, 담당은 `owner`(꼬미)입니다.
 
 ### blockers[]
 
