@@ -136,7 +136,7 @@ ul,ol{list-style:none}
 .mini{font-size:10.5px;font-weight:700;color:var(--ink-3);border:1px dashed var(--line);border-radius:999px;padding:3px 8px;background:rgba(255,253,249,.6)}
 
 /* ---------- board ---------- */
-.board{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:14px;align-items:stretch}
+.board{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
 .col-4{grid-column:span 4}
 .col-5{grid-column:span 5}
 .col-6{grid-column:span 6}
@@ -243,6 +243,12 @@ ul,ol{list-style:none}
 /* deadlines */
 .deps{display:flex;flex-direction:column;gap:0}
 .dep-item{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:11px;padding:9px 2px;border-bottom:1px dashed var(--line-soft)}
+
+/* wide cards (전체 폭): 마감일 타일 2열 · 키챌 2열 */
+#s5 .dep-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#s5 .dep-item{padding:12px 13px;border:1px solid var(--line-soft);border-radius:14px;background:rgba(252,248,240,.72)}
+#s5 .dep-item:last-child{border-bottom:1px solid var(--line-soft)}
+#s8 .ket{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 26px}
 .dep-item:last-child{border-bottom:none}
 .dday{font-size:11px;font-weight:800;text-align:center;padding:5px 4px;border-radius:9px;background:#F4EEE3;color:var(--ink-2);letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 .dday.d0{background:var(--red-l);color:#9A3E36;box-shadow:inset 0 0 0 1px #F0CEC9}
@@ -338,6 +344,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
   .hero-side .hs-head{grid-column:1/-1}
   .hero-foot{grid-column:1/-1}
   .col-4,.col-5,.col-6,.col-7,.col-8{grid-column:span 12}
+  #s5 .dep-list,#s8 .ket{grid-template-columns:1fr}
   .foot{grid-template-columns:1fr}
 }
 @media (max-width:560px){
@@ -466,7 +473,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       </section>
 
             <!-- 05 -->
-      <section class="card col-7" id="s5" aria-labelledby="s5t">
+      <section class="card col-12" id="s5" aria-labelledby="s5t">
         <div class="sect-head">
           <span class="sect-num">05</span>
           <div>
@@ -545,7 +552,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       </section>
 
             <!-- 06 -->
-      <section class="card col-5" id="s6" aria-labelledby="s6t">
+      <section class="card col-4" id="s6" aria-labelledby="s6t">
         <div class="sect-head">
           <span class="sect-num">06</span>
           <div>
@@ -584,7 +591,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       </section>
 
             <!-- 08 -->
-      <section class="card col-4" id="s8" aria-labelledby="s8t">
+      <section class="card col-12" id="s8" aria-labelledby="s8t">
         <div class="sect-head">
           <span class="sect-num">08</span>
           <div>
