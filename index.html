@@ -92,7 +92,7 @@ ul,ol{list-style:none}
 /* 뭉치 자리 — 회의실보다 넓게 잡은 다섯 번째 자리 */
 .room-zone{position:absolute;z-index:2;padding:0;border:1.5px dashed rgba(61,85,64,.42);border-radius:26px;cursor:pointer;transition:.18s ease;background:radial-gradient(78% 70% at 50% 62%,rgba(238,243,236,.16),rgba(238,243,236,.05) 78%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 .room-zone:hover,.room-zone.is-active{border-color:rgba(61,85,64,.78);background:radial-gradient(78% 70% at 50% 62%,rgba(238,243,236,.3),rgba(238,243,236,.12) 78%)}
-.room-zone .rz-plate{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:5px 11px;border-radius:999px;background:rgba(255,253,249,.96);border:1px solid rgba(94,124,96,.5);box-shadow:0 10px 20px -12px rgba(46,32,18,.9);font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px}
+.room-zone .rz-plate{position:absolute;left:50%;bottom:0;transform:translate(-50%,50%);display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:5px 11px;border-radius:999px;background:rgba(255,253,249,.96);border:1px solid rgba(94,124,96,.5);box-shadow:0 10px 20px -12px rgba(46,32,18,.9);font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px}
 .room-zone .rz-plate b{font-size:12.5px;font-weight:800}
 .room-zone .rz-plate .rz-dot{width:8px;height:8px;border-radius:50%;background:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14);flex:none}
 .room-zone .rz-plate em{font-style:normal;font-size:10px;font-weight:800;color:var(--sage-d);background:var(--sage-l);border-radius:999px;padding:1px 6px}
@@ -411,14 +411,14 @@ tr.tatu td{background:rgba(238,243,236,.35)}
   <nav class="quicknav" aria-label="현황판 바로가기">
     <div class="qnav-in" id="qnav">
       <a class="qlink" href="#s1"><b>01</b>루틴</a>
+      <a class="qlink" href="#s5"><b>05</b>마감일</a>
+      <a class="qlink" href="#s4"><b>04</b>경고등</a>
+      <a class="qlink" href="#s9"><b>09</b>지수·방문자</a>
       <a class="qlink" href="#s2"><b>02</b>승인 대기함</a>
       <a class="qlink" href="#s3"><b>03</b>키챌·체험단</a>
-      <a class="qlink" href="#s4"><b>04</b>경고등</a>
-      <a class="qlink" href="#s5"><b>05</b>마감일</a>
       <a class="qlink" href="#s6"><b>06</b>원고 누적</a>
       <a class="qlink" href="#s7"><b>07</b>발행량</a>
       <a class="qlink" href="#s8"><b>08</b>키챌 참여</a>
-      <a class="qlink" href="#s9"><b>09</b>지수·방문자</a>
     </div>
   </nav>
 
@@ -465,46 +465,20 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         <p class="foot-note" id="routine-note"></p>
       </section>
 
-      <!-- 02 -->
-      <section class="card col-5" id="s2" aria-labelledby="s2t">
+            <!-- 05 -->
+      <section class="card col-7" id="s5" aria-labelledby="s5t">
         <div class="sect-head">
-          <span class="sect-num">02</span>
+          <span class="sect-num">05</span>
           <div>
-            <h2 class="sect-title" id="s2t">대표님 확인 필요 / 승인 대기함</h2>
-            <p class="sect-sub">마감 임박 · 발행 대기 · 확인 필요</p>
+            <h2 class="sect-title" id="s5t">체험단 마감일</h2>
+            <p class="sect-sub">다가오는 마감 일정 · 마감일 기준 자동 D-day</p>
           </div>
-          <div class="sect-tags"><span class="tag sample" id="approval-tag">샘플</span></div>
+          <div class="sect-tags"><span class="tag live" id="deadline-tag">실데이터</span></div>
         </div>
-        <div class="stats" id="approval-stats"></div>
-        <ul class="rows" id="approval-list"></ul>
-        <p class="foot-note">승인 1건이면 담당 비서가 바로 다음 단계로 넘어갑니다.</p>
+        <div class="dep-list" id="dep-list2"></div>
       </section>
 
-      <!-- 03 -->
-      <section class="card col-7" id="s3" aria-labelledby="s3t">
-        <div class="sect-head">
-          <span class="sect-num">03</span>
-          <div>
-            <h2 class="sect-title" id="s3t">키챌 · 체험단 레이더</h2>
-            <p class="sect-sub">Top3 이탈 키워드 · pickle-ops 신규 체험단</p>
-          </div>
-          <div class="sect-tags"><span class="tag live" id="radar-scan">스캔 —</span><span class="tag sample">일부 샘플</span></div>
-        </div>
-        <div class="radar-grid">
-          <div class="panel">
-            <h3>Top3 이탈 키워드<span class="tag sample">샘플</span></h3>
-            <ol class="dep" id="dep-list"></ol>
-          </div>
-          <div class="panel">
-            <h3>신규 체험단<span class="tag live">pickle-ops</span></h3>
-            <div class="big"><b id="new-live">0</b><span>건 · 최근 48시간</span></div>
-            <p class="foot-note" id="new-live-note"></p>
-            <div class="plat" id="new-plat"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 04 -->
+            <!-- 04 -->
       <section class="card col-5" id="s4" aria-labelledby="s4t">
         <div class="sect-head">
           <span class="sect-num">04</span>
@@ -517,21 +491,61 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         <div id="block-list"></div>
       </section>
 
-      <!-- 05 -->
-      <section class="card col-7" id="s5" aria-labelledby="s5t">
+            <!-- 09 -->
+      <section class="card col-7" id="s9" aria-labelledby="s9t">
         <div class="sect-head">
-          <span class="sect-num">05</span>
+          <span class="sect-num">09</span>
           <div>
-            <h2 class="sect-title" id="s5t">체험단 마감일</h2>
-            <p class="sect-sub">다가오는 마감 일정 · 마감일 기준 자동 D-day</p>
+            <h2 class="sect-title" id="s9t">블로그별 블로그 지수 + 방문자수</h2>
+            <p class="sect-sub">7일 방문자 추이 · 지수는 100점 환산</p>
           </div>
-          <div class="sect-tags"><span class="tag sample">샘플 일정</span></div>
+          <div class="sect-tags"><span class="tag live">7일</span><span class="tag sample">일부 샘플</span></div>
         </div>
-        <div class="dep-list" id="dep-list2"></div>
+        <div class="blogs" id="blog-list"></div>
+        <p class="foot-note">tatu1545 지수·방문자는 아직 동기화 전입니다(미동기화 표시). 통계 화면에서 확인된 값으로 <code>data/sns-metrics.json</code>을 채우면 그대로 반영됩니다.</p>
       </section>
 
-      <!-- 06 -->
-      <section class="card col-4" id="s6" aria-labelledby="s6t">
+            <!-- 02 -->
+      <section class="card col-5" id="s2" aria-labelledby="s2t">
+        <div class="sect-head">
+          <span class="sect-num">02</span>
+          <div>
+            <h2 class="sect-title" id="s2t">대표님 확인 필요 / 승인 대기함</h2>
+            <p class="sect-sub">마감 임박 · 발행 대기 · 확인 필요</p>
+          </div>
+          <div class="sect-tags"><span class="tag live" id="approval-tag">실데이터</span></div>
+        </div>
+        <div class="stats" id="approval-stats"></div>
+        <ul class="rows" id="approval-list"></ul>
+        <p class="foot-note">승인 1건이면 담당 비서가 바로 다음 단계로 넘어갑니다.</p>
+      </section>
+
+            <!-- 03 -->
+      <section class="card col-7" id="s3" aria-labelledby="s3t">
+        <div class="sect-head">
+          <span class="sect-num">03</span>
+          <div>
+            <h2 class="sect-title" id="s3t">키챌 · 체험단 레이더</h2>
+            <p class="sect-sub">Top3 이탈 키워드 · pickle-ops 신규 체험단</p>
+          </div>
+          <div class="sect-tags"><span class="tag live" id="radar-scan">스캔 —</span><span class="tag live" id="radar-tag">실데이터</span></div>
+        </div>
+        <div class="radar-grid">
+          <div class="panel">
+            <h3>Top3 이탈 키워드<span class="tag live" id="dep-tag">실데이터</span></h3>
+            <ol class="dep" id="dep-list"></ol>
+          </div>
+          <div class="panel">
+            <h3>신규 체험단<span class="tag live">pickle-ops</span></h3>
+            <div class="big"><b id="new-live">0</b><span>건 · 최근 48시간</span></div>
+            <p class="foot-note" id="new-live-note"></p>
+            <div class="plat" id="new-plat"></div>
+          </div>
+        </div>
+      </section>
+
+            <!-- 06 -->
+      <section class="card col-5" id="s6" aria-labelledby="s6t">
         <div class="sect-head">
           <span class="sect-num">06</span>
           <div>
@@ -546,7 +560,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         <div class="series" id="ms-series"></div>
       </section>
 
-      <!-- 07 -->
+            <!-- 07 -->
       <section class="card col-8" id="s7" aria-labelledby="s7t">
         <div class="sect-head">
           <span class="sect-num">07</span>
@@ -569,7 +583,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         </div>
       </section>
 
-      <!-- 08 -->
+            <!-- 08 -->
       <section class="card col-4" id="s8" aria-labelledby="s8t">
         <div class="sect-head">
           <span class="sect-num">08</span>
@@ -581,20 +595,6 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         </div>
         <div class="ket-total"><b id="ket-total">21</b><span id="ket-target">/ 36 목표</span></div>
         <ul class="ket" id="ket-list"></ul>
-      </section>
-
-      <!-- 09 -->
-      <section class="card col-8" id="s9" aria-labelledby="s9t">
-        <div class="sect-head">
-          <span class="sect-num">09</span>
-          <div>
-            <h2 class="sect-title" id="s9t">블로그별 블로그 지수 + 방문자수</h2>
-            <p class="sect-sub">7일 방문자 추이 · 지수는 100점 환산</p>
-          </div>
-          <div class="sect-tags"><span class="tag live">7일</span><span class="tag sample">일부 샘플</span></div>
-        </div>
-        <div class="blogs" id="blog-list"></div>
-        <p class="foot-note">tatu1545 지수·방문자는 아직 동기화 전입니다(미동기화 표시). 통계 화면에서 확인된 값으로 <code>data/sns-metrics.json</code>을 채우면 그대로 반영됩니다.</p>
       </section>
     </div>
 
@@ -884,6 +884,19 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       ? '<span style="border-style:dashed;color:#7E5716;background:#FBF1DE">선별 대기 ' + num(nc.sample_candidates) + "건 · 샘플</span>"
       : "");
     $("#radar-scan").textContent = "스캔 " + (at ? at.slice(6) : "—");
+    const depReal = dep.sample === false;
+    const ncReal = nc.sample !== true;
+    const rtag = $("#radar-tag");
+    if (rtag) {
+      const allReal = depReal && ncReal;
+      rtag.textContent = allReal ? "실데이터" : (depReal || ncReal ? "일부 샘플" : "샘플");
+      rtag.className = "tag " + (allReal ? "live" : "sample");
+    }
+    const dtag = $("#dep-tag");
+    if (dtag) {
+      dtag.textContent = depReal ? "실데이터" : "샘플";
+      dtag.className = "tag " + (depReal ? "live" : "sample");
+    }
   }
 
   /* ---------------- 04 blockers ---------------- */
@@ -906,6 +919,13 @@ tr.tatu td{background:rgba(238,243,236,.35)}
   /* ---------------- 05 deadlines ---------------- */
   function renderDeadlines() {
     const ds = (office.deadlines || []).slice().sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+    const dtag = $("#deadline-tag");
+    if (dtag) {
+      const allReal = ds.length > 0 && ds.every((d) => d.sample === false);
+      const anyReal = ds.some((d) => d.sample === false);
+      dtag.textContent = allReal ? "실데이터" : anyReal ? "일부 샘플" : "샘플 일정";
+      dtag.className = "tag " + (allReal ? "live" : "sample");
+    }
     $("#dep-list2").innerHTML = ds.map((d) => {
       const dd = daysUntil(d.due);
       const cls = dd == null ? "" : dd < 0 ? "past" : dd === 0 ? "d0" : dd === 1 ? "d1" : "";
@@ -944,7 +964,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       '<span class="sv">' + num(x.count) + "편</span></div>"
     ).join("");
     const liveOnly = (m.series || []).every((x) => x.sample === false);
-    $("#ms-tag").textContent = liveOnly ? "tatu1545 실데이터" : "일부 샘플";
+    $("#ms-tag").textContent = liveOnly ? "실데이터" : "일부 샘플";
     $("#ms-tag").className = "tag " + (liveOnly ? "live" : "sample");
   }
 
