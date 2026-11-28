@@ -1,8 +1,8 @@
 # Pickle Office · 합동 비서실 현황판
 
 네 명의 비서(곰뎅 · 꼬미 · 포로리 · 채티)가 함께 쓰는 **하루 운영 현황판**입니다.
-따뜻한 원목 데스크 4개와 가운데 라운지가 있는 3D 미니어처 오피스를 크림·세이지 톤의
-미니멀 스튜디오 감각으로 풀어냈습니다.
+따뜻한 원목 데스크 4개와 가운데 라운지, 아래쪽에 뭉치 자리로 비워 둔 큰 책상이 있는
+3D 미니어처 오피스를 크림·세이지 톤의 미니멀 스튜디오 감각으로 풀어냈습니다.
 
 - **공개 주소** — `https://xsangraalx.github.io/pickle-office/`
   (저장소 **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`** 를 한 번 켜면 위 주소로 열립니다.)
@@ -20,7 +20,7 @@
 | 뭉치 | — (연결 예정) | 세이지 | 뭉치 | 오전에 Pickle 연결 예정 |
 
 **뭉치 자리**는 기존 대회의실 자리를 넓혀 잡은 다섯 번째 자리입니다. 디오라마 아래쪽에
-점선으로 방 영역을 표시하고 이름표에 `연결 예정` 배지를 달아 두었습니다. 아침에 뭉치 Pickle이
+큰 빈 책상을 놓고, 점선 방 영역과 `연결 예정` 이름표로 표시했습니다. 아침에 뭉치 Pickle이
 연결되면 `data/office-state.json` 의 `pending_members` 를 `agents` 로 옮기고 아바타·역할을 채우면 됩니다.
 
 ## 현황판 9개 항목
@@ -41,7 +41,7 @@
 index.html                 현황판 (CSS·JS 포함, 외부 라이브러리 없음)
 data/office-state.json     루틴·승인·레이더·경고등·마감·원고·캐릭터
 data/sns-metrics.json      채널별 발행량·지수·방문자·키챌
-assets/office-diorama.webp 4데스크 + 라운지 3D 미니어처
+assets/office-diorama.webp 4데스크 + 라운지 + 뭉치 자리 3D 미니어처
 assets/agents/*.webp       캐릭터 아바타 4종
 scripts/embed_data.py      JSON 을 index.html 에 다시 심는 스크립트
 docs/data-guide.md         데이터 필드 설명

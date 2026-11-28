@@ -90,8 +90,8 @@ ul,ol{list-style:none}
 .pin.room{font-weight:700;color:var(--ink-2);background:rgba(252,248,240,.86);padding:4px 9px}
 .pin.room:hover{background:#fff;color:var(--ink);transform:translate(-50%,-54%)}
 /* 뭉치 자리 — 회의실보다 넓게 잡은 다섯 번째 자리 */
-.room-zone{position:absolute;z-index:2;padding:0;border:1.5px dashed rgba(94,124,96,.62);border-radius:20px;cursor:pointer;transition:.18s ease;background:radial-gradient(72% 66% at 50% 58%,rgba(255,253,249,.34),rgba(255,253,249,.04) 72%),linear-gradient(180deg,rgba(238,243,236,.16),rgba(238,243,236,.30));box-shadow:inset 0 0 0 1px rgba(255,255,255,.34)}
-.room-zone:hover,.room-zone.is-active{border-color:rgba(61,85,64,.92);background:radial-gradient(72% 66% at 50% 58%,rgba(255,253,249,.52),rgba(255,253,249,.10) 72%),linear-gradient(180deg,rgba(238,243,236,.26),rgba(238,243,236,.42))}
+.room-zone{position:absolute;z-index:2;padding:0;border:1.5px dashed rgba(61,85,64,.42);border-radius:26px;cursor:pointer;transition:.18s ease;background:radial-gradient(78% 70% at 50% 62%,rgba(238,243,236,.16),rgba(238,243,236,.05) 78%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.room-zone:hover,.room-zone.is-active{border-color:rgba(61,85,64,.78);background:radial-gradient(78% 70% at 50% 62%,rgba(238,243,236,.3),rgba(238,243,236,.12) 78%)}
 .room-zone .rz-plate{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:5px 11px;border-radius:999px;background:rgba(255,253,249,.96);border:1px solid rgba(94,124,96,.5);box-shadow:0 10px 20px -12px rgba(46,32,18,.9);font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px}
 .room-zone .rz-plate b{font-size:12.5px;font-weight:800}
 .room-zone .rz-plate .rz-dot{width:8px;height:8px;border-radius:50%;background:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14);flex:none}
@@ -429,7 +429,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         <div class="stage" id="stage">
           <span class="stage-tag">3D MINIATURE · 4 DESKS + 뭉치</span>
           <div class="stage-3d" id="stage3d">
-            <img src="assets/office-diorama.webp" alt="따뜻한 나무 바닥의 3D 미니어처 사무실. 곰, 강아지, 다람쥐가 각자 책상에서 일하고 가운데 초록 AI 오브가 떠 있다." width="1254" height="1254" decoding="async" />
+            <img src="assets/office-diorama.webp" alt="따뜻한 나무 바닥의 3D 미니어처 사무실. 곰, 강아지, 다람쥐가 각자 책상에서 일하고 가운데 초록 AI 오브가 떠 있다. 아래쪽에는 뭉치가 앉을 큰 빈 책상과 의자가 있다." width="1254" height="1254" decoding="async" />
             <div id="pins"></div>
           </div>
         </div>
@@ -711,7 +711,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
     chati: { x: 84, y: 43 }
   };
   const ROOMS = [
-    { id: "mungchi", x: 30, y: 65, w: 40, h: 26, label: "뭉치", note: "뭉치 자리 · 오전에 Pickle 연결 예정 — 연결되면 이 자리에서 시작해요", pending: true },
+    { id: "mungchi", x: 30, y: 63, w: 42, h: 30, label: "뭉치", note: "뭉치 자리 · 오전에 Pickle 연결 예정 — 큰 책상을 비워 뒀어요", pending: true },
     { id: "lounge", x: 52, y: 47, label: "라운지", note: "잠깐 쉬어 가는 자리 · 아이디어 메모 보관" }
   ];
 
