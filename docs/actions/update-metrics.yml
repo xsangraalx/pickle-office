@@ -1,0 +1,60 @@
+name: 공개 지표 자동 수집
+
+# 네이버 블로그 '공개' 지표(최근 7일 발행량 · 최근 5일 방문자수)를 하루 네 번 수집해
+# data/metrics/public-feed.json 을 갱신하고, 병합·임베드까지 마친 뒤 커밋합니다.
+#
+# 블로그 ID 는 저장소에 적지 않습니다. 아래 Secrets 세 개로만 받습니다.
+#   BLOG_ID_BEAUTY · BLOG_ID_LIVING · BLOG_ID_HEALTH
+# (저장소 → Settings → Secrets and variables → Actions → New repository secret)
+
+on:
+  schedule:
+    # 시각은 UTC 기준입니다. 아래 주석이 한국시간(KST)입니다.
+    - cron: "0 21 * * *"   # 06:00 KST
+    - cron: "0 3 * * *"    # 12:00 KST
+    - cron: "0 9 * * *"    # 18:00 KST
+    - cron: "50 14 * * *"  # 23:50 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pickle-office-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 공개 지표 수집
+        env:
+          BLOG_ID_BEAUTY: ${{ secrets.BLOG_ID_BEAUTY }}
+          BLOG_ID_LIVING: ${{ secrets.BLOG_ID_LIVING }}
+          BLOG_ID_HEALTH: ${{ secrets.BLOG_ID_HEALTH }}
+        run: python3 scripts/fetch_public_metrics.py
+
+      - name: 병합 · 임베드
+        run: |
+          python3 scripts/build_data.py
+          python3 scripts/embed_data.py
+
+      - name: 변경분 커밋 · 푸시
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "변경 없음 — 커밋하지 않습니다."
+            exit 0
+          fi
+          git config user.name "pickle-office-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/metrics/public-feed.json data/office-state.json data/sns-metrics.json index.html
+          git commit -m "chore(data): 공개 지표 자동 갱신"
+          git push
