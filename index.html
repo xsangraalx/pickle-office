@@ -243,6 +243,7 @@ ul,ol{list-style:none}
 .ms-num b{display:block;font-size:24px;line-height:1.1;letter-spacing:-.8px;font-variant-numeric:tabular-nums;color:var(--wood-d)}
 .ms-num span{font-size:10px;font-weight:700;color:var(--ink-3)}
 .ms-bar{height:7px;border-radius:5px;background:#F0E7D9;overflow:hidden;margin:2px 0 11px}
+.ms-bar.is-zero{background:repeating-linear-gradient(90deg,#EFE7DA 0 5px,#F7F1E6 5px 10px)}
 .ms-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#A9BFA7,#5E7C60)}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chips span{font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;padding:3px 5px;border-radius:6px;background:var(--sage-l);color:var(--sage-d);border:1px solid #DDE8D8}
@@ -338,6 +339,14 @@ tr.tatu td{background:rgba(238,243,236,.35)}
   .ms-top{gap:6px}
   .ms-num b{font-size:20px}
   .stage-card{padding:8px 8px 0}
+  .row{grid-template-columns:auto minmax(0,1fr);row-gap:3px}
+  .row-meta{grid-column:1/-1;text-align:left;display:flex;gap:6px;align-items:baseline}
+  .row-meta em{display:inline}
+  .dep-item{grid-template-columns:52px minmax(0,1fr);row-gap:3px;padding:10px 2px}
+  .dep-item .di-r{grid-column:1/-1;text-align:left;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
+  .dep-item .di-r b{display:inline}
+  .big b{font-size:26px}
+  .ket li{grid-template-columns:minmax(64px,auto) minmax(0,1fr) auto;gap:7px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -881,7 +890,8 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       '<div class="ms-num"><b>' + num(total) + "</b><span>누적 원고</span></div>" +
       '<div class="ms-num"><b>' + num(pub) + "</b><span>발행 완료</span></div>" +
       '<div class="ms-num"><b>' + rate + "%</b><span>발행률</span></div>";
-    $("#ms-progress").style.width = (total ? Math.max(3, rate) : 0) + "%";
+    $("#ms-progress").style.width = rate + "%";
+    $("#ms-progress").parentNode.classList.toggle("is-zero", rate === 0);
     const s = (m.series || [])[0];
     const chips = [];
     if (s && s.count) {
@@ -955,9 +965,10 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       const vis = c.visitors_7d || [];
       const known = vis.filter((v) => v != null);
       const max = known.length ? Math.max.apply(null, known) : 0;
+      const min = known.length ? Math.min.apply(null, known) : 0;
       const bars = vis.map((v) => {
         if (v == null) return '<i class="na" title="미동기화"></i>';
-        const h = max ? Math.max(8, Math.round((v / max) * 100)) : 8;
+        const h = max === min ? 60 : Math.max(12, Math.round(14 + ((v - min) / (max - min)) * 86));
         return '<i style="height:' + h + '%" title="' + num(v) + '명"></i>';
       }).join("");
       const sum = c.visitors_total != null ? c.visitors_total : (known.length === vis.length && known.length ? known.reduce((a, b) => a + b, 0) : null);
