@@ -1,8 +1,13 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><title>preview</title></head>
-<body style="margin:0;background:#7a7a7a;display:flex;gap:10px;padding:10px;font-family:sans-serif">
-<iframe src="../index.html#s2" width="390" height="930" style="border:0;background:#fff;border-radius:8px"></iframe>
-<iframe src="../index.html#s4" width="390" height="930" style="border:0;background:#fff;border-radius:8px"></iframe>
-<iframe src="../index.html#s7" width="390" height="930" style="border:0;background:#fff;border-radius:8px"></iframe>
-<iframe src="../index.html#s9" width="390" height="930" style="border:0;background:#fff;border-radius:8px"></iframe>
+<html lang="ko"><head><meta charset="utf-8"><title>preview</title>
+<style>
+body{margin:0;background:#6f6f6f;display:flex;gap:10px;padding:10px;font-family:sans-serif}
+.col{width:390px;height:940px;overflow:hidden;border-radius:8px;background:#fff;position:relative}
+.col iframe{width:390px;height:5200px;border:0;position:absolute;left:0}
+</style></head>
+<body>
+<div class="col"><iframe src="../index.html" style="top:-1000px"></iframe></div>
+<div class="col"><iframe src="../index.html" style="top:-1900px"></iframe></div>
+<div class="col"><iframe src="../index.html" style="top:-2800px"></iframe></div>
+<div class="col"><iframe src="../index.html" style="top:-3700px"></iframe></div>
 </body></html>
