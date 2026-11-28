@@ -649,7 +649,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
           <div class="sect-tags"><span class="tag live">7일</span><span class="tag wood">블스피 비공식</span></div>
         </div>
         <div class="blogs" id="blog-list"></div>
-        <p class="foot-note">지수는 외부 블로그 지수 사이트 <b>블스피 2026-11-27 화면 기준(비공식 추정치)</b>입니다 — 네이버 공식 지표가 아닙니다. 추정 등급·점수와 실측 등급·점수를 나란히 두고 막대는 실측 점수로 그립니다. 세부 지표의 <b>–</b>는 그 사이트에서 값을 주지 않은 항목입니다. 방문자는 리빙만 연동(11.25~29), 나머지는 미동기화입니다.</p>
+        <p class="foot-note">지수는 외부 블로그 지수 사이트 <b>블스피 2026-11-27 화면 기준(비공식 추정치)</b>입니다 — 네이버 공식 지표가 아닙니다. 추정 등급·점수와 실측 등급·점수를 나란히 두고 막대는 실측 점수로 그립니다. 세부 지표의 <b>–</b>는 그 사이트에서 값을 주지 않은 항목입니다. 방문자는 네이버 공개 방문자수로 자동 수집하며(뷰티·리빙 최근 5일), 생활건강은 방문자수를 공개하지 않아 비어 있습니다.</p>
       </section>
 
       <!-- 05 -->
@@ -1484,7 +1484,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         '<div><div class="idx-top"><span>' + (idx.measured ? "지수 · 실측" : "블로그 지수") + "</span>" +
           '<b class="' + (hasIdx ? "" : "na") + '">' + (hasIdx ? idx.score + " / 100 · " + esc(idx.label) : "미동기화") + "</b></div>" +
           '<div class="idx-bar ' + (hasIdx ? "" : "na") + '"><i style="width:' + (hasIdx ? idx.score : 0) + '%"></i></div></div>' +
-        '<div><div class="vis-top"><span>방문자 7일</span><b>' + (sum != null ? num(sum) + "명" : "미동기화") + "</b></div>" +
+        '<div><div class="vis-top"><span>방문자 7일</span><b>' + (sum != null ? num(sum) + "명" : esc(c.visitors_state || "미동기화")) + "</b></div>" +
           '<div class="spark" aria-hidden="true">' + bars + "</div></div>" +
         idxDetail(idx) +
       "</div>";

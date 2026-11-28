@@ -223,7 +223,9 @@ def main() -> int:
                     )
                 )
             elif metrics.get("visitors_ok") is False:
-                bits.append("방문자 %s" % ("비공개" if "비공개" in (metrics.get("visitors_note") or "") else "미수집"))
+                note = metrics.get("visitors_note") or ""
+                ch["visitors_state"] = "비공개" if "비공개" in note else "미수집"
+                bits.append("방문자 %s" % ch["visitors_state"])
             if bits:
                 ch["note"] = " · ".join(bits) + (" · " + note_base if note_base else "")
         if not ch.get("note") and note_base:
