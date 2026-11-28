@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pickle Office · 합동 비서실 현황판</title>
+<meta name="description" content="4인 합동 비서실의 하루 루틴, 승인 대기함, 체험단 레이더, 발행·키챌·블로그 지수를 한 판에 보는 현황판입니다." />
+<meta name="theme-color" content="#F7F1E6" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F3E9D8'/%3E%3Crect x='12' y='30' width='40' height='20' rx='6' fill='%237C5334'/%3E%3Crect x='16' y='34' width='10' height='12' rx='3' fill='%23E4D2B9'/%3E%3Ccircle cx='38' cy='40' r='5' fill='%235E7C60'/%3E%3C/svg%3E" />
+<style>
+/* ============================================================
+   Pickle Office — cream & sage 3D studio board
+   ============================================================ */
+:root{
+  --paper:#FFFDF9; --paper-2:#FCF8F0; --cream:#F7F1E6;
+  --line:#E9DFD0; --line-soft:#F1E9DC;
+  --ink:#2E251A; --ink-2:#5C5044; --ink-3:#8B7F72;
+  --sage:#5E7C60; --sage-d:#3D5540; --sage-l:#EEF3EC; --sage-m:#B3C6B0;
+  --wood:#7C5334; --wood-d:#4A3120; --wood-l:#E3D0B6;
+  --red:#B4483F; --red-l:#FBEDEB;
+  --sky:#41739C; --sky-l:#EBF2F8;
+  --green:#3D8055; --green-l:#EAF4EC;
+  --amber:#A9761F; --amber-l:#FBF1DE;
+  --shadow-1:0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(74,49,32,.05), 0 14px 30px -22px rgba(74,49,32,.5);
+  --shadow-2:0 1px 0 rgba(255,255,255,.9) inset, 0 2px 4px rgba(74,49,32,.06), 0 26px 50px -28px rgba(74,49,32,.6);
+  --r-lg:22px; --r-md:16px; --r-sm:11px;
+  --acc:var(--sage);
+  --acc-l:var(--sage-l);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); line-height:1.5;
+  font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  background:
+    radial-gradient(1100px 520px at 12% -8%, #FFFDF8 0%, rgba(285,253,248,0) 62%),
+    radial-gradient(900px 460px at 105% 2%, #EDF3E8 0%, rgba(237,243,232,0) 60%),
+    radial-gradient(760px 520px at 50% 118%, #EFF1E4 0%, rgba(239,241,228,0) 62%),
+    var(--cream);
+  -webkit-font-smoothing:antialiased;
+  word-break:keep-all;
+  padding:0 0 40px;
+}
+img{max-width:100%;display:block}
+button{font:inherit;color:inherit}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}
+ul,ol{list-style:none}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:12px;top:12px;z-index:99;background:#fff;padding:8px 12px;border-radius:10px;border:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:40;background:rgba(251,246,236,.82);backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid rgba(233,223,208,.9)}
+.topbar-in{display:flex;align-items:center;gap:14px;padding:11px 0}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(160deg,#F5EBD9,#EBDCC4);border:1px solid #E0CDB2;display:grid;place-items:center;box-shadow:0 1px 0 #fff inset,0 6px 14px -10px rgba(74,49,32,.7);flex:none}
+.brand h1{font-size:16px;font-weight:800;letter-spacing:-.3px;line-height:1.2}
+.brand p{font-size:11.5px;color:var(--ink-3);font-weight:600}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;letter-spacing:.3px}
+.clock small{font-weight:700;font-size:11px;color:var(--ink-3);margin-left:4px;letter-spacing:0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,253,249,.8);color:var(--ink-2)}
+.pill .led{width:6px;height:6px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
+.pill.sample{background:var(--amber-l);border-color:#EBD4AC;color:#7E5716}
+
+/* ---------- quick nav ---------- */
+.quicknav{margin:14px 0 0}
+.qnav-in{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 6px;scrollbar-width:none}
+.qnav-in::-webkit-scrollbar{display:none}
+.qlink{flex:none;display:inline-flex;align-items:center;gap:7px;padding:7px 11px 7px 8px;border-radius:999px;background:rgba(255,253,249,.86);border:1px solid var(--line);color:var(--ink-2);text-decoration:none;font-size:12px;font-weight:700;transition:.16s ease;box-shadow:0 1px 0 #fff inset}
+.qlink b{font-size:10px;font-weight:800;color:var(--sage);background:var(--sage-l);border-radius:7px;padding:2px 5px;letter-spacing:.4px}
+.qlink:hover{border-color:#DCCDB6;transform:translateY(-1px)}
+.qlink.is-cur{background:var(--wood);border-color:var(--wood-d);color:#FFF8EC;box-shadow:0 6px 16px -10px rgba(74,49,32,.9)}
+.qlink.is-cur b{background:rgba(255,248,236,.18);color:#FFF8EC}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:14px;margin-top:12px}
+.card{background:linear-gradient(180deg,var(--paper) 0%,var(--paper-2) 100%);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow-1);position:relative}
+.stage-card{padding:12px 12px 0}
+.stage{position:relative;border-radius:16px;overflow:hidden;background:#F6E9D6;aspect-ratio:1/1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55), 0 18px 30px -26px rgba(74,49,32,.9)}
+.stage-3d{position:absolute;inset:0;transition:transform .35s cubic-bezier(.2,.7,.3,1);transform:perspective(1400px) rotateX(2.4deg) rotateY(-1.6deg) scale(1.012);will-change:transform}
+.stage-3d img{width:100%;height:100%;object-fit:cover}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.30),transparent 55%),linear-gradient(180deg,transparent 62%,rgba(74,49,32,.20) 100%)}
+.pin{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:6px;padding:5px 9px 5px 5px;border-radius:999px;border:1px solid rgba(255,253,249,.85);background:rgba(255,253,249,.92);color:var(--ink);font-size:11px;font-weight:800;letter-spacing:-.2px;cursor:pointer;box-shadow:0 8px 18px -10px rgba(46,32,18,.85);z-index:3;transition:transform .16s ease,background .16s ease,color .16s ease}
+.pin .pin-av{width:20px;height:20px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.06);flex:none}
+.pin .pin-dot{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
+.pin:hover,.pin.is-active{background:var(--wood-d);color:#FFF6E8;border-color:rgba(255,246,232,.6);transform:translate(-50%,-56%) scale(1.04)}
+.pin.is-active .pin-dot{box-shadow:0 0 0 3px rgba(255,246,232,.3)}
+.pin.room{font-weight:700;color:var(--ink-2);background:rgba(252,248,240,.86);padding:4px 9px}
+.pin.room:hover{background:#fff;color:var(--ink);transform:translate(-50%,-54%)}
+.stage-note{margin:10px 4px 12px;display:flex;align-items:center;gap:9px;min-height:38px}
+.stage-note .sn-av{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--line);flex:none}
+.stage-note .sn-body{min-width:0}
+.stage-note b{font-size:12.5px;display:block}
+.stage-note span{font-size:11.5px;color:var(--ink-3);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-tag{position:absolute;left:10px;top:10px;z-index:3;font-size:10px;font-weight:800;letter-spacing:.6px;color:#5D5145;background:rgba(255,253,249,.86);border:1px solid rgba(233,223,208,.9);padding:4px 8px;border-radius:999px}
+
+.hero-side{display:flex;flex-direction:column;gap:9px;padding:12px}
+.hero-side .hs-head{display:flex;align-items:baseline;justify-content:space-between;padding:4px 4px 2px}
+.hs-head h2{font-size:13px;font-weight:800;letter-spacing:-.2px}
+.hs-head span{font-size:10.5px;color:var(--ink-3);font-weight:700}
+.desk{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:9px 10px;border-radius:14px;border:1px solid transparent;background:transparent;text-align:left;cursor:pointer;transition:.16s ease;width:100%}
+.desk:hover{background:rgba(247,241,230,.9);border-color:var(--line-soft)}
+.desk.is-active{background:#fff;border-color:#E2D3BC;box-shadow:0 10px 22px -18px rgba(74,49,32,.9)}
+.desk .av{position:relative;width:44px;height:44px;border-radius:14px;overflow:hidden;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--acc-l),0 2px 6px -3px rgba(74,49,32,.5)}
+.desk .av img{width:100%;height:100%;object-fit:cover}
+.desk .av::after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid #fff}
+.desk .d-top{display:flex;align-items:center;gap:6px}
+.desk .d-name{font-size:13px;font-weight:800}
+.desk .d-animal{font-size:10.5px;font-weight:700;color:var(--acc);background:var(--acc-l);border-radius:999px;padding:1px 6px}
+.desk .d-role{font-size:11.5px;color:var(--ink-3);font-weight:600;margin-top:1px}
+.desk .d-task{font-size:11px;color:var(--ink-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px 4px 2px}
+.mini{font-size:10.5px;font-weight:700;color:var(--ink-3);border:1px dashed var(--line);border-radius:999px;padding:3px 8px;background:rgba(255,253,249,.6)}
+
+/* ---------- board ---------- */
+.board{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:14px}
+.col-4{grid-column:span 4}
+.col-5{grid-column:span 5}
+.col-6{grid-column:span 6}
+.col-7{grid-column:span 7}
+.col-8{grid-column:span 8}
+.col-12{grid-column:span 12}
+
+.sect-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.sect-num{flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.3px;color:var(--sage-d);background:linear-gradient(180deg,#F1F6EF,#E7EFE4);box-shadow:inset 0 0 0 1px #DDE8D8,0 1px 0 #fff}
+.sect-title{font-size:14.5px;font-weight:800;letter-spacing:-.25px;line-height:1.25}
+.sect-sub{font-size:11px;color:var(--ink-3);font-weight:600;margin-top:3px}
+.sect-tags{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:10px;font-weight:800;letter-spacing:.2px;padding:3px 7px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.tag.live{background:var(--green-l);color:#2E6B46;border-color:#D3E7D7}
+.tag.sample{background:var(--amber-l);color:#7E5716;border:1px dashed #E3C795}
+.tag.warn{background:var(--amber-l);color:#7E5716;border-color:#EBD4AC}
+.tag.danger{background:var(--red-l);color:#9A3E36;border-color:#F0CEC9}
+.tag.info{background:var(--sky-l);color:#33597A;border-color:#CFE0EE}
+.tag.wood{background:#F4E9D8;color:#6B4526;border-color:#E2CDB0}
+
+.foot-note{font-size:10.5px;color:var(--ink-3);margin-top:11px;line-height:1.45}
+
+/* traffic lights */
+.tl-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.tl{position:relative;border-radius:var(--r-md);padding:12px 12px 11px;background:linear-gradient(180deg,#FFFDF9,#FAF5EA);border:1px solid var(--line-soft);box-shadow:inset 0 1px 0 #fff}
+.tl::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;border-radius:3px 0 0 3px;background:var(--st,var(--sage-m))}
+.tl[data-state="ok"]{--st:#7FB98F}
+.tl[data-state="warn"]{--st:#E0B160}
+.tl[data-state="late"]{--st:#D98A83}
+.tl[data-state="fail"]{--st:#C4645B}
+.tl[data-state="wait"]{--st:#C9BFB0}
+.tl.is-next{box-shadow:inset 0 1px 0 #fff,0 0 0 2px rgba(94,124,96,.18),0 14px 26px -22px rgba(74,49,32,.9)}
+.tl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.tl-time{font-size:17px;font-weight:800;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.housing{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:linear-gradient(180deg,#3B2C21,#241A13);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.5)}
+.housing i{width:7px;height:7px;border-radius:50%;background:#5B4A3A;box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+.tl[data-state="fail"] .housing i:nth-child(1),
+.tl[data-state="late"] .housing i:nth-child(1){background:radial-gradient(circle at 35% 30%,#FF9E93,#C64B41);box-shadow:0 0 7px 1px rgba(198,75,65,.65)}
+.tl[data-state="warn"] .housing i:nth-child(2){background:radial-gradient(circle at 35% 30%,#FFD692,#DE9E2E);box-shadow:0 0 7px 1px rgba(222,158,46,.6)}
+.tl[data-state="ok"] .housing i:nth-child(3){background:radial-gradient(circle at 35% 30%,#A8E7B7,#4F9A6A);box-shadow:0 0 7px 1px rgba(79,154,106,.6)}
+.tl[data-state="wait"] .housing i:nth-child(2){background:radial-gradient(circle at 35% 30%,#E7DCC9,#B3A692)}
+.tl-name{font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:5px}
+.tl-name .who{font-size:10.5px;font-weight:700;color:var(--ink-3)}
+.tl-detail{font-size:11px;color:var(--ink-2);margin-top:4px;line-height:1.4;min-height:31px}
+.tl-meta{font-size:10px;color:var(--ink-3);margin-top:7px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-weight:600}
+.tl-meta b{font-weight:800;color:var(--ink-2)}
+.tl-state{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--acc-l)}
+.tl[data-state="ok"] .tl-state{background:var(--green-l);color:#2E6B46}
+.tl[data-state="warn"] .tl-state{background:var(--amber-l);color:#7E5716}
+.tl[data-state="late"] .tl-state,.tl[data-state="fail"] .tl-state{background:var(--red-l);color:#9A3E36}
+.tl[data-state="wait"] .tl-state{background:#F2ECE1;color:var(--ink-3)}
+
+/* approvals */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{border-radius:13px;padding:9px 10px;background:linear-gradient(180deg,#FFFDF9,#F8F2E7);border:1px solid var(--line-soft);box-shadow:inset 0 1px 0 #fff}
+.stat b{display:block;font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.stat span{font-size:10.5px;font-weight:700;color:var(--ink-3)}
+.stat.s1 b{color:#9A3E36}.stat.s2 b{color:#33597A}.stat.s3 b{color:#7E5716}
+.rows{display:flex;flex-direction:column;gap:7px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;background:rgba(252,248,240,.75);border:1px solid var(--line-soft)}
+.row-kind{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.k-urgent{background:var(--red-l);color:#9A3E36}
+.k-pub{background:var(--sky-l);color:#33597A}
+.k-chk{background:var(--amber-l);color:#7E5716}
+.row b{font-size:12px;font-weight:800;display:block;line-height:1.3}
+.row p{font-size:10.5px;color:var(--ink-3);margin-top:1px}
+.row-meta{font-size:10.5px;color:var(--ink-3);font-weight:700;text-align:right;white-space:nowrap;line-height:1.35}
+.row-meta em{font-style:normal;display:block;color:var(--ink-2);font-weight:800;font-size:11px}
+
+/* radar */
+.radar-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.panel{border-radius:var(--r-md);border:1px solid var(--line-soft);background:linear-gradient(180deg,#FFFDF9,#FAF5EA);padding:11px 12px}
+.panel h3{font-size:11.5px;font-weight:800;display:flex;align-items:center;gap:6px;margin-bottom:9px;color:var(--ink-2)}
+.panel h3 .tag{margin-left:auto}
+.dep{display:flex;flex-direction:column;gap:7px}
+.dep li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:7px}
+.dep .rk{font-size:10px;font-weight:800;color:var(--sage);background:var(--sage-l);border-radius:5px;text-align:center;padding:1px 0}
+.dep .nm{font-size:11.5px;font-weight:700}
+.dep .barg{height:5px;border-radius:4px;background:#F0E7D9;overflow:hidden;margin-top:4px}
+.dep .barg i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#D9B679,#C08E4B)}
+.dep .ct{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.dep .ct small{font-size:9.5px;font-weight:700;color:var(--ink-3);display:block;text-align:right}
+.delta-up{color:#9A3E36}.delta-down{color:#2E6B46}
+.big{display:flex;align-items:baseline;gap:6px}
+.big b{font-size:30px;line-height:1;letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
+.big span{font-size:11px;font-weight:700;color:var(--ink-3)}
+.plat{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.plat span{font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:999px;background:#F6EFE2;border:1px solid var(--line-soft);color:var(--ink-2)}
+.plat span b{font-weight:800;color:var(--wood)}
+
+/* blockers */
+.block{display:grid;grid-template-columns:3px minmax(0,1fr);gap:10px;padding:9px 10px 9px 0;border-radius:11px;background:rgba(252,248,240,.7);border:1px solid var(--line-soft);margin-bottom:7px}
+.block:last-child{margin-bottom:0}
+.block .bar{border-radius:3px;background:var(--sage-m)}
+.block[data-tone="danger"] .bar{background:#D98A83}
+.block[data-tone="warn"] .bar{background:#E0B160}
+.block[data-tone="info"] .bar{background:var(--sage-m)}
+.block .b-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.block b{font-size:12px;font-weight:800}
+.block .since{font-size:10px;color:var(--ink-3);font-weight:700}
+.block p{font-size:10.5px;color:var(--ink-2);margin-top:3px;line-height:1.4}
+.block .act{font-size:10.5px;font-weight:800;color:var(--wood);margin-top:4px}
+
+/* deadlines */
+.deps{display:flex;flex-direction:column;gap:0}
+.dep-item{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:11px;padding:9px 2px;border-bottom:1px dashed var(--line-soft)}
+.dep-item:last-child{border-bottom:none}
+.dday{font-size:11px;font-weight:800;text-align:center;padding:5px 4px;border-radius:9px;background:#F4EEE3;color:var(--ink-2);letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+.dday.d0{background:var(--red-l);color:#9A3E36;box-shadow:inset 0 0 0 1px #F0CEC9}
+.dday.d1{background:var(--amber-l);color:#7E5716}
+.dday.past{background:#F1ECE3;color:#A79A8C}
+.dep-item .di-t{font-size:12.5px;font-weight:800}
+.dep-item .di-s{font-size:10.5px;color:var(--ink-3);margin-top:2px}
+.dep-item .di-r{font-size:10.5px;font-weight:700;color:var(--ink-3);text-align:right;white-space:nowrap}
+.dep-item .di-r b{display:block;color:var(--ink-2);font-size:11px}
+
+/* manuscripts */
+.ms-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.ms-num{border-radius:13px;padding:10px;background:linear-gradient(180deg,#FFFDF9,#F8F2E7);border:1px solid var(--line-soft);text-align:center}
+.ms-num b{display:block;font-size:24px;line-height:1.1;letter-spacing:-.8px;font-variant-numeric:tabular-nums;color:var(--wood-d)}
+.ms-num span{font-size:10px;font-weight:700;color:var(--ink-3)}
+.ms-bar{height:7px;border-radius:5px;background:#F0E7D9;overflow:hidden;margin:2px 0 11px}
+.ms-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#A9BFA7,#5E7C60)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips span{font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;padding:3px 5px;border-radius:6px;background:var(--sage-l);color:var(--sage-d);border:1px solid #DDE8D8}
+.series{margin-top:11px;display:flex;flex-direction:column;gap:5px}
+.series div{display:flex;align-items:center;gap:7px;font-size:11px}
+.series .sn{font-weight:700;color:var(--ink-2)}
+.series .sv{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+/* weekly publish table */
+.week-wrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:14px;background:rgba(255,253,249,.7)}
+table.week{width:100%;border-collapse:collapse;font-size:11.5px;min-width:560px}
+table.week th,table.week td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line-soft)}
+table.week thead th{font-size:10px;font-weight:800;color:var(--ink-3);background:#FAF4E9;letter-spacing:.2px}
+table.week thead th .dt{display:block;font-size:9px;font-weight:700;color:#B3A695;letter-spacing:0}
+table.week td.acct{text-align:left;padding-left:9px;min-width:150px}
+.acct-in{display:flex;align-items:center;gap:7px}
+.acct-in img{width:24px;height:24px;border-radius:8px;object-fit:cover;border:1px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.acct-in b{font-size:11.5px;font-weight:800;display:block;line-height:1.2}
+.acct-in span{font-size:9.5px;color:var(--ink-3);font-weight:700}
+td.cnt{font-variant-numeric:tabular-nums;font-weight:800;font-size:12px}
+td.cnt.on{color:var(--sage-d);background:rgba(211,231,215,.34)}
+td.cnt.off{color:#C3B6A6;font-weight:700}
+td.cnt.na{color:#D6CABB}
+td.tot{font-weight:800;font-variant-numeric:tabular-nums;background:#FAF4E9}
+td.tot em{display:block;font-style:normal;font-size:9px;color:var(--ink-3);font-weight:700}
+tr.tatu td{background:rgba(238,243,236,.35)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px;font-size:10px;color:var(--ink-3);font-weight:600}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+/* keychallenge */
+.ket{display:flex;flex-direction:column;gap:9px}
+.ket li{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr) auto;align-items:center;gap:9px}
+.ket .kt{font-size:11.5px;font-weight:800}
+.ket .kt span{display:block;font-size:9.5px;color:var(--ink-3);font-weight:700}
+.ket .kb{height:8px;border-radius:5px;background:#F0E7D9;overflow:hidden;position:relative}
+.ket .kb i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#B9CDB5,#5E7C60)}
+.ket .kv{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ket .kv small{font-size:9.5px;color:var(--ink-3);font-weight:700}
+.ket-total{display:flex;align-items:baseline;gap:6px;margin-bottom:11px}
+.ket-total b{font-size:26px;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums;color:var(--wood-d)}
+.ket-total span{font-size:11px;color:var(--ink-3);font-weight:700}
+
+/* blogs */
+.blogs{display:flex;flex-direction:column;gap:8px}
+.blog{display:grid;grid-template-columns:minmax(140px,1.15fr) minmax(120px,.95fr) minmax(140px,1.1fr);gap:12px;align-items:center;padding:10px;border-radius:14px;background:rgba(252,248,240,.72);border:1px solid var(--line-soft)}
+.blog-id{display:flex;align-items:center;gap:9px;min-width:0}
+.blog-id img{width:34px;height:34px;border-radius:11px;object-fit:cover;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--line);flex:none}
+.blog-id b{font-size:12px;font-weight:800;display:block;line-height:1.25}
+.blog-id span{font-size:10px;color:var(--ink-3);font-weight:700}
+.idx-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:9.5px;color:var(--ink-3);font-weight:700;margin-bottom:4px}
+.idx-top b{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.idx-top b.na{color:#B3A695;font-size:11px}
+.idx-bar{height:6px;border-radius:4px;background:#F0E7D9;overflow:hidden}
+.idx-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#A9BFA7,#5E7C60)}
+.idx-bar.na{background:repeating-linear-gradient(90deg,#EFE7DA 0 4px,#F7F1E6 4px 8px)}
+.vis-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:9.5px;color:var(--ink-3);font-weight:700;margin-bottom:4px}
+.vis-top b{font-size:11.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.spark{display:flex;align-items:flex-end;gap:3px;height:30px}
+.spark i{display:block;flex:1;min-height:3px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#C3D5BE,#7E9D7E)}
+.spark i.na{background:repeating-linear-gradient(180deg,#EDE5D7 0 3px,#F7F1E6 3px 6px)}
+.spark i.z{background:#E7DECF}
+
+/* footer */
+.foot{margin-top:16px;display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+.foot .card{padding:15px 17px}
+.foot h3{font-size:11.5px;font-weight:800;margin-bottom:7px;color:var(--ink-2)}
+.foot ul{display:flex;flex-direction:column;gap:4px}
+.foot li{font-size:10.5px;color:var(--ink-2);line-height:1.45;padding-left:11px;position:relative}
+.foot li::before{content:"";position:absolute;left:0;top:6px;width:5px;height:5px;border-radius:50%;background:var(--sage-m)}
+.foot p{font-size:10.5px;color:var(--ink-3);line-height:1.5}
+.sign{margin-top:14px;text-align:center;font-size:10px;color:#A99C8D;letter-spacing:.2px}
+
+@media (max-width:1000px){
+  .hero{grid-template-columns:1fr}
+  .hero-side{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .hero-side .hs-head{grid-column:1/-1}
+  .hero-foot{grid-column:1/-1}
+  .col-4,.col-5,.col-6,.col-7,.col-8{grid-column:span 12}
+  .foot{grid-template-columns:1fr}
+}
+@media (max-width:680px){
+  .wrap{padding:0 12px}
+  .brand h1{font-size:14px}
+  .brand p{display:none}
+  .tl-row{grid-template-columns:1fr}
+  .tl-detail{min-height:0}
+  .radar-grid{grid-template-columns:1fr}
+  .hero-side{grid-template-columns:1fr}
+  .stats{gap:6px}
+  .stat b{font-size:18px}
+  .blog{grid-template-columns:1fr 1fr;gap:8px}
+  .blog-id{grid-column:1/-1}
+  .ms-top{gap:6px}
+  .ms-num b{font-size:20px}
+  .stage-card{padding:8px 8px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+  .stage-3d{transform:none}
+}
+@media print{
+  .topbar,.quicknav{display:none}
+  body{background:#fff}
+  .card{break-inside:avoid;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="11" width="20" height="10" rx="3" fill="#7C5334"/>
+          <rect x="4.5" y="13" width="5" height="6" rx="1.5" fill="#E3D0B6"/>
+          <circle cx="15.5" cy="16" r="2.6" fill="#5E7C60"/>
+          <path d="M7 8.5C7 6 9 4 11.5 4" stroke="#9CB79A" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <div>
+        <h1>Pickle Office</h1>
+        <p>4인 합동 비서실 · 데일리 현황판</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="sync-pill"><span class="led"></span><span id="sync-text">동기화 확인 중</span></span>
+      <span class="clock" id="clock">--:--<small id="clock-date"></small></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="quicknav" aria-label="현황판 바로가기">
+    <div class="qnav-in" id="qnav">
+      <a class="qlink" href="#s1"><b>01</b>루틴</a>
+      <a class="qlink" href="#s2"><b>02</b>승인 대기함</a>
+      <a class="qlink" href="#s3"><b>03</b>키챌·체험단</a>
+      <a class="qlink" href="#s4"><b>04</b>경고등</a>
+      <a class="qlink" href="#s5"><b>05</b>마감일</a>
+      <a class="qlink" href="#s6"><b>06</b>원고 누적</a>
+      <a class="qlink" href="#s7"><b>07</b>발행량</a>
+      <a class="qlink" href="#s8"><b>08</b>키챌 참여</a>
+      <a class="qlink" href="#s9"><b>09</b>지수·방문자</a>
+    </div>
+  </nav>
+
+  <main id="main">
+    <!-- hero diorama -->
+    <section class="hero" aria-label="오피스 디오라마">
+      <div class="card stage-card">
+        <div class="stage" id="stage">
+          <span class="stage-tag">3D MINIATURE · 4 DESKS</span>
+          <div class="stage-3d" id="stage3d">
+            <img src="assets/office-diorama.webp" alt="따뜻한 나무 바닥의 3D 미니어처 사무실. 곰, 강아지, 다람쥐가 각자 책상에서 일하고 가운데 초록 AI 오브가 떠 있다." width="1254" height="1254" decoding="async" />
+            <div id="pins"></div>
+          </div>
+        </div>
+        <div class="stage-note" id="stage-note"></div>
+      </div>
+
+      <aside class="card hero-side" aria-label="데스크 4인">
+        <div class="hs-head"><h2>오늘의 데스크</h2><span id="desk-count">4 DESKS</span></div>
+        <div id="desk-list"></div>
+        <div class="hero-foot">
+          <span class="mini">🐻 곰 · 뷰티·클립</span>
+          <span class="mini">🐶 강아지 · 리빙·취합</span>
+          <span class="mini">🐿️ 다람쥐 · 서브블로그</span>
+          <span class="mini">🟢 AI · 전략·원고</span>
+        </div>
+      </aside>
+    </section>
+
+    <div class="board">
+      <!-- 01 -->
+      <section class="card col-7" id="s1" aria-labelledby="s1t">
+        <div class="sect-head">
+          <span class="sect-num">01</span>
+          <div>
+            <h2 class="sect-title" id="s1t">오전 9시 전 정기 루틴 신호등</h2>
+            <p class="sect-sub">08:30 감시 · 08:40 체험단 · 09:30 점검</p>
+          </div>
+          <div class="sect-tags"><span class="tag live" id="now-tag">지금 —</span></div>
+        </div>
+        <div class="tl-row" id="routine-row"></div>
+        <p class="foot-note" id="routine-note"></p>
+      </section>
+
+      <!-- 02 -->
+      <section class="card col-5" id="s2" aria-labelledby="s2t">
+        <div class="sect-head">
+          <span class="sect-num">02</span>
+          <div>
+            <h2 class="sect-title" id="s2t">대표님 확인 필요 / 승인 대기함</h2>
+            <p class="sect-sub">마감 임박 · 발행 대기 · 확인 필요</p>
+          </div>
+          <div class="sect-tags"><span class="tag sample" id="approval-tag">샘플</span></div>
+        </div>
+        <div class="stats" id="approval-stats"></div>
+        <ul class="rows" id="approval-list"></ul>
+        <p class="foot-note">승인 1건이면 담당 비서가 바로 다음 단계로 넘어갑니다.</p>
+      </section>
+
+      <!-- 03 -->
+      <section class="card col-7" id="s3" aria-labelledby="s3t">
+        <div class="sect-head">
+          <span class="sect-num">03</span>
+          <div>
+            <h2 class="sect-title" id="s3t">키챌 · 체험단 레이더</h2>
+            <p class="sect-sub">Top3 이탈 키워드 · pickle-ops 신규 체험단</p>
+          </div>
+          <div class="sect-tags"><span class="tag live" id="radar-scan">스캔 —</span><span class="tag sample">일부 샘플</span></div>
+        </div>
+        <div class="radar-grid">
+          <div class="panel">
+            <h3>Top3 이탈 키워드<span class="tag sample">샘플</span></h3>
+            <ol class="dep" id="dep-list"></ol>
+          </div>
+          <div class="panel">
+            <h3>신규 체험단<span class="tag live">pickle-ops</span></h3>
+            <div class="big"><b id="new-live">0</b><span>건 · 최근 48시간</span></div>
+            <p class="foot-note" id="new-live-note"></p>
+            <div class="plat" id="new-plat"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 -->
+      <section class="card col-5" id="s4" aria-labelledby="s4t">
+        <div class="sect-head">
+          <span class="sect-num">04</span>
+          <div>
+            <h2 class="sect-title" id="s4t">막힌 루틴 경고등</h2>
+            <p class="sect-sub">paused 일시중지 · 세션 만료 · 설계상 차단</p>
+          </div>
+          <div class="sect-tags"><span class="tag danger" id="block-count">0</span></div>
+        </div>
+        <div id="block-list"></div>
+      </section>
+
+      <!-- 05 -->
+      <section class="card col-12" id="s5" aria-labelledby="s5t">
+        <div class="sect-head">
+          <span class="sect-num">05</span>
+          <div>
+            <h2 class="sect-title" id="s5t">체험단 마감일</h2>
+            <p class="sect-sub">다가오는 마감 일정 · 마감일 기준 자동 D-day</p>
+          </div>
+          <div class="sect-tags"><span class="tag sample">샘플 일정</span></div>
+        </div>
+        <div class="dep-list" id="dep-list2"></div>
+      </section>
+
+      <!-- 06 -->
+      <section class="card col-5" id="s6" aria-labelledby="s6t">
+        <div class="sect-head">
+          <span class="sect-num">06</span>
+          <div>
+            <h2 class="sect-title" id="s6t">자동화 원고 누적 수량</h2>
+            <p class="sect-sub">초안 완료 기준 · 발행 완료 별도 집계</p>
+          </div>
+          <div class="sect-tags"><span class="tag live" id="ms-tag">실데이터</span></div>
+        </div>
+        <div class="ms-top" id="ms-top"></div>
+        <div class="ms-bar"><i id="ms-progress"></i></div>
+        <div class="chips" id="ms-chips"></div>
+        <div class="series" id="ms-series"></div>
+      </section>
+
+      <!-- 07 -->
+      <section class="card col-7" id="s7" aria-labelledby="s7t">
+        <div class="sect-head">
+          <span class="sect-num">07</span>
+          <div>
+            <h2 class="sect-title" id="s7t">발행 수량</h2>
+            <p class="sect-sub">블로그 계정별 최근 7일 · 요일별 발행 개수</p>
+          </div>
+          <div class="sect-tags"><span class="tag live" id="week-tag">최근 7일</span></div>
+        </div>
+        <div class="week-wrap">
+          <table class="week" id="week-table">
+            <thead id="week-head"></thead>
+            <tbody id="week-body"></tbody>
+          </table>
+        </div>
+        <div class="legend">
+          <span><i style="background:rgba(211,231,215,.9)"></i>발행 있음</span>
+          <span><i style="background:#EFE6D8"></i>발행 없음</span>
+          <span><i style="background:#E9E0D2"></i>미동기화</span>
+        </div>
+      </section>
+
+      <!-- 08 -->
+      <section class="card col-5" id="s8" aria-labelledby="s8t">
+        <div class="sect-head">
+          <span class="sect-num">08</span>
+          <div>
+            <h2 class="sect-title" id="s8t">주제별 키워드 챌린지 참여</h2>
+            <p class="sect-sub">키챌 참여 수량 · 목표 대비</p>
+          </div>
+          <div class="sect-tags"><span class="tag sample">샘플</span></div>
+        </div>
+        <div class="ket-total"><b id="ket-total">21</b><span id="ket-target">/ 36 목표</span></div>
+        <ul class="ket" id="ket-list"></ul>
+      </section>
+
+      <!-- 09 -->
+      <section class="card col-12" id="s9" aria-labelledby="s9t">
+        <div class="sect-head">
+          <span class="sect-num">09</span>
+          <div>
+            <h2 class="sect-title" id="s9t">블로그별 블로그 지수 + 방문자수</h2>
+            <p class="sect-sub">7일 방문자 추이 · 지수는 100점 환산</p>
+          </div>
+          <div class="sect-tags"><span class="tag live">7일</span><span class="tag sample">일부 샘플</span></div>
+        </div>
+        <div class="blogs" id="blog-list"></div>
+        <p class="foot-note">tatu1545 지수·방문자는 아직 동기화 전입니다(미동기화 표시). 통계 화면에서 확인된 값으로 <code>data/sns-metrics.json</code>을 채우면 그대로 반영됩니다.</p>
+      </section>
+    </div>
+
+    <div class="foot">
+      <section class="card">
+        <h3>데이터 기준 · 실데이터</h3>
+        <ul id="prov-live"></ul>
+      </section>
+      <section class="card">
+        <h3>샘플 표시 안내</h3>
+        <p id="prov-sample"></p>
+        <p style="margin-top:7px">공개 페이지입니다. 개인정보·정산 금액·계정 비밀번호는 담지 않습니다.</p>
+      </section>
+    </div>
+
+    <p class="sign" id="sign">Pickle Office · xsangraalx/pickle-office · <span id="updated-at"></span></p>
+  </main>
+</div>
+
+<script type="application/json" id="office-data">{"redacted":true}</script>
+<script type="application/json" id="sns-data">{"redacted":true}</script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- utilities ---------------- */
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (n) => (n == null ? "—" : Number(n).toLocaleString("ko-KR"));
+  const TZ = "Asia/Seoul";
+
+  function readJSON(id) {
+    const node = document.getElementById(id);
+    if (!node) return null;
+    try { return JSON.parse(node.textContent); } catch (e) { return null; }
+  }
+
+  const ACCENTS = {
+    red:   { color: "#B4483F", soft: "#FBEDEB" },
+    sky:   { color: "#41739C", soft: "#EBF2F8" },
+    green: { color: "#3D8055", soft: "#EAF4EC" },
+    ai:    { color: "#3D8055", soft: "#EAF4EC" }
+  };
+
+  let office = readJSON("office-data") || {};
+  let sns = readJSON("sns-data") || {};
+
+  /* KST clock helpers */
+  function kstNow() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false
+    }).formatToParts(new Date()).reduce((a, p) => (a[p.type] = p.value, a), {});
+    return {
+      ymd: parts.year + "-" + parts.month + "-" + parts.day,
+      hh: parts.hour === "24" ? "00" : parts.hour,
+      mm: parts.minute,
+      minutes: Number(parts.hour === "24" ? 0 : parts.hour) * 60 + Number(parts.minute)
+    };
+  }
+  const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+  function weekdayOf(ymd) {
+    const d = new Date(ymd + "T00:00:00+09:00");
+    return WEEK[d.getUTCDay() === 0 ? 0 : d.getUTCDay()] || "";
+  }
+  function daysUntil(iso) {
+    if (!iso) return null;
+    const a = new Date(kstNow().ymd + "T00:00:00+09:00").getTime();
+    const b = new Date(iso + "T00:00:00+09:00").getTime();
+    return Math.round((b - a) / 86400000);
+  }
+  function ddayLabel(d) {
+    if (d == null) return "—";
+    if (d < 0) return "지남";
+    if (d === 0) return "D-DAY";
+    return "D-" + d;
+  }
+
+  /* ---------------- header ---------------- */
+  function tickClock() {
+    const n = kstNow();
+    $("#clock").firstChild.nodeValue = n.hh + ":" + n.mm;
+    $("#clock-date").textContent = n.ymd.slice(5).replace("-", ".") + " (" + weekdayOf(n.ymd) + ")";
+    markNextRoutine(n.minutes);
+  }
+
+  let nextRoutineId = null;
+  function markNextRoutine(nowMin) {
+    const rs = (office.routines || []).slice().sort((a, b) => a.time.localeCompare(b.time));
+    if (!rs.length) return;
+    let next = rs.find((r) => {
+      const [h, m] = r.time.split(":").map(Number);
+      return h * 60 + m > nowMin;
+    });
+    const tomorrow = !next;
+    if (tomorrow) next = rs[0];
+    if (nextRoutineId !== next.id) {
+      nextRoutineId = next.id;
+      $$("#routine-row .tl").forEach((el) => el.classList.toggle("is-next", el.dataset.id === next.id));
+    }
+    const tag = $("#now-tag");
+    if (tag) {
+      const n = kstNow();
+      tag.textContent = "지금 " + n.hh + ":" + n.mm + " · " + (tomorrow ? "내일 " : "다음 ") + next.time + " " + next.name;
+    }
+  }
+
+  /* ---------------- agents / diorama ---------------- */
+  const PINS = {
+    gomdeng: { x: 24, y: 33 },
+    kkoomi: { x: 75, y: 28 },
+    porori: { x: 25, y: 61 },
+    chati: { x: 81, y: 54 }
+  };
+  const ROOMS = [
+    { id: "meeting", x: 50, y: 81, label: "대회의실", note: "주간 합동 회의 · 4자 역할 분담과 지침 인계" },
+    { id: "lounge", x: 52, y: 47, label: "라운지", note: "잠깐 쉬어 가는 자리 · 아이디어 메모 보관" }
+  ];
+
+  function renderAgents() {
+    const agents = office.agents || [];
+    const pins = $("#pins");
+    pins.innerHTML = agents.map((a) => {
+      const p = PINS[a.id] || { x: 50, y: 50 };
+      return '<button class="pin" type="button" data-agent="' + esc(a.id) + '" style="left:' + p.x + '%;top:' + p.y + '%" ' +
+        'aria-label="' + esc(a.name + " " + a.animal + " " + a.room) + '">' +
+        '<img class="pin-av" src="' + esc(a.avatar) + '" alt="" width="20" height="20" loading="lazy" />' +
+        esc(a.name) + '<i class="pin-dot" style="background:' + (ACCENTS[a.accent] || ACCENTS.green).color + '"></i></button>';
+    }).join("") + ROOMS.map((r) =>
+      '<button class="pin room" type="button" data-room="' + esc(r.id) + '" style="left:' + r.x + '%;top:' + r.y + '%">' + esc(r.label) + "</button>"
+    ).join("");
+
+    $("#desk-list").innerHTML = agents.map((a) => {
+      const ac = ACCENTS[a.accent] || ACCENTS.green;
+      return '<button class="desk" type="button" data-agent="' + esc(a.id) + '" style="--acc:' + ac.color + ';--acc-l:' + ac.soft + '">' +
+        '<span class="av"><img src="' + esc(a.avatar) + '" alt="" width="44" height="44" loading="lazy" /></span>' +
+        '<span>' +
+          '<span class="d-top"><span class="d-name">' + esc(a.name) + '</span><span class="d-animal">' + esc(a.animal) + "</span></span>" +
+          '<span class="d-role">' + esc(a.room) + " · " + esc(a.role) + "</span>" +
+          '<span class="d-task">' + esc(a.task) + "</span>" +
+        "</span></button>";
+    }).join("");
+
+    $("#desk-count").textContent = agents.length + " DESKS";
+    $("#pins").addEventListener("click", (e) => {
+      const b = e.target.closest(".pin");
+      if (!b) return;
+      if (b.dataset.room) selectRoom(b.dataset.room);
+      else selectAgent(b.dataset.agent);
+    });
+    $("#desk-list").addEventListener("click", (e) => {
+      const b = e.target.closest(".desk");
+      if (b) selectAgent(b.dataset.agent);
+    });
+    selectAgent(agents.length ? agents[0].id : null, true);
+  }
+
+  function selectAgent(id, silent) {
+    const agents = office.agents || [];
+    const a = agents.find((x) => x.id === id) || agents[0];
+    if (!a) return;
+    $$("#pins .pin").forEach((p) => p.classList.toggle("is-active", p.dataset.agent === a.id));
+    $$("#desk-list .desk").forEach((d) => d.classList.toggle("is-active", d.dataset.agent === a.id));
+    const note = $("#stage-note");
+    note.innerHTML = '<img class="sn-av" src="' + esc(a.avatar) + '" alt="" width="30" height="30" />' +
+      '<span class="sn-body"><b>' + esc(a.name) + " · " + esc(a.animal) + " · " + esc(a.role) + "</b>" +
+      "<span>" + esc(a.task) + "</span></span>";
+  }
+
+  function selectRoom(id) {
+    const r = ROOMS.find((x) => x.id === id);
+    if (!r) return;
+    $$("#pins .pin").forEach((p) => p.classList.toggle("is-active", p.dataset.room === id));
+    $$("#desk-list .desk").forEach((d) => d.classList.remove("is-active"));
+    $("#stage-note").innerHTML = '<span class="sn-body"><b>' + esc(r.label) + "</b><span>" + esc(r.note) + "</span></span>";
+  }
+
+  function initTilt() {
+    const stage = $("#stage"), inner = $("#stage3d");
+    if (!stage || !inner || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(hover: none)").matches) return;
+    stage.addEventListener("mousemove", (e) => {
+      const r = stage.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      inner.style.transform = "perspective(1400px) rotateX(" + (2.4 - py * 4).toFixed(2) + "deg) rotateY(" + (-1.6 + px * 5).toFixed(2) + "deg) scale(1.02)";
+    });
+    stage.addEventListener("mouseleave", () => {
+      inner.style.transform = "perspective(1400px) rotateX(2.4deg) rotateY(-1.6deg) scale(1.012)";
+    });
+  }
+
+  /* ---------------- 01 routines ---------------- */
+  function renderRoutines() {
+    const rs = office.routines || [];
+    $("#routine-row").innerHTML = rs.map((r) =>
+      '<article class="tl" data-state="' + esc(r.state) + '" data-id="' + esc(r.id) + '">' +
+        '<div class="tl-top"><span class="tl-time">' + esc(r.time) + "</span>" +
+          '<span class="housing" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
+        '<div class="tl-name">' + esc(r.name) + '<span class="who">' + esc(r.owner) + "</span></div>" +
+        '<p class="tl-detail">' + esc(r.detail) + "</p>" +
+        '<div class="tl-meta"><span class="tl-state">' + esc(r.state_text) + "</span>" +
+          (r.last_run ? "<span>마지막 " + esc(r.last_run) + "</span>" : "") +
+          (r.took ? "<span>· " + esc(r.took) + "</span>" : "") + "</div>" +
+      "</article>"
+    ).join("");
+    const warn = rs.filter((r) => r.state === "warn" || r.state === "late" || r.state === "fail").length;
+    $("#routine-note").textContent = warn
+      ? "주의 " + warn + "건 — 해당 루틴은 담당 비서가 재확인 후 신호가 바뀝니다. 시각은 매일 같은 순서로 돌아갑니다."
+      : "세 루틴 모두 정상입니다. 신호가 초록이면 별도 확인 없이 다음 단계로 진행합니다.";
+    markNextRoutine(kstNow().minutes);
+  }
+
+  /* ---------------- 02 approvals ---------------- */
+  function renderApprovals() {
+    const ap = office.approvals || {};
+    const c = ap.counts || {};
+    $("#approval-stats").innerHTML =
+      '<div class="stat s1"><b>' + num(c.deadline_soon) + '</b><span>마감 임박</span></div>' +
+      '<div class="stat s2"><b>' + num(c.publish_pending) + '</b><span>발행 대기</span></div>' +
+      '<div class="stat s3"><b>' + num(c.check_needed) + '</b><span>확인 필요</span></div>';
+    const KIND = { "마감 임박": "k-urgent", "발행 대기": "k-pub", "확인 필요": "k-chk" };
+    $("#approval-list").innerHTML = (ap.items || []).map((it) => {
+      const d = daysUntil(it.due);
+      return '<li class="row">' +
+        '<span class="row-kind ' + (KIND[it.kind] || "k-chk") + '">' + esc(it.kind) + "</span>" +
+        "<div><b>" + esc(it.title) + "</b><p>" + esc(it.ask) + "</p></div>" +
+        '<span class="row-meta"><em>' + esc(it.owner) + "</em>" + (it.due ? ddayLabel(d) : "상시") + "</span>" +
+      "</li>";
+    }).join("");
+    $("#approval-tag").textContent = ap.sample ? "샘플" : "실데이터";
+    $("#approval-tag").className = "tag " + (ap.sample ? "sample" : "live");
+  }
+
+  /* ---------------- 03 radar ---------------- */
+  function renderRadar() {
+    const r = office.radar || {};
+    const dep = r.departure || {};
+    const items = dep.items || [];
+    const max = Math.max(1, ...items.map((i) => i.keywords || 0));
+    $("#dep-list").innerHTML = items.map((it, i) =>
+      "<li><span class=\"rk\">" + (i + 1) + "</span>" +
+        "<span><span class=\"nm\">" + esc(it.topic) + "</span><span class=\"barg\"><i style=\"width:" +
+          Math.round(((it.keywords || 0) / max) * 100) + '%"></i></span></span>' +
+        '<span class="ct">' + num(it.keywords) + "<small class=\"" + (it.delta >= 0 ? "delta-up" : "delta-down") + "\">" +
+          (it.delta >= 0 ? "▲" : "▼") + Math.abs(it.delta) + "</small></span></li>"
+    ).join("");
+
+    const nc = r.new_campaigns || {};
+    $("#new-live").textContent = num(nc.live);
+    const at = nc.live_at ? nc.live_at.replace("T", " ").slice(5, 16) : "";
+    $("#new-live-note").textContent = (nc.live_source || "pickle-ops") + (at ? " · " + at + " 스캔" : "");
+    $("#new-plat").innerHTML = (nc.by_platform || []).map((p) =>
+      "<span>" + esc(p.platform) + " <b>" + num(p.count) + "</b></span>"
+    ).join("") + (nc.sample_candidates != null
+      ? '<span style="border-style:dashed;color:#7E5716;background:#FBF1DE">선별 대기 ' + num(nc.sample_candidates) + "건 · 샘플</span>"
+      : "");
+    $("#radar-scan").textContent = "스캔 " + (at ? at.slice(6) : "—");
+  }
+
+  /* ---------------- 04 blockers ---------------- */
+  function renderBlockers() {
+    const bs = office.blockers || [];
+    $("#block-list").innerHTML = bs.map((b) => {
+      const d = b.since && /^\d{4}-/.test(b.since) ? " · " + b.since.slice(5).replace("-", "/") + "부터" : (b.since ? " · " + b.since : "");
+      return '<div class="block" data-tone="' + esc(b.tone || "info") + '">' +
+        '<span class="bar"></span>' +
+        '<div><div class="b-top"><b>' + esc(b.routine) + '</b><span class="tag ' +
+          (b.tone === "danger" ? "danger" : b.tone === "warn" ? "warn" : "info") + '">' + esc(b.label) + "</span>" +
+          '<span class="since">' + esc(b.owner) + esc(d) + "</span></div>" +
+          "<p>" + esc(b.detail) + "</p>" +
+          '<p class="act">→ ' + esc(b.action) + "</p></div></div>";
+    }).join("");
+    const blocked = bs.filter((b) => b.type !== "policy").length;
+    $("#block-count").textContent = blocked + "건 막힘";
+  }
+
+  /* ---------------- 05 deadlines ---------------- */
+  function renderDeadlines() {
+    const ds = (office.deadlines || []).slice().sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+    $("#dep-list2").innerHTML = ds.map((d) => {
+      const dd = daysUntil(d.due);
+      const cls = dd == null ? "" : dd < 0 ? "past" : dd === 0 ? "d0" : dd === 1 ? "d1" : "";
+      return '<div class="dep-item">' +
+        '<span class="dday ' + cls + '">' + ddayLabel(dd) + "</span>" +
+        "<div><div class=\"di-t\">" + esc(d.campaign) + '</div><div class="di-s">' + esc(d.deliverable) + "</div></div>" +
+        '<div class="di-r"><b>' + esc(d.status) + "</b>" + esc(d.platform) + " · " + esc(d.owner) +
+          (d.due ? "<br>" + esc(d.due.slice(5).replace("-", "/")) : "") + "</div></div>";
+    }).join("");
+  }
+
+  /* ---------------- 06 manuscripts ---------------- */
+  function renderManuscripts() {
+    const m = office.manuscripts || {};
+    const total = m.total || 0, pub = m.published || 0;
+    const rate = total ? Math.round((pub / total) * 100) : 0;
+    $("#ms-top").innerHTML =
+      '<div class="ms-num"><b>' + num(total) + "</b><span>누적 원고</span></div>" +
+      '<div class="ms-num"><b>' + num(pub) + "</b><span>발행 완료</span></div>" +
+      '<div class="ms-num"><b>' + rate + "%</b><span>발행률</span></div>";
+    $("#ms-progress").style.width = (total ? Math.max(3, rate) : 0) + "%";
+    const s = (m.series || [])[0];
+    const chips = [];
+    if (s && s.count) {
+      const start = parseInt((s.range || "001").slice(0, 3), 10) || 1;
+      for (let i = start; i < start + s.count; i++) chips.push(String(i).padStart(3, "0"));
+    }
+    $("#ms-chips").innerHTML = chips.map((c) => "<span>" + c + "</span>").join("") ||
+      '<span style="background:#F2ECE1;color:#8B7F72;border-color:#E7DCCB">초안 없음</span>';
+    $("#ms-series").innerHTML = (m.series || []).map((x) =>
+      '<div><span class="sn">' + esc(x.name) + "</span><span class=\"tag " + (x.sample === false ? "live" : "sample") + '">' +
+      (x.sample === false ? "실데이터" : "샘플") + '</span><span class="sv">' + num(x.count) + "편</span></div>"
+    ).join("") + (m.sample_series || []).map((x) =>
+      '<div style="opacity:.85"><span class="sn">' + esc(x.name) + '</span><span class="tag sample">샘플</span>' +
+      '<span class="sv">' + num(x.count) + "편</span></div>"
+    ).join("");
+    const liveOnly = (m.series || []).every((x) => x.sample === false);
+    $("#ms-tag").textContent = liveOnly ? "tatu1545 실데이터" : "일부 샘플";
+    $("#ms-tag").className = "tag " + (liveOnly ? "live" : "sample");
+  }
+
+  /* ---------------- 07 weekly publish ---------------- */
+  function renderWeek() {
+    const w = sns.week || {};
+    const days = w.days || ["월", "화", "수", "목", "금", "토", "일"];
+    const dates = w.dates || [];
+    $("#week-head").innerHTML = "<tr><th>채널</th>" + days.map((d, i) =>
+      "<th>" + esc(d) + '<span class="dt">' + esc(dates[i] || "") + "</span></th>"
+    ).join("") + "<th>7일 합</th><th>목표</th></tr>";
+
+    $("#week-body").innerHTML = (sns.channels || []).map((c) => {
+      const arr = c.publish_7d || [];
+      const cells = days.map((_, i) => {
+        const v = arr[i];
+        if (v == null) return '<td class="cnt na">–</td>';
+        return '<td class="cnt ' + (v > 0 ? "on" : "off") + '">' + (v > 0 ? v : "·") + "</td>";
+      }).join("");
+      const sum = arr.reduce((a, b) => a + (b || 0), 0);
+      return '<tr' + (c.sample === false ? ' class="tatu"' : "") + ">" +
+        '<td class="acct"><span class="acct-in"><img src="' + esc(c.avatar) + '" alt="" width="24" height="24" loading="lazy" />' +
+          "<span><b>" + esc(c.name) + "</b><span>" + esc(c.handle) + " · " + esc(c.owner) +
+          (c.sample === false ? " · 실데이터" : " · 샘플") + "</span></span></span></td>" +
+        cells +
+        '<td class="tot">' + sum + "</td>" +
+        '<td class="tot">' + (c.publish_target != null ? c.publish_target : "—") + "</td></tr>";
+    }).join("");
+
+    const w2 = w.label ? w.label + " (" + (w.start || "").slice(5).replace("-", "/") + "~" + (w.end || "").slice(5).replace("-", "/") + ")" : "최근 7일";
+    $("#week-tag").textContent = w2;
+  }
+
+  /* ---------------- 08 keyword challenge ---------------- */
+  function renderKet() {
+    const kc = sns.keyword_challenge || {};
+    const topics = kc.topics || [];
+    $("#ket-total").textContent = num(kc.total_joined != null ? kc.total_joined : topics.reduce((a, t) => a + (t.joined || 0), 0));
+    $("#ket-target").textContent = "/ " + num(kc.total_target != null ? kc.total_target : topics.reduce((a, t) => a + (t.target || 0), 0)) + " 목표 · " + (kc.window || "");
+    $("#ket-list").innerHTML = topics.map((t) => {
+      const pct = t.target ? Math.min(100, Math.round((t.joined / t.target) * 100)) : 0;
+      return "<li><span class=\"kt\">" + esc(t.topic) + "<span>" + esc(t.owner || "") + "</span></span>" +
+        '<span class="kb"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="kv">' + num(t.joined) + ' <small>/ ' + num(t.target) + "</small></span></li>";
+    }).join("");
+  }
+
+  /* ---------------- 09 blog index & visitors ---------------- */
+  function renderBlogs() {
+    const blogs = (sns.channels || []).filter((c) => c.kind === "blog");
+    $("#blog-list").innerHTML = blogs.map((c) => {
+      const idx = c.index || {};
+      const hasIdx = idx.score != null;
+      const vis = c.visitors_7d || [];
+      const known = vis.filter((v) => v != null);
+      const max = known.length ? Math.max.apply(null, known) : 0;
+      const bars = vis.map((v) => {
+        if (v == null) return '<i class="na" title="미동기화"></i>';
+        const h = max ? Math.max(8, Math.round((v / max) * 100)) : 8;
+        return '<i style="height:' + h + '%" title="' + num(v) + '명"></i>';
+      }).join("");
+      const sum = c.visitors_total != null ? c.visitors_total : (known.length === vis.length && known.length ? known.reduce((a, b) => a + b, 0) : null);
+      return '<div class="blog">' +
+        '<div class="blog-id"><img src="' + esc(c.avatar) + '" alt="" width="34" height="34" loading="lazy" />' +
+          "<span><b>" + esc(c.name) + "</b><span>" + esc(c.handle) + " · " + esc(c.owner) +
+          (c.sample === false ? "" : " · 샘플") + "</span></span></div>" +
+        '<div><div class="idx-top"><span>블로그 지수</span>' +
+          '<b class="' + (hasIdx ? "" : "na") + '">' + (hasIdx ? idx.score + " / 100 · " + esc(idx.label) : "미동기화") + "</b></div>" +
+          '<div class="idx-bar ' + (hasIdx ? "" : "na") + '"><i style="width:' + (hasIdx ? idx.score : 0) + '%"></i></div></div>' +
+        '<div><div class="vis-top"><span>방문자 7일</span><b>' + (sum != null ? num(sum) + "명" : "미동기화") + "</b></div>" +
+          '<div class="spark">' + bars + "</div></div>" +
+      "</div>";
+    }).join("");
+  }
+
+  /* ---------------- footer / provenance ---------------- */
+  function renderFooter() {
+    const p = office.provenance || {};
+    $("#prov-live").innerHTML = (p.live || []).map((t) => "<li>" + esc(t) + "</li>").join("");
+    $("#prov-sample").textContent = p.sample || "";
+    const src = (office.office && office.office.source) || {};
+    $("#updated-at").textContent = "데이터 생성 " + (office.generated_at || "").replace("T", " ").slice(0, 16) + " KST";
+    const sync = $("#sync-text");
+    if (sync) sync.textContent = src.repo ? src.repo.split("/")[1] + " 연동" : "동기화";
+  }
+
+  /* ---------------- nav scroll spy ---------------- */
+  function initSpy() {
+    const links = $$("#qnav .qlink");
+    const map = new Map(links.map((l) => [l.getAttribute("href").slice(1), l]));
+    if (!("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        links.forEach((l) => l.classList.remove("is-cur"));
+        const l = map.get(en.target.id);
+        if (l) l.classList.add("is-cur");
+      });
+    }, { rootMargin: "-45% 0px -50% 0px", threshold: 0 });
+    $$(".board > section").forEach((s) => io.observe(s));
+  }
+
+  /* ---------------- boot ---------------- */
+  function boot() {
+    if (office && Object.keys(office).length) {
+      document.title = (office.office && office.office.name || "Pickle Office") + " · 합동 비서실 현황판";
+    }
+    renderAgents();
+    renderRoutines();
+    renderApprovals();
+    renderRadar();
+    renderBlockers();
+    renderDeadlines();
+    renderManuscripts();
+    renderWeek();
+    renderKet();
+    renderBlogs();
+    renderFooter();
+    initTilt();
+    initSpy();
+    tickClock();
+    setInterval(tickClock, 30000);
+  }
+
+  /* live JSON wins when served over http(s) — keeps data files editable */
+  (async function load() {
+    try {
+      if (location.protocol === "http:" || location.protocol === "https:") {
+        const [a, b] = await Promise.all([
+          fetch("data/office-state.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          fetch("data/sns-metrics.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        ]);
+        if (a) office = a;
+        if (b) sns = b;
+      }
+    } catch (e) { /* fall back to embedded data */ }
+    boot();
+  })();
+})();
+</script>
+</body>
+</html>

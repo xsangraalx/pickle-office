@@ -1,0 +1,191 @@
+# 데이터 필드 안내
+
+현황판은 JSON 두 개로 움직입니다. 모든 시각은 `Asia/Seoul` 기준이며,
+`2026-11-29T01:30:00+09:00` 같은 ISO 8601 형식을 씁니다.
+
+수정 후에는 반드시 `python3 scripts/embed_data.py` 를 실행하세요.
+
+---
+
+## 1. `data/office-state.json`
+
+| 필드 | 설명 |
+| --- | --- |
+| `schema_version` | 데이터 형식 버전 |
+| `generated_at` | 이 파일을 만든 시각 (화면 하단에 표시) |
+| `timezone` | 표시 시간대 |
+| `office` | 이름·한 줄 소개·데스크 수·데이터 출처 저장소 |
+| `provenance.live` | 실제 확인된 값 목록 (하단 카드) |
+| `provenance.sample` | 샘플 값 설명 (하단 카드) |
+| `agents[]` | 캐릭터 4명 |
+| `routines[]` | 정기 루틴 3개 |
+| `approvals` | 승인 대기함 |
+| `radar` | 키챌·체험단 레이더 |
+| `blockers[]` | 막힌 루틴 경고등 |
+| `deadlines[]` | 체험단 마감 일정 |
+| `manuscripts` | 자동화 원고 누적 |
+
+### agents[]
+
+```json
+{
+  "id": "porori",
+  "name": "포로리",
+  "animal": "다람쥐",
+  "emoji": "🐿️",
+  "accent": "green",
+  "avatar": "assets/agents/porori.webp",
+  "room": "데스크 03",
+  "role": "서브 블로그 반자동화",
+  "scope": "생활건강 tatu1545 원고·이미지 적재",
+  "status": "작업 중",
+  "status_tone": "work",
+  "task": "원고 001~016 초안 완료 · 017번 키워드 중복 점검",
+  "reports": ["...", "..."]
+}
+```
+
+- `accent`: `red` | `sky` | `green` | `ai` — 카드·핀의 포인트 색을 정합니다.
+- `avatar`: `assets/agents/` 아래 이미지 경로. 320×320 정사각형을 권장합니다.
+- 캐릭터의 디오라마 위치는 `index.html` 의 `PINS` 객체에서 퍼센트로 지정합니다
+  (`{ "porori": { "x": 25, "y": 61 } }`). 이미지를 바꾸면 이 값도 함께 맞춰 주세요.
+
+### routines[]
+
+```json
+{
+  "id": "r-0840", "time": "08:40", "name": "체험단 스캔", "owner": "곰뎅",
+  "state": "ok", "state_text": "정상",
+  "last_run": "08:41:05", "took": "2분 11초",
+  "detail": "신규 후보 6건 수집 → 승인 대기 6건",
+  "sample": false
+}
+```
+
+- `state`: `ok`(초록) | `warn`(노랑) | `late`(빨강) | `fail`(빨강) | `wait`(회색)
+- 화면은 현재 시각과 비교해 "다음 루틴"을 자동으로 강조합니다.
+
+### approvals
+
+```json
+"approvals": {
+  "sample": true,
+  "counts": { "deadline_soon": 3, "publish_pending": 2, "check_needed": 5 },
+  "items": [
+    { "id": "a1", "kind": "마감 임박", "title": "수분 크림 리뷰 (레뷰)",
+      "owner": "곰뎅", "due": "2026-11-29", "ask": "사진 6장 최종 선택 승인" }
+  ]
+}
+```
+
+- `kind`: `마감 임박` | `발행 대기` | `확인 필요` (그 밖의 값은 '확인 필요' 색으로 표시)
+- `due`가 있으면 D-day가 자동 계산됩니다. 비워 두면 '상시'로 표시됩니다.
+
+### radar
+
+```json
+"radar": {
+  "departure": {
+    "label": "Top3 이탈 키워드", "window": "최근 7일", "sample": true,
+    "items": [{ "topic": "생활건강", "keywords": 12, "delta": 3 }]
+  },
+  "new_campaigns": {
+    "live": 0, "live_at": "2026-11-29T00:15:00+09:00",
+    "live_source": "pickle-ops · campaigns/latest.json",
+    "sample_candidates": 6,
+    "by_platform": [{ "platform": "레뷰", "count": 3 }]
+  }
+}
+```
+
+- `departure.items` 최대 3개를 권장합니다(막대는 최댓값 기준 상대 폭).
+- `new_campaigns.live` 는 `pickle-ops` 스캔 결과의 실제 건수입니다.
+
+### blockers[]
+
+```json
+{ "routine": "레뷰 체험단 스캔", "type": "session", "label": "세션 만료",
+  "since": "2026-11-26", "detail": "재로그인 대기", "action": "대표님 1회 재로그인",
+  "owner": "곰뎅", "tone": "danger", "sample": true }
+```
+
+- `tone`: `danger` | `warn` | `info`
+- `type: "policy"` 는 "설계상 차단"으로, 막힘 건수에서 제외됩니다.
+
+### deadlines[]
+
+```json
+{ "campaign": "수분 크림 리뷰", "platform": "레뷰", "owner": "곰뎅",
+  "due": "2026-11-29", "status": "마감 임박",
+  "deliverable": "블로그 1편 · 사진 6장", "sample": true }
+```
+
+### manuscripts
+
+```json
+"manuscripts": {
+  "total": 16, "published": 0, "sample": false,
+  "series": [{ "name": "생활건강 tatu1545", "range": "001~016",
+               "count": 16, "published": 0, "owner": "포로리", "sample": false }],
+  "sample_series": [{ "name": "뷰티 (메인)", "count": 12, "published": 4, "owner": "곰뎅" }]
+}
+```
+
+- `series.range` 의 시작 번호부터 `count` 개까지 번호 칩을 자동 생성합니다.
+
+---
+
+## 2. `data/sns-metrics.json`
+
+### week
+
+```json
+"week": { "label": "최근 7일", "start": "2026-11-23", "end": "2026-11-29",
+          "days": ["월","화","수","목","금","토","일"],
+          "dates": ["11.23","11.24","11.25","11.26","11.27","11.28","11.29"] }
+```
+
+월요일 시작 기준입니다. 주가 바뀌면 `start`·`end`·`dates` 를 함께 옮기고
+각 채널의 `publish_7d`·`visitors_7d` 배열도 7칸으로 맞춰 주세요.
+
+### channels[]
+
+```json
+{
+  "id": "tatu1545", "kind": "blog",
+  "name": "생활건강", "handle": "tatu1545",
+  "topic": "스포츠 테이핑 · 운동정보 · 생활건강 · 식단정보",
+  "owner": "포로리", "agent_id": "porori", "accent": "green",
+  "avatar": "assets/agents/porori.webp",
+  "publish_7d": [0,0,0,0,0,0,0], "publish_total": 0, "publish_target": 3,
+  "index": { "score": null, "label": "미동기화", "sample": false },
+  "visitors_7d": [null,null,null,null,null,null,null], "visitors_total": null,
+  "drafts": 16, "note": "원고 001~016 초안 완료 · 발행 0편", "sample": false
+}
+```
+
+- `kind`: `blog` 는 7번(발행)과 9번(지수·방문자)에 모두, `clip` 은 7번에만 나옵니다.
+- `publish_7d`: 요일별 발행 개수. 모르는 값은 `null` → 표에 `–`로 표시됩니다.
+- `index.score`: 0~100. `null` 이면 "미동기화"로 표시되고 막대가 점선이 됩니다.
+- `visitors_7d`: 일별 방문자. `null` 이면 점선 막대로 표시됩니다.
+- `sample: false` 인 채널은 표에서 연한 초록 배경으로 강조됩니다.
+
+### keyword_challenge
+
+```json
+"keyword_challenge": {
+  "label": "주제별 키워드 챌린지 참여 수량",
+  "window": "이번 주 (11.23~11.29)", "sample": true,
+  "total_joined": 21, "total_target": 36,
+  "topics": [{ "topic": "생활건강", "joined": 8, "target": 12, "owner": "포로리" }]
+}
+```
+
+---
+
+## 샘플 값을 실데이터로 바꿀 때
+
+1. 해당 블록의 `"sample": true` → `false` (또는 배열 항목이면 그 채널/항목만).
+2. 화면 태그가 **샘플 → 실데이터**로 바뀌는지 확인합니다.
+3. `generated_at` 을 갱신합니다.
+4. `python3 scripts/embed_data.py` 실행 후 커밋합니다.
