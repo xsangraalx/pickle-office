@@ -71,7 +71,7 @@ def feed_line(key: str, entry: dict, label: str) -> str:
         bits.append("RSS 7일 %d편" % publish)
     if visitors is not None:
         win = entry.get("visitor_window", "")
-        bits.append("방문자 %s명%s" % (num(visitors), " %s" % win if win else ""))
+        bits.append("방문자 %s명 %s" % (num(visitors), "(%s)" % win if win else ""))
     else:
         bits.append("방문자 비공개")
     stamp = "%s %s" % (at[5:10], at[11:16]) if len(at) >= 16 else ""
