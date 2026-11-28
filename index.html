@@ -104,13 +104,14 @@ ul,ol{list-style:none}
 .desk:hover{background:rgba(247,241,230,.9);border-color:var(--line-soft)}
 .desk.is-active{background:#fff;border-color:#E2D3BC;box-shadow:0 10px 22px -18px rgba(74,49,32,.9)}
 .desk .av{position:relative;width:44px;height:44px;border-radius:14px;overflow:hidden;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--acc-l),0 2px 6px -3px rgba(74,49,32,.5)}
+.desk .d-body{display:block;min-width:0}
 .desk .av img{width:100%;height:100%;object-fit:cover}
 .desk .av::after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid #fff}
 .desk .d-top{display:flex;align-items:center;gap:6px}
 .desk .d-name{font-size:13px;font-weight:800}
 .desk .d-animal{font-size:10.5px;font-weight:700;color:var(--acc);background:var(--acc-l);border-radius:999px;padding:1px 6px}
-.desk .d-role{font-size:11.5px;color:var(--ink-3);font-weight:600;margin-top:1px}
-.desk .d-task{font-size:11px;color:var(--ink-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk .d-role{display:block;font-size:11.5px;color:var(--ink-3);font-weight:600;margin-top:1px}
+.desk .d-task{display:block;font-size:11px;color:var(--ink-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px 4px 2px}
 .hs-sum{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:2px;padding-top:11px;border-top:1px dashed var(--line)}
 .hs-sum div{border-radius:12px;background:linear-gradient(180deg,#FFFDF9,#F8F2E7);border:1px solid var(--line-soft);padding:8px 9px;box-shadow:inset 0 1px 0 #fff}
@@ -691,7 +692,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
     gomdeng: { x: 24, y: 33 },
     kkoomi: { x: 75, y: 28 },
     porori: { x: 24, y: 63 },
-    chati: { x: 81, y: 54 }
+    chati: { x: 84, y: 43 }
   };
   const ROOMS = [
     { id: "meeting", x: 50, y: 81, label: "대회의실", note: "주간 합동 회의 · 4자 역할 분담과 지침 인계" },
@@ -715,7 +716,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       const ac = ACCENTS[a.accent] || ACCENTS.green;
       return '<button class="desk" type="button" data-agent="' + esc(a.id) + '" style="--acc:' + ac.color + ';--acc-l:' + ac.soft + '">' +
         '<span class="av"><img src="' + esc(a.avatar) + '" alt="" width="44" height="44" loading="lazy" /></span>' +
-        '<span>' +
+        '<span class="d-body">' +
           '<span class="d-top"><span class="d-name">' + esc(a.name) + '</span><span class="d-animal">' + esc(a.animal) + "</span></span>" +
           '<span class="d-role">' + esc(a.room) + " · " + esc(a.role) + "</span>" +
           '<span class="d-task">' + esc(a.task) + "</span>" +
