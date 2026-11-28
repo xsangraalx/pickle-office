@@ -70,8 +70,9 @@ assets/agents/*.webp            캐릭터 아바타 4종
 scripts/build_data.py           파트 JSON 병합 → 화면용 JSON 2개
 scripts/fetch_public_metrics.py 네이버 공개 RSS·방문자수 수집
 scripts/embed_data.py           화면용 JSON 을 index.html 안에 다시 심기
-.github/workflows/update-metrics.yml  하루 4회 공개 지표 자동 수집
-.github/workflows/sync-data.yml       파트 JSON 변경 시 자동 병합
+.github/workflows/update-metrics.yml  하루 4회 공개 지표 자동 수집 (미활성)
+.github/workflows/sync-data.yml       파트 JSON 변경 시 자동 병합 (미활성)
+docs/actions/                   위 두 워크플로우 원본 + 활성화 절차
 docs/data-guide.md              데이터 필드 설명
 ```
 
@@ -80,7 +81,7 @@ docs/data-guide.md              데이터 필드 설명
 1. **자기 파트 파일만** 고칩니다. (곰뎅 `data/parts/gomdeng.json`, 꼬미 `…/kkoomi.json`,
    포로리 `…/porori.json`, 채티 `…/chati.json`)
 2. `updated_at` 을 지금 시각으로 바꿉니다. (`2026-11-29T14:05:00+09:00`)
-3. 커밋·푸시하면 **`파트 JSON 병합` 워크플로우**가 `data/office-state.json` ·
+3. 커밋·푸시하면 **`파트 JSON 병합` 워크플로우**가 (켜져 있을 때) `data/office-state.json` ·
    `data/sns-metrics.json` · `index.html` 을 다시 만들어 커밋합니다.
 4. 화면을 바로 확인하고 싶으면 로컬에서 `python3 scripts/build_data.py && python3 scripts/embed_data.py`.
 
@@ -104,6 +105,19 @@ docs/data-guide.md              데이터 필드 설명
 `공개 지표 자동 수집` 워크플로우가 **KST 06:00 · 12:00 · 18:00 · 23:50** 과 수동 실행
 (`workflow_dispatch`) 때 돌면서 `data/metrics/public-feed.json` 을 갱신하고 커밋합니다.
 생활건강 블로그는 방문자수를 공개하지 않아 방문자 칸이 비어 있고, 그 사실이 각주에 적힙니다.
+
+### 자동화 켜기 (한 번만)
+
+워크플로우 파일은 `docs/actions/` 에 준비해 두었습니다. Pickle GitHub 연결(App)에 `workflows`
+권한이 없어 `.github/workflows/` 로 바로 올리지 못했습니다.
+
+1. **Settings → Secrets and variables → Actions** 에 `BLOG_ID_BEAUTY` · `BLOG_ID_LIVING` ·
+   `BLOG_ID_HEALTH` 세 개를 등록합니다.
+2. `docs/actions/update-metrics.yml` · `docs/actions/sync-data.yml` 을 `.github/workflows/` 로
+   옮겨 커밋합니다. (GitHub 화면에서 새 파일로 붙여넣어도 됩니다.)
+3. **Actions → 공개 지표 자동 수집 → Run workflow** 로 한 번 수동 실행해 확인합니다.
+
+자세한 절차는 `docs/actions/README.md`.
 
 ### 실데이터와 샘플
 
