@@ -6,7 +6,7 @@
 
 - **공개 주소** — `https://xsangraalx.github.io/pickle-office/`
   (저장소 **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`** 를 한 번 켜면 위 주소로 열립니다.)
-- **정적 페이지** — 빌드 도구 없이 `index.html` 하나와 JSON 2개로 동작합니다.
+- **정적 페이지** — 빌드 도구 없이 `index.html` 하나와 JSON 으로 동작합니다.
 - **공개 저장소** — 개인정보·정산 금액·계정 비밀번호는 담지 않습니다.
 
 ## 캐릭터
@@ -21,7 +21,8 @@
 
 **뭉치 자리**는 기존 대회의실 자리를 넓혀 잡은 다섯 번째 자리입니다. 디오라마 아래쪽에
 큰 빈 책상을 놓고, 점선 방 영역과 `연결 예정` 이름표로 표시했습니다. 아침에 뭉치 Pickle이
-연결되면 `data/office-state.json` 의 `pending_members` 를 `agents` 로 옮기고 아바타·역할을 채우면 됩니다.
+연결되면 `data/parts/common.json` 의 `pending_members` 를 담당 파트의 `agent` 로 옮기고
+아바타·역할을 채우면 됩니다.
 
 ## 현황판 7개 항목
 
@@ -29,15 +30,14 @@
 
 - **01** 대표 필수 확인 — 승인 대기(마감 임박 · 발행 대기 · 확인 필요) + 막힌 루틴 경고등
 - **02** 오전 9시 전 정기 루틴 신호등 — `08:30 감시 · 08:40 체험단 · 09:30 점검`
-- **03** 체험단 마감일 — `D-DAY` ~ `D-5` 안에 마감되는 일정만
+- **03** 체험단 마감일 · 신규 체험단 — 왼쪽 `D-DAY`~`D-5` 마감 일정, 오른쪽 `pickle-ops` 48시간 신규 스캔
 - **04** 블로그별 블로그 지수 + 방문자수 — 뷰티 > 리빙 > 생활건강 순 (블스피 추정/실측·세부 지표 + 7일 방문자)
-- **05** 키워드 챌린지 · 레이더 — 왼쪽 주제별 키챌 참여 수량(뷰티 > 리빙 > 생활건강 > 육아), 오른쪽 채널별 키챌 레이더(Top3 이탈 키워드 · 리빙 키챌 순위)
+- **05** 키워드 챌린지 · 키챌 레이더 — 왼쪽 주제별 키챌 참여 수량, 오른쪽 채널별 레이더
 - **06** 자동화 원고 누적 수량
 - **07** 발행 수량 — 블로그 계정별 최근 7일, 요일별 발행 개수 · 뷰티 > 리빙 > 생활건강 > 클립 순
 
 대표가 봐야 할 것(승인 대기 + 막힌 루틴)을 `01 대표 필수 확인` 한 장에 모으고, 그 뒤로 오늘 볼 것 —
 루틴 · 마감 · 지수 · 키챌·레이더 · 원고 · 발행 — 순서입니다.
-번호가 화면 순서를 그대로 따라가고, 상단 바로가기 메뉴도 같은 순서·같은 번호입니다.
 상단 바로가기는 모바일에서도 가로 스크롤 없이 여러 줄로 접혀 `01`~`07` 이 한눈에 다 보입니다.
 `오늘의 데스크` 요약 배지(승인 대기 · 이번 주 발행 · 누적 원고 · 막힌 루틴)는 누르면 해당 항목으로 바로 이동합니다.
 
@@ -56,24 +56,54 @@
 ## 구조
 
 ```
-index.html                 현황판 (CSS·JS 포함, 외부 라이브러리 없음)
-data/office-state.json     루틴·승인·레이더·경고등·마감·원고·캐릭터
-data/sns-metrics.json      채널별 발행량·지수·방문자·키챌
-assets/office-diorama.webp 4데스크 + 라운지 + 뭉치 자리 3D 미니어처
-assets/agents/*.webp       캐릭터 아바타 4종
-scripts/embed_data.py      JSON 을 index.html 에 다시 심는 스크립트
-docs/data-guide.md         데이터 필드 설명
+index.html                      현황판 (CSS·JS 포함, 외부 라이브러리 없음)
+data/parts/common.json          공통 값 (사무실 정보·주간·공통 문구·뭉치 자리)
+data/parts/gomdeng.json         곰뎅 담당 (뷰티 · 클립)
+data/parts/kkoomi.json          꼬미 담당 (리빙)
+data/parts/porori.json          포로리 담당 (생활건강)
+data/parts/chati.json           채티 담당 (전략 · 대량 원고)
+data/metrics/public-feed.json   블로그 공개 지표 자동 수집 결과 (Actions 가 씀)
+data/office-state.json          ↑ 를 병합한 화면용 파일 (자동 생성 · 직접 고치지 않음)
+data/sns-metrics.json           ↑ 를 병합한 화면용 파일 (자동 생성 · 직접 고치지 않음)
+assets/office-diorama.webp      4데스크 + 라운지 + 뭉치 자리 3D 미니어처
+assets/agents/*.webp            캐릭터 아바타 4종
+scripts/build_data.py           파트 JSON 병합 → 화면용 JSON 2개
+scripts/fetch_public_metrics.py 네이버 공개 RSS·방문자수 수집
+scripts/embed_data.py           화면용 JSON 을 index.html 안에 다시 심기
+.github/workflows/update-metrics.yml  하루 4회 공개 지표 자동 수집
+.github/workflows/sync-data.yml       파트 JSON 변경 시 자동 병합
+docs/data-guide.md              데이터 필드 설명
 ```
 
-## 데이터 고치기
+## 데이터 고치기 — 담당자는 자기 파트 하나만
 
-1. `data/*.json` 을 수정합니다.
-2. `python3 scripts/embed_data.py` 를 실행해 `index.html` 안의 사본을 갱신합니다.
-3. 커밋 후 `main` 에 푸시하면 GitHub Pages 에 반영됩니다.
+1. **자기 파트 파일만** 고칩니다. (곰뎅 `data/parts/gomdeng.json`, 꼬미 `…/kkoomi.json`,
+   포로리 `…/porori.json`, 채티 `…/chati.json`)
+2. `updated_at` 을 지금 시각으로 바꿉니다. (`2026-11-29T14:05:00+09:00`)
+3. 커밋·푸시하면 **`파트 JSON 병합` 워크플로우**가 `data/office-state.json` ·
+   `data/sns-metrics.json` · `index.html` 을 다시 만들어 커밋합니다.
+4. 화면을 바로 확인하고 싶으면 로컬에서 `python3 scripts/build_data.py && python3 scripts/embed_data.py`.
+
+여러 사람이 동시에 작업해도 서로 다른 파일을 고치기 때문에 **충돌이 나지 않습니다.**
+생성 파일(`data/office-state.json`, `data/sns-metrics.json`, `index.html` 임베드 부분)은 직접 고치지 마세요.
+손으로 고친 내용은 다음 병합에서 사라집니다.
+
+- 주간(`week`)·주제별 키챌 기준이 바뀌는 값, 사무실 정보, 공통 문구는 `data/parts/common.json` 입니다.
+  (주간 배열은 공개 지표 수집 결과를 따르므로 월요일이 되면 자동으로 새 주가 됩니다.)
 
 `http(s)` 로 열리면 화면이 `data/*.json` 을 직접 읽고, 파일을 직접 열었을 때는
-`index.html` 에 심어 둔 사본을 사용합니다. 그래서 JSON 만 고치고 스크립트를 돌리지 않으면
-서버에서는 최신, 로컬 파일에서는 이전 값이 보일 수 있습니다.
+`index.html` 에 심어 둔 사본을 사용합니다.
+
+### 공개 지표 자동 수집
+
+`scripts/fetch_public_metrics.py` 가 로그인 없이 공개된 값만 읽습니다.
+
+- 최근 7일 발행량 — 네이버 블로그 공개 RSS
+- 최근 5일 방문자수 — 네이버 블로그 공개 방문자수 응답
+
+`공개 지표 자동 수집` 워크플로우가 **KST 06:00 · 12:00 · 18:00 · 23:50** 과 수동 실행
+(`workflow_dispatch`) 때 돌면서 `data/metrics/public-feed.json` 을 갱신하고 커밋합니다.
+생활건강 블로그는 방문자수를 공개하지 않아 방문자 칸이 비어 있고, 그 사실이 각주에 적힙니다.
 
 ### 실데이터와 샘플
 
@@ -83,15 +113,19 @@ docs/data-guide.md         데이터 필드 설명
 
 ## 공개 저장소 규칙
 
-이 저장소는 **공개**입니다. 다음은 어떤 파일에도 넣지 않습니다.
+이 저장소는 **공개**입니다. 다음은 어떤 파일에도, 커밋 메시지에도 넣지 않습니다.
 
 - 비밀번호·토큰·API 키, 로그인 쿠키
+- **블로그 ID·계정 핸들** — 화면에는 주제명(`뷰티` · `리빙` · `생활건강`)만 씁니다.
+  자동 수집에 필요한 블로그 ID 는 **GitHub Actions Secrets**(`BLOG_ID_BEAUTY` ·
+  `BLOG_ID_LIVING` · `BLOG_ID_HEALTH`)에만 두고, 스크립트는 환경변수로만 받습니다.
+- **실제 업체·캠페인명은 가운데를 `*` 로 가립니다.** 예: `아**셀 1차`, `천*재`, `다*`,
+  `통****상`. 문서·예시에서도 실제 이름을 그대로 쓰지 않습니다.
 - 정산·매출·광고비 등 금액
 - 가족·건강·인증 정보, 고객 개인정보
 - 진행 중인 사업의 비공개 자료
 
 현황판에는 운영 지표(루틴 상태, 발행 편수, 마감 일정, 블로그 지수)만 담습니다.
-블로그 계정 핸들은 화면에 쓰지 않고 주제명(`뷰티` · `리빙` · `생활건강`)으로만 표기합니다.
 
 ## 크레딧
 

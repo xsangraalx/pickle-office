@@ -1,253 +1,257 @@
 # 데이터 필드 안내
 
-현황판은 JSON 두 개로 움직입니다. 모든 시각은 `Asia/Seoul` 기준이며,
-`2026-11-29T01:30:00+09:00` 같은 ISO 8601 형식을 씁니다.
+현황판은 **담당자별 파트 JSON** 을 병합한 결과 두 파일로 움직입니다.
+모든 시각은 `Asia/Seoul` 기준이며, `2026-11-29T01:30:00+09:00` 같은 ISO 8601 형식을 씁니다.
 
-수정 후에는 반드시 `python3 scripts/embed_data.py` 를 실행하세요.
+```
+data/parts/common.json          공통 값
+data/parts/{gomdeng,kkoomi,porori,chati}.json   담당자별 파트
+data/metrics/public-feed.json   공개 지표 자동 수집 결과 (Actions)
+        │  python3 scripts/build_data.py
+        ▼
+data/office-state.json          화면용 (자동 생성)
+data/sns-metrics.json           화면용 (자동 생성)
+        │  python3 scripts/embed_data.py
+        ▼
+index.html 안의 <script type="application/json">  (file:// 로 열 때 쓰는 사본)
+```
+
+**직접 고치는 파일은 `data/parts/` 안의 자기 파트 하나뿐입니다.**
+`data/office-state.json` · `data/sns-metrics.json` · `index.html` 의 임베드 사본은 생성물이라
+손으로 고쳐도 다음 병합에서 사라집니다.
 
 ---
 
-## 1. `data/office-state.json`
+## 1. 파트 파일 (담당자별)
 
-| 필드 | 설명 |
+```json
+{
+  "part": "kkoomi",
+  "name": "꼬미",
+  "updated_at": "2026-11-29T04:45:00+09:00",
+  "agent": { "…에이전트 카드…" },
+  "provenance": ["이 사람이 확인한 실데이터 한 줄"],
+  "routines": [{ "…루틴…" }],
+  "approvals": [{ "…승인 대기 항목…" }],
+  "deadlines": [{ "…마감 일정…" }],
+  "blockers": [{ "…막힌 루틴…" }],
+  "radar": { "living": { "…레이더…" }, "new_campaigns": { "…신규 체험단…" } },
+  "manuscripts": [{ "…원고 시리즈…" }],
+  "channels": [{ "…SNS 채널…" }],
+  "keyword_challenge": [{ "topic": "리빙", "joined": 5, "target": 8, "owner": "꼬미", "sample": true }],
+  "pending_members": []
+}
+```
+
+| 필드 | 병합 결과에서 가는 곳 |
 | --- | --- |
-| `schema_version` | 데이터 형식 버전 |
-| `generated_at` | 이 파일을 만든 시각 (화면 하단에 표시) |
-| `timezone` | 표시 시간대 |
-| `office` | 이름·한 줄 소개·데스크 수·데이터 출처 저장소 |
-| `provenance.live` | 실제 확인된 값 목록 (하단 카드) |
-| `provenance.sample` | 샘플 값 설명 (하단 카드) |
-| `agents[]` | 캐릭터 4명 |
-| `pending_members[]` | 아직 연결되지 않은 자리(뭉치) — 연결 예정 표시 |
-| `routines[]` | 정기 루틴 3개 |
-| `approvals` | 승인 대기함 |
-| `radar` | 키챌·체험단 레이더 |
-| `blockers[]` | 막힌 루틴 경고등 |
-| `deadlines[]` | 체험단 마감 일정 |
-| `manuscripts` | 자동화 원고 누적 |
+| `agent` | `office-state.json` 의 `agents[]` (순서는 `common.agent_order`) |
+| `provenance[]` | `provenance.live[]` (공통 문구 다음, 담당자 순서대로 이어 붙임) |
+| `routines[]` | `routines[]` — `time` 오름차순 정렬 |
+| `approvals[]` | `approvals.items[]` — `마감 임박` → `발행 대기` → `확인 필요` → 마감일 순. `counts` 는 `kind` 로 자동 계산 |
+| `deadlines[]` | `deadlines[]` — 마감일 오름차순 |
+| `blockers[]` | `blockers[]` |
+| `radar.*` | `radar` — 같은 키는 먼저 읽은 파트가 이김(`departure` → `living` → `new_campaigns`) |
+| `manuscripts[]` | `manuscripts.series[]`, `total`·`published` 는 시리즈 합계로 자동 계산 |
+| `channels[]` | `sns-metrics.json` 의 `channels[]` (순서는 `common.channel_order`) |
+| `keyword_challenge[]` | `keyword_challenge.topics[]`, 합계 자동 계산 |
+| `pending_members[]` | `pending_members[]` |
+| `updated_at` | `generated_at` 후보 (파트·공통·수집 결과 중 가장 최근 시각) |
 
-### agents[]
+### 새 항목을 넣을 때
 
-```json
-{
-  "id": "porori",
-  "name": "포로리",
-  "animal": "다람쥐",
-  "emoji": "🐿️",
-  "accent": "green",
-  "avatar": "assets/agents/porori.webp",
-  "room": "데스크 03",
-  "role": "서브 블로그 반자동화",
-  "scope": "생활건강 원고·이미지 적재",
-  "status": "작업 중",
-  "status_tone": "work",
-  "task": "원고 001~016 초안 완료 · 017번 키워드 중복 점검",
-  "reports": ["...", "..."]
-}
-```
+- `id` 는 파트 안에서 겹치지 않게 붙입니다(`a1`, `a2`, `r-0830` 처럼).
+- 승인 대기·마감·루틴에는 `owner` 를 반드시 넣습니다. 캐릭터 필터가 `owner` 로 거릅니다.
+- 마감 `due` 는 `YYYY-MM-DD`. 화면은 D-DAY~D-5 만 보여 주고 지난 일정은 자동으로 뺍니다.
+- 끝난 항목은 파트에서 지웁니다. 지난 마감을 계속 두면 `13 지난 일정` 안내 숫자만 늘어납니다.
 
-- `accent`: `red` | `sky` | `green` | `ai` — 카드·핀의 포인트 색을 정합니다.
-- `avatar`: `assets/agents/` 아래 이미지 경로. 320×320 정사각형을 권장합니다.
-- 캐릭터의 디오라마 위치는 `index.html` 의 `PINS` 객체에서 퍼센트로 지정합니다
-  (`{ "porori": { "x": 25, "y": 61 } }`). 이미지를 바꾸면 이 값도 함께 맞춰 주세요.
-- 방 영역(`ROOMS`)은 `x`·`y` 만 있으면 작은 라벨 핀으로, `w`·`h` 를 함께 주면 디오라마 위에
-  넓은 점선 방 영역으로 그립니다. 뭉치 자리가 `w`/`h` 를 쓰는 예입니다.
-
-### pending_members[]
+### channels[] — 채널 하나
 
 ```json
 {
-  "id": "mungchi",
-  "name": "뭉치",
-  "room": "뭉치",
-  "seat": "뭉치 자리",
-  "role": "연결 예정",
-  "status": "연결 예정",
-  "status_tone": "wait",
-  "eta": "오전",
-  "note": "오전에 Pickle 연결 예정 · 자리와 이름표만 먼저 잡아 둠",
+  "id": "living-main", "kind": "blog",
+  "name": "리빙", "handle": "비공개",
+  "topic": "리빙 · 푸드 · 방문 체험단",
+  "owner": "꼬미", "agent_id": "kkoomi", "accent": "sky",
+  "avatar": "assets/agents/kkoomi.webp",
+  "feed_key": "living",
+  "publish_7d": [7,5,3,4,3,2,0], "publish_total": 24, "publish_target": 7,
+  "index": { "score": 71, "label": "최적1", "sample": false },
+  "visitors_7d": [null,null,null,null,null,null,null], "visitors_total": null,
+  "drafts": 0,
+  "note_base": "블스피 11-27 실측 최적1(71점)",
   "sample": false
 }
 ```
 
-- 아직 연결되지 않은 자리입니다. 디오라마에는 점선 방 영역과 `연결 예정` 이름표,
-  데스크 목록에는 점선 카드로 나타납니다.
-- 실제로 연결되면 이 항목을 `agents[]` 로 옵기고 `PINS` 에 위치를 넣으세요.
+- `feed_key`(`beauty` · `living` · `health`)를 적으면 `public-feed.json` 의 발행량·방문자가
+  `publish_7d` · `publish_total` · `visitors_7d` · `visitors_total` 에 자동으로 덮입니다.
+  `feed_key` 가 없는 채널(클립 등)은 파트에 적은 값을 그대로 씁니다.
+- `note_base` 는 사람이 쓴 설명입니다. 병합할 때 자동 수집 수치가 앞에 붙어 `note` 가 됩니다.
+- `handle` 은 공개 저장소 규칙상 `비공개` 로 둡니다. 실제 ID 는 Actions Secrets 에만 있습니다.
+- `kind`: `blog` 는 07(발행)과 04(지수·방문자)에, `clip` 은 07 에만 나옵니다.
+- 순서는 `index.html` 의 `WEEK_ORDER`·`BLOG_ORDER` 가 정합니다. 채널을 추가하면 그 목록에도
+  id 를 넣어 주세요.
 
-### routines[]
-
-```json
-{
-  "id": "r-0840", "time": "08:40", "name": "체험단 스캔", "owner": "곰뎅",
-  "state": "ok", "state_text": "정상",
-  "last_run": "08:41:05", "took": "2분 11초",
-  "detail": "신규 후보 6건 수집 → 승인 대기 6건",
-  "sample": false
-}
-```
-
-- `state`: `ok`(초록) | `warn`(노랑) | `late`(빨강) | `fail`(빨강) | `wait`(회색)
-- 화면은 현재 시각과 비교해 "다음 루틴"을 자동으로 강조합니다.
-
-### approvals
+### index — 블로그 지수(블스피 등 비공식)
 
 ```json
-"approvals": {
-  "sample": true,
-  "counts": { "deadline_soon": 3, "publish_pending": 2, "check_needed": 5 },
-  "items": [
-    { "id": "a1", "kind": "마감 임박", "title": "수분 크림 리뷰 (레뷰)",
-      "owner": "곰뎅", "due": "2026-11-29", "ask": "사진 6장 최종 선택 승인" }
+"index": {
+  "score": 71, "label": "최적1", "sample": false,
+  "source": "블스피", "as_of": "2026-11-27",
+  "disclaimer": "비공식 추정 서비스 값 — 네이버 공식 지표가 아닙니다.",
+  "estimate": { "grade": "최적1", "level": 9, "score": 83.6, "percentile": "상위 13%" },
+  "measured": { "grade": "최적1", "score": 71 },
+  "metrics": [
+    { "key": "정확매칭 색인", "value": 100 },
+    { "key": "색인지연", "value": 100 },
+    { "key": "체인", "value": 100 },
+    { "key": "통합검색 노출", "value": 25 },
+    { "key": "주제 일관성", "value": 20 }
   ]
 }
 ```
 
-- `kind`: `마감 임박` | `발행 대기` | `확인 필요` (그 밖의 값은 '확인 필요' 색으로 표시)
-- `due`가 있으면 D-day가 자동 계산됩니다. 비워 두면 '상시'로 표시됩니다.
+- `score`·`label` 은 **실측** 값을 씁니다. 추정값은 `estimate` 에 두어 비교 줄에만 나타납니다.
+- `metrics[].value` 는 0~100 또는 `null`(사이트가 값을 주지 않은 항목 → 화면에 `–`).
+- `25`·`20` 처럼 낮은 항목은 그대로 두고, 섹션 하단 각주에 `비공식 추정` 문구를 유지합니다.
+
+---
+
+## 2. `data/parts/common.json`
+
+| 필드 | 설명 |
+| --- | --- |
+| `schema_version` | 데이터 형식 버전 |
+| `updated_at` | 공통 문구를 마지막으로 고친 시각 |
+| `timezone` | 표시 시간대 |
+| `office` | 이름·한 줄 소개·데스크 수·데이터 출처 저장소 |
+| `agent_order` | `agents[]` 순서 |
+| `channel_order` | `channels[]` 순서 (클립까지) |
+| `feed_labels` | 자동 수집 결과 한 줄에 쓸 채널 이름 (`beauty`/`living`/`health`) |
+| `provenance` | 모두에게 해당하는 실데이터 문구 |
+| `provenance_sample` | 샘플 값 설명 (하단 카드) |
+| `week` | 주간 창 — 수집 결과의 `week` 가 있으면 그쪽이 우선 |
+| `keyword_challenge` | 주제별 키챌 제목·기간, `extra_topics`(담당 없는 주제) |
+| `approvals_sample` | 승인함 샘플 여부 |
+| `blockers` | 공통 경고등 |
+| `pending_members` | 연결 예정 자리(뭉치) |
+
+---
+
+## 3. `data/metrics/public-feed.json` — 자동 수집 결과
+
+`scripts/fetch_public_metrics.py` 가 씁니다. **사람이 고치지 않습니다.**
+
+```json
+{
+  "fetched_at": "2026-11-29T04:34:04+09:00",
+  "source": "네이버 블로그 공개 RSS · 공개 방문자수(비로그인 조회)",
+  "week": { "start": "2026-11-23", "end": "2026-11-29", "dates": ["11.23", "…"] },
+  "channels": {
+    "living": {
+      "ok": true,
+      "publish_7d": [7,5,3,4,3,2,0], "publish_total": 24,
+      "latest_post_at": "2026-11-28T05:30+09:00",
+      "visitors_7d": [null,null,3643,4182,3746,3727,549], "visitors_total": 15847,
+      "visitor_window": "11.25~11.29", "visitor_days": 5, "visitors_ok": true
+    },
+    "health": { "ok": true, "visitors_ok": false,
+                "visitors_note": "방문자수 비공개(공개 API 미제공)" }
+  }
+}
+```
+
+- 키는 **채널 키**만 씁니다. 블로그 ID 는 저장소 어디에도 남지 않습니다(환경변수로만 입력).
+- 수집이 실패한 채널은 직전 값을 유지하고 `stale_publish` / `stale_visitors` 를 붙입니다.
+  화면에는 `(직전값)` 으로 표시됩니다.
+- 주는 월요일 시작입니다. `week` 가 바뀌면 각 채널 배열도 새 주 기준으로 다시 채워집니다.
+
+### 실행
+
+```bash
+BLOG_ID_BEAUTY=... BLOG_ID_LIVING=... BLOG_ID_HEALTH=... \
+  python3 scripts/fetch_public_metrics.py      # -> data/metrics/public-feed.json
+python3 scripts/build_data.py                  # -> data/office-state.json, data/sns-metrics.json
+python3 scripts/embed_data.py                  # -> index.html 임베드 사본
+python3 scripts/build_data.py --check          # 생성 파일이 최신인지 검사(다르면 종료코드 1)
+```
+
+GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 18:00 · 23:50 에
+같은 순서를 자동으로 돌립니다. 파트 JSON 만 푸시하면 `sync-data.yml` 이 병합·임베드만 다시 합니다.
+
+---
+
+## 4. 병합 결과 — `data/office-state.json`
+
+| 필드 | 설명 |
+| --- | --- |
+| `generated_at` | 파트·공통·수집 결과 중 가장 최근 시각 (화면 하단) |
+| `provenance.live` | 자동 수집 한 줄 + 공통 문구 + 담당자별 문구 |
+| `agents[]` | 캐릭터 카드 |
+| `pending_members[]` | 아직 연결되지 않은 자리(뭉치) |
+| `routines[]` | 정기 루틴 — `state`: `ok`(초록) · `warn`(노랑) · `late`/`fail`(빨강) · `wait`(회색) |
+| `approvals` | `counts` 자동 계산 + `items` |
+| `radar` | `departure`(뷰티 Top3 이탈) · `living`(리빙 키챌 순위) · `new_campaigns`(48시간 신규) |
+| `blockers[]` | 막힌 루틴 경고등 — `tone`: `danger` · `warn` · `info`, `type: "policy"` 는 막힘 건수에서 제외 |
+| `deadlines[]` | 체험단 마감 — `due` 기준 D-DAY~D-5 만 표시 |
+| `manuscripts` | 자동화 원고 누적 — `series[].range` 시작 번호부터 `count` 개까지 번호 칩 생성 |
+
+### approvals.items[]
+
+```json
+{ "id": "a1", "kind": "마감 임박", "title": "아**셀 1차 (레뷰)",
+  "owner": "곰뎅", "due": "2026-11-29", "ask": "원고 등록 마감 — 발행 완료 여부 확인" }
+```
+
+- `kind`: `마감 임박` | `발행 대기` | `확인 필요` (그 밖의 값은 '확인 필요' 색)
+- `due` 가 있으면 D-day 자동 계산, 비우면 '상시'.
 
 ### radar
 
 ```json
 "radar": {
-  "departure": {
-    "channel": "뷰티", "owner": "곰뎅",
-    "label": "Top3 이탈 키워드", "window": "최근 7일", "sample": false,
-    "items": [{ "topic": "생활건강", "keywords": 12, "delta": 3 }]
-  },
-  "living": {
-    "channel": "리빙", "owner": "꼬미",
-    "label": "리빙 키챌 순위", "window": "최근 7일", "sample": false,
-    "linked": false,
-    "note": "리빙 키챌 순위가 아직 연결되지 않았습니다",
-    "items": []
-  },
-  "new_campaigns": {
-    "channel": "리빙", "owner": "꼬미",
-    "live": 0, "live_at": "2026-11-29T00:15:00+09:00",
-    "live_source": "pickle-ops · campaigns/latest.json",
-    "sample_candidates": 6,
-    "by_platform": [{ "platform": "레뷰", "count": 3 }]
-  }
+  "departure": { "channel": "뷰티", "owner": "곰뎅", "label": "Top3 이탈 키워드",
+                 "window": "11-27 03:01 회차", "sample": false,
+                 "items": [{ "topic": "바리깡추천 3→9위", "keywords": 6, "delta": -6 }] },
+  "living": { "channel": "리빙", "owner": "꼬미", "linked": true, "items": [] },
+  "new_campaigns": { "channel": "리빙", "owner": "꼬미", "live": 0,
+                     "live_at": "2026-11-29T00:15:00+09:00",
+                     "live_source": "pickle-ops · campaigns/latest.json",
+                     "by_platform": [{ "platform": "레뷰", "count": 3 }] }
 }
 ```
 
-- 채널별 레이더는 `owner` 로 담당자가 정해집니다 — `뷰티` 는 곰뎅, `리빙` 은 꼬미입니다.
-  화면의 캐릭터 필터를 누르면 그 담당자 채널의 레이더만 보입니다.
-- `items` 가 비어 있고 `linked: false` 면 수치가 아직 없다는 뜻으로 `note` 를 그대로 보여 줍니다.
-- `departure.items` 최대 3개를 권장합니다(막대는 최댓값 기준 상대 폭).
-- `new_campaigns.live` 는 `pickle-ops` 스캔 결과의 실제 건수이고, 담당은 `owner`(꼬미)입니다.
-
-### blockers[]
-
-```json
-{ "routine": "레뷰 체험단 스캔", "type": "session", "label": "세션 만료",
-  "since": "2026-11-26", "detail": "재로그인 대기", "action": "대표님 1회 재로그인",
-  "owner": "곰뎅", "tone": "danger", "sample": true }
-```
-
-- `tone`: `danger` | `warn` | `info`
-- `type: "policy"` 는 "설계상 차단"으로, 막힘 건수에서 제외됩니다.
-
-### deadlines[]
-
-```json
-{ "campaign": "수분 크림 리뷰", "platform": "레뷰", "owner": "곰뎅",
-  "due": "2026-11-29", "status": "마감 임박",
-  "deliverable": "블로그 1편 · 사진 6장", "sample": true }
-```
-
-### manuscripts
-
-```json
-"manuscripts": {
-  "total": 16, "published": 0, "sample": false,
-  "series": [{ "name": "생활건강", "range": "001~016",
-               "count": 16, "published": 0, "owner": "포로리", "sample": false }],
-  "sample_series": [{ "name": "뷰티 (메인)", "count": 12, "published": 4, "owner": "곰뎅" }]
-}
-```
-
-- `series.range` 의 시작 번호부터 `count` 개까지 번호 칩을 자동 생성합니다.
+- 레이더 담당은 `owner` 로 정해집니다 — 뷰티는 곰뎅, 리빙은 꼬미.
+- `items` 가 비고 `linked: false` 면 `note` 를 그대로 보여 줍니다.
+- `new_campaigns.live` 는 `pickle-ops` 스캔 결과의 실제 건수입니다.
 
 ---
 
-## 2. `data/sns-metrics.json`
+## 5. 병합 결과 — `data/sns-metrics.json`
 
-### week
+| 필드 | 설명 |
+| --- | --- |
+| `week` | 주간 창 (수집 결과가 있으면 그 값) |
+| `channels[]` | 채널 + 발행량·지수·방문자·`note` |
+| `keyword_challenge` | `topics[]` · `total_joined` · `total_target` 자동 계산 |
 
-```json
-"week": { "label": "최근 7일", "start": "2026-11-23", "end": "2026-11-29",
-          "days": ["월","화","수","목","금","토","일"],
-          "dates": ["11.23","11.24","11.25","11.26","11.27","11.28","11.29"] }
-```
-
-월요일 시작 기준입니다. 주가 바뀌면 `start`·`end`·`dates` 를 함께 옮기고
-각 채널의 `publish_7d`·`visitors_7d` 배열도 7칸으로 맞춰 주세요.
-
-### channels[]
-
-```json
-{
-  "id": "health-main", "kind": "blog",
-  "name": "생활건강", "handle": "비공개",
-  "topic": "스포츠 테이핑 · 운동정보 · 생활건강 · 식단정보",
-  "owner": "포로리", "agent_id": "porori", "accent": "green",
-  "avatar": "assets/agents/porori.webp",
-  "publish_7d": [0,0,0,0,0,0,0], "publish_total": 0, "publish_target": 3,
-  "index": {
-    "score": 71, "label": "최적1", "sample": false,
-    "source": "블스피", "as_of": "2026-11-27",
-    "disclaimer": "비공식 추정 서비스 값 — 네이버 공식 지표가 아닙니다.",
-    "estimate": { "grade": "최적1", "level": 9, "score": 83.6, "percentile": "상위 13%" },
-    "measured": { "grade": "최적1", "score": 71 },
-    "metrics": [
-      { "key": "정확매칭 색인", "value": 100 },
-      { "key": "색인지연", "value": 100 },
-      { "key": "체인", "value": 100 },
-      { "key": "통합검색 노출", "value": 25 },
-      { "key": "주제 일관성", "value": 20 }
-    ]
-  },
-  "visitors_7d": [null,null,null,null,null,null,null], "visitors_total": null,
-  "drafts": 16, "note": "원고 001~016 초안 완료 · 발행 0편", "sample": false
-}
-```
-
-- `kind`: `blog` 는 7번(발행)과 9번(지수·방문자)에 모두, `clip` 은 7번에만 나옵니다.
-- 배열 순서는 화면 순서와 무관합니다 — 7번(발행 수량)은 `index.html` 의 `WEEK_ORDER`(뷰티 > 리빙 > 생활건강 > 클립),
-  9번(지수)은 `BLOG_ORDER` 순으로 정렬되니, 채널을 추가하면 그 목록에 id 를 넣어 주세요.
-- `publish_7d`: 요일별 발행 개수. 모르는 값은 `null` → 표에 `–`로 표시됩니다.
-- `index.score`: 0~100. `null` 이면 "미동기화"로 표시되고 막대가 점선이 됩니다.
-- `index` 세부 필드 — 외부 블로그 지수 사이트(블스피) 값을 옮길 때 씁니다. 모두 선택 사항이며,
-  없으면 그 줄이 그려지지 않습니다.
-  - `source`·`as_of`: 출처 이름과 기준일. 화면에 `기준 2026-11-27 블스피(비공식)`으로 찍힙니다.
-  - `estimate`: 사이트가 추정한 등급·점수. `{ grade, level, score, percentile }` — `percentile` 은
-    `"상위 13%"` 같은 문자열 또는 `null`.
-  - `measured`: 같은 날 실측(집계) 등급·점수. `{ grade, score }`.
-  - `metrics`: 세부 지표 배열. `[{ key, value }]` 이고 `value` 는 0~100 또는 `null`(사이트가 값을
-    주지 않은 항목 → 화면에 `–`). 권장 순서는 정확매칭 색인 · 색인지연 · 체인 · 통합검색 노출 · 주제 일관성.
-  - `index.score`(막대·큰 숫자)는 **실측** 점수를 넣고, `label` 도 실측 등급을 씁니다. 추정값은
-    `estimate` 에 두어 비교 줄에만 나타납니다. 블스피는 비공식 추정 서비스이므로
-    `disclaimer` 와 섹션 하단 각주에 그 사실을 함께 적습니다.
-- `visitors_7d`: 일별 방문자. `null` 이면 점선 막대로 표시됩니다.
+- `publish_7d`: 요일별 발행 개수. 모르는 값은 `null` → 표에 `–`.
+- `visitors_7d`: 일별 방문자. `null` 이면 점선 막대.
+- `index.score` 가 `null` 이면 "미동기화"로 표시되고 막대가 점선이 됩니다.
 - `sample: false` 인 채널은 표에서 연한 초록 배경으로 강조됩니다.
 
-### keyword_challenge
-
-```json
-"keyword_challenge": {
-  "label": "주제별 키워드 챌린지 참여 수량",
-  "window": "이번 주 (11.23~11.29)", "sample": true,
-  "total_joined": 21, "total_target": 36,
-  "topics": [{ "topic": "생활건강", "joined": 8, "target": 12, "owner": "포로리" }]
-}
-```
-
 ---
 
-## 샘플 값을 실데이터로 바꿀 때
+## 6. 공개 저장소 마스킹 규칙
 
-1. 해당 블록의 `"sample": true` → `false` (또는 배열 항목이면 그 채널/항목만).
-2. 화면 태그가 **샘플 → 실데이터**로 바뀌는지 확인합니다.
-3. `generated_at` 을 갱신합니다.
-4. `python3 scripts/embed_data.py` 실행 후 커밋합니다.
+이 저장소는 공개입니다. 값을 적을 때:
+
+| 대상 | 쓰는 법 |
+| --- | --- |
+| 블로그 ID·핸들 | `handle` 은 `비공개`. 실제 ID 는 Actions Secrets 에만 |
+| 실제 업체·캠페인명 | 가운데를 `*` 로 — `아**셀 1차`, `천*재`, `다*`, `통****상` |
+| 금액·정산 | 쓰지 않음 |
+| 가족·건강·인증·고객 정보 | 쓰지 않음 |
+
+마스킹은 화면·문서·예시·커밋 메시지 모두에 똑같이 적용합니다.
