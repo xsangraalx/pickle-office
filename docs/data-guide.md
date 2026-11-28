@@ -89,7 +89,7 @@ index.html 안의 <script type="application/json">  (file:// 로 열 때 쓰는 
   `feed_key` 가 없는 채널(클립 등)은 파트에 적은 값을 그대로 씁니다.
 - `note_base` 는 사람이 쓴 설명입니다. 병합할 때 자동 수집 수치가 앞에 붙어 `note` 가 됩니다.
 - `handle` 은 공개 저장소 규칙상 `비공개` 로 둡니다. 실제 ID 는 Actions Secrets 에만 있습니다.
-- `kind`: `blog` 는 07(발행)과 04(지수·방문자)에, `clip` 은 07 에만 나옵니다.
+- `kind`: `blog` 는 06(발행)과 04(지수·방문자)에, `clip` 은 06(발행) 에만 나옵니다.
 - 순서는 `index.html` 의 `WEEK_ORDER`·`BLOG_ORDER` 가 정합니다. 채널을 추가하면 그 목록에도
   id 를 넣어 주세요.
 

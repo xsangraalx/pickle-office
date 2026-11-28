@@ -371,6 +371,23 @@ tr.tatu td{background:rgba(238,243,236,.35)}
 .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px;font-size:10px;color:var(--ink-3);font-weight:600}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 
+/* 06 발행 수량 · 원고 누적 — 한 메뉴 안 두 층 (위: 발행 · 아래: 원고) */
+.pub-stack{display:flex;flex-direction:column;gap:10px}
+.pub-block{border-radius:var(--r-md);border:1px solid var(--line-soft);background:linear-gradient(180deg,#FFFDF9,#FAF5EA);padding:12px 13px}
+.pub-block h3{font-size:11.5px;font-weight:800;color:var(--ink-2);display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.pub-block h3 .mini{margin-left:auto;font-weight:700}
+.pub-ms{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.pub-ms-a,.pub-ms-b{min-width:0}
+.pub-ms .series{margin-top:0}
+.pub-ms-cap{font-size:10px;font-weight:800;color:var(--ink-3);display:flex;align-items:baseline;gap:6px;margin-bottom:7px}
+.pub-ms-cap span{font-weight:700;color:#A99C8D}
+.pub-block .chips{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line-soft)}
+@media (max-width:860px){
+  .pub-ms{grid-template-columns:1fr;gap:12px}
+  .pub-block{padding:11px}
+  .pub-block h3 .mini{margin-left:0}
+}
+
 /* keychallenge */
 .ket{display:flex;flex-direction:column;gap:9px}
 .ket li{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr) auto;align-items:center;gap:9px}
@@ -526,8 +543,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       <a class="qlink" href="#s3"><b>03</b>체험단</a>
       <a class="qlink" href="#s4"><b>04</b>지수·방문자</a>
       <a class="qlink" href="#s5"><b>05</b>키챌·레이더</a>
-      <a class="qlink" href="#s6"><b>06</b>원고 누적</a>
-      <a class="qlink" href="#s7"><b>07</b>발행량</a>
+      <a class="qlink" href="#s6"><b>06</b>발행·원고</a>
     </div>
   </nav>
 
@@ -676,42 +692,45 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         <p class="foot-note">주제별 참여 수량은 주간 집계 · 레이더는 채널별 담당(뷰티 · 곰뎅 / 리빙 · 꼬미)으로 나뉩니다. 캐릭터를 누르면 두 칸 모두 그 담당자 항목만 남습니다.</p>
       </section>
 
-      <!-- 06 -->
-      <section class="card col-5" id="s6" aria-labelledby="s6t">
+      <!-- 06 발행 수량 + 원고 누적 — 한 메뉴 안에서 위: 발행, 아래: 원고 -->
+      <section class="card col-12" id="s6" aria-labelledby="s6t">
         <div class="sect-head">
           <span class="sect-num">06</span>
           <div>
-            <h2 class="sect-title" id="s6t">자동화 원고 누적 수량</h2>
-            <p class="sect-sub">초안 완료 기준 · 발행 완료 별도 집계</p>
+            <h2 class="sect-title" id="s6t">발행 수량 · 자동화 원고 누적</h2>
+            <p class="sect-sub">위 · 블로그 계정별 최근 7일 발행 개수 / 아래 · 초안 완료 기준 누적 원고</p>
           </div>
-          <div class="sect-tags"><span class="tag live" id="ms-tag">실데이터</span></div>
+          <div class="sect-tags"><span class="tag live" id="week-tag">최근 7일</span><span class="tag live" id="ms-tag">실데이터</span></div>
         </div>
-        <div class="ms-top" id="ms-top"></div>
-        <div class="ms-bar"><i id="ms-progress"></i></div>
-        <div class="chips" id="ms-chips"></div>
-        <div class="series" id="ms-series"></div>
-      </section>
-
-      <!-- 07 -->
-      <section class="card col-7" id="s7" aria-labelledby="s7t">
-        <div class="sect-head">
-          <span class="sect-num">07</span>
-          <div>
-            <h2 class="sect-title" id="s7t">발행 수량</h2>
-            <p class="sect-sub">블로그 계정별 최근 7일 · 요일별 발행 개수</p>
+        <div class="pub-stack">
+          <div class="pub-block" aria-labelledby="s6a">
+            <h3 id="s6a">발행 수량<span class="mini">블로그 계정별 최근 7일 · 요일별 발행 개수</span></h3>
+            <div class="week-wrap">
+              <table class="week" id="week-table">
+                <thead id="week-head"></thead>
+                <tbody id="week-body"></tbody>
+              </table>
+            </div>
+            <div class="legend">
+              <span><i style="background:rgba(211,231,215,.9)"></i>발행 있음</span>
+              <span><i style="background:#EFE6D8"></i>발행 없음</span>
+              <span><i style="background:#E9E0D2"></i>미동기화</span>
+            </div>
           </div>
-          <div class="sect-tags"><span class="tag live" id="week-tag">최근 7일</span></div>
-        </div>
-        <div class="week-wrap">
-          <table class="week" id="week-table">
-            <thead id="week-head"></thead>
-            <tbody id="week-body"></tbody>
-          </table>
-        </div>
-        <div class="legend">
-          <span><i style="background:rgba(211,231,215,.9)"></i>발행 있음</span>
-          <span><i style="background:#EFE6D8"></i>발행 없음</span>
-          <span><i style="background:#E9E0D2"></i>미동기화</span>
+          <div class="pub-block" aria-labelledby="s6b">
+            <h3 id="s6b">자동화 원고 누적 수량<span class="mini">초안 완료 기준 · 발행 완료 별도 집계</span></h3>
+            <div class="pub-ms">
+              <div class="pub-ms-a">
+                <div class="ms-top" id="ms-top"></div>
+                <div class="ms-bar"><i id="ms-progress"></i></div>
+              </div>
+              <div class="pub-ms-b">
+                <p class="pub-ms-cap">원고 시리즈<span>담당별 누적 · 발행</span></p>
+                <div class="series" id="ms-series"></div>
+              </div>
+            </div>
+            <div class="chips" id="ms-chips"></div>
+          </div>
         </div>
       </section>
 
@@ -1005,11 +1024,13 @@ tr.tatu td{background:rgba(238,243,236,.35)}
   }
 
   /* ---------------- agents / diorama ---------------- */
+  /* PINS — x·y 는 캐릭터가 있는 자리, dx·dy 는 이름표를 캐릭터 아래로 내리는 값(%).
+     이름표가 아바타를 가리지 않도록 캐릭터 몸 아래쪽에 붙입니다. */
   const PINS = {
-    gomdeng: { x: 24, y: 33 },
-    kkoomi: { x: 75, y: 28 },
-    porori: { x: 24, y: 63 },
-    chati: { x: 84, y: 43 }
+    gomdeng: { x: 24, y: 33, dx: 6, dy: 8 },
+    kkoomi: { x: 75, y: 28, dx: -1.5, dy: 9.5 },
+    porori: { x: 24, y: 63, dx: 1, dy: 3.5 },
+    chati: { x: 84, y: 43, dx: -4, dy: 18 }
   };
   const ROOMS = [
     { id: "mungchi", x: 30, y: 63, w: 42, h: 30, label: "뭉치", note: "뭉치 자리 · 오전에 Pickle 연결 예정 — 큰 책상을 비워 뒀어요", pending: true },
@@ -1022,7 +1043,8 @@ tr.tatu td{background:rgba(238,243,236,.35)}
     const pins = $("#pins");
     pins.innerHTML = agents.map((a) => {
       const p = PINS[a.id] || { x: 50, y: 50 };
-      return '<button class="pin" type="button" data-agent="' + esc(a.id) + '" style="left:' + p.x + '%;top:' + p.y + '%" ' +
+      const lx = p.x + (p.dx || 0), ly = p.y + (p.dy || 0);
+      return '<button class="pin" type="button" data-agent="' + esc(a.id) + '" style="left:' + lx + '%;top:' + ly + '%" ' +
         'aria-label="' + esc(a.name + " " + a.animal + " " + a.room) + '">' +
         '<img class="pin-av" src="' + esc(a.avatar) + '" alt="" width="20" height="20" loading="lazy" />' +
         esc(a.name) + '<i class="pin-dot" style="background:' + (ACCENTS[a.accent] || ACCENTS.green).color + '"></i></button>';
@@ -1104,7 +1126,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
     });
   }
 
-  /* ---------------- hero summary (01·06·07·01 점프) ---------------- */
+  /* ---------------- hero summary (01 · 06 · 01 점프) ---------------- */
   function renderHeroStats() {
     const approvals = pendingApprovalItems().filter((it) => showOwner(it.owner)).length;
     const week = (sns.channels || []).filter((ch) => showOwner(ch.owner)).reduce((a, ch) => a + (ch.publish_total != null ? ch.publish_total : 0), 0);
@@ -1117,8 +1139,8 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         '<span class="hs-go" aria-hidden="true">→</span><b>' + numTxt + "<em>" + unit + "</em></b><span>" + esc(label) + "</span></a>";
     box.innerHTML =
       kpi("#s1", num(approvals), "건", "승인 대기", "01 대표 필수 확인") +
-      kpi("#s7", num(week), "편", "이번 주 발행", "07 발행 수량") +
-      kpi("#s6", num(drafts), "편", "누적 원고", "06 자동화 원고 누적") +
+      kpi("#s6", num(week), "편", "이번 주 발행", "06 발행 수량 · 원고 누적") +
+      kpi("#s6", num(drafts), "편", "누적 원고", "06 발행 수량 · 원고 누적") +
       kpi("#s1", num(blocked), "건", "막힌 루틴", "01 대표 필수 확인");
   }
 
@@ -1338,7 +1360,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       : '<p class="rb-note">48시간 안에 새로 뜬 체험단이 없습니다.</p>');
   }
 
-  /* ---------------- 06 manuscripts ---------------- */
+  /* ---------------- 06 발행 수량 (위) + 원고 누적 (아래) ---------------- */
   function renderManuscripts() {
     const m = office.manuscripts || {};
     const series = (m.series || []).filter((x) => showOwner(x.owner));
@@ -1372,7 +1394,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
     $("#ms-tag").className = "tag " + (liveOnly ? "live" : "sample");
   }
 
-  /* ---------------- 07 weekly publish ---------------- */
+  /* ---------------- 06 weekly publish ---------------- */
   function renderWeek() {
     const w = sns.week || {};
     const days = w.days || ["월", "화", "수", "목", "금", "토", "일"];
