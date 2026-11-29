@@ -877,14 +877,75 @@ table.ms-table tr[hidden]{display:none!important}
 /* ---------- 상단 틀 고정(엑셀 틀 고정) — 헤더 + 화면 전환 탭 줄까지 스크롤해도 붙어 있습니다 ---------- */
 .tabbar{position:sticky;top:var(--hdr-h,62px);z-index:55;padding:14px 0 9px;background:rgba(249,244,235,.95);backdrop-filter:saturate(140%) blur(10px);-webkit-backdrop-filter:saturate(140%) blur(10px);box-shadow:0 14px 22px -22px rgba(74,49,32,.95)}
 
-/* ---------- mode tabs (비서현황 / 실시간 지시 / AI Learning Hub) ---------- */
-.modetabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;padding:5px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#F7F1E6);border:1px solid var(--line);box-shadow:var(--shadow-1)}
+/* ---------- mode tabs (비서현황 / SNS 성과관리 / AI Learning Hub / 실시간 지시) ---------- */
+.modetabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;padding:5px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#F7F1E6);border:1px solid var(--line);box-shadow:var(--shadow-1)}
 .modetab{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:var(--ink-2);font-size:12.5px;font-weight:800;letter-spacing:-.2px;cursor:pointer;transition:.16s ease}
 .modetab:hover{background:rgba(255,255,255,.62);color:var(--ink)}
 .modetab[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 0 #fff inset,0 0 0 1px var(--line-soft),0 10px 18px -14px rgba(74,49,32,.95)}
 .modetab .mt-badge{display:none;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:0;place-items:center}
 .modetab .mt-badge.on{display:grid}
 .view[hidden]{display:none!important}
+
+/* ---------- 📣 SNS 통합 성과관리 (27개 채널 현황판 · 로그인 후에만) ---------- */
+.sns-card{padding:14px 14px 12px;margin-top:12px}
+.sns-asof{margin-left:auto;font-size:10px;font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums;letter-spacing:-.1px}
+.sns-gate[hidden],.sns-body[hidden]{display:none!important}
+.sns-lead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border-radius:12px;border:1px solid #E4DAC6;background:linear-gradient(180deg,#FFFCF4,#FBF3E4);font-size:10.5px;font-weight:600;color:var(--ink-3);line-height:1.55}
+.sns-lead b{font-size:11px;font-weight:800;color:var(--wood-d)}
+.sns-lead .sl-badge{font-size:9px;font-weight:800;color:#FBF4E6;background:var(--wood);border-radius:999px;padding:2px 7px;letter-spacing:.2px}
+.sns-sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.sns-tile{padding:9px 10px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(180deg,#FFFDF9,#FBF6EC);min-width:0}
+.sns-tile span{display:block;font-size:9.5px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sns-tile b{display:block;font-size:18px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--sage-d);letter-spacing:-.5px}
+.sns-tile small{display:block;font-size:9px;font-weight:700;color:var(--ink-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sns-tile[data-tone="all"] b{color:var(--wood-d)}
+.sns-tile[data-tone="live"] b{color:var(--green)}
+.sns-tile[data-tone="part"] b{color:var(--sky)}
+.sns-tile[data-tone="manual"] b{color:var(--amber)}
+.sns-tile[data-tone="pending"] b{color:var(--ink-2)}
+.sns-tile[data-tone="api"] b{color:var(--red)}
+.sns-chips{display:flex;gap:5px;flex-wrap:wrap;margin:11px 0 3px}
+.sns-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font:inherit;font-size:11px;font-weight:800;letter-spacing:-.2px;cursor:pointer;transition:.14s ease;box-shadow:0 1px 0 #fff inset}
+.sns-chip:hover{border-color:#D5C5AC;color:var(--ink)}
+.sns-chip[aria-pressed="true"]{background:linear-gradient(180deg,#8E6440,#6F4A2C);border-color:var(--wood-d);color:#FFF7EA}
+.sns-chip i{font-style:normal;font-size:9.5px;font-weight:800;opacity:.75;font-variant-numeric:tabular-nums}
+.sns-groups{display:flex;flex-direction:column;gap:11px;margin-top:9px}
+.sns-group{padding:10px 11px 11px;border-radius:16px;border:1px solid var(--line-soft);background:linear-gradient(180deg,#FFFDF9,#FCF8F0)}
+.sns-group[hidden]{display:none!important}
+.sns-ghead{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.sns-ghead b{font-size:12px;font-weight:800;color:var(--wood-d);letter-spacing:-.2px}
+.sns-ghead span{font-size:10px;font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.sns-ghead em{font-style:normal;margin-left:auto;font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.1px}
+.sns-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.sns-ch{padding:9px 10px;border-radius:13px;border:1px solid var(--line);background:#fff;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sc-top{display:flex;align-items:center;gap:5px;min-width:0}
+.sc-n{flex:1 1 auto;min-width:0;font-size:12px;font-weight:800;color:var(--ink);letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-badge{flex:none;font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;border:1px solid var(--line);background:#F4EEE3;color:var(--ink-3);white-space:nowrap}
+.sc-badge[data-tone="live"]{background:var(--green-l);border-color:#CFE5D4;color:#2E6B46}
+.sc-badge[data-tone="part"]{background:var(--sky-l);border-color:#BFD8EA;color:#2E5C84}
+.sc-badge[data-tone="manual"]{background:var(--amber-l);border-color:#EBD4AC;color:#7E5716}
+.sc-badge[data-tone="api"]{background:var(--red-l);border-color:#F0CEC9;color:#9A3E36}
+.sc-h{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:9.5px;font-weight:700;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-topic{font-size:9.5px;font-weight:700;color:var(--ink-2);line-height:1.45}
+.sc-own{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:9.5px;font-weight:800;color:var(--ink-3)}
+.sc-own b{font-size:10px;color:var(--ink-2)}
+.sc-own em{font-style:normal;font-weight:700;color:#B3A695}
+.sc-mets{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:4px;padding-top:5px;border-top:1px dashed var(--line-soft)}
+.sc-mets span{display:flex;flex-direction:column;min-width:0}
+.sc-mets em{font-style:normal;font-size:8.5px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;white-space:nowrap}
+.sc-mets b{font-size:12px;font-weight:800;color:var(--wood-d);font-variant-numeric:tabular-nums;letter-spacing:-.3px;white-space:nowrap}
+.sc-mets small{font-size:8px;font-weight:700;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px}
+.sc-none{margin-top:4px;padding-top:5px;border-top:1px dashed var(--line-soft);font-size:9px;font-weight:800;color:#B3A695;letter-spacing:-.1px}
+.sc-need{margin-top:2px;font-size:9.5px;font-weight:700;color:var(--ink-3);line-height:1.45}
+.sns-foot{margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft);font-size:9.5px;font-weight:700;color:var(--ink-3);line-height:1.55}
+@media (max-width:680px){
+  .sns-card{padding:11px 11px 9px}
+  .sns-sum{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sns-tile b{font-size:16px}
+  .sns-grid{grid-template-columns:1fr}
+  .sns-asof{width:100%;margin-left:0}
+  .sns-ghead em{margin-left:0}
+}
 
 /* ---------- 실시간 지시 (chat room) ---------- */
 .chat-card{padding:14px 14px 12px;margin-top:12px;position:relative}
@@ -1281,6 +1342,7 @@ table.ms-table tr[hidden]{display:none!important}
 @media (max-width:430px){
   .modetab{font-size:10.5px;gap:4px;padding:8px 4px;letter-spacing:-.3px}
   .modetab .mt-badge{min-width:15px;height:15px;font-size:9px}
+  .modetab .mt-x{display:none}   /* 390px — 탭 이름을 짧게 (SNS · AI · 지시) */
 }
 
 /* floating toast */
@@ -1428,8 +1490,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
  <div class="wrap">
   <div class="modetabs" role="tablist" aria-label="화면 전환">
     <button class="modetab" type="button" role="tab" data-view="board" aria-selected="true">📊 비서현황</button>
-    <button class="modetab" type="button" role="tab" data-view="chat" aria-selected="false">💬 실시간 지시<span class="mt-badge" id="chat-badge" aria-hidden="true">0</span></button>
-    <button class="modetab" type="button" role="tab" data-view="learning" aria-selected="false">📚 AI Learning Hub</button>
+    <button class="modetab" type="button" role="tab" data-view="sns" aria-selected="false">📣 SNS<span class="mt-x"> 성과관리</span></button>
+    <button class="modetab" type="button" role="tab" data-view="learning" aria-selected="false">📚 AI<span class="mt-x"> Learning Hub</span></button>
+    <button class="modetab" type="button" role="tab" data-view="chat" aria-selected="false">💬 <span class="mt-x">실시간 </span>지시<span class="mt-badge" id="chat-badge" aria-hidden="true">0</span></button>
   </div>
  </div>
 </div>
@@ -1725,6 +1788,32 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     <p class="sign" id="sign">Pickle Office · xsangraalx/pickle-office · <span id="updated-at"></span></p>
   </main>
   </div><!-- /view-board -->
+
+  <!-- 📣 SNS 통합 성과관리 — 27개 채널 현황판 (RTDB /officeData/sns · Google 로그인 잠금) -->
+  <section class="card sns-card view" id="view-sns" aria-labelledby="sns-title" hidden>
+    <div class="learn-head">
+      <span class="chat-live" id="sns-live" data-state="locked"><i aria-hidden="true"></i><span id="sns-live-text">로그인 필요</span></span>
+      <h2 class="learn-title" id="sns-title">📣 SNS 통합 성과관리</h2>
+      <span class="sns-asof" id="sns-asof"></span>
+    </div>
+
+    <div class="chat-gate learn-gate sns-gate" id="sns-gate">
+      <span class="chat-gate-ico" aria-hidden="true">🔒</span>
+      <b>지정된 계정만 볼 수 있는 채널 현황판입니다</b>
+      <p>Google 계정으로 로그인하면 27개 채널의 플랫폼별 현황과 연동 상태가 열립니다. 실시간 지시 방과 같은 로그인을 씁니다.</p>
+      <button class="chat-google" id="sns-signin" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
+      <p class="chat-gate-note" id="sns-gate-note" hidden></p>
+      <p class="chat-gate-sub">채널 ID·핸들은 공개 저장소·공개 JSON에 두지 않고, 로그인 뒤 Firebase 에서만 읽습니다.</p>
+    </div>
+
+    <div class="sns-body" id="sns-body" hidden>
+      <div class="sns-lead"><span class="sl-badge">27 CHANNELS</span><b>플랫폼 6개 그룹</b>으로 나눠 봅니다. 플랫폼마다 지표 성격이 달라 <b>그룹 사이 수치를 합산하지 않습니다.</b> 자동 수집이 없는 채널은 숫자를 만들지 않고 수집 상태만 표시합니다.</div>
+      <div class="sns-sum" id="sns-sum" aria-label="채널 연동 현황 요약"></div>
+      <div class="sns-chips" id="sns-chips" role="group" aria-label="플랫폼 필터"></div>
+      <div class="sns-groups" id="sns-groups"></div>
+      <p class="sns-foot" id="sns-foot">채널·핸들·수치는 인증 경로(RTDB <b>/officeData/sns</b>)에서만 읽습니다. <b>운영중</b>은 공개 RSS·방문자수를 자동 수집한 채널, <b>부분 연동</b>은 일부 지표만, <b>수동 관리</b>는 관리자 화면에서 손으로 확인, <b>연동 대기</b>는 수집 대상 미연결, <b>공식 API 필요</b>는 플랫폼 공식 API 연결이 있어야 자동화되는 채널입니다.</p>
+    </div>
+  </section>
 
   <!-- 실시간 지시 — Firebase Realtime Database 채팅방 -->
   <section class="card chat-card view" id="view-chat" aria-labelledby="chat-title" hidden>
@@ -3796,6 +3885,113 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }).join("") : emptyNote(filterName() + " 담당으로 잡힌 블로그 채널이 없습니다");
   }
 
+  /* ---------------- 📣 SNS 통합 성과관리 — 27개 채널 현황판 ---------------- */
+  /* 채널 ID·핸들·수치는 로그인 뒤 RTDB /officeData/sns/channel_board 에서만 옵니다.
+     자동 수집이 없는 채널은 수치를 지어내지 않고 수집 상태만 그립니다. */
+  const SNS_TONE = { "운영중": "live", "부분 연동": "part", "수동 관리": "manual", "연동 대기": "pending", "공식 API 필요": "api" };
+  const SNS_SUB = { "운영중": "실데이터 자동", "부분 연동": "일부 지표만", "수동 관리": "관리자 화면 수동", "연동 대기": "수집 미연결", "공식 API 필요": "API 연결 필요" };
+
+  function snsStamp(v) {
+    const s = String(v || "");
+    if (s.length < 16) return "";
+    return s.slice(5, 10).replace("-", "/") + " " + s.slice(11, 16);
+  }
+
+  /* 채널 한 장 — 상태 배지 · 핸들 · 담당 · 실측 지표(있을 때만) · 수집 상태 안내 */
+  function snsCard(c) {
+    const tone = SNS_TONE[c.status] || "pending";
+    const mets = (c.metrics || []).map((m) =>
+      "<span><em>" + esc(m.k) + "</em><b>" + esc(m.v) + "</b>" +
+      (m.sub ? "<small>" + esc(m.sub) + "</small>" : "") + "</span>").join("");
+    const latest = c.latest_post_at ? " · 최근 발행 " + esc(String(c.latest_post_at).slice(0, 10)) : "";
+    return '<article class="sns-ch">' +
+      '<div class="sc-top"><span class="sc-n" title="' + esc(c.name) + '">' + esc(c.name) + "</span>" +
+        '<span class="sc-badge" data-tone="' + esc(tone) + '">' + esc(c.status) + "</span></div>" +
+      '<span class="sc-h">' + esc(c.handle || "—") + "</span>" +
+      (c.topic ? '<span class="sc-topic">' + esc(c.topic) + "</span>" : "") +
+      '<span class="sc-own">담당 <b>' + esc(c.owner || "미지정") + "</b>" +
+        (c.owner_note ? "<em>· " + esc(c.owner_note) + "</em>" : "") + esc(latest) + "</span>" +
+      (mets ? '<div class="sc-mets">' + mets + "</div>"
+            : '<div class="sc-none">수치 미연동 · ' + esc(c.collect || "지표 수집 전") + "</div>") +
+      (c.note ? '<div class="sc-need">' + esc(c.note) + "</div>" : "") +
+      (c.need ? '<div class="sc-need">→ ' + esc(c.need) + "</div>" : "") +
+      "</article>";
+  }
+
+  /* 그룹 안 상태 분포 — “운영중 1 · 연동 대기 7” 처럼 그룹 끼리 섮지 않고 따로 셀니다. */
+  function snsGroupMix(g, order) {
+    const m = {};
+    (g.channels || []).forEach((c) => { m[c.status] = (m[c.status] || 0) + 1; });
+    const keys = order.concat(Object.keys(m).filter((k) => order.indexOf(k) < 0));
+    return keys.filter((k) => m[k]).map((k) => k + " " + m[k]).join(" · ");
+  }
+
+  function renderSns() {
+    const board = (sns && sns.channel_board) || null;
+    const sumEl = $("#sns-sum"), chipsEl = $("#sns-chips"), groupsEl = $("#sns-groups"), asofEl = $("#sns-asof");
+    if (!board) {
+      if (sumEl) sumEl.innerHTML = "";
+      if (chipsEl) chipsEl.innerHTML = "";
+      if (groupsEl) groupsEl.innerHTML = '<p class="sns-foot">채널 현황이 아직 올라오지 않았습니다 — RTDB <b>/officeData/sns/channel_board</b> 를 확인해 주세요.</p>';
+      if (asofEl) asofEl.textContent = "";
+      return;
+    }
+    const groups = board.groups || [];
+    const statuses = (board.by_status || []);
+    const order = statuses.map((b) => b.status);
+    const tiles = [{ label: "전체 채널", value: board.total, sub: groups.length + "개 플랫폼 그룹", tone: "all" }]
+      .concat(statuses.map((b) => ({ label: b.status, value: b.count, sub: SNS_SUB[b.status] || "", tone: SNS_TONE[b.status] || "pending" })));
+    if (sumEl) sumEl.innerHTML = tiles.map((t) =>
+      '<div class="sns-tile" data-tone="' + esc(t.tone) + '"><span>' + esc(t.label) + "</span><b>" + num(t.value) + "</b>" +
+      (t.sub ? "<small>" + esc(t.sub) + "</small>" : "") + "</div>").join("");
+
+    const cur = state.snsGroup;
+    if (chipsEl) {
+      chipsEl.innerHTML = ['<button class="sns-chip" type="button" data-group="all" aria-pressed="' + (!cur) + '">전체 <i>' + num(board.total) + "</i></button>"]
+        .concat(groups.map((g) => '<button class="sns-chip" type="button" data-group="' + esc(g.id) + '" aria-pressed="' + (cur === g.id) + '">' +
+          esc(g.short || g.label) + " <i>" + num(g.count) + "</i></button>")).join("");
+    }
+    if (groupsEl) {
+      groupsEl.innerHTML = groups.map((g) => {
+        const hidden = cur && cur !== g.id;
+        return '<section class="sns-group"' + (hidden ? " hidden" : "") + ' data-group="' + esc(g.id) + '" aria-label="' + esc(g.label) + '">' +
+          '<div class="sns-ghead"><b>' + esc(g.label) + "</b><span>" + num(g.count) + "개</span>" +
+          '<em>' + esc(snsGroupMix(g, order)) + "</em></div>" +
+          '<div class="sns-grid">' + (g.channels || []).map(snsCard).join("") + "</div></section>";
+      }).join("");
+    }
+    if (asofEl) {
+      const asof = board.as_of || {};
+      const bits = [];
+      if (asof.feed) bits.push("공개 지표 " + snsStamp(asof.feed));
+      if (asof.keyword_challenge) bits.push("키챌 " + snsStamp(asof.keyword_challenge));
+      asofEl.textContent = bits.length ? "기준 " + bits.join(" · ") : "";
+    }
+  }
+
+  /* 로그인 잠금 — 비로그인에는 데이터 대신 잠금판만 보입니다. */
+  function snsSetGate(on, note) {
+    const gate = $("#sns-gate"), body = $("#sns-body"), live = $("#sns-live"), txt = $("#sns-live-text"), noteEl = $("#sns-gate-note");
+    if (gate) gate.hidden = !on;
+    if (body) body.hidden = on;
+    if (live) live.setAttribute("data-state", on ? (note ? "offline" : "locked") : "live");
+    if (txt) txt.textContent = on ? (note ? "불러오기 실패" : "로그인 필요") : "인증됨";
+    if (noteEl) { noteEl.textContent = on && note ? note : ""; noteEl.hidden = !(on && note); }
+  }
+
+  function bindSnsChips() {
+    const chipsEl = $("#sns-chips");
+    if (!chipsEl || chipsEl.dataset.bound === "1") return;
+    chipsEl.dataset.bound = "1";
+    chipsEl.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest ? e.target.closest("button[data-group]") : null;
+      if (!b) return;
+      const id = b.getAttribute("data-group");
+      state.snsGroup = id === "all" || id === state.snsGroup ? null : id;
+      renderSns();
+    });
+  }
+
   /* ---------------- footer / provenance ---------------- */
   function renderFooter() {
     /* 하단 '데이터 기준 · 실데이터 / 샘플 표시 안내' 카드는 2026-11-29 대표님 지시(05)로 화면에서 제거했습니다.
@@ -3853,7 +4049,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function clearDataUI() {
     ["#pins", "#desk-list", "#hs-sum", "#hero-foot", "#approval-stats", "#approval-list", "#block-list",
       "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
-      "#week-head", "#week-body", "#ms-top", "#ms-body", "#ms-more-wrap", "#ms-signal", "#ms-basis", "#prov-live", "#stage-note", "#ws-body"].forEach((sel) => {
+      "#week-head", "#week-body", "#ms-top", "#ms-body", "#ms-more-wrap", "#ms-signal", "#ms-basis", "#prov-live", "#stage-note", "#ws-body",
+      "#sns-sum", "#sns-chips", "#sns-groups"].forEach((sel) => {
       const el = $(sel);
       if (el) el.innerHTML = "";
     });
@@ -3863,6 +4060,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (msm) msm.hidden = true;
     const ws = $("#ws");
     if (ws) ws.hidden = true;
+    const asof = $("#sns-asof");
+    if (asof) asof.textContent = "";
+    state.snsGroup = null;
+    snsSetGate(true);
     const blanks = {
       "#desk-count": "", "#approval-pending": "승인 대기 —", "#new-live": "—", "#ket-total": "—", "#ket-target": "",
       "#block-count": "0건 막힘", "#updated-at": "", "#prov-sample": ""
@@ -3897,11 +4098,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         office = {};
         sns = {};
         applyLock(true);
+        snsSetGate(true);
         return;
       }
       officeUserEmail = (user.email || "").toLowerCase();
       if (officeLoaded) return;
       setGateNote("데이터를 불러오는 중…");
+      const snsNote = $("#sns-gate-note");
+      if (snsNote) { snsNote.textContent = "데이터를 불러오는 중…"; snsNote.hidden = false; }
       fetchOffice(user).then((data) => {
         office = data.office || {};
         sns = data.sns || {};
@@ -3916,6 +4120,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         clearDataUI();
         applyLock(true);
         setGateNote("데이터를 불러오지 못했습니다 (" + ((err && err.message) || "오류") + "). 잠시 뒤 다시 시도해 주세요.");
+        snsSetGate(true, "데이터를 불러오지 못했습니다 (" + ((err && err.message) || "오류") + ").");
       });
     },
     isLoaded() { return officeLoaded; }
@@ -3942,6 +4147,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     renderBlogs();
     renderFooter();
     renderFilterBar();
+    /* 📣 SNS 성과관리 탭 — 27개 채널 현황판 (로그인 뒤 /officeData/sns) */
+    snsSetGate(false);
+    renderSns();
+    bindSnsChips();
     refreshPinStates();
     /* 로그인 후에만 동기화 버튼을 붙입니다 (비로그인 화면에는 실행 경로가 없음) */
     installSyncButtons();
@@ -4388,6 +4597,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     sig: "",
     lastLen: 0,
     filter: "all",     /* all · open(미답변·진행중) · done(완료) */
+    snsGroup: null,    /* 📣 SNS 성과관리 — 플랫폼 그룹 필터 (null = 전체) */
     scope: "all",      /* all · today */
     query: "",
     shown: 20,
@@ -5606,14 +5816,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   /* ---------------- 화면 전환 ---------------- */
   function setView(view, opts) {
     opts = opts || {};
-    state.view = view === "chat" ? "chat" : view === "learning" ? "learning" : "board";
+    state.view = view === "chat" ? "chat" : view === "learning" ? "learning" : view === "sns" ? "sns" : "board";
     $$(".modetab").forEach((b) => b.setAttribute("aria-selected", String(b.getAttribute("data-view") === state.view)));
     const board = $("#view-board");
     const chat = $("#view-chat");
     const learn = $("#view-learning");
+    const snsView = $("#view-sns");
     if (board) board.hidden = state.view !== "board";
     if (chat) chat.hidden = state.view !== "chat";
     if (learn) learn.hidden = state.view !== "learning";
+    if (snsView) snsView.hidden = state.view !== "sns";
     /* AI 학습 탭 — 열려 있을 때만 15초 폴링 (학습 모듈이 스스로 관리) */
     try { if (window.OfficeLearning) window.OfficeLearning.onView(state.view === "learning"); } catch (e) { /* 무시 */ }
 
@@ -5628,6 +5840,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     } else if (state.view === "learning") {
       if (!(authCfg.enabled && !authCfg.user)) startPoll();
       if (!opts.keepHash) { try { history.replaceState(null, "", "#learning"); } catch (e) { /* 무시 */ } }
+    } else if (state.view === "sns") {
+      if (authCfg.enabled && !authCfg.user) snsSetGate(true);
+      else { startPoll(); renderSns(); }
+      if (!opts.keepHash) { try { history.replaceState(null, "", "#sns"); } catch (e) { /* 무시 */ } }
     } else {
       if (!(authCfg.enabled && !authCfg.user)) startPoll();
       if (!opts.keepHash) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* 무시 */ } }
@@ -5780,7 +5996,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const signin = $("#chat-signin");
     if (signin) signin.addEventListener("click", signIn);
     /* 비서현황 잠금판의 로그인 버튼도 같은 Google 로그인을 씁니다 — 한 번 로그인으로 두 영역 유지 */
-    ["#board-signin", "#board-signin-side"].forEach((sel) => {
+    ["#board-signin", "#board-signin-side", "#sns-signin"].forEach((sel) => {
       const b = $(sel);
       if (b) b.addEventListener("click", signIn);
     });
@@ -5816,8 +6032,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
 
     const hash = (location.hash || "").replace(/^#/, "");
-    const view0 = hash === "chat" ? "chat" : hash === "learning" ? "learning" : "board";
-    setView(view0, { focus: hash === "chat", keepHash: hash === "chat" || hash === "learning" });
+    const view0 = hash === "chat" ? "chat" : hash === "learning" ? "learning" : hash === "sns" ? "sns" : "board";
+    setView(view0, { focus: hash === "chat", keepHash: hash === "chat" || hash === "learning" || hash === "sns" });
 
     window.addEventListener("hashchange", () => {
       const h = (location.hash || "").replace(/^#/, "");
