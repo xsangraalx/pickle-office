@@ -64,7 +64,7 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 | `senderId` | `boss` · `gomdeng` · `kkoomi` · `porori` · `mungchi` · `chati` — 모르는 값이면 `💬 손님`으로 그립니다 |
 | `target` | 첫 번째 지목 멘션. 없으면 `@전체`, 멘션이 없으면 빈 문자열 |
 | `mentions` | 본문에서 찾은 `@곰뎅` `@꼬미` `@포로리` `@뭉치` `@채티` `@전체` |
-| `text` | 본문. 화면은 줄바꿈을 그대로 보여 줍니다(최대 2000자) |
+| `text` | 본문. 화면은 줄바꿈을 그대로 보여 줍니다(입력창 최대 5000자 · 글자수 표시 `0 / 5,000`). RTDB 규칙에는 길이 제한이 없습니다 |
 | `createdAt` | epoch ms — 정렬·감시 커서 기준. 표시는 항상 `Asia/Seoul` |
 | `status` | 아래 상태표 참고. `sent` 는 답장 메시지 표시용 |
 | `errorReason` | (선택) 실패 원인 문자열. 있으면 말풍선 아래에 `오류 원인 · ...` 로 그립니다 |
