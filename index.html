@@ -2891,7 +2891,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const sub = [];
       if (c.review != null) sub.push("검수 필요 " + num(c.review));
       if (c.waiting != null) sub.push("발행대기 " + num(c.waiting));
-      if (c.hold != null) sub.push("보류 " + num(c.hold));
+      if (Number(c.hold) > 0) sub.push("보류 " + num(c.hold));
       return '<div class="ms-sig">' +
         '<div class="ms-sig-h"><span class="ms-ch">' + esc(c.channel) + "</span><b>" + esc(c.owner) + "</b></div>" +
         rows.join("") +
