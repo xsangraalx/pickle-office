@@ -918,8 +918,9 @@ table.ms-table tr[hidden]{display:none!important}
 .msg-act.del:hover{background:var(--red-l);border-color:#E7B8B3;color:var(--red)}
 .msg-act:disabled{opacity:.5;cursor:default}
 .msg-edited{font-size:9px;font-weight:800;color:#8A6A44}
-.msg-editor{display:flex;flex-direction:column;gap:5px;margin-top:6px;min-width:min(100%,280px)}
-.msg-editor-ta{width:100%;min-width:180px;resize:vertical;max-height:180px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:#FFFDF8;font:inherit;font-size:12px;line-height:1.5;color:var(--ink);box-shadow:inset 0 1px 2px rgba(74,49,32,.05)}
+.msg-editor{display:flex;flex-direction:column;gap:5px;width:100%}
+.bubble.editing{width:min(74vw,420px);max-width:100%}
+.msg-editor-ta{width:100%;min-width:0;resize:vertical;max-height:180px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:#FFFDF8;font:inherit;font-size:12px;line-height:1.5;color:var(--ink);box-shadow:inset 0 1px 2px rgba(74,49,32,.05)}
 .msg-editor-ta:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
 .msg-editor-bar{display:flex;align-items:center;gap:5px;justify-content:flex-end}
 .msg-editor-len{margin-right:auto;font-size:9.5px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
@@ -1025,7 +1026,8 @@ table.ms-table tr[hidden]{display:none!important}
   .ct-count{font-size:9.5px}
   .chat-log{height:calc(100dvh - 438px);min-height:230px;max-height:56vh;padding:12px 8px 8px}
   .msg-body{max-width:86%}
-  .msg-editor{min-width:0}
+  .msg-editor{width:100%}
+  .bubble.editing{width:min(84vw,360px)}
   .msg-editor-ta{min-width:0;font-size:12px}
   .msg-editor-btn{padding:5px 12px;font-size:11px}
   .chat-quick{gap:5px;margin:9px 0 7px}
@@ -4776,6 +4778,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const old = bubble.querySelector(".bubble-text");
       if (old) old.remove();
       else if (!m.attachments || !m.attachments.length) bubble.textContent = "";
+      bubble.classList.add("editing");
       bubble.appendChild(buildEditor(m));
     }
 
