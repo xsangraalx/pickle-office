@@ -3,22 +3,26 @@
 현황판은 **담당자별 파트 JSON** 을 병합한 결과 두 파일로 움직입니다.
 모든 시각은 `Asia/Seoul` 기준이며, `2026-11-29T01:30:00+09:00` 같은 ISO 8601 형식을 씁니다.
 
+> **2026-11-29 이전**: 이 파일들은 공개 저장소 `pickle-office` 에 있었습니다(공개 URL로 누구나 열람).
+> **지금**: 비공개 저장소 `xsangraalx/pickle-ops` 의 **`office-data/`** 에 있고, 화면은 Google 로그인(허용 계정) 후
+> Firebase RTDB `/officeData` 에서만 읽습니다. 공개 저장소에는 데이터 파일이 없습니다.
+
 ```
-data/parts/common.json          공통 값
-data/parts/{gomdeng,kkoomi,porori,chati}.json   담당자별 파트
-data/metrics/public-feed.json   공개 지표 자동 수집 결과 (Actions)
-        │  python3 scripts/build_data.py
+office-data/data/parts/common.json          공통 값
+office-data/data/parts/{gomdeng,kkoomi,porori,chati}.json   담당자별 파트
+office-data/data/metrics/public-feed.json   공개 지표 자동 수집 결과
+        │  python3 office-data/scripts/build_data.py
         ▼
-data/office-state.json          화면용 (자동 생성)
-data/sns-metrics.json           화면용 (자동 생성)
-        │  python3 scripts/embed_data.py
+office-data/data/office-state.json          화면용 (자동 생성)
+office-data/data/sns-metrics.json           화면용 (자동 생성)
+        │  python3 office-data/scripts/push_rtdb.py
         ▼
-index.html 안의 <script type="application/json">  (file:// 로 열 때 쓰는 사본)
+Firebase RTDB /officeData                   화면은 로그인 후에만 읽음 (규칙: 허용 계정 3개)
 ```
 
 **직접 고치는 파일은 `data/parts/` 안의 자기 파트 하나뿐입니다.**
-`data/office-state.json` · `data/sns-metrics.json` · `index.html` 의 임베드 사본은 생성물이라
-손으로 고쳐도 다음 병합에서 사라집니다.
+`data/office-state.json` · `data/sns-metrics.json` 은 생성물이라 손으로 고쳐도 다음 병합에서 사라집니다.
+`index.html` 에 데이터를 심는 단계(구 `embed_data.py`)는 없어졌습니다.
 
 ---
 

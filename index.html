@@ -899,6 +899,26 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 #gate-side .gs-ico{font-size:20px;line-height:1}
 #gate-side b{font-size:12.5px;letter-spacing:-.2px}
 #gate-side p{font-size:11px;color:var(--ink-3);font-weight:600;line-height:1.6;max-width:250px}
+
+/* ---------- 동기화 버튼 · 상태 ---------- */
+.sync-all{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--sage-m);background:#fff;color:var(--sage-d);font:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:.16s ease}
+.sync-all:hover{background:var(--sage-l)}
+.sync-all[data-state="running"]{background:var(--amber-l);border-color:#EBD4AC;color:#7E5716;cursor:progress}
+.sync-all[hidden]{display:none!important}
+.sync-wrap{display:inline-flex;align-items:center;gap:5px}
+.sync-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font:inherit;font-size:10.5px;font-weight:800;cursor:pointer;transition:.16s ease;white-space:nowrap}
+.sync-btn:hover{border-color:#D5C5AC;color:var(--ink)}
+.sync-btn[data-state="pending"],.sync-btn[data-state="running"]{background:var(--amber-l);border-color:#EBD4AC;color:#7E5716;cursor:progress}
+.sync-btn[data-state="error"]{background:var(--red-l);border-color:#F0CEC9;color:#9A3E36}
+.sync-btn[data-state="success"]{background:var(--green-l);border-color:#D3E7D7;color:#2E6B46}
+.sync-btn .sp{display:inline-block;width:9px;height:9px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:syncspin .8s linear infinite}
+@keyframes syncspin{to{transform:rotate(360deg)}}
+.sync-line{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:6px;padding:5px 8px;border-radius:10px;background:#FBF7EF;border:1px dashed var(--line-soft);font-size:10.5px;font-weight:700;color:var(--ink-3);line-height:1.5}
+.sync-line[data-state="running"]{background:var(--amber-l);border-color:#EBD4AC;color:#7E5716}
+.sync-line[data-state="error"]{background:var(--red-l);border-color:#F0CEC9;color:#9A3E36}
+.sync-line[data-state="success"]{background:var(--green-l);border-color:#D3E7D7;color:#2E6B46}
+.sync-line[hidden]{display:none!important}
+.sync-line button{margin-left:auto;font:inherit;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -922,6 +942,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     </div>
     <div class="top-right">
       <span class="pill" id="sync-pill"><span class="led"></span><span id="sync-text">동기화 확인 중</span></span>
+      <button class="sync-all" id="sync-all" type="button" hidden>🔄 전체 동기화</button>
       <span class="clock" id="clock">--:--<small id="clock-date"></small></span>
     </div>
   </div>
@@ -981,10 +1002,27 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
       <aside class="card hero-side" aria-label="다섯 자리">
         <div class="hs-head"><h2>오늘의 데스크</h2><span id="desk-count">4 DESKS</span></div>
+        <div class="gate" id="gate-side" hidden>
+          <span class="gs-ico" aria-hidden="true">🔒</span>
+          <b>지정된 계정만 열람할 수 있습니다</b>
+          <p>Google 계정으로 로그인하면 오늘의 데스크와 업무 현황이 보입니다.</p>
+          <button class="chat-google" id="board-signin-side" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
+        </div>
         <div id="desk-list"></div>
         <div class="hs-sum" id="hs-sum" aria-label="요약 지표 · 누르면 해당 항목으로 이동"></div>
         <div class="hero-foot" id="hero-foot"></div>
       </aside>
+    </section>
+
+    <!-- 로그인 전 — 디오라마·캐릭터만 보이고 업무 데이터 영역은 이 잠금판으로 대신합니다 -->
+    <section class="card gateboard" id="gate-board" hidden aria-labelledby="gate-board-title">
+      <span class="gb-ico" aria-hidden="true">🔒</span>
+      <h2 id="gate-board-title">비서현황은 승인된 Google 계정만 볼 수 있습니다</h2>
+      <p>사무실 디오라마와 캐릭터는 누구나 볼 수 있지만, 비서현황·업무 상세·결재·키워드 순위·발행·수익 데이터는 로그인한 승인 계정에서만 열립니다.</p>
+      <div class="gb-steps" aria-hidden="true"><span>1 · Google 로그인</span><span>2 · 비서현황 + 실시간 지시 한 번에</span><span>3 · 데이터는 인증 후 Firebase에서만</span></div>
+      <button class="chat-google" id="board-signin" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
+      <p class="chat-gate-note" id="board-gate-note" hidden></p>
+      <p class="chat-gate-sub">허용된 계정만 읽을 수 있으며, 페이지 소스·공개 JSON에는 업무 데이터가 없습니다.</p>
     </section>
 
     <div class="board">
@@ -1206,8 +1244,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   </section>
 </div>
 
-<script type="application/json" id="office-data">{"redacted":true}</script>
-<script type="application/json" id="sns-data">{"redacted":true}</script>
 <script>
 (function () {
   "use strict";
@@ -1232,8 +1268,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     ai:    { color: "#3D8055", soft: "#EAF4EC" }
   };
 
-  let office = readJSON("office-data") || {};
-  let sns = readJSON("sns-data") || {};
+  /* 실데이터는 공개 저장소·공개 JSON 이 아니라 Firebase Realtime Database 의 /officeData 에서
+     Google 로그인(허용 계정) 후에만 내려받습니다. 로그인 전에는 비어 있습니다. */
+  const RTDB_BASE = "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const OFFICE_PATH = "/officeData.json";
+  let office = {};
+  let sns = {};
+  let officeLoaded = false;   // 승인 계정으로 실데이터를 받아 둔 상태인가
 
   /* ---------------- 01 승인 상태 (localStorage) ---------------- */
   let approvalsDone = {};
@@ -1410,7 +1451,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     syncFilterHighlight();
   }
   function pickCharacter(id) {
-    if (!id) return;
+    if (!id || !officeLoaded) return;   // 로그인 전에는 상세 패널·담당자 필터를 열지 않습니다
     selectAgent(id);
     openSheet(id);
     setFilter(filterId === id ? null : id);
@@ -1619,6 +1660,19 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     return list;
   }
   function seatById(id) { return seats().find((s) => s.id === id) || null; }
+  /* 로그인 전 — 데이터가 없어도 캐릭터 다섯은 기본 자리·기본 동작으로 보입니다.
+     로그인하면 같은 자리에 실제 업무 상태(타이핑·결재 대기·휴식)가 입혀집니다. */
+  const STAGE_SEATS = [
+    { id: "gomdeng", name: "곰뎅", animal: "곰", emoji: "🐻", accent: "red", kind: "stage" },
+    { id: "mungchi", name: "뭉치", animal: "토끼", emoji: "🐰", accent: "green", kind: "stage" },
+    { id: "chati", name: "채티", animal: "AI 오브", emoji: "🟢", accent: "ai", kind: "stage" },
+    { id: "porori", name: "포로리", animal: "다람쥐", emoji: "🐿️", accent: "green", kind: "stage" },
+    { id: "kkoomi", name: "꼬미", animal: "강아지", emoji: "🐶", accent: "sky", kind: "stage" }
+  ];
+  function stageSeats() {
+    const list = seats();
+    return list.length ? list : STAGE_SEATS;
+  }
   function seatAnimal(s) { return ((SEAT_EXTRA[s.id] || {}).animal) || s.animal || "비서"; }
   function seatEmoji(s) { return ((SEAT_EXTRA[s.id] || {}).emoji) || s.emoji || "•"; }
   function seatRole(s) { return ((SEAT_EXTRA[s.id] || {}).role) || s.role || s.status || ""; }
@@ -1646,6 +1700,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (s.quota_status === "exhausted") {
       return { key: "rest", label: s.quota_label || "사용량 소진", note: "휴식 · 뭉치 인계 대기" };
     }
+    const sy = window.__officeSync;
+    if (sy && sy.owner && sy.owner === s.id) return { key: "live", label: "동기화 실행 중", note: sy.label };
     const lv = liveAgent(s.id);
     if (lv && (lv.status === "working" || lv.status === "running")) return { key: "live", label: "지시 수행 중", note: lv.text || "" };
     if (lv && (lv.status === "pending" || lv.status === "received" || lv.status === "seen" || lv.status === "reading")) {
@@ -1846,10 +1902,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (el.dataset.state !== key) el.dataset.state = key;
     const bub = el.querySelector(".bub");
     if (bub) {
-      const text = key in BUBBLE_OF_STATE ? (BUBBLE_OF_STATE[key] || meta.tag || "") : (meta.tag || "");
+      /* 로그인 전에는 결재·검수 같은 업무 말풍선을 띄우지 않습니다 */
+      const text = !officeLoaded ? "" : (key in BUBBLE_OF_STATE ? (BUBBLE_OF_STATE[key] || meta.tag || "") : (meta.tag || ""));
       if (bub.textContent !== text) bub.textContent = text;
     }
-    const title = s.name + " · " + st.label;
+    const title = officeLoaded ? (s.name + " · " + st.label) : s.name;
     if (el.title !== title) el.title = title;
     const prev = p.base;
     p.base = base;
@@ -1867,7 +1924,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function tickActors() {
     if (REDUCED_MOTION || document.hidden) return;
     const now = Date.now();
-    seats().forEach((s) => {
+    stageSeats().forEach((s) => {
       const p = playOf(s.id);
       if (!p.base || p.busy || now < p.next) return;
       if (p.state === "idle") {
@@ -1923,7 +1980,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       ).join("")).join("");
       fgBox.dataset.built = "1";
     }
-    seats().forEach(syncActor);
+    stageSeats().forEach(syncActor);
   }
 
   function renderSeatFx() {
@@ -1943,7 +2000,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       }).join("");
       dim.dataset.built = "1";
     }
-    seats().forEach((s) => {
+    stageSeats().forEach((s) => {
       const st = seatState(s);
       const busy = st.key === "work" || st.key === "live";
       const away = st.key === "rest" || st.key === "idle";
@@ -1990,6 +2047,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     return '<span class="sn-st" data-state="' + esc(st.key) + '">' + esc(st.label) + "</span>";
   }
   function selectAgent(id, silent) {
+    if (!officeLoaded) return;
     const s = seatById(id) || seatById(((office.agents || [])[0] || {}).id);
     if (!s) return;
     $$("#pins .pin").forEach((p) => p.classList.toggle("is-active", p.dataset.agent === s.id));
@@ -2070,6 +2128,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       "데이터에 없는 진행률·검수 단계는 만들지 않습니다.";
   }
   function openSheet(id) {
+    if (!officeLoaded) return;   // 로그인 전에는 상세 패널을 열지 않습니다
     const s = seatById(id);
     if (!s) return;
     sheetId = id;
@@ -2602,7 +2661,93 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   }
 
   /* ---------------- boot ---------------- */
-  function boot() {
+  /* ---------------- 인증 게이트 — 실데이터는 승인 계정에서만 ---------------- */
+  /* 화면 숨김만으로는 부족해서, 데이터 자체는 Firebase Realtime Database 의 /officeData 에서
+     Google 로그인(허용 계정) 후에만 받아옵니다. 규칙(.read)이 최종 차단을 합니다. */
+  function setGateNote(text) {
+    const el = $("#board-gate-note");
+    if (!el) return;
+    el.textContent = text || "";
+    el.hidden = !text;
+  }
+
+  function applyLock(on) {
+    document.body.dataset.lock = on ? "1" : "0";
+    const gb = $("#gate-board"), gs = $("#gate-side");
+    if (gb) gb.hidden = !on;
+    if (gs) gs.hidden = !on;
+    if (on) {
+      const sync = $("#sync-text");
+      if (sync) sync.textContent = "로그인 필요";
+    }
+  }
+
+  /* 로그아웃·계정 변경 시 화면에 남은 업무 수치를 지웁니다(메모리에서도 비움) */
+  function clearDataUI() {
+    ["#pins", "#desk-list", "#hs-sum", "#hero-foot", "#approval-stats", "#approval-list", "#block-list",
+      "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
+      "#week-head", "#week-body", "#ms-top", "#ms-body", "#prov-live", "#stage-note"].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.innerHTML = "";
+    });
+    const blanks = {
+      "#desk-count": "", "#approval-pending": "승인 대기 —", "#new-live": "—", "#ket-total": "—", "#ket-target": "",
+      "#block-count": "0건 막힘", "#updated-at": "", "#prov-sample": ""
+    };
+    Object.keys(blanks).forEach((sel) => {
+      const el = $(sel);
+      if (el) el.textContent = blanks[sel];
+    });
+  }
+
+  function fetchOffice(user) {
+    if (!user || !user.raw || typeof user.raw.getIdToken !== "function") return Promise.reject(new Error("no-user"));
+    return user.raw.getIdToken().then((token) =>
+      fetch(RTDB_BASE + OFFICE_PATH + "?auth=" + encodeURIComponent(token), { cache: "no-store" })
+    ).then((res) => {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then((data) => {
+      if (!data || !data.office) throw new Error("empty");
+      return data;
+    });
+  }
+
+  window.OfficeGate = {
+    /* 실시간 지시 스크립트(Google 로그인)가 상태를 알려 줍니다 — 로그인 한 번이면 두 영역이 함께 열립니다. */
+    setUser(user) {
+      if (!user) {
+        officeUserEmail = "";
+        if (officeLoaded) { officeLoaded = false; office = {}; sns = {}; clearDataUI(); location.reload(); return; }
+        office = {};
+        sns = {};
+        applyLock(true);
+        return;
+      }
+      officeUserEmail = (user.email || "").toLowerCase();
+      if (officeLoaded) return;
+      setGateNote("데이터를 불러오는 중…");
+      fetchOffice(user).then((data) => {
+        office = data.office || {};
+        sns = data.sns || {};
+        officeLoaded = true;
+        setGateNote("");
+        applyLock(false);
+        bootData();
+      }).catch((err) => {
+        office = {};
+        sns = {};
+        officeLoaded = false;
+        clearDataUI();
+        applyLock(true);
+        setGateNote("데이터를 불러오지 못했습니다 (" + ((err && err.message) || "오류") + "). 잠시 뒤 다시 시도해 주세요.");
+      });
+    },
+    isLoaded() { return officeLoaded; }
+  };
+
+  /* 승인 계정으로 실데이터를 받은 뒤 한 번에 그립니다 */
+  function bootData() {
     approvalsDone = loadApprovals();
     if (office && Object.keys(office).length) {
       document.title = (office.office && office.office.name || "Pickle Office") + " · 합동 비서실 현황판";
@@ -2621,6 +2766,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     renderBlogs();
     renderFooter();
     renderFilterBar();
+    refreshPinStates();
+    /* 로그인 후에만 동기화 버튼을 붙입니다 (비로그인 화면에는 실행 경로가 없음) */
+    installSyncButtons();
+    refreshSyncState();
+    startSyncPoll();
+  }
+
+  /* 화면 틀 — 로그인 전에도 디오라마·캐릭터·시계는 그대로 돕니다 */
+  function bootChrome() {
     bindApprovals();
     const fbClear = $("#fb-clear");
     if (fbClear) {
@@ -2654,22 +2808,259 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (window.requestIdleCallback) requestIdleCallback(preloadPoses, { timeout: 9000 });
     else setTimeout(preloadPoses, 3800);
     setInterval(tickActors, 1500);
+    renderSeatFx();       // 로그인 전 — 캐릭터 다섯만 기본 자리에
+    applyLock(true);      // 실데이터 영역은 잠금 (로그인 확인 뒤 OfficeGate 가 엽니다)
   }
 
-  /* live JSON wins when served over http(s) — keeps data files editable */
-  (async function load() {
-    try {
-      if (location.protocol === "http:" || location.protocol === "https:") {
-        const [a, b] = await Promise.all([
-          fetch("data/office-state.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-          fetch("data/sns-metrics.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-        ]);
-        if (a) office = a;
-        if (b) sns = b;
+
+  /* ================================================================
+     영역별 동기화 — 실제 실행은 워커가 합니다
+     브라우저에는 비밀이 없습니다. 로그인한 허용 계정이 RTDB `/syncRequests` 에 요청만 남기고,
+     워커(💬 실시간 지시 감시 회차)가 실제 수집·병합을 돌린 뒤 `/syncState`·요청 상태를 기록하면
+     화면이 그 상태를 읽어 버튼·진행 표시·실패 사유를 그리고, 성공하면 데이터를 다시 받아 그립니다.
+     ================================================================ */
+  const SYNC_DEFS = {
+    "01": { label: "대표 필수 확인", hint: "결재 대기·막힌 루틴을 파트 JSON에서 다시 계산" },
+    "02": { label: "정기 루틴", hint: "루틴 신호등·다음 회차를 다시 계산" },
+    "03": { label: "체험단 마감·신규", hint: "pickle-ops 48시간 스캔 산출물을 반영" },
+    "04": { label: "블로그 지수·방문자", hint: "네이버 공개 RSS·방문자수를 실제 수집" },
+    "05": { label: "키챌·레이더", hint: "키워드 챌린지 순위 수집" },
+    "06": { label: "발행·원고", hint: "원고 재고 산출물을 대조해 반영" }
+  };
+  const SYNC_OWNER = { "01": "kkoomi", "02": "kkoomi", "03": "kkoomi", "04": "gomdeng", "05": "kkoomi", "06": "porori" };
+  let syncState = {};
+  let syncBusy = null;
+  let syncTimer = null;
+  let syncPrev = {};
+  let officeUserEmail = "";
+  let syncInstalled = false;
+
+  function syncToken() {
+    if (window.OfficeAuth && window.OfficeAuth.token) return window.OfficeAuth.token();
+    return Promise.reject(new Error("no-auth"));
+  }
+  function syncUrl(path, token) {
+    return RTDB_BASE + path + (path.indexOf("?") >= 0 ? "&" : "?") + "auth=" + encodeURIComponent(token);
+  }
+  function syncClock(iso) {
+    const t = String(iso || "");
+    const m = t.match(/T(\d{2}):(\d{2})/);
+    return m ? m[1] + ":" + m[2] : "";
+  }
+  function syncSectionOf(key) { return String(key || ""); }
+
+  function installSyncButtons() {
+    if (syncInstalled) return;
+    syncInstalled = true;
+    Object.keys(SYNC_DEFS).forEach((id) => {
+      const sec = document.getElementById("s" + id);
+      if (!sec) return;
+      const head = sec.querySelector(".sect-head");
+      if (!head) return;
+      const line = document.createElement("div");
+      line.className = "sync-line";
+      line.id = "sync-line-" + id;
+      line.hidden = true;
+      head.appendChild(line);
+      let tags = head.querySelector(".sect-tags");
+      if (!tags) {
+        tags = document.createElement("div");
+        tags.className = "sect-tags";
+        head.appendChild(tags);
       }
-    } catch (e) { /* fall back to embedded data */ }
-    boot();
-  })();
+      const wrap = document.createElement("span");
+      wrap.className = "sync-wrap";
+      wrap.innerHTML = '<button class="sync-btn" type="button" data-sync="' + id + '" title="' + esc(SYNC_DEFS[id].hint) + '">🔄 동기화</button>';
+      tags.appendChild(wrap);
+    });
+    document.querySelectorAll("[data-sync]").forEach((btn) => {
+      btn.addEventListener("click", () => requestSync(btn.getAttribute("data-sync")));
+    });
+    const all = $("#sync-all");
+    if (all) all.addEventListener("click", () => requestSync("all"));
+    if (all) all.hidden = false;
+  }
+
+  function syncStatusOf(section) {
+    const st = syncState[section];
+    if (st && st.status) return st;
+    const def = SYNC_DEFS[section];
+    return def ? { status: "none", label: def.label } : { status: "none" };
+  }
+
+  function renderSyncUI() {
+    Object.keys(SYNC_DEFS).forEach((id) => {
+      const btn = document.querySelector('[data-sync="' + id + '"]');
+      const line = $("#sync-line-" + id);
+      const st = syncStatusOf(id);
+      const status = st.status || "none";
+      const busy = status === "pending" || status === "running";
+      if (btn) {
+        btn.dataset.state = busy ? status : (status === "success" || status === "error" ? status : "");
+        btn.disabled = busy;
+        btn.innerHTML = busy
+          ? '<span class="sp" aria-hidden="true"></span>' + (status === "running" ? "실행 중" : "대기")
+          : (status === "error" ? "↻ 다시" : "🔄 동기화");
+      }
+      if (line) {
+        if (status === "none") {
+          line.hidden = true;
+        } else {
+          line.hidden = false;
+          line.dataset.state = status;
+          const when = syncClock(st.finishedAtISO || st.startedAtISO);
+          const head = status === "success" ? "✓ " + (when ? when + " 완료" : "완료")
+            : status === "error" ? "⚠ " + (when ? when + " 실패" : "실패")
+            : status === "running" ? "⏳ 실행 중" : "⏳ 요청 접수 · 실행 대기";
+          const msg = String(st.message || "").slice(0, 240);
+          line.innerHTML = "<span>" + esc(head + (msg ? " · " + msg : "")) + "</span>" +
+            (status === "error" ? '<button type="button" data-sync-retry="' + id + '">재시도</button>' : "");
+          const retry = line.querySelector("[data-sync-retry]");
+          if (retry) retry.addEventListener("click", () => requestSync(id));
+        }
+      }
+    });
+    const all = $("#sync-all");
+    if (all) {
+      const busy = Object.keys(SYNC_DEFS).some((id) => {
+        const s = syncStatusOf(id).status;
+        return s === "pending" || s === "running";
+      });
+      all.dataset.state = busy || syncBusy === "all" ? "running" : "";
+      all.disabled = busy || !!syncBusy;
+      all.innerHTML = busy ? '<span class="sp" aria-hidden="true"></span>동기화 진행 중' : "🔄 전체 동기화";
+    }
+    /* 캐릭터 연동 — 실행 중인 영역의 담당을 '동기화 실행 중'으로 */
+    let active = null;
+    Object.keys(SYNC_DEFS).forEach((id) => {
+      const st = syncStatusOf(id);
+      if ((st.status === "running" || st.status === "pending") && !active) {
+        active = { owner: st.owner || SYNC_OWNER[id] || "", label: (SYNC_DEFS[id].label || "") + (st.status === "running" ? " 동기화 실행 중" : " 동기화 대기") };
+      }
+    });
+    const changed = !!active !== !!window.__officeSync || (active && window.__officeSync && active.owner !== window.__officeSync.owner);
+    window.__officeSync = active;
+    if (changed) refreshPinStates();
+  }
+
+  function refreshSyncState() {
+    if (!officeLoaded) return;
+    syncToken().then((token) => Promise.all([
+      fetch(syncUrl("/syncState.json", token), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(syncUrl("/syncRequests.json", token), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    ])).then(([state, reqs]) => {
+      const next = {};
+      Object.keys(state || {}).forEach((k) => { if (state[k] && typeof state[k] === "object") next[k] = state[k]; });
+      /* 요청 기록이 더 최신이면 그쪽을 씁니다(대기·실행 중 표시가 바로 뜨도록) */
+      const mine = Object.keys(reqs || {}).map((k) => Object.assign({ _id: k }, reqs[k]))
+        .filter((r) => r && r.section && (r.section === "all" || SYNC_DEFS[r.section]))
+        .sort((a, b) => (b.requestedAt || 0) - (a.requestedAt || 0));
+      const busy = {};
+      mine.forEach((r) => {
+        if (r.status !== "pending" && r.status !== "running") return;
+        if (!busy[r.section]) busy[r.section] = r;
+      });
+      const groupFor = (id) => ["01", "02", "03", "04", "05", "06"].map((x) => next[x]).filter((x) => x && (x.requestId === busy.all._id));
+      Object.keys(busy).forEach((section) => {
+        const r = busy[section];
+        if (section === "all") {
+          /* 전체 동기화 — 영역별 상태가 없을 때만 상단 표시용으로 씁니다 */
+          return;
+        }
+        const cur = next[section] || {};
+        if (cur.status === "success" || cur.status === "error") return;
+        next[section] = Object.assign({}, cur, {
+          status: r.status, requestId: r._id, requestedAt: r.requestedAt,
+          startedAtISO: r.startedAtISO || cur.startedAtISO || "", by: r.requestedBy || "",
+          label: (SYNC_DEFS[section] || {}).label || ""
+        });
+      });
+      /* 전체 동기화 진행 중 표시: 아직 영역 상태가 없는 경우 */
+      const allBusy = busy.all;
+      if (allBusy) {
+        ["01", "02", "03", "04", "05", "06"].forEach((id) => {
+          const cur = next[id];
+          if (cur && (cur.status === "running" || cur.status === "pending")) return;
+          next[id] = Object.assign({}, cur || {}, {
+            status: allBusy.status, requestId: allBusy._id, requestedAt: allBusy.requestedAt,
+            message: allBusy.status === "pending" ? "전체 동기화 대기열" : "전체 동기화 실행 중",
+            label: SYNC_DEFS[id].label
+          });
+        });
+      }
+      const before = syncPrev;
+      syncState = next;
+      /* 실행 중이던 영역이 success 로 끝나면 최신 데이터를 다시 받아 그립니다 */
+      let reload = false;
+      Object.keys(next).forEach((id) => {
+        const was = before[id] && before[id].status;
+        if (next[id].status === "success" && (was === "running" || was === "pending")) reload = true;
+      });
+      syncPrev = JSON.parse(JSON.stringify(next));
+      if (syncBusy && !Object.keys(next).some((id) => next[id].status === "pending" || next[id].status === "running")) syncBusy = null;
+      renderSyncUI();
+      if (reload) reloadOffice();
+    }).catch(() => { /* 조용히 */ });
+  }
+
+  function reloadOffice() {
+    const user = window.OfficeAuth && window.OfficeAuth.current ? window.OfficeAuth.current() : null;
+    if (!user) return;
+    fetchOffice(user).then((data) => {
+      office = data.office || {};
+      sns = data.sns || {};
+      bootData();
+      showToast("🔄 동기화 결과를 화면에 반영했습니다");
+    }).catch(() => { /* 다음 회차에 다시 */ });
+  }
+
+  function requestSync(section) {
+    if (!officeLoaded) return;
+    if (syncBusy) { showToast("이미 동기화가 진행 중입니다"); return; }
+    const st = syncStatusOf(section);
+    if (st.status === "pending" || st.status === "running") { showToast("이미 진행 중입니다 — 끝나면 자동 반영됩니다"); return; }
+    const def = section === "all" ? { label: "전체" } : SYNC_DEFS[section];
+    if (!def) return;
+    syncBusy = section;
+    syncToken().then((token) => fetch(syncUrl("/syncRequests.json", token), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        section: section,
+        label: def.label,
+        requestedBy: officeUserEmail || "allowed",
+        requestedAt: Date.now(),
+        requestedAtISO: new Date().toISOString(),
+        status: "pending",
+        v: 1
+      })
+    })).then((res) => {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(() => {
+      if (section !== "all") {
+        syncState[section] = { status: "pending", label: def.label, message: "요청 접수 · 워커가 집어 갑니다(보통 5분 이내)" };
+      }
+      renderSyncUI();
+      refreshSyncState();
+      showToast("🔄 동기화 요청을 보냈습니다 — 실행되면 화면이 자동으로 바뀝니다");
+      setTimeout(() => { syncBusy = null; renderSyncUI(); }, 8000);
+    }).catch((err) => {
+      syncBusy = null;
+      renderSyncUI();
+      showToast("동기화 요청 실패 — " + ((err && err.message) || "오류"));
+    });
+  }
+
+  function startSyncPoll() {
+    if (syncTimer) clearInterval(syncTimer);
+    syncTimer = setInterval(() => {
+      if (document.hidden || !officeLoaded) return;
+      refreshSyncState();
+    }, 6000);
+  }
+
+  bootChrome();
 })();
 </script>
 <div class="sheet-back" id="sheet-back" hidden></div>
@@ -2799,6 +3190,22 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     el.hidden = !text;
   }
 
+  /* 비서현황(보드) 쪽 잠금 안내 — 실시간 지시와 같은 로그인 상태를 씁니다 */
+  function gateBoardNote(text) {
+    const el = $("#board-gate-note");
+    if (!el) return;
+    el.textContent = text || "";
+    el.hidden = !text;
+  }
+
+  let gateSig = null;
+  function notifyGate() {
+    const sig = authCfg.user ? "u:" + authCfg.user.email : "none";
+    if (sig === gateSig) return;
+    gateSig = sig;
+    try { if (window.OfficeGate) window.OfficeGate.setUser(authCfg.user); } catch (e) { /* 무시 */ }
+  }
+
   function initAuth() {
     const cfgReady = typeof firebase !== "undefined" && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.authDomain && FIREBASE_CONFIG.appId;
     if (!cfgReady) {
@@ -2820,12 +3227,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
             const bad = user.email || "알 수 없는 계정";
             authCfg.auth.signOut().catch(() => {});
             authCfg.user = null;
-            gateNote(bad + " 계정은 이 방에 접근할 수 없습니다. 허용된 Google 계정으로 로그인해 주세요.");
+            const msg = bad + " 계정은 이 방에 접근할 수 없습니다. 허용된 Google 계정으로 로그인해 주세요.";
+            gateNote(msg);
+            gateBoardNote(msg);
           } else {
             authCfg.user = user ? { email: (user.email || "").toLowerCase(), uid: user.uid, raw: user } : null;
-            if (authCfg.user) gateNote("");
+            if (authCfg.user) { gateNote(""); gateBoardNote(""); }
+            else gateBoardNote("");
           }
           applyAuth();
+          notifyGate();
         };
         if (user) allowed(user.email).then(settle);
         else settle(true);
@@ -2834,6 +3245,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       authCfg.enabled = false;
       authCfg.ready = true;
       applyAuth();
+      notifyGate();
     }
   }
 
@@ -3292,6 +3704,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     const signin = $("#chat-signin");
     if (signin) signin.addEventListener("click", signIn);
+    /* 비서현황 잠금판의 로그인 버튼도 같은 Google 로그인을 씁니다 — 한 번 로그인으로 두 영역 유지 */
+    ["#board-signin", "#board-signin-side"].forEach((sel) => {
+      const b = $(sel);
+      if (b) b.addEventListener("click", signIn);
+    });
     const signout = $("#chat-signout");
     if (signout) signout.addEventListener("click", signOutNow);
 
@@ -3333,6 +3750,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       startPoll();        // 현재 화면 간격(#chat 5초 · #board 20초)으로 재개
     });
   }
+
+  /* 다른 스크립트(보드 잠금판)에서도 같은 로그인을 쓸 수 있게 열어 둡니다 */
+  window.OfficeAuth = {
+    signIn: signIn,
+    signOut: signOutNow,
+    current: () => authCfg.user,
+    token: () => (authCfg.user && authCfg.user.raw ? authCfg.user.raw.getIdToken() : Promise.reject(new Error("signed-out")))
+  };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

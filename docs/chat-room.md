@@ -137,3 +137,37 @@ PATCH /messages/{id}.json
 - 실행이 열리면 `received` → `working` 으로 바꾸고, 끝나면 `done`(또는 `answered`) 또는 `error` + `errorReason` 으로 적습니다.
 - 방에는 `replyTo` 답장을 `status: "sent"` 로 남깁니다.
 - 자세한 실행 지침은 `scheduled-actions/💬-실시간-지시-감시/action.md`.
+
+## 동기화 요청 (`/syncRequests` · `/syncState`) — 2026-11-29 추가
+
+현황판의 **영역별 동기화 버튼**(01~06)과 상단 **전체 동기화**는 페이지 새로고침이 아니라 실제 수집·병합 작업을
+깨웁니다. 브라우저에는 GitHub 토큰도 서비스 계정 키도 없습니다. 로그인한 허용 계정이 요청만 남기고,
+워커(`scheduled-actions/💬-실시간-지시-감시/sync_worker.py`, 5분 회차)가 실행합니다.
+
+```
+/syncRequests/{pushKey}
+  section       "01".."06" | "all"
+  label         화면 이름
+  requestedBy   로그인 이메일
+  requestedAt   epoch ms · requestedAtISO
+  status        pending → running → success | error
+  startedAt · startedAtISO · finishedAt · finishedAtISO · durationMs
+  message       결과 한 줄(사용자가 읽는 문장)
+  failedSections []           (all 일 때)
+/syncState/{section}    마지막 실행 요약 — 화면의 "마지막 동기화 시각 · 성공/실패 · 사유"
+```
+
+- 규칙: `/syncRequests` · `/syncState` 모두 `auth != null && email_verified && 허용 이메일 3개`만 읽기·쓰기.
+- 화면: 로그인 후 6초마다 두 노드를 읽어 버튼 상태(대기·실행 중·성공·실패+재시도)를 갱신하고,
+  성공으로 바뀌면 `/officeData` 를 다시 받아 그립니다. 실행 중인 영역의 담당 캐릭터는 `동기화 실행 중` 으로 표시됩니다.
+- 중복 방지: 같은 영역에 `pending`/`running` 요청이 있으면 화면이 새 요청을 만들지 않고, 워커도 20분 넘게
+  `running` 인 요청은 끊긴 것으로 보고 `error` 로 정리합니다.
+- 영역별 실행 경로(워커 `sync_worker.py`):
+
+| 영역 | 실행 내용 | 상태 |
+| --- | --- | --- |
+| 01 대표 필수 확인 · 02 정기 루틴 | 파트 JSON 병합 → RTDB 업로드(재계산) | 실제 실행 |
+| 03 체험단 | `pickle-ops/campaigns/latest.json` 최신 스캔 반영 → 병합·업로드 | 실제 실행 |
+| 04 지수·방문자 | 네이버 공개 RSS·방문자수 재수집 → 병합·업로드 | 실제 실행 |
+| 06 발행·원고 | `pickle-ops/data/content-inventory.json` 대조·반영 → 병합·업로드 | 실제 실행 |
+| 05 키챌·레이더 | 네이버 로그인 자동조작 중단(2026-11-26 결정)으로 실행하지 않음 | 사유를 `error` 로 남김 |

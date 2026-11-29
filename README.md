@@ -136,55 +136,53 @@ AI 호출 없이 CSS/JS 만 씁니다.
 - **감시** — `💬 실시간 지시 감시` 스케줄이 5분마다 `/messages.json` 를 읽어(토큰 0) `@곰뎅`·`@전체`·멘션 없는
   대표님 메시지가 새로 올라왔을 때만 실행을 엽니다. 인증이 필요한 DB는 워크스페이스 비공개 자격 증명을 씁니다
   (`docs/chat-room.md`).
-- **규칙** — `docs/rtdb-rules.json` 을 Firebase 콘솔 → Realtime Database → 규칙에 붙여 넣습니다.
-  현황판 본체는 정적 JSON(`data/*.json`)이라 규칙과 무관하게 그대로 공개됩니다.
+- **규칙** — `docs/rtdb-rules.json` 이 규칙 원본입니다. `/messages` · `/officeData` · `/syncRequests` ·
+  `/syncState` 는 허용 계정 3개만 읽고 쓸 수 있고, `/meta`(마지막 발신 시각)만 공개입니다.
+
+## 접근 권한 — 누구에게 무엇이 보이나 (2026-11-29 정리)
+
+| 대상 | 비로그인 | 허용 Google 계정 |
+| --- | --- | --- |
+| 3D 바다 전망 사무실 · 캐릭터 5명 · 시간대 배경 | 보임 | 보임 |
+| 비서현황 01~06 · 업무 상세 패널 · 결재 · 키워드 순위 · 발행·수익 수치 | 🔒 잠금판 + 로그인 버튼 | 보임 |
+| 실시간 지시 방 · 동기화 버튼 | 🔒 잠금판 + 로그인 버튼 | 보임 |
+
+- **로그인은 한 번** — Firebase Auth(Google) 상태 하나를 비서현황·실시간 지시·동기화가 함께 씁니다.
+- **화면 숨김이 아니라 데이터 차단** — 업무 데이터는 저장소·GitHub Pages 에 없습니다. 화면은 로그인한 허용
+  계정에서만 RTDB `/officeData` 를 읽습니다(규칙이 최종 차단). 저장소에는 `data/*.json` 이 없습니다.
+- 업무 데이터 원본(파트 JSON·공개 지표·병합 스크립트)은 **비공개 저장소** `xsangraalx/pickle-ops` 의
+  `office-data/` 에 있습니다.
 
 ## 구조
 
 ```
-index.html                      현황판 (CSS·JS 포함, 외부 라이브러리 없음)
-data/parts/common.json          공통 값 (사무실 정보·주간·공통 문구·뭉치 자리)
-data/parts/gomdeng.json         곰뎅 담당 (뷰티 · 클립)
-data/parts/kkoomi.json          꼬미 담당 (리빙)
-data/parts/porori.json          포로리 담당 (생활건강)
-data/parts/chati.json           채티 담당 (전략 · 대량 원고)
-data/metrics/public-feed.json   블로그 공개 지표 자동 수집 결과 (Actions 가 씀)
-data/office-state.json          ↑ 를 병합한 화면용 파일 (자동 생성 · 직접 고치지 않음)
-data/sns-metrics.json           ↑ 를 병합한 화면용 파일 (자동 생성 · 직접 고치지 않음)
+index.html                      현황판 (CSS·JS 포함, 외부 라이브러리 없음 · 업무 데이터 없음)
 assets/office-diorama.webp      바다 전망 3D 미니어처 (1600×900, 다섯 자리) — Phase 1 원본, 지금 화면은 쓰지 않음
 assets/scene/office-empty.webp  빈 사무실 배경 (1600×900) — 캐릭터 없는 기본 레이어
 assets/scene/sea-*.webp         시간대별 바다 전망 4종 (morning · day · sunset · night)
 assets/char/*.webp              캐릭터 스프라이트 — 타이핑 5종 + 동작 7종×5명 (320×320, 알파)
 assets/agents/*.webp            캐릭터 아바타 5종 (이름표·데스크 목록)
-scripts/build_data.py           파트 JSON 병합 → 화면용 JSON 2개
-scripts/fetch_public_metrics.py 네이버 공개 RSS·방문자수 수집
-scripts/embed_data.py           화면용 JSON 을 index.html 안에 다시 심기
-.github/workflows/update-metrics.yml  하루 4회 공개 지표 자동 수집 (미활성)
-.github/workflows/sync-data.yml       파트 JSON 변경 시 자동 병합 (미활성)
-docs/actions/                   위 두 워크플로우 원본 + 활성화 절차
-docs/data-guide.md              데이터 필드 설명
+scripts/push_rtdb.py            병합 결과를 RTDB /officeData 로 올리는 도우미(데이터 저장소에서 실행)
+docs/data-guide.md              데이터 필드 설명 (원본은 비공개 저장소 office-data/)
+docs/actions/                   (구) GitHub Actions 템플릿 — 지금은 데이터 저장소 쪽에서 관리
 docs/interactive-office-assets.md  Phase 2 그림 리소스 규격(배경·캐릭터 스프라이트) — 적용 완료
-docs/chat-room.md               실시간 지시 방(Realtime Database) 필드·감시 규칙
+docs/chat-room.md               실시간 지시 방·동기화 요청(Realtime Database) 필드 계약
 ```
 
-## 데이터 고치기 — 담당자는 자기 파트 하나만
+업무 데이터·파트 JSON·공개 지표·병합 스크립트는 **비공개 저장소** `xsangraalx/pickle-ops` 의 `office-data/`
+에 있고, `python3 scripts/build_data.py` → `python3 scripts/push_rtdb.py` 로 RTDB `/officeData` 에 반영합니다.
+공개 저장소에는 데이터 파일을 두지 않습니다.
 
-1. **자기 파트 파일만** 고칩니다. (곰뎅 `data/parts/gomdeng.json`, 꼬미 `…/kkoomi.json`,
-   포로리 `…/porori.json`, 채티 `…/chati.json`)
+## 데이터 고치기 — 담당자는 자기 파트 하나만 (비공개 저장소)
+
+1. 비공개 저장소 `xsangraalx/pickle-ops` 의 `office-data/data/parts/` 에서 **자기 파트 파일만** 고칩니다.
+   (곰뎅 `gomdeng.json`, 꼬미 `kkoomi.json`, 포로리 `porori.json`, 채티 `chati.json`)
 2. `updated_at` 을 지금 시각으로 바꿉니다. (`2026-11-29T14:05:00+09:00`)
-3. 커밋·푸시하면 **`파트 JSON 병합` 워크플로우**가 (켜져 있을 때) `data/office-state.json` ·
-   `data/sns-metrics.json` · `index.html` 을 다시 만들어 커밋합니다.
-4. 화면을 바로 확인하고 싶으면 로컬에서 `python3 scripts/build_data.py && python3 scripts/embed_data.py`.
+3. `python3 scripts/build_data.py` → `python3 scripts/push_rtdb.py` → 커밋·푸시.
+4. 화면은 로그인한 허용 계정에서 RTDB `/officeData` 를 읽으므로, 반영 뒤 새로고침하면 최신입니다.
 
 여러 사람이 동시에 작업해도 서로 다른 파일을 고치기 때문에 **충돌이 나지 않습니다.**
-생성 파일(`data/office-state.json`, `data/sns-metrics.json`, `index.html` 임베드 부분)은 직접 고치지 마세요.
-손으로 고친 내용은 다음 병합에서 사라집니다.
-
-- 주간(`week`)·주제별 키챌 기준이 바뀌는 값, 사무실 정보, 공통 문구는 `data/parts/common.json` 입니다.
-  (주간 배열은 공개 지표 수집 결과를 따르므로 월요일이 되면 자동으로 새 주가 됩니다.)
-
-`http(s)` 로 열리면 화면이 `data/*.json` 을 직접 읽고, 파일을 직접 열었을 때는
-`index.html` 에 심어 둔 사본을 사용합니다.
+생성 파일(`data/office-state.json`, `data/sns-metrics.json`)은 직접 고치지 마세요.
 
 ### 공개 지표 자동 수집
 
@@ -193,9 +191,8 @@ docs/chat-room.md               실시간 지시 방(Realtime Database) 필드·
 - 최근 7일 발행량 — 네이버 블로그 공개 RSS
 - 최근 5일 방문자수 — 네이버 블로그 공개 방문자수 응답
 
-`공개 지표 자동 수집` 워크플로우가 **KST 06:00 · 12:00 · 18:00 · 23:50** 과 수동 실행
-(`workflow_dispatch`) 때 돌면서 `data/metrics/public-feed.json` 을 갱신하고 커밋합니다.
-생활건강 블로그는 방문자수를 공개하지 않아 방문자 칸이 비어 있고, 그 사실이 각주에 적힙니다.
+블로그 ID는 환경변수(`BLOG_ID_BEAUTY` · `BLOG_ID_LIVING` · `BLOG_ID_HEALTH`)로만 받고 저장소에는 적지 않습니다.
+화면의 **04 지수·방문자 동기화 버튼**을 누르면 워커가 이 수집을 실제로 돌립니다.
 
 ### 자동화 켜기 (한 번만)
 
