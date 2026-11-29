@@ -1645,9 +1645,10 @@ table.ms-table tr:last-child td{border-bottom:0}
       if (hidden) parts.push("D-5 밖 일정 " + hidden + "건은 표시하지 않습니다");
       if (over.length) parts.push("마감이 지난 미완료 " + over.length + "건은 위에 '마감 초과'로 따로 표시합니다");
       if (donePast.length) parts.push("지난 완료 " + donePast.length + "건은 목록에서 뺀니다");
-      note.textContent = parts.length
-        ? parts.join(" · ") + ". 발행 완료와 체험단 플랫폼 제출 완료는 따로 표기합니다."
-        : "D-DAY부터 D-5까지 마감되는 일정입니다. 발행 완료와 체험단 플랫폼 제출 완료는 따로 표기합니다.";
+      note.textContent = (parts.length
+        ? parts.join(" · ") + ". "
+        : "D-DAY부터 D-5까지 마감되는 일정입니다. ") +
+        "발행 완료와 체험단 플랫폼 제출 완료는 따로 표기합니다. 출처: 「2026 블로그 운영 현황」 시트 마감 기록 + pickle-ops 48시간 스캔(11-29 00:15) · 담당 피클 확인 11-29 10:00";
     }
   }
 
