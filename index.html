@@ -5101,8 +5101,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (!state.messages.length) { note("지울 대화가 없어요"); paintClear(); return; }
     state.clearConfirm = true;
     paintClear();
-    const go = $("#chat-clear-go");
-    if (go && !go.hidden) setTimeout(() => { try { go.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 30);
+    /* 2단계 버튼이 아니라 ‘취소’ 에 초점을 둡니다 — 바로 Enter 를 눌려도 지워지지 않게. */
+    const cancel = $("#chat-clear-cancel");
+    if (cancel) setTimeout(() => { try { cancel.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 30);
   }
 
   function cancelClearConfirm() {
