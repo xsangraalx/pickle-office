@@ -2162,7 +2162,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function seatState(s) {
     if (s.quota_status === "exhausted") {
       const to = (handoffFor(s)[0] || {}).name || "뭉치";
-      return { key: "rest", label: s.quota_label || "사용량 소진", note: "업무 인계 · " + to + " 대행" };
+      return { key: "rest", label: "휴식", note: "업무 인계 · " + to + " 대행 (" + quotaOf(s).label + ")" };
     }
     const sy = window.__officeSync;
     if (sy && sy.owner && sy.owner === s.id) return { key: "live", label: "동기화 실행 중", note: sy.label };
@@ -2194,7 +2194,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   let agentClicksBound = false;
   /* 조직현황 — 실제 업무 상태별 인원. key 는 seatState() 가 돌려주는 값만 씁니다. */
-  const STATE_LABEL = { work: "업무 수행", live: "지시 수행", approve: "결재 요청", review: "내부 검수", handoff: "업무 인계", error: "확인 필요", rest: "휴식 · 소진", idle: "대기" };
+  const STATE_LABEL = { work: "업무 수행", live: "지시 수행", approve: "결재 요청", review: "내부 검수", handoff: "업무 인계", error: "확인 필요", rest: "휴식", idle: "대기" };
   const STATE_ORDER = ["work", "live", "approve", "review", "handoff", "error", "rest", "idle"];
   function renderOrgStates(list) {
     const box = $("#org-states");
