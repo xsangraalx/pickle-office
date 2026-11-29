@@ -1067,7 +1067,13 @@ table.ms-table tr[hidden]{display:none!important}
 .learn-add[hidden],.learn-gate[hidden],.learn-body[hidden],.learn-reco[hidden],.learn-modal[hidden],.learn-alert[hidden],.learn-card .chat-user[hidden],.learn-card .chat-signout[hidden]{display:none!important}
 .learn-alert{margin:0 0 9px;padding:9px 11px;border-radius:12px;border:1px solid #F0CEC9;background:var(--red-l);color:#9A3E36;font-size:11px;font-weight:700;line-height:1.5}
 .learn-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.ls-tile{padding:9px 10px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(180deg,#FFFDF9,#FBF6EC);min-width:0}
+.ls-tile{padding:9px 10px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(180deg,#FFFDF9,#FBF6EC);min-width:0;position:relative}
+/* `학습중` 타일 — 누르면 그 영상으로 바로 이동 */
+.ls-tile-btn{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;text-decoration:none;transition:.16s ease}
+.ls-tile-btn:hover{border-color:#B9CFE4;background:linear-gradient(180deg,#FCFEFF,#EFF6FC);transform:translateY(-1px)}
+.ls-tile-btn:focus-visible{outline:2px solid var(--sage-m);outline-offset:1px}
+.ls-tile-btn .ls-go{font-style:normal;font-size:8px;color:var(--sky);margin-left:1px}
+.ls-tile-btn:hover .ls-go{color:#2E5C84}
 .ls-tile span{display:block;font-size:9.5px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ls-tile b{display:block;font-size:18px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--sage-d);letter-spacing:-.5px}
 .ls-tile[data-tone="all"] b{color:var(--wood-d)}
@@ -1116,6 +1122,19 @@ table.ms-table tr[hidden]{display:none!important}
 .ltag.st-learning{background:var(--sky-l);border-color:#C8DCEC;color:#2E5C84}
 .ltag.st-applied{background:var(--green-l);border-color:#CFE5D4;color:#2E6B46}
 .ltag.st-other,.ltag.muted{background:#F4EEE3;border-color:#E7DCC9;color:var(--ink-2)}
+/* AI별 배지 — 어떤 AI 강의인지 카드에서 바로 구분 */
+.ltag.ai{background:#EFF2FA;border-color:#CBD5EB;color:#3C4E82}
+.ltag.ai[data-ai="Claude"]{background:#FBF0E5;border-color:#EAD2BA;color:#8A5220}
+.ltag.ai[data-ai="ChatGPT"]{background:#E9F5EF;border-color:#BFDDD0;color:#276249}
+.ltag.ai[data-ai="Gemini"]{background:#EDF0FC;border-color:#C9D2F2;color:#3A4694}
+.ltag.ai[data-ai="AI 비교·종합"]{background:#F4EDF9;border-color:#DCCBEC;color:#6B3E8C}
+.ltag.ai[data-ai="코딩·자동화"]{background:#EDF1F4;border-color:#CDD8DF;color:#3F5566}
+.ltag.ai[data-ai="공공·국비"]{background:#FFF3E0;border-color:#EBCE9A;color:#8A5E13}
+.ltag.ai[data-ai="지식채널"]{background:#F7F1E6;border-color:#E3D3B9;color:#735633}
+/* `학습중` 배지 → 이어서 보기 링크 */
+.ltag.resume{font-family:inherit;text-decoration:none;cursor:pointer;transition:.14s ease}
+.ltag.resume:hover{background:#DCEAF7;border-color:#AFC9E0;color:#1F4A70;text-decoration:underline;text-underline-offset:2px}
+.ltag.resume:focus-visible{outline:2px solid var(--sage-m);outline-offset:1px}
 .ltag.reco{background:#FFF6DE;border-color:#E6CE96;color:#8A6A2A}
 .ltag.cost{background:#EAF4EC;border-color:#BFDCC6;color:#2F6B45}
 .ltag.cost[data-cost="국비"]{background:#FFF3E0;border-color:#EBCE9A;color:#8A5E13}
@@ -1821,6 +1840,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           </select>
         </div>
         <div class="learn-chips" id="learn-cat" role="group" aria-label="분야 필터"><span class="cl">분야</span></div>
+        <div class="learn-chips" id="learn-ai" role="group" aria-label="AI 필터"><span class="cl">AI</span></div>
         <div class="learn-chips" id="learn-status" role="group" aria-label="상태 필터"><span class="cl">상태</span></div>
       </div>
       <div class="learn-list" id="learn-list"></div>
@@ -5817,7 +5837,24 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   const ITEMS = "/learningHub/items";
   const POLL_MS = 15000;
 
-  const CATS = ["숏폼", "블로그", "자동화", "도구", "국가·국비"];
+  const CATS = ["숏폼", "블로그", "자동화", "도구", "국가·국비", "지식채널"];
+  /* 어떤 AI 인지 — 분야(주제)와 별개 축. 카드·상세·등록폼·필터에 함께 씁니다. */
+  const AI_TOOLS = ["Claude", "ChatGPT", "Gemini", "AI 비교·종합", "코딩·자동화", "공공·국비", "지식채널"];
+  const AI_ALIAS = {
+    "claude": "Claude", "클로드": "Claude", "anthropic": "Claude", "클로드코드": "Claude",
+    "chatgpt": "ChatGPT", "챗gpt": "ChatGPT", "챗GPT": "ChatGPT", "gpt": "ChatGPT", "챗지피티": "ChatGPT",
+    "gemini": "Gemini", "제미나이": "Gemini", "제미니": "Gemini", "바드": "Gemini",
+    "비교": "AI 비교·종합", "비교·종합": "AI 비교·종합", "ai 비교": "AI 비교·종합", "종합": "AI 비교·종합",
+    "코딩": "코딩·자동화", "자동화": "코딩·자동화", "개발": "코딩·자동화",
+    "공공": "공공·국비", "국비": "공공·국비", "국가·국비": "공공·국비",
+    "지식": "지식채널", "지식채널": "지식채널"
+  };
+  function aiToolOf(v) {
+    const s = String(v == null ? "" : v).trim();
+    if (!s) return "";
+    if (AI_TOOLS.indexOf(s) >= 0) return s;
+    return AI_ALIAS[s.toLowerCase()] || AI_ALIAS[s] || s;
+  }
   const STATUSES = ["미시청", "학습중", "적용완료"];
   const OWNERS = ["대표님", "채티", "꼬미", "곰뎅", "포로리", "뭉치"];
   /* 노션·원문에서 다른 표기가 들어와도 3단계로 안전하게 읽습니다. 쓰기는 항상 3단계 값. */
@@ -5878,7 +5915,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   const S = {
     items: [], loaded: false, busy: false, auth: null, view: false,
-    q: "", cat: "전체", status: "전체", fav: false, dur: "", sort: "new",
+    q: "", cat: "전체", ai: "전체", status: "전체", fav: false, dur: "", sort: "new",
     timer: null, modal: null
   };
 
@@ -5935,6 +5972,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       title: title || "(제목 없음)",
       category: cat || "기타",
       categoryKnown: CATS.indexOf(cat) >= 0,
+      /* 어떤 AI 인지 — 분야(category)와 별개 축. 없으면 빈 값(배지 없음) */
+      aiTool: aiToolOf(raw.aiTool || raw.ai || raw.tool),
       url: url,
       status: STATUS_ALIAS[stRaw] || "미시청",
       statusRaw: stRaw,
@@ -6029,13 +6068,30 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
     return n;
   }
-  function tile(tone, label, v) {
-    return '<div class="ls-tile" data-tone="' + tone + '"><span>' + esc(label) + '</span><b>' + esc(v) + '</b></div>';
+  function tile(tone, label, v, opts) {
+    opts = opts || {};
+    const inner = '<span>' + esc(label) + (opts.mark ? ' <i class="ls-go" aria-hidden="true">' + esc(opts.mark) + '</i>' : '') + '</span><b>' + esc(v) + '</b>';
+    if (opts.act) {
+      const common = 'class="ls-tile ls-tile-btn" data-tone="' + tone + '" data-act="' + esc(opts.act) + '" title="' + esc(opts.title || "") + '"';
+      if (opts.href) return '<a ' + common + ' href="' + esc(opts.href) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>';
+      return '<button ' + common + ' type="button">' + inner + '</button>';
+    }
+    return '<div class="ls-tile" data-tone="' + tone + '">' + inner + '</div>';
+  }
+  /* `학습중` 이어서 보기 대상 — 상태가 학습중이고 주소가 있는 항목 중 가장 최근 */
+  function resumeTarget() {
+    const list = S.items.filter((it) => it.status === "학습중" && safeUrl(it.url)).sort(byNew);
+    return list[0] || null;
   }
   function renderSum() {
     const n = counts();
     const el = $("#learn-sum");
-    if (el) el.innerHTML = tile("all", "전체 학습", n.all) + tile("wait", "미시청", n.wait) + tile("doing", "학습중", n.doing) + tile("done", "적용완료", n.done) + tile("fav", "★ 즐겨찾기", n.fav);
+    if (!el) return;
+    const t = resumeTarget();
+    const doing = n.doing && t
+      ? tile("doing", "학습중", n.doing, { act: "resume-learning", mark: "▶", href: safeUrl(t.url), title: "이어서 보기 — 학습중인 영상으로 바로 이동 (" + t.title + ")" })
+      : tile("doing", "학습중", n.doing, { act: "resume-learning", title: n.doing ? "학습중 항목으로 목록 필터" : "학습중인 항목이 없습니다 — 눌러서 목록 보기" });
+    el.innerHTML = tile("all", "전체 학습", n.all) + tile("wait", "미시청", n.wait) + doing + tile("done", "적용완료", n.done) + tile("fav", "★ 즐겨찾기", n.fav);
   }
   function rate(n) {
     return n.all ? Math.round((n.done / n.all) * 100) : 0;
@@ -6122,6 +6178,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         '<b>' + esc(it.title) + '</b>' +
         '<span class="lr-meta">' +
           '<span class="ltag ' + (STATUS_TONE[it.status] || "st-other") + '">' + esc(it.status) + '</span>' +
+          aiTag(it.aiTool) +
           '<span class="ltag cat">' + esc(it.category) + '</span>' +
           (it.durationMin ? '<span class="ltag muted">⏱ ' + esc(it.durationMin) + '분</span>' : '') +
         '</span>' +
@@ -6142,6 +6199,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       S.items.forEach((it) => { if (!it.categoryKnown && cats.indexOf(it.category) < 0 && cats.length < 10) cats.push(it.category); });
       catEl.innerHTML = '<span class="cl">분야</span>' + chip("cat", "전체", S.cat === "전체", "", S.items.length) + cats.map((c) => chip("cat", c, S.cat === c, "", catN[c] || 0)).join("");
     }
+    /* AI별 필터 — 분야 필터와 따로/함께 걸 수 있습니다(두 조건은 AND) */
+    const aiEl = $("#learn-ai");
+    if (aiEl) {
+      const aiN = {};
+      S.items.forEach((it) => { if (it.aiTool) aiN[it.aiTool] = (aiN[it.aiTool] || 0) + 1; });
+      const tools = AI_TOOLS.slice();
+      S.items.forEach((it) => { if (it.aiTool && tools.indexOf(it.aiTool) < 0) tools.push(it.aiTool); });
+      const tagged = S.items.filter((it) => !!it.aiTool).length;
+      aiEl.innerHTML = '<span class="cl">AI</span>' + chip("ai", "전체", S.ai === "전체", "", tagged) + tools.map((t) => chip("ai", t, S.ai === t, "ai", aiN[t] || 0)).join("");
+    }
     if (stEl) {
       stEl.innerHTML = '<span class="cl">상태</span>' + chip("status", "전체", S.status === "전체", "", S.items.length) + STATUSES.map((s) => chip("status", s, S.status === s, "", stN[s] || 0)).join("") +
         '<button class="lchip fav" type="button" data-f="fav" data-v="1" aria-pressed="' + (S.fav ? "true" : "false") + '">★ 즐겨찾기만</button>';
@@ -6158,6 +6225,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const q = S.q.trim().toLowerCase();
     return S.items.filter((it) => {
       if (S.cat !== "전체" && it.category !== S.cat) return false;
+      if (S.ai !== "전체" && it.aiTool !== S.ai) return false;
       if (S.status !== "전체" && it.status !== S.status) return false;
       if (S.fav && !it.favorite) return false;
       if (S.dur) {
@@ -6165,7 +6233,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         if (S.dur === "30" ? it.durationMin < 30 : it.durationMin > Number(S.dur)) return false;
       }
       if (q) {
-        const hay = [it.title, it.memo, it.url, it.summary, it.reason, it.applyPlan, it.practice, it.category, it.owner].join(" ").toLowerCase();
+        const hay = [it.title, it.memo, it.url, it.summary, it.reason, it.applyPlan, it.practice, it.category, it.aiTool, it.owner].join(" ").toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
@@ -6178,6 +6246,18 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (v !== "무료" && v !== "국비") return "";
     return '<span class="ltag cost" data-cost="' + esc(v) + '">' + (v === "국비" ? "국비지원" : "완전 무료") + '</span>';
   }
+  function aiTag(v) {
+    if (!v) return "";
+    return '<span class="ltag ai" data-ai="' + esc(v) + '">' + esc(v) + '</span>';
+  }
+  /* 상태 배지 — `학습중` 은 누르면 그 영상으로 바로 가는 링크(이어서 보기) */
+  function statusTag(it) {
+    const tone = STATUS_TONE[it.status] || "st-other";
+    if (it.status === "학습중" && safeUrl(it.url)) {
+      return '<a class="ltag st-learning resume" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer" title="이어서 보기" aria-label="이어서 보기 — ' + esc(it.title) + '">학습중 ▶</a>';
+    }
+    return '<span class="ltag ' + tone + '">' + esc(it.status) + '</span>';
+  }
   function card(it) {
     const next = NEXT[it.status];
     return '<article class="li-card" data-key="' + esc(it.key) + '" data-status="' + esc(it.status) + '">' +
@@ -6187,7 +6267,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '</div>' +
       (it.memo ? '<p class="li-memo">' + esc(it.memo) + '</p>' : '') +
       '<div class="li-meta">' +
-        '<span class="ltag ' + (STATUS_TONE[it.status] || "st-other") + '">' + esc(it.status) + '</span>' +
+        statusTag(it) +
+        aiTag(it.aiTool) +
         '<span class="ltag cat">' + esc(it.category) + '</span>' +
         costTag(it.cost) +
         (it.recommended ? '<span class="ltag reco">✨ 추천</span>' : '') +
@@ -6235,6 +6316,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const p = [];
     p.push('<div class="li-meta">' +
       '<span class="ltag ' + (STATUS_TONE[it.status] || "st-other") + '">' + esc(it.status) + '</span>' +
+      aiTag(it.aiTool) +
       '<span class="ltag cat">' + esc(it.category) + '</span>' +
       costTag(it.cost) +
       (it.recommended ? '<span class="ltag reco">✨ 피클 추천</span>' : '') +
@@ -6267,6 +6349,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const kv = [
       ["등록자", it.owner || "—"],
       ["등록일", it.createdAt || "—"],
+      ["AI", it.aiTool || "—"],
       ["예상 학습 시간", it.durationMin ? it.durationMin + "분" : "—"],
       ["난이도", it.difficulty || "—"],
       ["우선순위", it.priorityText || "—"],
@@ -6275,6 +6358,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     ];
     p.push('<div class="lm-grid">' + kv.map((r) => '<div class="lm-kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>').join("") + '</div>');
     p.push('<div class="lm-act">' +
+      (it.status === "학습중" && safeUrl(it.url) ? '<a class="lbtn primary" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">▶ 이어서 보기</a>' : '') +
       (NEXT[it.status] ? '<button class="lbtn primary" type="button" data-mact="next">' + NEXT_LABEL[it.status] + '</button>' : '<button class="lbtn" type="button" data-mact="back">↺ 학습중으로</button>') +
       '<button class="lbtn" type="button" data-mact="fav">' + (it.favorite ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기") + '</button>' +
       '<button class="lbtn" type="button" data-mact="save-memo">메모 저장</button>' +
@@ -6341,6 +6425,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       field("제목 *", '<input name="title" type="text" maxlength="200" value="' + esc(it.title || "") + '" placeholder="예: 노션 + 피클 자동 정리 루틴">', "full") +
       field("링크 (URL) *", '<input name="url" type="text" inputmode="url" maxlength="600" value="' + esc(it.url || "") + '" placeholder="https://"><span class="hint" id="lm-form-note">저장 전 URL·같은 주제(제목) 중복을 확인합니다.</span>', "full") +
       field("분야", '<select name="category">' + catOpts.map((c) => '<option value="' + esc(c) + '"' + (c === (it.category || "숏폼") ? " selected" : "") + '>' + esc(c) + '</option>').join("") + '</select>') +
+      field("AI (어떤 AI)", '<select name="aiTool">' + [""].concat(AI_TOOLS).map((t) => '<option value="' + esc(t) + '"' + (t === (it.aiTool || "") ? " selected" : "") + '>' + esc(t || "—") + '</option>').join("") + '</select>') +
       field("상태", '<select name="status">' + STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === st ? " selected" : "") + '>' + esc(s) + '</option>').join("") + '</select>') +
       field("수강 조건", '<select name="cost">' + [["", "—"], ["무료", "완전 무료(0원)"], ["국비", "국비지원(내일배움카드·자부담)"]].map((v) => '<option value="' + esc(v[0]) + '"' + (v[0] === (it.cost || "") ? " selected" : "") + '>' + esc(v[1]) + '</option>').join("") + '</select>') +
       field("비용 메모 (선택)", '<input name="costNote" type="text" maxlength="160" value="' + esc(it.costNote || "") + '" placeholder="예: 내일배움카드 필요 · 자부담 10%">') +
@@ -6530,6 +6615,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           id: key,
           title: title,
           category: get("category") || "도구",
+          aiTool: aiToolOf(get("aiTool")),
           url: urlRaw,
           status: status,
           owner: get("owner") || "대표님",
@@ -6670,6 +6756,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       if (c) {
         const f = c.getAttribute("data-f"), v = c.getAttribute("data-v");
         if (f === "cat") S.cat = v;
+        else if (f === "ai") S.ai = v;
         else if (f === "status") S.status = v;
         else if (f === "fav") S.fav = !S.fav;
         render();
@@ -6678,6 +6765,20 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const act = e.target.closest("[data-act]");
       if (!act) return;
       const key = act.getAttribute("data-key"), a = act.getAttribute("data-act");
+      if (a === "resume-learning") {
+        /* 학습중 타일 — 목록을 학습중으로 걸고, 이어 볼 영상이 있으면 새 탭으로 바로 연다 */
+        e.preventDefault();
+        const href = act.getAttribute("href") || "";
+        S.status = "학습중";
+        render();
+        if (href) {
+          try {
+            const w = window.open(href, "_blank", "noopener,noreferrer");
+            if (!w) note("팝업이 차단되어 새 탭을 열지 못했어요 · 목록에서 원문을 눌러 주세요");
+          } catch (err) { location.href = href; }
+        }
+        return;
+      }
       if (a === "detail") openDetail(key);
       else if (a === "fav") toggleFav(key);
       else if (a === "next") {
