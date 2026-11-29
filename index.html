@@ -1783,6 +1783,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     const ketState = (t) => t.state || (t.sample === true ? "샘플" : "실데이터");
     const sumOf = (key) => topics.reduce((a, t) => a + (t[key] == null ? 0 : Number(t[key])), 0);
     const missing = topics.filter((t) => ketState(t) === "미수집" || ketState(t) === "조회 실패").length;
+    const noTarget = topics.filter((t) => t.target == null).length;
     const sampleCount = topics.filter((t) => ketState(t) === "샘플").length;
     const joined = filterId ? sumOf("joined") : (kc.total_joined != null ? kc.total_joined : sumOf("joined"));
     const target = filterId ? sumOf("target") : (kc.total_target != null ? kc.total_target : sumOf("target"));
@@ -1796,7 +1797,8 @@ table.ms-table tr:last-child td{border-bottom:0}
     const ketWin = $("#ket-window");
     if (ketWin) ketWin.textContent = kc.window || "이번 주";
     $("#ket-target").textContent = topics.length
-      ? "/ " + num(target) + " 목표 · " + (kc.window || "") + (missing ? " · 미수집 " + missing + "개 주제" : "")
+      ? "/ " + num(target) + " 목표 · " + (kc.window || "") +
+        (noTarget ? " · 목표 미설정 " + noTarget + "개 주제" : "") + (missing ? " · 미수집 " + missing + "개 주제" : "")
       : "· " + (kc.window || "") + " 담당 항목 없음";
     $("#ket-list").innerHTML = topics.length ? topics.map((t) => {
       const st = ketState(t);
