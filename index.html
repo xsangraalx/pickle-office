@@ -878,6 +878,27 @@ table.ms-table tr:last-child td{border-bottom:0}
   body{background:#fff}
   .card{break-inside:avoid;box-shadow:none}
 }
+
+/* ---------- 잠금(비로그인) — 디오라마·캐릭터만 공개 ---------- */
+#gate-board[hidden],#gate-side[hidden]{display:none!important}
+body[data-lock="1"] .quicknav,
+body[data-lock="1"] .filterbar,
+body[data-lock="1"] .board,
+body[data-lock="1"] .foot,
+body[data-lock="1"] #sign,
+body[data-lock="1"] #pins,
+body[data-lock="1"] .stage-note{display:none!important}
+body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
+.gateboard{margin-top:14px;padding:30px 20px;display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;border-radius:18px;border:1px dashed var(--line);background:radial-gradient(120% 80% at 50% 0%,#FFFDF8,#F8F1E4 75%)}
+.gateboard .gb-ico{font-size:26px;line-height:1}
+.gateboard h2{font-size:15.5px;font-weight:800;letter-spacing:-.3px}
+.gateboard p{font-size:12px;color:var(--ink-3);font-weight:600;line-height:1.65;max-width:440px}
+.gateboard .gb-steps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:2px}
+.gateboard .gb-steps span{font-size:10.5px;font-weight:800;color:var(--ink-2);background:#fff;border:1px solid var(--line-soft);border-radius:999px;padding:4px 10px}
+#gate-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;padding:22px 8px;text-align:center}
+#gate-side .gs-ico{font-size:20px;line-height:1}
+#gate-side b{font-size:12.5px;letter-spacing:-.2px}
+#gate-side p{font-size:11px;color:var(--ink-3);font-weight:600;line-height:1.6;max-width:250px}
 </style>
 </head>
 <body>
