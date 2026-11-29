@@ -9,7 +9,7 @@
 <script>
 /* 렌더링 확인용 임시 페이지 — 실제 채널·수치가 아닌 샘플 데이터를 주입합니다(확인 뒤 삭제). */
 window.__STUB = JSON.parse(document.getElementById("stub").textContent);
-fetch("index.html?v=20261130b", { cache: "no-store" }).then(function (r) {
+fetch("index.html?v=20261130c", { cache: "no-store" }).then(function (r) {
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.text();
 }).then(function (src) {
