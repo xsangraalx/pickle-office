@@ -293,6 +293,20 @@ ul,ol{list-style:none}
 .as-sec{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
 .as-sec h3{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--ink-2);margin-bottom:6px;letter-spacing:-.1px}
 .as-sec h3 em{font-style:normal;font-size:9px;font-weight:800;color:var(--ink-3);background:#F2ECE1;border-radius:999px;padding:1px 6px}
+/* 캐릭터 상세 — 담당 업무 바로가기(비서현황 섹션) */
+.as-jumps{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.as-jump{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:7px 8px;border-radius:11px;border:1px solid var(--line-soft);background:linear-gradient(180deg,#FFFDF9,#F8F2E7);text-align:left;font:inherit;cursor:pointer;min-width:0;transition:.15s ease}
+.as-jump:hover{border-color:#D9C9AE;transform:translateY(-1px);box-shadow:0 8px 16px -14px rgba(74,49,32,.95)}
+.as-jump:active{transform:none}
+.as-jump:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.as-jump b{font-size:10.5px;font-weight:800;color:var(--sage-d);background:var(--sage-l);border-radius:6px;padding:1px 5px;font-variant-numeric:tabular-nums}
+.as-jump span{font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-jump i{font-style:normal;font-size:9.5px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.as-jump[data-empty="1"] i{color:#B3A695;font-weight:700}
+.as-jump-note{margin-top:6px;font-size:10px;line-height:1.5;color:var(--ink-3);font-weight:600;overflow-wrap:anywhere}
+.board > section.as-jump-flash{animation:asJumpFlash 1.6s ease}
+.board > section:focus{outline:none}
+@keyframes asJumpFlash{0%,100%{box-shadow:0 0 0 0 rgba(94,124,96,0)}18%{box-shadow:0 0 0 3px rgba(94,124,96,.42)}70%{box-shadow:0 0 0 3px rgba(94,124,96,.18)}}
 .as-task{font-size:12.5px;line-height:1.55;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 .as-state{margin-top:6px;font-size:10.5px;font-weight:700;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:4px 10px}
 .as-state b{color:var(--ink-2);font-weight:800}
@@ -1264,13 +1278,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           <span class="sect-num">03</span>
           <div>
             <h2 class="sect-title" id="s3t">체험단 마감일 · 신규 체험단</h2>
-            <p class="sect-sub">마감일이 남은 일정 전부 + pickle-ops 48시간 신규 스캔</p>
+            <p class="sect-sub">마감이 남은 일정 전부 + 기한 지난 미완료 · 신규는 pickle-ops 48시간 스캔</p>
           </div>
           <div class="sect-tags"><span class="tag live" id="deadline-tag">실데이터</span></div>
         </div>
         <div class="cm-grid">
           <div class="panel" aria-labelledby="s3a">
-            <h3 id="s3a">마감 일정<span class="tag wood">남은 전부 · 초과</span></h3>
+            <h3 id="s3a">마감 일정<span class="tag wood" title="마감일이 아직 남은 일정 전체 + 마감일이 지나도록 끝나지 않은 건">마감 전 + 기한 지난 미완료</span></h3>
             <div id="dep-overdue"></div>
             <div class="dep-list" id="dep-list2"></div>
             <p class="foot-note" id="deadline-note"></p>
@@ -2054,7 +2068,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       $("#desk-list").addEventListener("click", (e) => {
         const b = e.target.closest(".desk");
         if (!b) return;
-        if (b.dataset.agent) selectAgent(b.dataset.agent);
+        if (b.dataset.agent) { selectAgent(b.dataset.agent); openSheet(b.dataset.agent); }
       });
       const note = $("#stage-note");
       if (note) note.addEventListener("click", (e) => {
@@ -2503,9 +2517,98 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       }).join("")
       : '<p class="lane-empty">확인된 결재 대기 없음 — 승인함에 이 담당자 항목이 없습니다.</p>';
 
+    renderJumpList(s);
+
     $("#as-foot").textContent = "표시는 data/office-state.json (생성 " +
       String(office.generated_at || "—").replace("T", " ").slice(0, 16) + " KST)의 실제 값과 실시간 지시방 상태만 씁니다. " +
       "데이터에 없는 진행률·검수 단계는 만들지 않습니다.";
+  }
+
+  /* ---------------- 캐릭터 상세 — 담당 업무 바로가기 ---------------- */
+  /* 상세 패널에서 바로 비서현황의 담당 섹션으로 건너뜁니다.
+     개인 시트 URL은 공개 저장소·officeData 어디에도 없으므로 화면 안 섹션(#s1~#s6)만 잇습니다. */
+  const JUMP_SECTIONS = [
+    { no: "01", label: "대표 확인", title: "대표 필수 확인" },
+    { no: "02", label: "루틴", title: "오전 9시 전 정기 루틴 신호등" },
+    { no: "03", label: "체험단", title: "체험단 마감일 · 신규 체험단" },
+    { no: "04", label: "지수·방문자", title: "블로그별 블로그 지수 + 방문자수" },
+    { no: "05", label: "키챌·레이더", title: "키워드 챌린지 · 레이더" },
+    { no: "06", label: "발행·원고", title: "발행 수량 · 원고 누적" }
+  ];
+  /* 섹션마다 그 담당자의 항목이 몇 건인지 — 각 섹션 렌더러와 같은 담당자 기준을 씁니다 */
+  function jumpCount(no, name) {
+    const mine = (v) => v === name;
+    if (no === "01") {
+      const ap = pendingApprovalItems().filter((it) => mine(it.owner)).length;
+      const bl = (office.blockers || []).filter((b) => b.type !== "policy" && mine(b.owner)).length;
+      const n = ap + bl;
+      return { n: n, txt: n ? n + "건" : "없음" };
+    }
+    if (no === "02") {
+      const n = (office.routines || []).filter((r) => r.retired !== true && mine(r.owner)).length;
+      return { n: n, txt: n ? n + "건" : "없음" };
+    }
+    if (no === "03") {
+      const n = (office.deadlines || []).filter((d) => !deadlineDone(d) && mine(d.owner)).length;
+      const nc = (office.radar || {}).new_campaigns || {};
+      const ncItems = Array.isArray(nc.items) ? nc.items : (Array.isArray(nc.campaigns) ? nc.campaigns : []);
+      const nn = mine(nc.owner) ? (ncItems.length ? ncItems.filter((x) => !deadlineDone(x)).length : (Number(nc.live) || 0)) : 0;
+      const tot = n + nn;
+      return { n: tot, txt: tot ? tot + "건" : "없음" };
+    }
+    if (no === "04") {
+      const n = (sns.channels || []).filter((c) => c.kind === "blog" && mine(c.owner)).length;
+      return { n: n, txt: n ? n + "개" : "없음" };
+    }
+    if (no === "05") {
+      const t = (((sns.keyword_challenge || {}).topics) || []).filter((x) => mine(x.owner)).length;
+      const r = ["departure", "living"].filter((k) => mine(((office.radar || {})[k] || {}).owner)).length;
+      const n = t + r;
+      return { n: n, txt: n ? n + "개" : "없음" };
+    }
+    const series = ((office.manuscripts || {}).series || []).filter((x) => mine(x.owner));
+    const n = series.reduce((a, x) => a + (Number(x.count) || 0), 0);
+    return { n: n, txt: n ? n + "편" : "없음" };
+  }
+  function renderJumpList(s) {
+    const box = $("#as-jumps");
+    if (!box) return;
+    const rows = JUMP_SECTIONS.map((j) => ({ j: j, c: jumpCount(j.no, s.name) }));
+    box.innerHTML = rows.map((row) => {
+      const tip = row.j.title + " — " + (row.c.n ? s.name + " 담당 " + row.c.txt : "확인된 담당 항목 없음") + " · 눌러서 이동";
+      return '<button class="as-jump" type="button" data-jump="' + row.j.no + '" data-agent="' + esc(s.id) + '" data-empty="' + (row.c.n ? "0" : "1") + '"' +
+        ' title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+        "<b>" + row.j.no + "</b><span>" + esc(row.j.label) + "</span><i>" + esc(row.c.txt) + "</i></button>";
+    }).join("");
+    const note = $("#as-jump-note");
+    if (note) {
+      note.textContent = rows.some((r) => r.c.n > 0)
+        ? "누르면 이 캐릭터 담당 항목만 남긴 채 그 섹션으로 이동합니다."
+        : "이 캐릭터에 연결된 담당 항목이 아직 없습니다 — 섹션으로 가면 비어 있습니다.";
+    }
+  }
+  function jumpToSection(no, agentId) {
+    const j = JUMP_SECTIONS.filter((x) => x.no === no)[0];
+    const sec = document.getElementById("s" + String(Number(no)));
+    if (!j || !sec) return;
+    const a = (office.agents || []).filter((x) => x.id === agentId)[0] ||
+      (office.pending_members || []).filter((x) => x.id === agentId)[0] || {};
+    sheetFocus = null;   /* 패널을 닫을 때 캐릭터로 초점이 돌아가 화면이 위로 튀지 않게 합니다 */
+    closeSheet();
+    const tab = document.querySelector('.modetab[data-view="board"]');
+    if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
+    if (agentId) setFilter(agentId);
+    sec.setAttribute("tabindex", "-1");
+    const go = () => {
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      sec.classList.remove("as-jump-flash");
+      void sec.offsetWidth;   /* 애니메이션을 다시 시작합니다 */
+      sec.classList.add("as-jump-flash");
+      setTimeout(() => sec.classList.remove("as-jump-flash"), 1700);
+      try { sec.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+    };
+    if (window.requestAnimationFrame) requestAnimationFrame(go); else go();
+    showToast("📊 " + no + " " + j.title + (a.name ? " · " + a.name + " 담당만 보기" : ""));
   }
   function openSheet(id) {
     if (!officeLoaded) return;   // 로그인 전에는 상세 패널을 열지 않습니다
@@ -2531,6 +2634,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const x = $("#as-close"), bk = $("#sheet-back");
     if (x) x.addEventListener("click", closeSheet);
     if (bk) bk.addEventListener("click", closeSheet);
+    const sh = $("#agent-sheet");
+    if (sh && sh.dataset.jumpBound !== "1") {
+      sh.dataset.jumpBound = "1";
+      sh.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-jump]");
+        if (b) jumpToSection(b.getAttribute("data-jump"), b.getAttribute("data-agent"));
+      });
+    }
   }
 
   function initTilt() {
@@ -2731,7 +2842,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }
   }
 
-  /* ---------------- 03 deadlines (마감 초과 + 마감일이 남은 일정 전부) ---------------- */
+  /* ---------------- 03 deadlines (마감일이 남은 일정 전부 + 기한이 지난 미완료) ---------------- */
   /* 이미 끝난 블로그 체험단 판정 — completed 플래그와 상태·진행단계 문구를 함께 봅니다.
      '마감 임박'·'예정'·'미완료'는 진행 중이라 완료가 아닙니다. */
   function deadlineDone(d) {
@@ -2760,14 +2871,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const all = open.slice().sort((a, b) => (a.due || "").localeCompare(b.due || ""));
     /* 마감일이 남은 일정은 최근 5일로 자르지 않고 전부 보여 줍니다 */
     const upcoming = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd >= 0; });
-    /* 지난 일정은 숨기지 않습니다 — 미완료만 '마감 초과'로 모아 남깁니다. */
+    /* 지난 일정은 숨기지 않습니다 — 미완료만 '기한 지난 미완료'로 모아 남깁니다. */
     const over = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd < 0; });
 
     const ovBox = $("#dep-overdue");
     if (ovBox) {
       const mine = over.filter((d) => showOwner(d.owner));
       ovBox.innerHTML = mine.length
-        ? '<p class="ov-head">마감 초과 · 미완료 <b>' + mine.length + "</b>건 — 지나도 숨기지 않고 남겨 둡니다</p>" +
+        ? '<p class="ov-head">기한 지난 미완료 <b>' + mine.length + "</b>건 — 마감일이 지나도 숨기지 않고 남겨 둡니다</p>" +
           mine.map((d) => depRow(d, { overdue: true })).join("")
         : "";
     }
@@ -2778,9 +2889,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const pool = upcoming.length ? upcoming : over;
       const allReal = pool.length > 0 && pool.every((d) => d.sample === false);
       const anyReal = pool.some((d) => d.sample === false);
-      const base = upcoming.length ? "남은 마감 " + upcoming.length + "건" : "남은 마감 없음";
-      dtag.textContent = base + (allReal ? " · 실데이터" : anyReal ? " · 일부 샘플" : "") +
-        (over.length ? " · 초과 " + over.length + "건" : "");
+      const base = upcoming.length ? "마감 전 " + upcoming.length + "건" : "마감 전 일정 없음";
+      dtag.textContent = base + (over.length ? " · 기한 지난 " + over.length + "건" : "") +
+        (allReal ? " · 실데이터" : anyReal ? " · 일부 샘플" : "");
+      dtag.title = "마감일이 남은 일정 " + upcoming.length + "건" +
+        (over.length ? " · 기한이 지나도록 미완료인 건 " + over.length + "건" : " · 기한이 지난 건 없음");
       dtag.className = "tag " + (over.length ? "danger" : allReal ? "live" : "sample");
     }
     $("#dep-list2").innerHTML = ds.length
@@ -2789,7 +2902,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const note = $("#deadline-note");
     if (note) {
       const parts = [];
-      if (over.length) parts.push("마감이 지난 미완료 " + over.length + "건은 위에 '마감 초과'로 따로 표시합니다");
+      if (over.length) parts.push("기한이 지난 미완료 " + over.length + "건은 위쪽에 따로 모았습니다");
       if (doneCount) parts.push("완료된 블로그 체험단 " + doneCount + "건은 목록에서 뺐습니다");
       note.textContent = (parts.length
         ? parts.join(" · ") + ". "
@@ -3570,6 +3683,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     <h3>현재 수행 중 업무</h3>
     <p class="as-task" id="as-task"></p>
     <div class="as-state" id="as-state"></div>
+  </section>
+  <section class="as-sec">
+    <h3>담당 업무 바로가기 <em>📊 비서현황</em></h3>
+    <div class="as-jumps" id="as-jumps"></div>
+    <p class="as-jump-note" id="as-jump-note"></p>
   </section>
   <section class="as-sec">
     <h3>최근 완료 업무</h3>
