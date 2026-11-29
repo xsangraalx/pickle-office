@@ -151,7 +151,7 @@ ul,ol{list-style:none}
 #stage[data-tod="morning"] .stage-3d img{filter:brightness(1.02) saturate(1.06) sepia(.05)}
 #stage[data-tod="day"] .stage-3d img{filter:saturate(1.02)}
 #stage[data-tod="sunset"] .stage-3d img{filter:brightness(1.01) saturate(1.05) sepia(.06) hue-rotate(-4deg)}
-#stage[data-tod="night"] .stage-3d img{filter:brightness(.58) saturate(.76) contrast(1.04) hue-rotate(-10deg)}
+#stage[data-tod="night"] .stage-3d img{filter:brightness(.72) saturate(.84) contrast(1.03) hue-rotate(-8deg)}
 
 /* 시간대 조명 레이어 — 통유리창(바다)과 실내를 따로 칠합니다 */
 .tod-layer{position:absolute;inset:0;z-index:2;pointer-events:none}
@@ -162,7 +162,8 @@ ul,ol{list-style:none}
 #stage[data-tod="day"] .tod-warm{opacity:.3;background:linear-gradient(150deg,rgba(255,253,244,.5),rgba(255,255,255,0) 62%)}
 #stage[data-tod="sunset"] .tod-warm{opacity:1;background:linear-gradient(115deg,rgba(255,168,96,.36),rgba(255,140,96,.14) 46%,rgba(96,52,68,.12) 100%)}
 #stage[data-tod="sunset"] .tod-sky{opacity:1;background:linear-gradient(195deg,rgba(255,158,96,.44),rgba(255,124,126,.26) 55%,rgba(96,58,96,.2))}
-#stage[data-tod="night"] .tod-night{opacity:1;mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(20,36,76,.74),rgba(8,18,42,.66))}
+#stage[data-tod="night"] .tod-night{opacity:1;mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(20,36,76,.6),rgba(8,18,42,.52))}
+#stage[data-tod="night"] .tod-sky{opacity:.7;background:linear-gradient(190deg,rgba(126,158,224,.34),rgba(86,112,182,.2) 60%,rgba(40,56,110,.24))}
 #stage[data-tod="night"] .tod-warm{opacity:.9;mix-blend-mode:screen;background:radial-gradient(42% 30% at 62% 30%,rgba(255,176,92,.34),rgba(255,176,92,0) 74%),radial-gradient(30% 24% at 12% 56%,rgba(255,196,120,.3),transparent 76%),radial-gradient(26% 22% at 84% 78%,rgba(255,190,110,.26),transparent 76%)}
 
 /* 바다 — 은은한 물결·햇빛 반짝임 (창 영역만) */
@@ -180,7 +181,7 @@ ul,ol{list-style:none}
 
 /* 모니터 화면 빛 — 실제 업무 중(working)인 자리만 */
 #monitors{position:absolute;inset:0;z-index:3;pointer-events:none}
-.mon{position:absolute;border-radius:5px;opacity:0;transition:opacity .7s ease;mix-blend-mode:screen;overflow:hidden}
+.mon{position:absolute;border-radius:6px;opacity:0;transition:opacity .7s ease;mix-blend-mode:screen;overflow:hidden;-webkit-mask-image:radial-gradient(ellipse at center,#000 58%,rgba(0,0,0,.65) 78%,transparent 100%);mask-image:radial-gradient(ellipse at center,#000 58%,rgba(0,0,0,.65) 78%,transparent 100%)}
 .mon.on{opacity:.9}
 .mon::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(158,224,255,.34),rgba(112,200,255,.12) 58%,rgba(158,224,255,.3))}
 .mon::after{content:"";position:absolute;left:-12%;right:-12%;height:36%;background:linear-gradient(180deg,transparent,rgba(216,246,255,.55),transparent);animation:monScan 3.8s linear infinite}
@@ -1740,7 +1741,7 @@ table.ms-table tr:last-child td{border-bottom:0}
   function reviewQueue() {
     const out = [];
     ((office.manuscripts || {}).series || []).forEach((ser) => {
-      const m = String(ser.note || "").match(/검수필요\s*([\d,]+)\s*건/);
+      const m = String(ser.note || "").match(/검수필요\s*([\d,]+)/);
       if (m) out.push({ name: ser.name, owner: ser.owner, count: Number(m[1].replace(/,/g, "")) });
     });
     (office.blockers || []).forEach((b) => {
