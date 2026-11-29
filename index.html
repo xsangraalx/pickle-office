@@ -2197,6 +2197,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     stageSeats().forEach((s) => {
       const p = playOf(s.id);
       if (!p.base) return;
+      roamPinFade(s.id, !atSeat(s.id));   // 자리를 비운 동안 이름표를 흐리게(상태를 1.5초마다 맞춰 둡니다)
       /* 실시간 지시 수행 중(live) — 일하는 캐릭터는 자리로 돌아와 그 자리에서 일합니다 */
       if (p.state === "live") {
         const r = ROAM[s.id], seat = actorSeat(s.id);
