@@ -892,6 +892,22 @@ table.ms-table tr[hidden]{display:none!important}
 .chat-who{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--ink-3);white-space:nowrap}
 .chat-who select{font:inherit;font-size:11.5px;font-weight:800;color:var(--ink);padding:6px 26px 6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238B7F72' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/9px 6px;appearance:none;-webkit-appearance:none;cursor:pointer;box-shadow:0 1px 0 #fff inset}
 .chat-who select:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
+.chat-clear{font:inherit;font-size:10.5px;font-weight:800;letter-spacing:-.1px;color:#9A3E36;padding:5px 10px;border-radius:999px;border:1px solid #F0CEC9;background:#FFF9F7;cursor:pointer;white-space:nowrap;transition:.16s ease;box-shadow:0 1px 0 #fff inset}
+.chat-clear:hover{border-color:#E2AFA8;background:#FDF0ED;color:#83342C}
+.chat-clear:focus-visible{outline:none;border-color:#E2AFA8;box-shadow:0 0 0 3px rgba(180,72,63,.16)}
+.chat-clear:disabled{opacity:.55;cursor:default}
+.chat-clear[hidden]{display:none!important}
+.chat-clear-panel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid #F0CEC9;background:#FDF3F1;color:#7E2F28}
+.chat-clear-panel[hidden]{display:none!important}
+.chat-clear-txt{display:flex;flex-direction:column;gap:2px;flex:1 1 210px;min-width:0;font-size:11.5px;font-weight:700;line-height:1.55;overflow-wrap:anywhere}
+.chat-clear-txt b{font-size:12px;font-weight:900;letter-spacing:-.2px}
+.chat-clear-txt span b{color:#B4483F;font-variant-numeric:tabular-nums}
+.chat-clear-acts{display:inline-flex;gap:6px;margin-left:auto}
+.chat-clear-cancel{font:inherit;font-size:11px;font-weight:800;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer}
+.chat-clear-cancel:hover{border-color:#DCCDB6;color:var(--ink)}
+.chat-clear-go{font:inherit;font-size:11px;font-weight:800;padding:6px 14px;border-radius:999px;border:1px solid #C4665C;background:linear-gradient(180deg,#B4483F,#96362E);color:#FFF6F4;cursor:pointer;box-shadow:0 8px 14px -12px rgba(126,47,40,.9),inset 0 1px 0 rgba(255,255,255,.18);transition:.16s ease}
+.chat-clear-go:hover:not(:disabled){transform:translateY(-1px)}
+.chat-clear-go:disabled{opacity:.55;cursor:default}
 .chat-log{height:clamp(300px,56vh,560px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 10px 10px;border-radius:16px;border:1px solid var(--line-soft);background:radial-gradient(120% 70% at 50% 0%,#FFFDF8,#FBF6EC 72%);display:flex;flex-direction:column;gap:12px}
 .chat-log > :first-child{margin-top:auto}
 .msg{display:flex;align-items:flex-end;gap:8px;min-width:0}
@@ -1019,6 +1035,9 @@ table.ms-table tr[hidden]{display:none!important}
 @media (max-width:680px){
   .chat-card{padding:11px 11px 9px}
   .chat-head{gap:7px}
+  .chat-clear{font-size:10px;padding:5px 9px}
+  .chat-clear-panel{padding:9px 10px;gap:8px}
+  .chat-clear-acts{margin-left:0;width:100%;justify-content:flex-end}
   .chat-title{display:none}
   .chat-tools{gap:5px;margin-bottom:7px}
   .ct-chip{font-size:10.5px;padding:5px 9px}
@@ -1671,6 +1690,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       <h2 class="chat-title" id="chat-title">실시간 지시</h2>
       <span class="chat-user" id="chat-user" hidden></span>
       <button class="chat-signout" id="chat-signout" type="button" hidden>로그아웃</button>
+      <button class="chat-clear" id="chat-clear" type="button" hidden title="이 방의 모든 대화를 지웁니다 — 되돌릴 수 없습니다">🗑 대화 전체 삭제</button>
       <label class="chat-who" for="chat-speaker">말하는 사람
         <select id="chat-speaker">
           <option value="boss" selected>👑 대표님 (곰뎅)</option>
@@ -1681,6 +1701,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           <option value="chati">🟢 채티</option>
         </select>
       </label>
+    </div>
+    <div class="chat-clear-panel" id="chat-clear-panel" role="alertdialog" aria-labelledby="chat-clear-title" hidden>
+      <div class="chat-clear-txt">
+        <b id="chat-clear-title">대화 전체 삭제</b>
+        <span>현재 <b id="chat-clear-n">0</b>건의 대화가 모두 삭제되며 되돌릴 수 없습니다.</span>
+      </div>
+      <div class="chat-clear-acts">
+        <button type="button" class="chat-clear-cancel" id="chat-clear-cancel">취소</button>
+        <button type="button" class="chat-clear-go" id="chat-clear-go">모두 삭제</button>
+      </div>
     </div>
     <div class="chat-gate" id="chat-gate" hidden>
       <span class="chat-gate-ico" aria-hidden="true">🔒</span>
@@ -4316,7 +4346,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     jump: false,
     atts: [],          /* 전송 전에 붙여 둔 파일·사진 */
     sending: false,
-    editing: null      /* 수정 중인 지시 { id, text, focus } — 폴링으로 다시 그려도 입력 내용을 잃지 않게 보존 */
+    editing: null,     /* 수정 중인 지시 { id, text, focus } — 폴링으로 다시 그려도 입력 내용을 잃지 않게 보존 */
+    clearConfirm: false,  /* 대화 전체 삭제 — 1단계(버튼)로 확인 패널을 열고 2단계(모두 삭제)에서 지웁니다 */
+    clearing: false
   };
 
   const authCfg = { enabled: false, auth: null, user: null, ready: false };
@@ -4504,6 +4536,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (locked) {
       setLive("locked");
       stopPoll();
+      state.clearConfirm = false;
+      state.clearing = false;
       state.messages = [];
       state.sig = "";
       renderList();
@@ -5037,6 +5071,98 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       });
   }
 
+  /* ---------------- 대화 전체 삭제 (상단 🗑 버튼 · 2단계 확인) ----------------
+     DELETE /messages.json 한 번으로 방 전체를 비웁니다. 실수 방지를 위해
+     1단계(🗑 대화 전체 삭제)는 확인 패널만 열고, 2단계(모두 삭제)에서만 지웁니다. */
+  function paintClear() {
+    const btn = $("#chat-clear"), panel = $("#chat-clear-panel");
+    const n = state.messages.length;
+    const locked = !!(authCfg.enabled && !authCfg.user);
+    if (n === 0 || locked) state.clearConfirm = false;
+    if (btn) {
+      btn.hidden = locked || n === 0;
+      btn.disabled = state.clearing;
+      btn.setAttribute("aria-label", "대화 " + n + "건 모두 삭제");
+      btn.title = "이 방의 대화 " + n + "건을 모두 지웁니다 — 되돌릴 수 없습니다";
+    }
+    if (panel) {
+      panel.hidden = !state.clearConfirm;
+      const cnt = $("#chat-clear-n");
+      if (cnt) cnt.textContent = n.toLocaleString("ko-KR");
+      const go = $("#chat-clear-go");
+      if (go) go.disabled = state.clearing;
+      const cancel = $("#chat-clear-cancel");
+      if (cancel) cancel.disabled = state.clearing;
+    }
+  }
+
+  function openClearConfirm() {
+    if (authCfg.enabled && !authCfg.user) { gateNote("로그인 후에 삭제할 수 있습니다."); return; }
+    if (!state.messages.length) { note("지울 대화가 없어요"); paintClear(); return; }
+    state.clearConfirm = true;
+    paintClear();
+    const go = $("#chat-clear-go");
+    if (go && !go.hidden) setTimeout(() => { try { go.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 30);
+  }
+
+  function cancelClearConfirm() {
+    if (state.clearing) return;
+    state.clearConfirm = false;
+    paintClear();
+  }
+
+  function clearAllMessages() {
+    if (authCfg.enabled && !authCfg.user) { gateNote("로그인 후에 삭제할 수 있습니다."); return; }
+    if (state.clearing) return;
+    const n = state.messages.length;
+    if (!n) { cancelClearConfirm(); note("지울 대화가 없어요"); return; }
+    state.clearing = true;
+    paintClear();
+    apiUrl(MSG_PATH)
+      .then((url) => fetch(url, { method: "DELETE" }))
+      .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); })
+      .then(() => {
+        /* 화면·필터·편집 상태를 즉시 빈 대화방으로 되돌립니다(입력창의 아직 안 보낸 글은 보존). */
+        state.clearing = false;
+        state.clearConfirm = false;
+        state.editing = null;
+        state.messages = [];
+        state.known = {};
+        state.unread = 0;
+        state.firstLoad = true;
+        state.shown = CHAT_PAGE;
+        state.filter = "all";
+        state.scope = "all";
+        state.query = "";
+        state.sig = "";
+        state.jump = true;
+        $$("[data-cfilter]").forEach((x) => {
+          const on = x.getAttribute("data-cfilter") === "all";
+          x.classList.toggle("on", on);
+          x.setAttribute("aria-pressed", String(on));
+        });
+        $$("[data-cscope]").forEach((x) => {
+          const on = x.getAttribute("data-cscope") === "all";
+          x.classList.toggle("on", on);
+          x.setAttribute("aria-pressed", String(on));
+        });
+        const search = $("#chat-search");
+        if (search) search.value = "";
+        paintUnread();
+        publishLive([]);
+        renderList();
+        paintClear();
+        setLive("live");
+        note(n.toLocaleString("ko-KR") + "건의 대화를 모두 삭제했어요");
+      })
+      .catch(() => {
+        state.clearing = false;
+        paintClear();
+        setLive("offline");
+        note("전체 삭제하지 못했어요 — 연결·권한을 확인하고 다시 눌러 주세요");
+      });
+  }
+
   /* ---------------- 목록 그리기 — 최근 N건 · 상태·기간·검색 필터 · 날짜 구분 ---------------- */
   function msgKind(m) {
     const s = String(m.status || "").toLowerCase();
@@ -5076,6 +5202,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       "#" + state.filter + "|" + state.scope + "|" + state.query + "|" + shown;
   }
   function renderChatMeta(all, shown) {
+    paintClear();
     const btn = $("#chat-more"), n = $("#chat-more-n"), count = $("#chat-count");
     const hidden = Math.max(0, all.length - shown);
     if (btn) {
@@ -5514,6 +5641,17 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
     const chatJump = $("#chat-jump");
     if (chatJump) chatJump.addEventListener("click", () => { state.jump = true; state.sig = ""; renderList(); });
+    /* 대화 전체 삭제 — 1단계 버튼 → 2단계 '모두 삭제'. Esc·취소로 닫힙니다. */
+    const chatClear = $("#chat-clear");
+    if (chatClear) chatClear.addEventListener("click", openClearConfirm);
+    const clearCancel = $("#chat-clear-cancel");
+    if (clearCancel) clearCancel.addEventListener("click", cancelClearConfirm);
+    const clearGo = $("#chat-clear-go");
+    if (clearGo) clearGo.addEventListener("click", clearAllMessages);
+    const clearPanel = $("#chat-clear-panel");
+    if (clearPanel) clearPanel.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); cancelClearConfirm(); }
+    });
     const chatLog = $("#chat-log");
     if (chatLog) chatLog.addEventListener("scroll", syncJump, { passive: true });
 
