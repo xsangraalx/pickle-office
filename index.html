@@ -147,24 +147,16 @@ ul,ol{list-style:none}
    · 시간대별 색온도·조명 · 야간 소등 · 파도/햇빛 · 모니터 스캔 · 상태 배지
    ============================================================ */
 .stage{aspect-ratio:16/9;background:#0e1d2e}
-.stage-3d img{object-fit:cover;object-position:50% 50%;transition:filter 1.6s ease}
-#stage[data-tod="morning"] .stage-3d img{filter:brightness(1.02) saturate(1.06) sepia(.05)}
-#stage[data-tod="day"] .stage-3d img{filter:saturate(1.02)}
-#stage[data-tod="sunset"] .stage-3d img{filter:brightness(1.01) saturate(1.05) sepia(.06) hue-rotate(-4deg)}
-#stage[data-tod="night"] .stage-3d img{filter:brightness(.72) saturate(.84) contrast(1.03) hue-rotate(-8deg)}
 
-/* 시간대 조명 레이어 — 통유리창(바다)과 실내를 따로 칠합니다 */
-.tod-layer{position:absolute;inset:0;z-index:2;pointer-events:none}
-.tod-layer span{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease;mix-blend-mode:soft-light}
-.tod-layer .tod-sky{clip-path:polygon(.4% 3%,39.6% 2%,36.9% 41.2%,18% 44.6%,.2% 47.4%)}
-#stage[data-tod="morning"] .tod-warm{opacity:1;background:linear-gradient(150deg,rgba(255,224,166,.5),rgba(255,206,140,.16) 46%,rgba(255,255,255,0) 74%)}
-#stage[data-tod="morning"] .tod-sky{opacity:.85;background:linear-gradient(200deg,rgba(255,228,180,.6),rgba(255,214,150,.2) 60%,rgba(255,255,255,0))}
-#stage[data-tod="day"] .tod-warm{opacity:.3;background:linear-gradient(150deg,rgba(255,253,244,.5),rgba(255,255,255,0) 62%)}
-#stage[data-tod="sunset"] .tod-warm{opacity:1;background:linear-gradient(115deg,rgba(255,168,96,.36),rgba(255,140,96,.14) 46%,rgba(96,52,68,.12) 100%)}
-#stage[data-tod="sunset"] .tod-sky{opacity:1;background:linear-gradient(195deg,rgba(255,158,96,.44),rgba(255,124,126,.26) 55%,rgba(96,58,96,.2))}
-#stage[data-tod="night"] .tod-night{opacity:1;mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(20,36,76,.6),rgba(8,18,42,.52))}
-#stage[data-tod="night"] .tod-sky{opacity:.7;background:linear-gradient(190deg,rgba(126,158,224,.34),rgba(86,112,182,.2) 60%,rgba(40,56,110,.24))}
-#stage[data-tod="night"] .tod-warm{opacity:.9;mix-blend-mode:screen;background:radial-gradient(42% 30% at 62% 30%,rgba(255,176,92,.34),rgba(255,176,92,0) 74%),radial-gradient(30% 24% at 12% 56%,rgba(255,196,120,.3),transparent 76%),radial-gradient(26% 22% at 84% 78%,rgba(255,190,110,.26),transparent 76%)}
+/* 시간대 배경 레이어 — 빈 사무실(기본) + 실제 바다 전망 4장 교차 페이드 */
+.scene{position:absolute;inset:0;z-index:0}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity 1.5s ease}
+.scene img[data-sea="base"]{opacity:1}
+#stage[data-tod="morning"] .scene img[data-sea="morning"],
+#stage[data-tod="day"] .scene img[data-sea="day"],
+#stage[data-tod="sunset"] .scene img[data-sea="sunset"],
+#stage[data-tod="night"] .scene img[data-sea="night"]{opacity:1}
+.stage-alt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* 바다 — 은은한 물결·햇빛 반짝임 (창 영역만) */
 .sea-life{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;clip-path:polygon(.4% 3%,39.6% 2%,36.9% 41.2%,18% 44.6%,.2% 47.4%);mix-blend-mode:screen;opacity:.5;transition:opacity 1s ease}
@@ -179,26 +171,70 @@ ul,ol{list-style:none}
 @keyframes seaDrift{0%{transform:translateY(0);opacity:.32}100%{transform:translateY(-7%);opacity:.6}}
 @keyframes seaGlint{0%,100%{opacity:.22;transform:scale(.92)}50%{opacity:.72;transform:scale(1.08)}}
 
-/* 모니터 화면 빛 — 실제 업무 중(working)인 자리만 */
-#monitors{position:absolute;inset:0;z-index:3;pointer-events:none}
-.mon{position:absolute;border-radius:6px;opacity:0;transition:opacity .7s ease;mix-blend-mode:screen;overflow:hidden;-webkit-mask-image:radial-gradient(ellipse at center,#000 58%,rgba(0,0,0,.65) 78%,transparent 100%);mask-image:radial-gradient(ellipse at center,#000 58%,rgba(0,0,0,.65) 78%,transparent 100%)}
-.mon.on{opacity:.9}
-.mon::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(158,224,255,.34),rgba(112,200,255,.12) 58%,rgba(158,224,255,.3))}
-.mon::after{content:"";position:absolute;left:-12%;right:-12%;height:36%;background:linear-gradient(180deg,transparent,rgba(216,246,255,.55),transparent);animation:monScan 3.8s linear infinite}
-.mon.back::before{background:radial-gradient(closest-side,rgba(150,214,255,.5),rgba(150,214,255,0) 78%)}
-.mon.back::after{display:none}
-.mon.back{filter:blur(7px)}
-.mon.back.on{opacity:.55;animation:monHalo 4.8s ease-in-out infinite}
-@keyframes monScan{0%{top:-40%}100%{top:112%}}
-@keyframes monHalo{0%,100%{opacity:.4}50%{opacity:.62}}
+/* 모니터 화면 빛 — 실제 업무 중(working)인 자리만 (부드러운 방사형 후광) */
+#monitors{position:absolute;inset:0;z-index:2;pointer-events:none}
+.mon{position:absolute;transform:translate(-50%,-50%);border-radius:50%;opacity:0;transition:opacity .9s ease;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(146,214,255,.5),rgba(120,196,255,.22) 55%,rgba(120,196,255,0) 82%);filter:blur(6px)}
+.mon.on{opacity:.62;animation:monHalo 5.2s ease-in-out infinite}
+.mon.back{background:radial-gradient(closest-side,rgba(140,204,255,.42),rgba(140,204,255,0) 78%)}
+.mon.back.on{opacity:.42}
+#stage[data-tod="night"] .mon.on{opacity:.8}
+#stage[data-tod="night"] .mon.back.on{opacity:.55}
+@keyframes monHalo{0%,100%{opacity:.5}50%{opacity:.68}}
 
 /* 야간 소등 — 대기·휴식·사용량 소진 자리만 어둡게 */
-#dimmed{position:absolute;inset:0;z-index:2;pointer-events:none}
-.seat-dim{position:absolute;width:32%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(3,7,18,.84),rgba(3,7,18,.5) 58%,rgba(3,7,18,0) 82%);opacity:0;transition:opacity 1.9s ease;mix-blend-mode:multiply}
-#stage[data-tod="night"] .seat-dim.on{opacity:1;animation:dimBreath 7s ease-in-out infinite}
-@keyframes dimBreath{0%,100%{opacity:.94}50%{opacity:.74}}
+#dimmed{position:absolute;inset:0;z-index:5;pointer-events:none}
+.seat-dim{position:absolute;width:26%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(3,7,18,.8),rgba(3,7,18,.42) 58%,rgba(3,7,18,0) 82%);opacity:0;transition:opacity 1.9s ease;mix-blend-mode:multiply}
+#stage[data-tod="night"] .seat-dim.on{opacity:.9;animation:dimBreath 7s ease-in-out infinite}
+@keyframes dimBreath{0%,100%{opacity:.88}50%{opacity:.66}}
+
+/* ============================================================
+   Phase 2 — 빈 사무실 위에 다섯 캐릭터를 앉히고 상태별로 움직입니다
+   · 캐릭터는 알파 WebP 스프라이트 1장 + 순수 CSS 애니메이션(AI 토큰 0)
+   · 앞쪽 책상·모니터는 같은 배경을 잘라낸 조각(#actor-fg)을 캐릭터 위에 얹어
+     의자에 앉아 책상 뒤에 있는 것처럼 가립니다
+   ============================================================ */
+#actors{position:absolute;inset:0;z-index:3;pointer-events:none}
+.actor{position:absolute;left:calc(var(--x) * 1%);bottom:calc((100 - var(--y)) * 1%);width:calc(var(--w) * 1%);transform:translateX(-50%);z-index:var(--d)}
+.actor>span.ai{display:block;width:100%}
+.actor[data-seat="kkoomi"]>span.ai{transform:scaleX(-1)}
+.actor>span.ai>img{display:block;width:100%;height:auto;transform-origin:50% 100%;will-change:transform}
+#stage[data-tod="sunset"] .actor img{filter:sepia(.05) saturate(1.04) brightness(.99)}
+#stage[data-tod="night"] .actor img{filter:brightness(.86) saturate(.94)}
+.actor[data-state="work"] img{animation:typeBob 2.4s ease-in-out infinite}
+.actor[data-state="live"] img{animation:typeBob 1.15s ease-in-out infinite}
+.actor[data-state="approve"] img{animation:approveBob 2.8s ease-in-out infinite}
+.actor[data-state="review"] img{animation:reviewTilt 4.6s ease-in-out infinite}
+.actor[data-state="idle"] img{animation:breath 5.6s ease-in-out infinite}
+.actor[data-state="rest"] img{animation:slump 6.4s ease-in-out infinite;filter:brightness(.82) saturate(.86)}
+@keyframes typeBob{0%,100%{transform:translateY(0) rotate(0)}22%{transform:translateY(-.9%) rotate(-.18deg)}44%{transform:translateY(-.2%) rotate(0)}68%{transform:translateY(-1.1%) rotate(.18deg)}}
+@keyframes approveBob{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-1.6%) rotate(-1.1deg)}70%{transform:translateY(-1.4%) rotate(1.1deg)}}
+@keyframes reviewTilt{0%,100%{transform:rotate(0)}40%{transform:rotate(-1.2deg)}75%{transform:rotate(.8deg)}}
+@keyframes breath{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(1.008) translateY(-.25%)}}
+@keyframes slump{0%,100%{transform:translateY(.8%) rotate(-.6deg)}50%{transform:translateY(1.4%) rotate(.4deg)}}
+/* 승인 대기 말풍선 — 머리 위에서 살짝 흔들립니다 */
+.actor .bub{position:absolute;left:50%;top:0;transform:translate(-50%,-86%);display:flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:9px;background:#fff;border:1px solid #E8C990;color:#8A5E13;font-size:9px;font-weight:900;letter-spacing:0;box-shadow:0 6px 12px -8px rgba(74,49,32,.9);opacity:0;transition:opacity .4s ease;white-space:nowrap}
+.actor .bub::after{content:"";position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);border:4px solid transparent;border-top-color:#fff;border-bottom:0}
+.actor[data-state="approve"] .bub{opacity:1;animation:bubFloat 2.8s ease-in-out infinite}
+.actor[data-state="review"] .bub{opacity:1;animation:bubFloat 4.6s ease-in-out infinite}
+@keyframes bubFloat{0%,100%{transform:translate(-50%,-84%)}50%{transform:translate(-50%,-96%)}}
+
+/* 앞쪽 가구 레이어 — 현재 시간대 배경을 그대로 잘라 캐릭터 위에 덮습니다 */
+#actor-fg{position:absolute;inset:0;z-index:4;pointer-events:none}
+.afg{position:absolute;inset:0;background-image:url(assets/scene/sea-day.webp);background-size:cover;background-position:50% 50%}
+#stage[data-tod="morning"] .afg{background-image:url(assets/scene/sea-morning.webp)}
+#stage[data-tod="day"] .afg{background-image:url(assets/scene/sea-day.webp)}
+#stage[data-tod="sunset"] .afg{background-image:url(assets/scene/sea-sunset.webp)}
+#stage[data-tod="night"] .afg{background-image:url(assets/scene/sea-night.webp)}
+.afg[data-seat="gomdeng"]{clip-path:polygon(51% 30.9%,61.5% 30.4%,61.5% 36%,51% 36%)}
+.afg[data-seat="mungchi"]{clip-path:polygon(36.6% 57.6%,48.8% 57.6%,48.8% 62%,36.6% 62%)}
+.afg[data-seat="chati"]{clip-path:polygon(68.6% 58.4%,79.2% 52.4%,79.8% 64.6%,68.2% 64.6%)}
+.afg[data-seat="porori"]{clip-path:polygon(45% 70.5%,60.5% 70.5%,60.5% 80%,45% 80%)}
+.afg[data-seat="kkoomi"]{clip-path:polygon(14.2% 72.6%,25.6% 71.4%,31.5% 72.6%,31.5% 88%,13.6% 88%)}
+@media (prefers-reduced-motion:reduce){.actor img,.actor .bub,.mon{animation:none!important}}
+
 
 /* 시간대 칩 */
+/* (Phase 2: 배경·캐릭터·앞쪽 가구 레이어는 위 블록 참고) */
 .tod-chip{position:absolute;right:10px;top:10px;z-index:7;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(18,26,42,.52);color:#FFF7EA;font-size:10px;font-weight:800;letter-spacing:.2px;border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .tod-chip span{font-size:9px;font-weight:700;opacity:.72;letter-spacing:0}
 #pins{position:absolute;inset:0;z-index:6}
@@ -900,10 +936,18 @@ table.ms-table tr:last-child td{border-bottom:0}
         <div class="stage" id="stage" data-tod="day">
           <span class="stage-tag">3D MINIATURE · 5 SEATS · OCEAN VIEW</span>
           <div class="stage-3d" id="stage3d">
-            <img src="assets/office-diorama.webp" alt="바다가 내다보이는 통유리창의 3D 미니어처 사무실. 가운데 높은 단상 책상에 빨간 목도리를 한 갈색 곰 곰뎅이 모니터 두 대를 보고 앉아 있고, 그 아래 왼쪽 책상에는 크림색 토끼 뭉치가, 오른쪽 계단 옆 책상에는 파란 링이 빛나는 흰 로봇 채티가, 앞쪽 왼쪽 책상에는 파란 목줄의 푸들 꼬미가, 앞쪽 오른쪽 책상에는 초록 스카프의 다람쥐 포로리가 각자 모니터를 마주 보고 앉아 있다. 창밖으로 파도와 등대가 보이고 바닥은 따뜻한 나무색이다." width="1600" height="900" decoding="async" />
-            <div class="tod-layer" aria-hidden="true"><span class="tod-sky"></span><span class="tod-warm"></span><span class="tod-night"></span></div>
+            <div class="scene" id="scene" aria-hidden="true">
+              <img data-sea="base" src="assets/scene/office-empty.webp" alt="" width="1600" height="900" decoding="async" fetchpriority="high" />
+              <img data-sea="morning" data-src="assets/scene/sea-morning.webp" alt="" width="1600" height="900" decoding="async" />
+              <img data-sea="day" data-src="assets/scene/sea-day.webp" alt="" width="1600" height="900" decoding="async" />
+              <img data-sea="sunset" data-src="assets/scene/sea-sunset.webp" alt="" width="1600" height="900" decoding="async" />
+              <img data-sea="night" data-src="assets/scene/sea-night.webp" alt="" width="1600" height="900" decoding="async" />
+            </div>
+            <span class="stage-alt" role="img" aria-label="바다가 내다보이는 통유리창의 3D 미니어처 사무실. 가운데 높은 단상 책상에 빨간 스카프를 두른 갈색 곰 곰뎅이, 그 아래 왼쪽 책상에 크림색 토끼 뭉치, 오른쪽 계단 옆 책상에 파란 링이 빛나는 흰 로봇 채티, 앞쪽 왼쪽 책상에 파란 목줄의 푸들 꼬미, 앞쪽 오른쪽 책상에 초록 스카프의 다람쥐 포로리가 각자 모니터를 마주 보고 앉아 있다. 창밖으로 시간대에 따라 아침·낮·노을·야간 바다와 등대가 보이고 바닥은 따뜻한 나무색이다."></span>
             <div class="sea-life" aria-hidden="true"><i class="sf"></i><i class="sw"></i><i class="sg"></i></div>
             <div id="monitors" aria-hidden="true"></div>
+            <div id="actors" aria-hidden="true"></div>
+            <div id="actor-fg" aria-hidden="true"></div>
             <div id="dimmed" aria-hidden="true"></div>
             <div id="pins"></div>
           </div>
@@ -1474,19 +1518,30 @@ table.ms-table tr:last-child td{border-bottom:0}
     kkoomi:  { x: 12.0, y: 73.5 },
     porori:  { x: 68.0, y: 85.5 }
   };
-  /* 야간 소등·모니터 좌표는 이름표가 아니라 캐릭터 몸통 중심 */
+  /* 야간 소등·모니터 후광 좌표는 이름표가 아니라 캐릭터 몸통 중심 (Phase 2 빈 사무실 기준) */
   const SEAT_CENTER = {
-    gomdeng: { x: 56, y: 25 }, mungchi: { x: 45, y: 52 }, chati: { x: 76, y: 53 },
-    kkoomi: { x: 23, y: 64 }, porori: { x: 58, y: 72 }
+    gomdeng: { x: 56.3, y: 23 }, mungchi: { x: 41.5, y: 47 }, chati: { x: 73.2, y: 50 },
+    kkoomi: { x: 22.8, y: 64 }, porori: { x: 58.5, y: 63 }
   };
   /* 모니터 영역(%) — 실제 업무 중(working)일 때만 은은한 화면 빛이 돕니다.
+     Phase 2부터는 부드러운 방사형 후광이라 x·y 는 중심, w·h 는 지름입니다.
      back:true 는 모니터 뒷면이 보이는 자리(곰뎅)라 화면 대신 후광으로 그립니다. */
   const MONITORS = {
-    gomdeng: [{ x: 45.2, y: 21.0, w: 13.4, h: 11.2, back: true }],
-    mungchi: [{ x: 29.6, y: 42.2, w: 11.2, h: 9.4 }],
-    chati:   [{ x: 61.6, y: 44.6, w: 12.6, h: 10.8 }],
-    kkoomi:  [{ x: 8.3, y: 52.6, w: 8.2, h: 13.8 }, { x: 28.4, y: 57.6, w: 6.2, h: 12.8 }],
-    porori:  [{ x: 46.2, y: 63.5, w: 8.3, h: 12.0 }]
+    gomdeng: [{ x: 51.5, y: 28.3, w: 11, h: 13, back: true }],
+    mungchi: [{ x: 36.1, y: 48.2, w: 15, h: 15 }],
+    chati:   [{ x: 67.8, y: 50.6, w: 14, h: 15 }],
+    kkoomi:  [{ x: 22.0, y: 58.0, w: 12, h: 14 }, { x: 30.5, y: 65.5, w: 15, h: 16 }],
+    porori:  [{ x: 53.0, y: 67.0, w: 13, h: 14 }]
+  };
+  /* ACTORS — Phase 2 캐릭터 스프라이트 배치.
+     x: 이미지 중심 X(%), y: 이미지 아래쪽 Y(%), w: 이미지 폭(%), d: 겹침 순서(뒤→앞),
+     fg: 이 자리 앞쪽 책상·의자를 잘라 덮을 영역(폴리곤 %), tag: 승인 말풍선 글자. */
+  const ACTORS = {
+    gomdeng: { file: "assets/char/gomdeng.webp", x: 56.3, y: 32.6, w: 11.2, d: 1, animal: "곰", tag: "결재" },
+    mungchi: { file: "assets/char/mungchi.webp", x: 41.5, y: 61.0, w: 13.6, d: 2, animal: "토끼", tag: "검수" },
+    chati:   { file: "assets/char/chatty.webp",  x: 73.2, y: 63.6, w: 13.2, d: 3, animal: "로봇", tag: "결재" },
+    porori:  { file: "assets/char/porori.webp",  x: 59.5, y: 78.5, w: 15.4, d: 4, animal: "다람쥐", tag: "검수" },
+    kkoomi:  { file: "assets/char/kkoomi.webp",  x: 22.8, y: 79.5, w: 16.2, d: 5, animal: "푸들", tag: "결재" }
   };
   /* 파트 JSON 에 없는 표시용 보정 — 뭉치는 공통 백업 자리(사용량 소진 시 인계)라는 의미를 드러냅니다. */
   const SEAT_EXTRA = {
@@ -1674,7 +1729,36 @@ table.ms-table tr:last-child td{border-bottom:0}
     if (cur) fillSheet(cur);
   }
 
+  /* Phase 2 — 빈 사무실 위에 다섯 캐릭터를 앉히고 상태를 입힙니다.
+     스프라이트는 한 장뿐이고, 움직임은 data-state 에 따른 CSS 애니메이션만 씁니다(AI 토큰 0). */
+  function renderActors() {
+    const box = $("#actors"), fgBox = $("#actor-fg");
+    if (!box) return;
+    if (!box.dataset.built) {
+      box.innerHTML = Object.keys(ACTORS).map((id) => {
+        const a = ACTORS[id];
+        return '<div class="actor" data-seat="' + esc(id) + '" data-state="idle" style="--x:' + a.x + ';--y:' + a.y + ';--w:' + a.w + ';--d:' + a.d + '">' +
+          '<span class="ai"><img src="' + esc(a.file) + '" alt="" width="320" height="320" decoding="async" /></span>' +
+          '<span class="bub" aria-hidden="true">' + esc(a.tag) + '</span>' +
+        '</div>';
+      }).join("");
+      box.dataset.built = "1";
+    }
+    if (fgBox && !fgBox.dataset.built) {
+      fgBox.innerHTML = Object.keys(ACTORS).map((id) => '<i class="afg" data-seat="' + esc(id) + '"></i>').join("");
+      fgBox.dataset.built = "1";
+    }
+    seats().forEach((s) => {
+      const el = $('#actors .actor[data-seat="' + s.id + '"]');
+      if (!el) return;
+      const k = seatState(s).key;
+      const key = k === "approve" || k === "review" || k === "rest" ? k : k === "live" ? "live" : k === "work" ? "work" : "idle";
+      if (el.dataset.state !== key) el.dataset.state = key;
+    });
+  }
+
   function renderSeatFx() {
+    renderActors();
     const mon = $("#monitors");
     if (mon && !mon.dataset.built) {
       mon.innerHTML = Object.keys(MONITORS).map((id) => MONITORS[id].map((r) =>
@@ -1712,12 +1796,21 @@ table.ms-table tr:last-child td{border-bottom:0}
     return TODS.find((t) => mm >= t.from && mm < t.to) || TODS[1];
   }
   let todKey = "";
+  /* 시간대 배경 이미지는 지금 시간대 것만 먼저 받고, 나머지는 화면이 뜬 뒤 미리 받아 둡니다 */
+  function ensureScene(key) {
+    const im = $('#scene img[data-sea="' + key + '"]');
+    if (im && !im.getAttribute("src") && im.dataset.src) im.setAttribute("src", im.dataset.src);
+  }
+  function preloadScenes() {
+    ["morning", "day", "sunset", "night"].forEach((k) => ensureScene(k));
+  }
   function applyTod() {
     const t = todNow(), stage = $("#stage");
     if (!stage) return;
     const changed = todKey !== t.key;
     todKey = t.key;
     stage.dataset.tod = t.key;
+    ensureScene(t.key);
     const chip = $("#tod-chip");
     if (chip) chip.innerHTML = "<b>" + t.label + "</b><span>" + t.range + " KST</span>";
     if (changed) renderSeatFx();
@@ -2387,6 +2480,8 @@ table.ms-table tr:last-child td{border-bottom:0}
     setInterval(tickClock, 30000);
     applyTod();
     setInterval(applyTod, 60000);
+    if (window.requestIdleCallback) requestIdleCallback(preloadScenes, { timeout: 6000 });
+    else setTimeout(preloadScenes, 2500);
   }
 
   /* live JSON wins when served over http(s) — keeps data files editable */
