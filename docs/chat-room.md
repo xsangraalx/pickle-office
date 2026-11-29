@@ -9,7 +9,7 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
         /meta/lastMessageAt          마지막 발신 시각만 (공개 — 감시용)
 방식     REST — GET /messages.json · POST /messages.json · PATCH /messages/{key}.json
         모든 요청에 ?auth=<Firebase ID token>
-갱신     4초 폴링(탭이 보일 때만) · 보내면 즉시 한 번 더 읽기
+갱신     5초 폴링(#chat 화면) · 20초 폴링(#board 화면) · 탭이 숨으면 중단, 돌아오면 즉시 한 번 더 읽기
 ```
 
 **Google 로그인 잠금** — Firebase Auth(Google)로 로그인한 계정 중 허용 목록에 있는
@@ -34,7 +34,7 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 | `gomdeng` | 곰뎅 | 🐻 |
 | `kkoomi` | 꼬미 | 🐶 |
 | `porori` | 포로리 | 🐿️ |
-| `mungchi` | 뭉치 | 🐷 |
+| `mungchi` | 뭉치 | 🐰 |
 | `chati` | 채티 | 🟢 |
 | (모르는 값) | 손님 | 💬 |
 
@@ -107,8 +107,8 @@ PATCH /messages/{id}.json
 
 - `senderId` 가 `boss` 인 메시지만 오른쪽(베이지) 말풍선, 나머지는 왼쪽(흰색).
 - 최근 80건만 그립니다. `#chat` 해시로 바로 열 수 있고, 다른 탭에 있을 때 새 메시지가 오면 탭에 숫자 배지가 붙습니다.
-- 다시 그리는 조건(`sig`)에 `id`, `status`, `errorReason`, `retryCount` 가 모두 들어가므로 상태·오류·재시도 변경은 4초 폴링 안에 화면에 반영됩니다.
-- 연결 상태 배지: `실시간 연결됨`(초록) · `연결 중`(노랑) · `연결 끊김 · 재시도`(빨강, 4초마다 자동 재시도).
+- 다시 그리는 조건(`sig`)에 `id`, `status`, `errorReason`, `retryCount` 가 모두 들어가므로 상태·오류·재시도 변경은 폴링 간격(`#chat` 5초 · `#board` 20초) 안에 화면에 반영됩니다.
+- 연결 상태 배지: `실시간 연결됨`(초록) · `연결 중`(노랑) · `연결 끊김 · 재시도`(빨강, 화면 간격에 맞춰 자동 재시도 — `#chat` 5초 · `#board` 20초).
 
 ## 감시 (`💬 실시간 지시 감시` 스케줄)
 

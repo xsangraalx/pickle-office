@@ -740,7 +740,7 @@ table.ms-table tr:last-child td{border-bottom:0}
         <div class="stage" id="stage">
           <span class="stage-tag">3D MINIATURE · 4 DESKS + 뭉치</span>
           <div class="stage-3d" id="stage3d">
-            <img src="assets/office-diorama.webp" alt="따뜻한 나무 바닥의 3D 미니어처 사무실. 왼쪽 뒤 창가의 가장 크고 넓은 책상에 빨간 스카프를 한 갈색 곰이 앉아 모니터 두 대로 일하고, 오른쪽 뒤 강아지·왼쪽 앞 다람쥐·오른쪽 앞 초록 AI 오브가 모두 가운데 라운지(소파·러그·테이블)를 향해 안쪽으로 앉아 있다. 앞쪽 가운데 책상의 초록 의자에는 연분홍 클레이 아기 돼지 뭉치가 크림색 스카프를 두르고 앉아 있다." width="1254" height="1254" decoding="async" />
+            <img src="assets/office-diorama.webp" alt="따뜻한 나무 바닥의 3D 미니어처 사무실. 왼쪽 뒤 창가의 가장 크고 넓은 책상에 빨간 스카프를 한 갈색 곰이 앉아 모니터 두 대로 일하고, 오른쪽 뒤 강아지·왼쪽 앞 다람쥐·오른쪽 앞 초록 AI 오브가 모두 가운데 라운지(소파·러그·테이블)를 향해 안쪽으로 앉아 있다. 앞쪽 가운데 책상의 초록 의자에는 크림색 클레이 아기 토끼 뭉치가 크림색 스카프를 두르고 앉아 있다." width="1254" height="1254" decoding="async" />
             <div id="pins"></div>
           </div>
         </div>
@@ -756,7 +756,7 @@ table.ms-table tr:last-child td{border-bottom:0}
           <span class="mini">🐶 강아지 · 리빙·취합</span>
           <span class="mini">🐿️ 다람쥐 · 서브블로그</span>
           <span class="mini">🟢 AI · 전략·원고</span>
-          <span class="mini is-pending">🐷 뭉치 · 백업 지원</span>
+          <span class="mini is-pending">🐰 뭉치 · 백업 지원</span>
         </div>
       </aside>
     </section>
@@ -946,7 +946,7 @@ table.ms-table tr:last-child td{border-bottom:0}
           <option value="gomdeng">🐻 곰뎅</option>
           <option value="kkoomi">🐶 꼬미</option>
           <option value="porori">🐿️ 포로리</option>
-          <option value="mungchi">🐷 뭉치</option>
+          <option value="mungchi">🐰 뭉치</option>
           <option value="chati">🟢 채티</option>
         </select>
       </label>
@@ -976,7 +976,7 @@ table.ms-table tr:last-child td{border-bottom:0}
       <button class="chat-send" id="chat-send" type="submit">보내기</button>
     </form>
     </div><!-- /chat-body -->
-    <p class="chat-foot">곰뎅 비서실 · 실시간 공유 오피스 — DB <b>gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app</b> · Google 로그인 인증 · 4초마다 새 메시지 확인. 지정 계정만 열람할 수 있지만 화면 캡처·공유에는 주의해 주세요.</p>
+    <p class="chat-foot">곰뎅 비서실 · 실시간 공유 오피스 — DB <b>gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app</b> · Google 로그인 인증 · 화면에 따라 5초(#chat)·20초(#board)마다 새 메시지 확인(백그라운드 중단). 지정 계정만 열람할 수 있지만 화면 캡처·공유에는 주의해 주세요.</p>
   </section>
 </div>
 
@@ -2017,7 +2017,8 @@ table.ms-table tr:last-child td{border-bottom:0}
 /* ============================================================
    실시간 지시 — Firebase Realtime Database 채팅방 (Google 로그인 잠금)
    - 로그인: Firebase Auth(Google) — 허용된 계정만 /messages 읽기·쓰기
-   - 통신: REST (GET·POST /messages.json + ?auth=<ID token>) · 4초 폴링
+   - 통신: REST (GET·POST /messages.json + ?auth=<ID token>)
+   - 폴링: #chat 5초 · #board 20초 · 탭이 숨으면 중단(visibilitychange)
    - FIREBASE_CONFIG 는 공개 식별자입니다(비밀키 아님).
    ============================================================ */
 (function () {
@@ -2045,7 +2046,10 @@ table.ms-table tr:last-child td{border-bottom:0}
   const DB = FIREBASE_CONFIG.databaseURL || "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
   const MSG_PATH = "/messages.json";
   const META_PATH = "/meta.json";
-  const POLL_MS = 4000;
+  /* 폴링 간격 — #chat 화면은 5초, #board 화면은 20초. 탭이 백그라운드(document.hidden)면 완전히 멈춥니다.
+     토큰·트래픽 절약: 예전에는 화면과 상관없이 4초마다 계속 읽었습니다. */
+  const POLL_MS_CHAT = 5000;
+  const POLL_MS_BOARD = 20000;
   const MAX_RENDER = 80;
   const SPEAKER_KEY = "pickle-office.chat.speaker";
 
@@ -2054,7 +2058,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     gomdeng: { name: "곰뎅",   emoji: "🐻" },
     kkoomi:  { name: "꼬미",   emoji: "🐶" },
     porori:  { name: "포로리", emoji: "🐿️" },
-    mungchi: { name: "뭉치",   emoji: "🐷" },
+    mungchi: { name: "뭉치",   emoji: "🐰" },
     chati:   { name: "채티",   emoji: "🟢" },
     guest:   { name: "손님",   emoji: "💬" }
   };
@@ -2456,9 +2460,14 @@ table.ms-table tr:last-child td{border-bottom:0}
       .then(() => { state.busy = false; });
   }
 
+  function pollMs() {
+    return state.view === "chat" ? POLL_MS_CHAT : POLL_MS_BOARD;
+  }
   function startPoll() {
     stopPoll();
-    state.timer = setInterval(refresh, POLL_MS);
+    if (document.hidden) return;              // 백그라운드 탭에서는 폴링하지 않음
+    if (authCfg.enabled && !authCfg.user) return;
+    state.timer = setInterval(refresh, pollMs());
   }
   function stopPoll() {
     if (state.timer) { clearInterval(state.timer); state.timer = null; }
@@ -2604,8 +2613,10 @@ table.ms-table tr:last-child td{border-bottom:0}
     });
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) stopPoll();
-      else if (!(authCfg.enabled && !authCfg.user)) { refresh(); startPoll(); }
+      if (document.hidden) { stopPoll(); return; }
+      if (authCfg.enabled && !authCfg.user) return;
+      refresh();          // 화면에 돌아오면 즉시 한 번 읽고
+      startPoll();        // 현재 화면 간격(#chat 5초 · #board 20초)으로 재개
     });
   }
 
