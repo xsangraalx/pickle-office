@@ -98,7 +98,7 @@ ul,ol{list-style:none}
 .wk-empty td{padding:16px 8px;text-align:center;font-size:11.5px;font-weight:700;color:var(--ink-3);border-bottom:1px dashed var(--line-soft)}
 
 /* ---------- hero ---------- */
-.hero{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:14px;margin-top:12px}
+.hero{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
 .card{background:linear-gradient(180deg,var(--paper) 0%,var(--paper-2) 100%);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow-1);position:relative}
 .stage-card{padding:12px 12px 0}
 .stage{position:relative;border-radius:16px;overflow:hidden;background:#F6E9D6;aspect-ratio:1/1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55), 0 18px 30px -26px rgba(74,49,32,.9)}
@@ -150,7 +150,7 @@ ul,ol{list-style:none}
 .stage-3d img{object-fit:cover;object-position:50% 50%;transition:filter 1.6s ease}
 #stage[data-tod="morning"] .stage-3d img{filter:brightness(1.02) saturate(1.06) sepia(.05)}
 #stage[data-tod="day"] .stage-3d img{filter:saturate(1.02)}
-#stage[data-tod="sunset"] .stage-3d img{filter:brightness(.99) saturate(1.13) sepia(.13) hue-rotate(-8deg)}
+#stage[data-tod="sunset"] .stage-3d img{filter:brightness(1.01) saturate(1.05) sepia(.06) hue-rotate(-4deg)}
 #stage[data-tod="night"] .stage-3d img{filter:brightness(.58) saturate(.76) contrast(1.04) hue-rotate(-10deg)}
 
 /* 시간대 조명 레이어 — 통유리창(바다)과 실내를 따로 칠합니다 */
@@ -160,8 +160,8 @@ ul,ol{list-style:none}
 #stage[data-tod="morning"] .tod-warm{opacity:1;background:linear-gradient(150deg,rgba(255,224,166,.5),rgba(255,206,140,.16) 46%,rgba(255,255,255,0) 74%)}
 #stage[data-tod="morning"] .tod-sky{opacity:.85;background:linear-gradient(200deg,rgba(255,228,180,.6),rgba(255,214,150,.2) 60%,rgba(255,255,255,0))}
 #stage[data-tod="day"] .tod-warm{opacity:.3;background:linear-gradient(150deg,rgba(255,253,244,.5),rgba(255,255,255,0) 62%)}
-#stage[data-tod="sunset"] .tod-warm{opacity:1;background:linear-gradient(115deg,rgba(255,158,84,.6),rgba(255,130,96,.28) 44%,rgba(112,56,72,.2) 100%)}
-#stage[data-tod="sunset"] .tod-sky{opacity:1;background:linear-gradient(195deg,rgba(255,152,92,.62),rgba(255,118,126,.4) 55%,rgba(96,58,96,.28))}
+#stage[data-tod="sunset"] .tod-warm{opacity:1;background:linear-gradient(115deg,rgba(255,168,96,.36),rgba(255,140,96,.14) 46%,rgba(96,52,68,.12) 100%)}
+#stage[data-tod="sunset"] .tod-sky{opacity:1;background:linear-gradient(195deg,rgba(255,158,96,.44),rgba(255,124,126,.26) 55%,rgba(96,58,96,.2))}
 #stage[data-tod="night"] .tod-night{opacity:1;mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(20,36,76,.74),rgba(8,18,42,.66))}
 #stage[data-tod="night"] .tod-warm{opacity:.9;mix-blend-mode:screen;background:radial-gradient(42% 30% at 62% 30%,rgba(255,176,92,.34),rgba(255,176,92,0) 74%),radial-gradient(30% 24% at 12% 56%,rgba(255,196,120,.3),transparent 76%),radial-gradient(26% 22% at 84% 78%,rgba(255,190,110,.26),transparent 76%)}
 
@@ -206,8 +206,8 @@ ul,ol{list-style:none}
 .pin{align-items:center;padding:0;background:none;border:0;box-shadow:none;gap:0}
 .pin .pin-main{display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;border-radius:999px;border:1px solid rgba(255,253,249,.88);background:rgba(255,253,249,.94);box-shadow:0 8px 18px -10px rgba(46,32,18,.85);transition:transform .16s ease,background .16s ease,color .16s ease}
 .pin .pin-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0}
-.pin .pin-txt b{font-size:10.5px;font-weight:800;letter-spacing:-.2px}
-.pin .pin-txt .pin-role{font-style:normal;font-size:8px;font-weight:700;color:var(--ink-3);letter-spacing:-.1px;white-space:nowrap}
+.pin .pin-txt b{font-size:10px;font-weight:800;letter-spacing:-.2px}
+.pin .pin-txt .pin-role{font-style:normal;font-size:7.5px;font-weight:700;color:var(--ink-3);letter-spacing:-.1px;white-space:nowrap}
 .pin:hover .pin-main,.pin.is-active .pin-main{background:var(--wood-d);color:#FFF6E8;border-color:rgba(255,246,232,.6);transform:translateY(-1px) scale(1.03)}
 .pin:hover .pin-role,.pin.is-active .pin-role{color:rgba(255,246,232,.78)}
 .pin .pin-dot{width:6px;height:6px;border-radius:50%;background:var(--acc);flex:none;margin-left:1px}
@@ -1462,11 +1462,11 @@ table.ms-table tr:last-child td{border-bottom:0}
      바다 전망 원본 1600x900(16:9) 기준 — 캐릭터 얼굴·몸을 1px도 가리지 않도록 각자 책상 앞면·바닥의 빈 자리에 둡니다.
      곰뎅 위쪽 중앙 단상 · 뭉치 중간 왼쪽(바다 창 앞) · 채티 중간 오른쪽(계단 옆) · 꼬미 앞쪽 왼쪽 · 포로리 앞쪽 오른쪽 */
   const PINS = {
-    gomdeng: { x: 56.5, y: 38.8 },
-    mungchi: { x: 38.0, y: 58.2 },
-    chati:   { x: 78.5, y: 66.5 },
-    kkoomi:  { x: 14.0, y: 74.5 },
-    porori:  { x: 66.5, y: 82.5 }
+    gomdeng: { x: 56.5, y: 39.2 },
+    mungchi: { x: 33.0, y: 53.0 },
+    chati:   { x: 77.5, y: 70.0 },
+    kkoomi:  { x: 12.0, y: 73.5 },
+    porori:  { x: 68.0, y: 84.0 }
   };
   /* 야간 소등·모니터 좌표는 이름표가 아니라 캐릭터 몸통 중심 */
   const SEAT_CENTER = {
