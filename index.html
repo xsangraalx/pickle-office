@@ -1456,18 +1456,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     </div>
 
-    <div class="foot">
-      <section class="card">
-        <h3>데이터 기준 · 실데이터</h3>
-        <ul id="prov-live"></ul>
-      </section>
-      <section class="card">
-        <h3>샘플 표시 안내</h3>
-        <p id="prov-sample"></p>
-        <p style="margin-top:7px">승인된 Google 계정만 보는 페이지입니다. 개인정보·정산 금액·계정 비밀번호는 담지 않습니다.</p>
-      </section>
-    </div>
-
     <p class="sign" id="sign">Pickle Office · xsangraalx/pickle-office · <span id="updated-at"></span></p>
   </main>
   </div><!-- /view-board -->
@@ -3394,9 +3382,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   /* ---------------- footer / provenance ---------------- */
   function renderFooter() {
+    /* 하단 '데이터 기준 · 실데이터 / 샘플 표시 안내' 카드는 2026-11-29 대표님 지시(05)로 화면에서 제거했습니다.
+       기록은 비공개 RTDB·pickle-ops 에만 남기고 공개 페이지 DOM 에는 만들지 않습니다. */
+    const live = $("#prov-live");
+    const sample = $("#prov-sample");
     const p = office.provenance || {};
-    $("#prov-live").innerHTML = (p.live || []).map((t) => "<li>" + esc(t) + "</li>").join("");
-    $("#prov-sample").textContent = p.sample || "";
+    if (live) live.innerHTML = (p.live || []).map((t) => "<li>" + esc(t) + "</li>").join("");
+    if (sample) sample.textContent = p.sample || "";
     const src = (office.office && office.office.source) || {};
     $("#updated-at").textContent = "데이터 생성 " + (office.generated_at || "").replace("T", " ").slice(0, 16) + " KST";
     const sync = $("#sync-text");
