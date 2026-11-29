@@ -166,6 +166,11 @@ ul,ol{list-style:none}
 .qchip[data-q="low"] .qd{background:#DFA23A}
 .qchip[data-q="exhausted"]{color:#9E3D18;background:#FCECE2;border-color:#EDB899}
 .qchip[data-q="exhausted"] .qd{background:#D0561F}
+/* 디오라마 아래 설명은 span 을 block 으로 쓰므로 칩만 따로 되돌립니다 */
+.stage-note .sn-body .qchip{display:inline-flex;white-space:nowrap;overflow:visible;text-overflow:clip;vertical-align:1.5px;margin-left:6px;font-size:9.5px;color:#5F755C;background:rgba(243,248,240,.92)}
+.stage-note .sn-body .qchip[data-q="low"]{color:#8A5E13;background:#FFF6E6}
+.stage-note .sn-body .qchip[data-q="exhausted"]{color:#9E3D18;background:#FCECE2}
+.room-zone .rz-plate .qbadge{font-size:8px;padding:0 4px 0 3px}
 .desk .d-top{flex-wrap:wrap;row-gap:2px}
 .desk.is-pending .d-task{color:var(--ink-3)}
 .hero-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px 4px 2px}
