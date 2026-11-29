@@ -5465,13 +5465,19 @@ window.__PREVIEW_WEEK__ = {"v": 1, "source": "google_calendar", "timezone": "Asi
 </script>
 
 <script>
-setTimeout(function () {
+(function () {
   if (!window.__PREVIEW_LOGIN__) return;
-  try {
-    if (window.OfficeGate) window.OfficeGate.setUser({ email: "preview@local", uid: "preview",
-      raw: { getIdToken: function () { return Promise.resolve("preview"); } } });
-  } catch (e) { document.title = "PREVIEW ERROR " + e; }
-}, 80);
+  var tries = 0;
+  var t = setInterval(function () {
+    tries += 1;
+    try {
+      if (window.OfficeGate) window.OfficeGate.setUser({ email: "preview@local", uid: "preview",
+        raw: { getIdToken: function () { return Promise.resolve("preview"); } } });
+      if (window.OfficeGate && window.OfficeGate.isLoaded && window.OfficeGate.isLoaded()) { clearInterval(t); return; }
+    } catch (e) { document.title = "PREVIEW ERROR " + e; }
+    if (tries > 20) clearInterval(t);
+  }, 300);
+})();
 </script>
 </body>
 </html>
