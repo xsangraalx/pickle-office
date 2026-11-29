@@ -718,7 +718,7 @@ table.ms-table tr:last-child td{border-bottom:0}
           <span class="sect-num">06</span>
           <div>
             <h2 class="sect-title" id="s6t">발행 수량 · 자동화 원고 누적</h2>
-            <p class="sect-sub">위 · 블로그 계정별 최근 7일 발행 개수 / 아래 · 초안 완료 기준 누적 원고</p>
+            <p class="sect-sub">위 · 블로그 계정별 최근 7일 발행 개수 / 아래 · 주제별 보유 원고와 생성 필요 여부</p>
           </div>
           <div class="sect-tags"><span class="tag live" id="week-tag">최근 7일</span><span class="tag live" id="ms-tag">실데이터</span></div>
         </div>
@@ -1396,7 +1396,7 @@ table.ms-table tr:last-child td{border-bottom:0}
   function msWeeksText(st) {
     if (st.weeks == null) return "";
     if (st.label === "생성 필요") return st.weeks > 0 ? "<i>1주 미만</i>" : "<i>보유 0</i>";
-    return "<i>약 " + Math.max(1, Math.round(st.weeks)) + "주치</i>";
+    return "<i>약 " + Math.max(1, Math.floor(st.weeks)) + "주치</i>";
   }
   function renderManuscripts() {
     const m = office.manuscripts || {};
@@ -1417,7 +1417,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     const rows = topics.map((t) => Object.assign({}, t, { st: msState(t) }))
       .sort((a, b) => (MS_STATE_RANK[a.st.key] - MS_STATE_RANK[b.st.key]) || ((Number(a.ready) || 0) - (Number(b.ready) || 0)));
     $("#ms-body").innerHTML = rows.length ? rows.map((t) =>
-      '<tr><td><span class="ms-row-t"><span class="ms-ch">' + esc(t.channel || "") + "</span>" +
+      '<tr><td><span class="ms-row-t">' + (t.channel && t.channel !== t.topic ? '<span class="ms-ch">' + esc(t.channel) + "</span>" : "") +
         '<b class="ms-name">' + esc(t.topic) + "</b></span>" +
         (Number(t.hold) ? '<span class="ms-hold">보류 ' + num(t.hold) + "</span>" : "") + "</td>" +
       '<td class="c"><b class="ms-v">' + num(t.ready) + "</b>편</td>" +
@@ -1428,7 +1428,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     const needLabel = { "뷰티": "주제당 2편", "생활건강": "주제당 1편", "리빙": "6편" };
     const rule = "상태 = 보유 원고 ÷ 주당 발행 필요량(" + Object.keys(needLabel).map((k) => k + " " + needLabel[k]).join(" · ") +
       ") · 3주치 이상 충분 / 1~3주치 부족 / 1주치 미만·보유 0 생성 필요 · 보류 원고는 보유에서 제외";
-    $("#ms-note").textContent = (m.note ? m.note + " · " : "") + rule;
+    $("#ms-note").textContent = "11-29 09:10 시트 조회 · " + (m.note ? m.note + " · " : "") + rule;
     const tag = $("#ms-tag");
     if (tag) {
       const liveOnly = rows.length ? rows.every((x) => x.sample !== true) : (m.sample !== true);
