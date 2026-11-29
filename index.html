@@ -687,13 +687,56 @@ table.ms-table tr:last-child td{border-bottom:0}
   table.ms-table th:nth-child(3),table.ms-table td:nth-child(3){width:38px}
   table.ms-table th:nth-child(4),table.ms-table td:nth-child(4){width:104px}
   .ms-row-t{flex-wrap:nowrap;white-space:nowrap;gap:4px;overflow:hidden}
-  .ms-name{font-size:11px;overflow:hidden;text-overflow:ellipsis}
+  .ms-name{font-size:11px;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .ms-act{font-size:9px;padding:2px 5px;line-height:1.35;border-radius:6px}
   .ms-act-sub{display:none}
   .ms-signal{grid-template-columns:1fr 1fr;gap:6px}
   .ms-sig{padding:8px 9px}
   .ms-sig-r{font-size:10px}
   .ms-sig-r b{font-size:11px}
+}
+
+/* 06 원고 표 — 정상·시즌OFF 접기 */
+.ms-more td{padding:5px 8px 9px;border-bottom:1px dashed var(--line-soft)}
+.ms-more-btn{font:inherit;font-size:10.5px;font-weight:800;color:var(--ink-2);background:#FBF6EC;border:1px solid var(--line-soft);border-radius:999px;padding:5px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;line-height:1.2}
+.ms-more-btn:hover{background:#fff;border-color:var(--line);color:var(--ink)}
+.ms-more-btn:focus-visible{outline:2px solid rgba(94,124,96,.45);outline-offset:2px}
+table.ms-table tr[hidden]{display:none!important}
+.ms-basis-fold{margin-top:9px}
+.ms-basis-fold>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--ink-3);padding:3px 9px;border-radius:999px;border:1px solid var(--line-soft);background:rgba(255,253,249,.8)}
+.ms-basis-fold>summary::-webkit-details-marker{display:none}
+.ms-basis-fold>summary::after{content:"▾";font-size:9px;margin-left:1px}
+.ms-basis-fold[open]>summary::after{content:"▴"}
+.ms-basis-fold[open]>summary{background:#fff;color:var(--ink-2)}
+.ms-basis-fold>.ms-basis{margin-top:7px;padding:8px 10px;border-radius:10px;background:rgba(252,248,240,.72);border:1px solid var(--line-soft)}
+
+/* 이번 주 일정 스트립 — 디오라마 아래 · 01 위 (로그인 후에만) */
+.ws-card{padding:13px 15px 12px}
+.ws-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.ws-head h2{font-size:13px;font-weight:800;letter-spacing:-.2px;display:inline-flex;align-items:center;gap:6px}
+.ws-range{font-size:10.5px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ws-count{margin-left:auto;font-size:10px;font-weight:800;color:var(--sage-d);background:var(--sage-l);border:1px solid #DDE8D8;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.ws-list{list-style:none;display:flex;flex-direction:column;gap:2px;margin:0;padding:0}
+.ws-row{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px;padding:4px 6px;border-radius:9px;min-height:27px}
+.ws-row+.ws-row{border-top:1px solid rgba(224,213,196,.45)}
+.ws-row.is-today{background:rgba(238,243,236,.55);box-shadow:inset 0 0 0 1px #DDE8D8}
+.ws-day{display:flex;align-items:baseline;gap:4px;white-space:nowrap;line-height:1.15}
+.ws-day b{font-size:10px;font-weight:800;color:#3D8055}
+.ws-day small{font-size:10px;font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ws-row[data-wk="0"] .ws-day small{color:#B4483F}
+.ws-row[data-wk="6"] .ws-day small{color:#41739C}
+.ws-row.is-today .ws-day small{color:#2E6B46}
+.ws-in{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+.ws-chip{display:inline-flex;align-items:baseline;gap:4px;max-width:100%;font-size:11px;font-weight:700;color:var(--ink);background:#FFFDF9;border:1px solid var(--line-soft);border-radius:7px;padding:2px 6px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-chip b{font-size:10px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums;flex:none}
+.ws-chip b.ws-allday{color:var(--ink-3);font-weight:700}
+.ws-due{font-size:9.5px;font-weight:800;color:#9A3E36;background:var(--red-l);border:1px solid #F0CEC9;border-radius:7px;padding:2px 6px;white-space:nowrap;line-height:1.3}
+.ws-none{font-size:10.5px;font-weight:700;color:#C3B6A6}
+@media (max-width:760px){
+  .ws-card{padding:11px 12px 10px}
+  .ws-row{grid-template-columns:54px minmax(0,1fr);gap:6px;padding:4px 4px;min-height:26px}
+  .ws-chip{font-size:10.5px;padding:2px 5px}
+  .ws-due{font-size:9px}
 }
 
 /* keychallenge */
@@ -1226,6 +1269,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     </section>
 
     <div class="board">
+      <!-- 주간 일정 스트립 — 구글 캘린더(키즈노트 일정 포함) 7일 · 로그인 후에만 -->
+      <section class="card col-12 ws-card" id="ws" aria-labelledby="wst" hidden>
+        <div class="ws-head">
+          <h2 id="wst"><span aria-hidden="true">📅</span> 이번 주 일정 <span class="ws-range" id="ws-range">7일</span></h2>
+          <span class="ws-count" id="ws-count">일정 —</span>
+        </div>
+        <ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
+      </section>
+
       <!-- 01 -->
       <section class="card col-12" id="s1" aria-labelledby="s1t">
         <div class="sect-head">
@@ -1382,7 +1434,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
                 <tbody id="ms-body"></tbody>
               </table>
             </div>
-            <p class="ms-basis" id="ms-basis"></p>
+            <details class="ms-basis-fold" id="ms-basis-fold">
+              <summary>기준 안내</summary>
+              <p class="ms-basis" id="ms-basis"></p>
+            </details>
             <p class="foot-note" id="ms-note"></p>
           </div>
         </div>
@@ -1561,6 +1616,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   const OFFICE_PATH = "/officeData.json";
   let office = {};
   let sns = {};
+  let weekPlan = null;        // /officeData/weeklySchedule — 구글 캘린더 7일 일정(로그인 후에만)
   let officeLoaded = false;   // 승인 계정으로 실데이터를 받아 둔 상태인가
 
   /* ---------------- 01 승인 상태 (localStorage) ---------------- */
@@ -2956,6 +3012,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   /* ---------------- 06 자동화 원고 — 주제별 보유·상태 ---------------- */
   const MS_STATE_RANK = { need: 0, short: 1, ok: 2 };
+  /* 보충·조치가 필요한 주제(생성 요청·이번 주·다음 주까지)를 위에, 정상·시즌OFF 는 기본 접힘 */
+  const MS_ACTION_RANK = { need: 0, short: 1, off: 2, ok: 3 };
+  let msShowRest = false;
   function msState(t) {
     const ready = Number(t.ready) || 0;
     const need = Number(t.need) || 0;
@@ -3037,12 +3096,19 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     $("#ms-progress").style.width = rate + "%";
     $("#ms-progress").parentNode.classList.toggle("is-zero", rate === 0);
 
-    const rows = topics.map((t) => Object.assign({}, t, { st: msState(t) }))
-      .sort((a, b) => (MS_STATE_RANK[a.st.key] - MS_STATE_RANK[b.st.key]) || ((Number(a.ready) || 0) - (Number(b.ready) || 0)));
-    $("#ms-body").innerHTML = rows.length ? rows.map((t) => {
-      const act = msAction(t);
+    const rows = topics.map((t) => {
+      const st = msState(t);
+      const row = Object.assign({}, t, { st: st });
+      row.act = msAction(row);
+      return row;
+    }).sort((a, b) => (MS_ACTION_RANK[a.act.key] - MS_ACTION_RANK[b.act.key]) ||
+      ((Number(a.ready) || 0) - (Number(b.ready) || 0)));
+    const attention = rows.filter((t) => t.act.key === "need" || t.act.key === "short");
+    const rest = rows.filter((t) => t.act.key === "ok" || t.act.key === "off");
+    const rowHtml = (t, hide) => {
+      const act = t.act;
       const hold = Number(t.hold) || 0;
-      return '<tr><td><span class="ms-row-t">' + (t.channel && t.channel !== t.topic ? '<span class="ms-ch">' + esc(t.channel) + "</span>" : "") +
+      return '<tr' + (hide ? " hidden" : "") + '><td><span class="ms-row-t">' + (t.channel ? '<span class="ms-ch">' + esc(t.channel) + "</span>" : "") +
         '<b class="ms-name">' + esc(t.topic) + "</b></span></td>" +
       '<td class="c"><b class="ms-v">' + num(t.ready) + "</b>편</td>" +
       '<td class="c ms-col-hold">' + (hold ? '<b class="ms-v ms-hold-v">' + num(hold) + "</b>편" : '<span class="ms-na">—</span>') + "</td>" +
@@ -3050,7 +3116,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '<td class="c ms-col-state"><span class="ms-st ' + t.st.key + '">' + t.st.label + msWeeksText(t.st) + "</span></td>" +
       '<td class="ms-col-act"><span class="ms-act ' + act.key + '">' + act.label + "</span>" +
         (hold ? '<span class="ms-act-sub">보류 ' + num(hold) + "편은 발행 대상에서 제외</span>" : "") + "</td></tr>";
-    }).join("") : '<tr><td colspan="6">' + emptyNote(filterName() + " 담당으로 잡힌 원고 주제가 없습니다") + "</td></tr>";
+    };
+    let body = attention.map((t) => rowHtml(t, false)).join("");
+    if (rest.length) {
+      body += '<tr class="ms-more"><td colspan="6"><button type="button" class="ms-more-btn" data-ms-more aria-expanded="' +
+        (msShowRest ? "true" : "false") + '">정상 · 시즌OFF ' + num(rest.length) + "개 주제 " +
+        (msShowRest ? "접기 ▴" : "펼치기 ▾") + "</button></td></tr>";
+      body += rest.map((t) => rowHtml(t, !msShowRest)).join("");
+    }
+    $("#ms-body").innerHTML = rows.length ? body : '<tr><td colspan="6">' + emptyNote(filterName() + " 담당으로 잡힌 원고 주제가 없습니다") + "</td></tr>";
 
     const needLabel = { "뷰티": "주제당 2편", "생활건강": "주제당 1편", "리빙": "6편" };
     const rule = "상태 = 보유 원고 ÷ 주당 발행 필요량(" + Object.keys(needLabel).map((k) => k + " " + needLabel[k]).join(" · ") +
@@ -3075,6 +3149,77 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       tag.textContent = liveOnly ? "실데이터" : "일부 샘플";
       tag.className = "tag " + (liveOnly ? "live" : "sample");
     }
+  }
+
+  /* ---------------- 이번 주 일정 스트립 — 구글 캘린더 7일(로그인 후에만) ---------------- */
+  const KO_DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  function kstTodayISO() {
+    try {
+      const parts = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      const g = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+      return g("year") + "-" + g("month") + "-" + g("day");
+    } catch (e) { return ""; }
+  }
+  function dowOf(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+    if (!m) return null;
+    return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+  }
+  const mmdd = (iso) => String(iso || "").slice(5, 10).replace("-", ".");
+  /* 03번 체험단 마감(미완료) 중 그 날짜에 걸린 건수 — 데이터에 없으면 0 */
+  function dueCountByDate() {
+    const out = {};
+    (office.deadlines || []).forEach((d) => {
+      if (!d || d.completed) return;
+      const due = String(d.due || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return;
+      out[due] = (out[due] || 0) + 1;
+    });
+    return out;
+  }
+  function renderWeeklySchedule() {
+    const sec = $("#ws"), list = $("#ws-body");
+    if (!sec || !list) return;
+    const plan = weekPlan && Array.isArray(weekPlan.days) ? weekPlan : null;
+    /* 로그인 전·일정 데이터 없음 — 카드 자체를 감춥니다(개인 일정은 인증 전에는 내려오지 않습니다) */
+    if (!officeLoaded || !plan || !plan.days.length) {
+      sec.hidden = true;
+      list.innerHTML = "";
+      return;
+    }
+    const today = kstTodayISO();
+    const dueByDate = dueCountByDate();
+    const days = plan.days
+      .map((d) => ({ date: String((d && d.date) || "").slice(0, 10), events: (d && Array.isArray(d.events)) ? d.events : [] }))
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date));
+    if (!days.length) { sec.hidden = true; list.innerHTML = ""; return; }
+    list.innerHTML = days.map((d) => {
+      const wk = dowOf(d.date);
+      const isToday = d.date === today;
+      const chips = d.events.map((ev) => {
+        const full = String((ev && (ev.summary || ev.short)) || "");
+        const short = String((ev && (ev.short || ev.summary)) || full);
+        const time = ev && ev.time ? '<b>' + esc(ev.time) + "</b>"
+          : (ev && ev.allDay ? '<b class="ws-allday">종일</b>' : "");
+        return '<span class="ws-chip" title="' + esc(full) + '">' + esc(short) + (time ? " " + time : "") + "</span>";
+      });
+      const due = dueByDate[d.date] || 0;
+      if (due) chips.push('<span class="ws-due">리뷰 마감 ' + due + "건</span>");
+      return '<li class="ws-row' + (isToday ? " is-today" : "") + '"' + (wk == null ? "" : ' data-wk="' + wk + '"') + '>' +
+        '<span class="ws-day">' + (isToday ? "<b>오늘</b>" : "") +
+          "<small>" + esc(mmdd(d.date)) + " " + esc(wk == null ? "" : KO_DOW[wk]) + "</small></span>" +
+        '<span class="ws-in">' + (chips.join("") || '<span class="ws-none">일정 없음</span>') + "</span></li>";
+    }).join("");
+    const first = days[0], last = days[days.length - 1];
+    const when = $("#ws-range");
+    if (when) {
+      const w0 = dowOf(first.date), w1 = dowOf(last.date);
+      when.textContent = mmdd(first.date) + (w0 == null ? "" : "(" + KO_DOW[w0] + ")") + "–" +
+        mmdd(last.date) + (w1 == null ? "" : "(" + KO_DOW[w1] + ")") + " · " + days.length + "일";
+    }
+    const count = $("#ws-count");
+    if (count) count.textContent = "일정 " + days.filter((d) => d.events.length).length + "일";
+    sec.hidden = false;
   }
 
   /* ---------------- 06 weekly publish ---------------- */
@@ -3303,6 +3448,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       return res.json();
     }).then((data) => {
       if (!data || !data.office) throw new Error("empty");
+      weekPlan = (data && data.weeklySchedule) || null;
       return data;
     });
   }
@@ -3356,6 +3502,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     renderNewCampaigns();
     renderManuscripts();
     renderWeek();
+    renderWeeklySchedule();
     renderKet();
     renderBlogs();
     renderFooter();
@@ -3391,6 +3538,17 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   function bootChrome() {
     bindApprovals();
+    /* 06 원고 표 — 정상·시즌OFF 펼치기/접기 (표를 다시 그려도 살아 있게 표에 한 번만 위임) */
+    const msBody = $("#ms-body");
+    if (msBody && !msBody.dataset.bound) {
+      msBody.dataset.bound = "1";
+      msBody.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ms-more]");
+        if (!btn) return;
+        msShowRest = !msShowRest;
+        renderManuscripts();
+      });
+    }
     const fbClear = $("#fb-clear");
     if (fbClear) {
       fbClear.addEventListener("click", () => {

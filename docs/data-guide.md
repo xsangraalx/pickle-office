@@ -332,3 +332,35 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 학습 항목은 이 현황판 데이터(`/officeData`)에 섞지 않고 **Firebase RTDB `/learningHub`** 에 따로 둡니다.
 원본은 노션 `AI Learning Hub` DB 이고, 화면은 승인 계정에서만 읽습니다. 스키마·URL 중복 방지·공통 등록 규칙은
 `docs/learning-hub.md` 에 있습니다. 공개 저장소에는 학습 데이터도 개인 메모도 두지 않습니다.
+
+## 8. RTDB `/officeData/weeklySchedule` — 이번 주 일정 스트립
+
+구글 캘린더(오늘 포함 7일, 모든 캘린더) 일정을 화면의 `📅 이번 주 일정` 카드가 읽는 노드입니다.
+**개인·가족 일정 원문이 들어가므로 공개 저장소·GitHub Pages 에는 절대 두지 않고**, 로그인한 허용 계정에만
+읽히는 RTDB 한 곳에만 저장합니다(화면은 `/officeData.json` 을 인증 토큰으로 한 번에 받습니다).
+
+```json
+{
+  "v": 1,
+  "source": "google_calendar",
+  "timezone": "Asia/Seoul",
+  "window": { "start": "2026-11-29", "end": "2026-12-05", "days": 7 },
+  "days": [
+    { "date": "2026-11-30", "dow": "월", "events": [
+      { "id": "…", "summary": "[공구 준비] 케어셀라 공구 원고·촬영컷 점검 (12/1 00:00 오픈)",
+        "short": "케어셀라 공구 원고·촬영컷 점검", "time": "10:00", "allDay": false },
+      { "id": "…", "summary": "등원 복장: 원복", "short": "등원 복장: 원복", "time": "", "allDay": true }
+    ] }
+  ],
+  "eventCount": 7,
+  "generatedAt": "2026-11-29T21:59:01+09:00"
+}
+```
+
+- `days` 는 창 안의 7일을 모두 담고(일정 없는 날은 `events: []`), `events[]` 는 시작 시각 오름차순입니다.
+- `summary` 는 캘린더 원문(툴팁), `short` 는 화면 칩용으로 줄인 이름입니다. `time` 은 종일 일정이면 빈 문자열입니다.
+- `03` 체험단 마감 `리뷰 마감 N건` 은 일정 데이터가 아니라 `/officeData.office.deadlines` 에서 그 날짜·미완료 건으로
+  화면이 계산합니다.
+- `push_rtdb.py` 가 `/officeData` 를 통째로 PUT 하므로, 일정 갱신은 그 업로드 **뒤에** PATCH 로 다시 채웁니다
+  (지수연 님 워크스페이스의 동기화 워커가 `weekly_schedule.py` 로 처리). 캘린더 읽기가 실패하면 직전 값을 지우지
+  않고 그대로 둡니다.
