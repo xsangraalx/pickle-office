@@ -683,8 +683,10 @@ table.ms-table tr:last-child td{border-bottom:0}
   table.ms-table{table-layout:fixed}
   table.ms-table td,table.ms-table th{padding:8px 3px}
   table.ms-table th{padding-bottom:6px}
-  table.ms-table th:nth-child(2),table.ms-table td:nth-child(2){width:38px}
-  table.ms-table th:nth-child(3),table.ms-table td:nth-child(3){width:34px}
+  table.ms-table th:nth-child(2),table.ms-table td:nth-child(2){width:34px}
+  table.ms-table th:nth-child(3),table.ms-table td:nth-child(3){width:30px}
+  table.ms-table th:nth-child(4),table.ms-table td:nth-child(4),
+  table.ms-table th:nth-child(5),table.ms-table td:nth-child(5){width:0}
   table.ms-table th:nth-child(6),table.ms-table td:nth-child(6){width:104px}
   .ms-row-t{flex-wrap:nowrap;white-space:nowrap;gap:4px;overflow:hidden}
   .ms-name{font-size:11px;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -697,7 +699,8 @@ table.ms-table tr:last-child td{border-bottom:0}
 }
 
 /* 06 원고 표 — 정상·시즌OFF 접기 */
-.ms-more td{padding:5px 8px 9px;border-bottom:1px dashed var(--line-soft)}
+.ms-more-wrap{padding:7px 2px 3px}
+.ms-more-wrap[hidden]{display:none!important}
 .ms-more-btn{font:inherit;font-size:10.5px;font-weight:800;color:var(--ink-2);background:#FBF6EC;border:1px solid var(--line-soft);border-radius:999px;padding:5px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;line-height:1.2}
 .ms-more-btn:hover{background:#fff;border-color:var(--line);color:var(--ink)}
 .ms-more-btn:focus-visible{outline:2px solid rgba(94,124,96,.45);outline-offset:2px}
@@ -1460,6 +1463,7 @@ window.__PREVIEW_WEEK__ = {"v": 1, "source": "google_calendar", "timezone": "Asi
                 </thead>
                 <tbody id="ms-body"></tbody>
               </table>
+              <div class="ms-more-wrap" id="ms-more-wrap" hidden></div>
             </div>
             <details class="ms-basis-fold" id="ms-basis-fold">
               <summary>기준 안내</summary>
@@ -3145,13 +3149,21 @@ window.__PREVIEW_WEEK__ = {"v": 1, "source": "google_calendar", "timezone": "Asi
         (hold ? '<span class="ms-act-sub">보류 ' + num(hold) + "편은 발행 대상에서 제외</span>" : "") + "</td></tr>";
     };
     let body = attention.map((t) => rowHtml(t, false)).join("");
-    if (rest.length) {
-      body += '<tr class="ms-more"><td colspan="6"><button type="button" class="ms-more-btn" data-ms-more aria-expanded="' +
-        (msShowRest ? "true" : "false") + '">정상 · 시즌OFF ' + num(rest.length) + "개 주제 " +
-        (msShowRest ? "접기" : "펼치기") + "</button></td></tr>";
-      body += rest.map((t) => rowHtml(t, !msShowRest)).join("");
-    }
+    body += rest.map((t) => rowHtml(t, !msShowRest)).join("");
     $("#ms-body").innerHTML = rows.length ? body : '<tr><td colspan="6">' + emptyNote(filterName() + " 담당으로 잡힌 원고 주제가 없습니다") + "</td></tr>";
+    /* 정상·시즌OFF 묶음은 기본으로 접고, 표 바로 아래 버튼으로 펼칩니다 — 표(colspan) 안에 두면 모바일 고정 폭 계산이 틀어집니다. */
+    const moreWrap = $("#ms-more-wrap");
+    if (moreWrap) {
+      if (rest.length) {
+        moreWrap.hidden = false;
+        moreWrap.innerHTML = '<button type="button" class="ms-more-btn" data-ms-more aria-expanded="' +
+          (msShowRest ? "true" : "false") + '">정상 · 시즌OFF ' + num(rest.length) + "개 주제 " +
+          (msShowRest ? "접기" : "펼치기") + "</button>";
+      } else {
+        moreWrap.hidden = true;
+        moreWrap.innerHTML = "";
+      }
+    }
 
     const needLabel = { "뷰티": "주제당 2편", "생활건강": "주제당 1편", "리빙": "6편" };
     const rule = "상태 = 보유 원고 ÷ 주당 발행 필요량(" + Object.keys(needLabel).map((k) => k + " " + needLabel[k]).join(" · ") +
@@ -3450,12 +3462,16 @@ window.__PREVIEW_WEEK__ = {"v": 1, "source": "google_calendar", "timezone": "Asi
   function clearDataUI() {
     ["#pins", "#desk-list", "#hs-sum", "#hero-foot", "#approval-stats", "#approval-list", "#block-list",
       "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
-      "#week-head", "#week-body", "#ms-top", "#ms-body", "#ms-signal", "#ms-basis", "#prov-live", "#stage-note"].forEach((sel) => {
+      "#week-head", "#week-body", "#ms-top", "#ms-body", "#ms-more-wrap", "#ms-signal", "#ms-basis", "#prov-live", "#stage-note", "#ws-body"].forEach((sel) => {
       const el = $(sel);
       if (el) el.innerHTML = "";
     });
     const msig = $("#ms-signal");
     if (msig) msig.hidden = true;
+    const msm = $("#ms-more-wrap");
+    if (msm) msm.hidden = true;
+    const ws = $("#ws");
+    if (ws) ws.hidden = true;
     const blanks = {
       "#desk-count": "", "#approval-pending": "승인 대기 —", "#new-live": "—", "#ket-total": "—", "#ket-target": "",
       "#block-count": "0건 막힘", "#updated-at": "", "#prov-sample": ""
@@ -3485,6 +3501,7 @@ window.__PREVIEW_WEEK__ = {"v": 1, "source": "google_calendar", "timezone": "Asi
     setUser(user) {
       if (!user) {
         officeUserEmail = "";
+        weekPlan = null;
         if (officeLoaded) { officeLoaded = false; office = {}; sns = {}; clearDataUI(); location.reload(); return; }
         office = {};
         sns = {};
@@ -3565,11 +3582,11 @@ window.__PREVIEW_WEEK__ = {"v": 1, "source": "google_calendar", "timezone": "Asi
 
   function bootChrome() {
     bindApprovals();
-    /* 06 원고 표 — 정상·시즌OFF 펼치기/접기 (표를 다시 그려도 살아 있게 표에 한 번만 위임) */
-    const msBody = $("#ms-body");
-    if (msBody && !msBody.dataset.bound) {
-      msBody.dataset.bound = "1";
-      msBody.addEventListener("click", (e) => {
+    /* 06 원고 표 — 정상·시즌OFF 펼치기/접기 (버튼은 표 밖 고정 영역에 한 번만 위임 — 다시 그려도 살아 있음) */
+    const msWrap = $("#ms-more-wrap");
+    if (msWrap && !msWrap.dataset.bound) {
+      msWrap.dataset.bound = "1";
+      msWrap.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-ms-more]");
         if (!btn) return;
         msShowRest = !msShowRest;
