@@ -7,7 +7,7 @@
 DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app
 경로     /messages/{pushKey}          본문·발신자·시각·상태 (비공개)
         /meta/lastMessageAt          마지막 발신 시각만 (공개 — 감시용)
-방식     REST — GET /messages.json · POST /messages.json · PATCH /messages/{key}.json
+방식     REST — GET /messages.json · POST /messages.json · PATCH /messages/{key}.json · DELETE /messages/{key}.json
         모든 요청에 ?auth=<Firebase ID token>
 갱신     5초 폴링(#chat 화면) · 20초 폴링(#board 화면) · 탭이 숨으면 중단, 돌아오면 즉시 한 번 더 읽기
 ```
@@ -66,6 +66,7 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 | `mentions` | 본문에서 찾은 `@곰뎅` `@꼬미` `@포로리` `@뭉치` `@채티` `@전체` |
 | `text` | 본문. 화면은 줄바꿈을 그대로 보여 줍니다(입력창 최대 5000자 · 글자수 표시 `0 / 5,000`). RTDB 규칙에는 길이 제한이 없습니다 |
 | `createdAt` | epoch ms — 정렬·감시 커서 기준. 표시는 항상 `Asia/Seoul` |
+| `editedAt` | (선택) 마지막 수정 시각(epoch ms). `editedAtISO` 도 같이 적습니다. 화면은 시각 옆에 `(수정됨)` 을 그립니다 |
 | `status` | 아래 상태표 참고. `sent` 는 답장 메시지 표시용 |
 | `errorReason` | (선택) 실패 원인 문자열. 있으면 말풍선 아래에 `오류 원인 · ...` 로 그립니다 |
 | `retryCount` | (선택) 재시도 횟수. 화면에 `⇄ 재시도 N회` 로 표시 |
@@ -128,6 +129,33 @@ PATCH /messages/{id}.json
 곧바로 `GET /messages.json` 으로 다시 그립니다. `retryCount` 가 오르면 감시 스크립트가 같은 메시지를
 새 지시로 다시 집어 갑니다(감시 쪽 커서는 `id + retryCount` 로 비교).
 
+## 수정 · 삭제 — 2026-11-30 추가
+
+아직 피클이 집어 가지 않은 지시는 보낸 뒤에도 화면에서 고치거나 지울 수 있습니다.
+
+- **버튼이 붙는 메시지** — `replyTo` 가 없고 `status` 가 `sent` 가 아니면서 `working`/`answered` 이전인 것
+  (`pending`·`received`·`error`·빈 값). 화면 메타에 작은 `수정` · `삭제` 버튼이 붙습니다.
+- **버튼이 없는 메시지** — `working`(작업 중)·`answered`(완료) 는 이미 실행이 붙었으므로 수정·삭제 버튼을 숨깁니다.
+  답장(`replyTo`·`status: "sent"`)은 실행 기록이라 수정·삭제하지 않습니다.
+- 말하는 사람을 잘못 골라(`senderId` 가 `boss` 가 아닌) 보낸 지시도 똑같이 고칠 수 있습니다.
+
+**수정** — 말풍선 안에 인라인 textarea(최대 5,000자·글자수 표시)와 `저장`/`취소` 가 열립니다.
+`Esc` 는 취소, `Ctrl(⌘)+Enter` 는 저장입니다. 저장하면 고친 본문에서 `@대상` 을 다시 읽어:
+
+```
+PATCH /messages/{id}.json
+{ "text": "<고친 본문>", "target": "@뭉치", "mentions": ["@뭉치"],
+  "editedAt": <Date.now()>, "editedAtISO": "<ISO8601>" }
+```
+
+`status` 는 그대로 두므로, 아직 `pending` 이면 감시 스크립트가 수정된 본문으로 다시 집어 갑니다.
+
+**삭제** — 확인창(`이 지시를 삭제할까요?`)에서 확인하면 `DELETE /messages/{id}.json` 으로 지웁니다.
+삭제된 키는 `/messages.json` 에서 사라지고, 감시 스크립트는 없는 키를 그냥 건너뜁니다.
+
+감시 쪽 커서(`state/seen.json`)는 `키@ea<editedAt>@rc<retryCount>` 로 비교하므로, 한 번 넘긴 메시지라도
+`editedAt` 이 바뀌면 새 지시로 다시 열립니다(예전 형식의 키만 있는 항목은 수정·재시도 전까지 그대로 건너뜀).
+
 ## 화면 규칙
 
 - `senderId` 가 `boss` 인 메시지만 오른쪽(베이지) 말풍선, 나머지는 왼쪽(흰색).
@@ -149,8 +177,8 @@ PATCH /messages/{id}.json
 
 `senderId` 는 **보지 않습니다**. 화면의 `말하는 사람` 을 잘못 고르면 `senderId` 가 `kkoomi`·`porori` 로
 저장되기 때문입니다(2026-11-29 실제 `15:43` 메시지가 `senderId: "kkoomi"`). `@곰뎅` 만 지목한 메시지는
-건너뜁니다. 이미 넘겨준 메시지는 `state/watch.json` 의 `id → {rc, at}` 로 기억해 다시 열지 않고,
-같은 `id` 라도 `retryCount` 가 올라가면(화면의 `[재시도]`) 새 지시로 다시 엽니다. 넘겨준 뒤 15분이
+건너뜁니다. 이미 넘겨준 메시지는 `state/seen.json`(심부름 실행 쪽은 `state/watch.json` 의 `id → {rc, at}`) 커서로 기억해
+다시 열지 않고, 같은 `id` 라도 `editedAt`(화면의 `수정`)이나 `retryCount`(화면의 `[재시도]`)가 바뀌면 새 지시로 다시 엽니다. 넘겨준 뒤 15분이
 지나도 아직 `pending` 이면 실행이 시작되지 않은 것으로 보고 한 번 더 넘깁니다(그때는 실행 쪽에서
 현재 상태를 먼저 확인).
 
