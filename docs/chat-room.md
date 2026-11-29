@@ -12,12 +12,14 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 갱신     4초 폴링(탭이 보일 때만) · 보내면 즉시 한 번 더 읽기
 ```
 
-**Google 로그인 잠금** — Firebase Auth(Google)로 로그인한 계정 중 `ALLOWED_EMAILS`(`index.html` 안)에 있는
+**Google 로그인 잠금** — Firebase Auth(Google)로 로그인한 계정 중 허용 목록에 있는
 이메일만 읽고 쓸 수 있습니다. 규칙 원본은 `docs/rtdb-rules.json` 이고, 규칙의 `auth.token.email` 목록과
-`index.html` 의 `ALLOWED_EMAILS` 를 같이 고쳐야 합니다.
+`index.html` 의 `ALLOWED_EMAIL_SHA256`(같은 계정의 SHA-256 앞 32자)을 같이 고쳐야 합니다.
+공개 저장소라 두 파일 모두 **이메일 원문을 적지 않습니다**(2026-11-29 정리). 실제 차다는 Realtime Database 규칙이 합니다.
 
 - 로그인 전: `🔒 지정된 계정만 볼 수 있는 방입니다` + `Google 계정으로 로그인` 버튼만 보입니다(로그·입력창 숨김).
 - 다른 계정으로 로그인: 자동 로그아웃 + `... 계정은 이 방에 접근할 수 없습니다` 안내.
+- 같은 이유로 보안 점검은 비로그인 접근으로 확인합니다: `curl <DB>/messages.json` → 401, `<DB>/.json` → 401, `<DB>/meta/lastMessageAt.json` → 200(null). (2026-11-29 확인)
 - 토큰은 요청마다 `getIdToken()` 으로 받아 `?auth=` 로 붙입니다(만료 시 SDK가 자동 갱신).
 - `firebaseConfig` 는 공개 식별자라 저장소에 두어도 되고, **비밀 키(서비스 계정·DB 시크릿)는 절대 넣지 않습니다.**
 

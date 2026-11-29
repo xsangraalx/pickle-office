@@ -1,16 +1,18 @@
 {
-  "_설명": "Firebase Realtime Database → 규칙에 이 내용을 그대로 붙여 넣으세요. messages 는 허용된 3개 구글 계정만 읽기·쓰기, meta 는 시각만 공개입니다.",
+  "_설명": "Firebase Realtime Database → 규칙에 붙여 넣는 규칙의 사본입니다. messages 는 허용된 구글 계정만 읽기·쓰기, meta 는 시각만 공개입니다.",
+  "_허용계정": "허용 계정 이메일 3개는 이 공개 저장소에 적지 않습니다(2026-11-29 정리). 아래 <ALLOWED_EMAIL_1..3> 자리에 실제 주소를 넣어 Firebase 콘솔에서만 입력하세요. 화면 코드(index.html)는 같은 계정의 SHA-256 앞 32자만 들고 있습니다.",
+  "_적용상태": "2026-11-29 11:5x 비로그인 접근 점검 — /messages.json GET·POST 401, 루트 401, /meta/lastMessageAt.json 만 200(null).",
   "rules": {
     ".read": false,
     ".write": false,
     "messages": {
-      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === 'poniq2027@gmail.com' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === 'poniq2027@gmail.com' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
       ".indexOn": ["createdAt"]
     },
     "meta": {
       ".read": true,
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === 'poniq2027@gmail.com' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
     }
   }
 }

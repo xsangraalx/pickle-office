@@ -350,6 +350,26 @@ ul,ol{list-style:none}
 #s3 .dep-item:last-child{border-bottom:1px solid var(--line-soft)}
 #s3 .dep-list > .dep-item:only-child{grid-column:1/-1}
 .dep-item:last-child{border-bottom:none}
+/* 마감 초과 · 발행/제출 구분 */
+#dep-overdue{margin-bottom:10px}
+.ov-head{font-size:10px;font-weight:800;color:#9A3E36;margin-bottom:6px;line-height:1.4}
+.ov-head b{font-variant-numeric:tabular-nums}
+.dep-item.is-over{background:rgba(251,237,235,.62);border-color:#F0CEC9}
+.dep-item.is-done{background:rgba(238,243,236,.5)}
+.dday.over{background:var(--red-l);color:#9A3E36;box-shadow:inset 0 0 0 1px #F0CEC9}
+.dl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.dl-chip{font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--sage-l);color:var(--sage-d);border:1px solid #DDE8D8;white-space:nowrap}
+.dl-chip[data-p^="미발행"],.dl-chip[data-s^="미제출"]{background:var(--red-l);color:#9A3E36;border-color:#F0CEC9}
+.dl-chip[data-s="확인 불가"]{background:var(--amber-l);color:#7E5716;border-color:#EBD4AC}
+.dl-done{font-size:9px;font-weight:800;color:var(--sage-d);background:var(--sage-l);border-radius:5px;padding:1px 5px;margin-left:5px}
+.dl-over{font-size:9px;font-weight:800;color:#9A3E36;background:var(--red-l);border-radius:5px;padding:1px 5px;margin-left:5px}
+/* 루틴: 오늘 회차 미기록 · 9시 전/후 */
+.tl-state[data-late="1"]{color:#9A3E36}
+.tl .tl-cad{font-size:9.5px;font-weight:800;color:var(--ink-3);border:1px solid var(--line-soft);border-radius:6px;padding:1px 5px;background:#fff}
+.tl .tl-cad[data-before9="0"]{color:#7E5716;background:var(--amber-l);border-color:#EBD4AC}
+/* 키챌: 미수집 주제 */
+.ket .ket-st{font-style:normal;font-size:9px;font-weight:800;color:#7E5716;background:var(--amber-l);border:1px dashed #E3C795;border-radius:5px;padding:1px 4px;margin-left:4px}
+.ket .kv-na{color:var(--ink-3);font-weight:800}
 .dday{font-size:11px;font-weight:800;text-align:center;padding:5px 4px;border-radius:9px;background:#F4EEE3;color:var(--ink-2);letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 .dday.d0{background:var(--red-l);color:#9A3E36;box-shadow:inset 0 0 0 1px #F0CEC9}
 .dday.d1{background:var(--amber-l);color:#7E5716}
@@ -746,7 +766,7 @@ table.ms-table tr:last-child td{border-bottom:0}
             </div>
             <div class="stats" id="approval-stats"></div>
             <ul class="rows" id="approval-list"></ul>
-            <p class="foot-note" id="approval-note">승인 1건이면 담당 비서가 바로 다음 단계로 넘어갑니다. 누르면 전달 문구가 자동으로 복사됩니다.</p>
+            <p class="foot-note" id="approval-note">이 버튼은 실행이 아니라 <b>담당 비서에게 보낼 문구를 복사</b>하는 단계입니다. 복사한 문구를 붙여넣어야 실제로 진행됩니다.</p>
           </div>
           <div class="fg" aria-labelledby="s1b">
             <div class="fg-head">
@@ -765,7 +785,7 @@ table.ms-table tr:last-child td{border-bottom:0}
           <span class="sect-num">02</span>
           <div>
             <h2 class="sect-title" id="s2t">오전 9시 전 정기 루틴 신호등</h2>
-            <p class="sect-sub">08:30 감시 · 08:40 체험단 · 09:30 점검</p>
+            <p class="sect-sub">예정 시각이 지나면 미실행 표시 · 9시 전/후 구분</p>
           </div>
           <div class="sect-tags"><span class="tag live" id="now-tag">지금 —</span></div>
         </div>
@@ -785,7 +805,8 @@ table.ms-table tr:last-child td{border-bottom:0}
         </div>
         <div class="cm-grid">
           <div class="panel" aria-labelledby="s3a">
-            <h3 id="s3a">마감 일정<span class="tag wood">D-5</span></h3>
+            <h3 id="s3a">마감 일정<span class="tag wood">D-5 · 초과</span></h3>
+            <div id="dep-overdue"></div>
             <div class="dep-list" id="dep-list2"></div>
             <p class="foot-note" id="deadline-note"></p>
           </div>
@@ -818,7 +839,7 @@ table.ms-table tr:last-child td{border-bottom:0}
           <span class="sect-num">05</span>
           <div>
             <h2 class="sect-title" id="s5t">키워드 챌린지 · 키챌 레이더</h2>
-            <p class="sect-sub">주제별 키챌 참여 수량 · Top3 이탈 키워드 · 채널별 순위</p>
+            <p class="sect-sub">주제별 키챌 참여 수량(실데이터·미수집 구분) · Top3 이탈 키워드 · 채널별 순위</p>
           </div>
           <div class="sect-tags"><span class="tag sample" id="ket-tag">샘플</span><span class="tag live" id="radar-tag">실데이터</span></div>
         </div>
@@ -1046,11 +1067,11 @@ table.ms-table tr:last-child td{border-bottom:0}
     const saved = saveApprovals();
     renderApprovals();
     renderHeroStats();
-    showToast("✓ 승인 처리됨");
+    showToast("📋 전달 문구 복사 중…");
     copyText(approvalMessage(it)).then((ok) => {
-      if (!saved) showToast("✓ 승인 처리됨 · 이 브라우저에는 저장되지 않았습니다");
-      else if (ok) showToast("✓ 승인 처리됨 · 피클 전달 문구 복사됨");
-      else showToast("✓ 승인 처리됨");
+      if (!saved) showToast("📋 문구 복사됨 · 이 브라우저에는 저장되지 않았습니다");
+      else if (ok) showToast("📋 문구 복사됨 · 담당 비서에게 붙여넣어 주세요");
+      else showToast("📋 문구 복사 실패 · 직접 눌러 복사해 주세요");
     });
   }
 
@@ -1060,7 +1081,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     saveApprovals();
     renderApprovals();
     renderHeroStats();
-    showToast("↩ 승인을 되돌렸습니다 · 승인 대기로 복구");
+    showToast("↩ 복사 표시를 되돌렸습니다 · 승인 대기로 복구");
   }
 
   function bindApprovals() {
@@ -1184,6 +1205,62 @@ table.ms-table tr:last-child td{border-bottom:0}
     if (d < 0) return "지남";
     if (d === 0) return "D-DAY";
     return "D-" + d;
+  }
+
+  /* 루틴 신호 — 예정 시각이 지났는데 그날 실행 기록이 없으면 '정상'으로 두지 않습니다.
+     - time        : "HH:MM" (cadence:"48h" 는 매일 판정에서 뺍니다)
+     - last_run    : "MM-DD HH:MM" 또는 null
+     - state/state_text : 담당자가 적은 마지막 상태(기록이 오늘 것이면 그대로 씁니다) */
+  const ROUTINE_GRACE = 10; // 예정 시각 +10분까지는 대기로 봅니다
+  function routineSignal(r) {
+    const now = kstNow();
+    const parts = String(r.time || "99:99").split(":").map(Number);
+    const due = (parts[0] || 0) * 60 + (parts[1] || 0);
+    const cadence = r.cadence || "daily";
+    const last = String(r.last_run || "").trim();
+    const m = /^(\d{2})-(\d{2})\b/.exec(last);
+    const ranToday = !!m && now.ymd.slice(5) === m[1] + "-" + m[2];
+    if (cadence !== "daily") {
+      return { state: r.state || "ok", text: r.state_text || "정상", late: false, cadence: cadence };
+    }
+    if (ranToday) {
+      return { state: r.state || "ok", text: r.state_text || "정상", late: false, cadence: cadence };
+    }
+    if (now.minutes < due + ROUTINE_GRACE) {
+      return { state: r.state || "wait", text: r.state_text || "대기", late: false, cadence: cadence };
+    }
+    return {
+      state: "late",
+      text: last ? "오늘 회차 기록 없음" : (r.state_text || "미실행"),
+      late: true,
+      cadence: cadence
+    };
+  }
+  function lateRoutineCount() {
+    return (office.routines || []).filter((r) => routineSignal(r).late).length;
+  }
+
+  /* 마감 일정 — 발행 완료와 체험단 플랫폼 제출 완료를 따로 보여 줍니다 */
+  function deliverableChips(d) {
+    const list = Array.isArray(d.deliverables) ? d.deliverables : [];
+    if (!list.length) return "";
+    return '<div class="dl-chips">' + list.map((x) =>
+      '<span class="dl-chip" data-p="' + esc(x.publish || "") + '" data-s="' + esc(x.submit || "") + '" title="' + esc(x.note || "") + '">' +
+        esc(x.name || "") + " · " + esc(x.publish || "—") + " / " + esc(x.submit || "—") + "</span>"
+    ).join("") + "</div>";
+  }
+  function depRow(d, opts) {
+    const o = opts || {};
+    const dd = daysUntil(d.due);
+    const cls = o.overdue ? "over" : dd == null ? "" : dd === 0 ? "d0" : dd <= 2 ? "d1" : "";
+    const dday = o.overdue ? "D+" + Math.abs(dd) : ddayLabel(dd);
+    return '<div class="dep-item' + (o.overdue ? " is-over" : d.completed === true ? " is-done" : "") + '">' +
+      '<span class="dday ' + cls + '">' + esc(dday) + "</span>" +
+      '<div><div class="di-t">' + esc(d.campaign) +
+        (o.overdue ? '<span class="dl-over">미완료</span>' : d.completed === true ? '<span class="dl-done">완료</span>' : "") +
+        '</div><div class="di-s">' + esc(d.deliverable) + "</div>" + deliverableChips(d) + "</div>" +
+      '<div class="di-r"><b>' + esc(d.status) + "</b>" + esc(d.platform) + " · " + esc(d.owner) +
+        (d.due ? "<br>" + esc(d.due.slice(5).replace("-", "/")) + (o.overdue && dd != null ? " · " + Math.abs(dd) + "일 지남" : "") : "") + "</div></div>";
   }
 
   /* ---------------- header ---------------- */
@@ -1353,6 +1430,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     const week = (sns.channels || []).filter((ch) => showOwner(ch.owner)).reduce((a, ch) => a + (ch.publish_total != null ? ch.publish_total : 0), 0);
     const drafts = ((office.manuscripts || {}).series || []).filter((x) => showOwner(x.owner)).reduce((a, x) => a + (x.count || 0), 0);
     const blocked = (office.blockers || []).filter((b) => b.type !== "policy" && showOwner(b.owner)).length;
+    const lateR = (office.routines || []).filter((r) => r.retired !== true && showOwner(r.owner) && routineSignal(r).late).length;
     const box = $("#hs-sum");
     if (!box) return;
     const kpi = (href, numTxt, unit, label, target) =>
@@ -1362,32 +1440,44 @@ table.ms-table tr:last-child td{border-bottom:0}
       kpi("#s1", num(approvals), "건", "승인 대기", "01 대표 필수 확인") +
       kpi("#s6", num(week), "편", "이번 주 발행", "06 발행 수량 · 원고 누적") +
       kpi("#s6", num(drafts), "편", "누적 원고", "06 발행 수량 · 원고 누적") +
-      kpi("#s1", num(blocked), "건", "막힌 루틴", "01 대표 필수 확인");
+      kpi("#s2", num(blocked + lateR), "건", "막힌 루틴 · 미실행", "02 오전 9시 전 정기 루틴");
   }
 
   /* ---------------- 02 routines ---------------- */
   function renderRoutines() {
-    const rs = (office.routines || []).filter((r) => showOwner(r.owner));
-    $("#routine-row").innerHTML = rs.length ? rs.map((r) =>
-      '<article class="tl" data-state="' + esc(r.state) + '" data-id="' + esc(r.id) + '">' +
-        '<div class="tl-top"><span class="tl-time">' + esc(r.time) + "</span>" +
-          '<span class="housing" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
-        '<div class="tl-name">' + esc(r.name) + '<span class="who">' + esc(r.owner) + "</span></div>" +
-        '<p class="tl-detail">' + esc(r.detail) + "</p>" +
-        '<div class="tl-meta"><span class="tl-state">' + esc(r.state_text) + "</span>" +
-          (r.last_run ? "<span>마지막 " + esc(r.last_run) + "</span>" : "") +
-          (r.took ? "<span>· " + esc(r.took) + "</span>" : "") + "</div>" +
-      "</article>"
-    ).join("") : emptyNote(filterName() + " 담당 정기 루틴은 아직 없습니다");
-    const warn = rs.filter((r) => r.state === "warn" || r.state === "late" || r.state === "fail").length;
-    const waiting = rs.filter((r) => r.state === "wait").length;
-    $("#routine-note").textContent = !rs.length
-      ? filterName() + " 담당으로 잡힌 오전 루틴이 없습니다. 전체 보기로 다른 담당자 루틴을 볼 수 있습니다."
-      : warn
-        ? "주의 " + warn + "건 — 해당 루틴은 담당 비서가 재확인 후 신호가 바뀝니다. 시각은 매일 같은 순서로 돌아갑니다."
+    const all = (office.routines || []).filter((r) => showOwner(r.owner));
+    const retired = all.filter((r) => r.retired === true).length;
+    const rs = all.filter((r) => r.retired !== true);
+    const rows = rs.map((r) => ({ r: r, sig: routineSignal(r) }));
+    $("#routine-row").innerHTML = rows.length ? rows.map((x) => {
+      const r = x.r, sig = x.sig;
+      const before9 = String(r.time || "") <= "09:00";
+      return '<article class="tl" data-state="' + esc(sig.state) + '" data-id="' + esc(r.id) + '">' +
+      '<div class="tl-top"><span class="tl-time">' + esc(r.time) + "</span>" +
+        '<span class="tl-cad" data-before9="' + (before9 ? "1" : "0") + '" title="' +
+          (before9 ? "오전 9시 이전 완료 루틴" : "오전 9시 이후에 도는 루틴 — 9시 전 완료 원칙에 어긋남") + '">' +
+          (before9 ? "9시 전" : "9시 후") + (sig.cadence === "48h" ? " · 2일 간격" : "") + "</span>" +
+        '<span class="housing" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
+      '<div class="tl-name">' + esc(r.name) + '<span class="who">' + esc(r.owner) + "</span></div>" +
+      '<p class="tl-detail">' + esc(r.detail) + "</p>" +
+      '<div class="tl-meta"><span class="tl-state" data-late="' + (sig.late ? "1" : "0") + '">' + esc(sig.text) + "</span>" +
+        (r.last_run ? "<span>마지막 " + esc(r.last_run) + "</span>" : "<span>실행 기록 없음</span>") +
+        (r.took ? "<span>· " + esc(r.took) + "</span>" : "") + "</div>" +
+    "</article>";
+    }).join("") : emptyNote(filterName() + " 담당 정기 루틴은 아직 없습니다");
+    const late = rows.filter((x) => x.sig.late).length;
+    const after9 = rows.filter((x) => String(x.r.time || "") > "09:00" && x.sig.cadence === "daily").length;
+    const waiting = rows.filter((x) => x.sig.state === "wait" && !x.sig.late).length;
+    $("#routine-note").textContent = (!rows.length
+      ? filterName() + " 담당으로 잡힌 정기 루틴이 없습니다. 전체 보기로 다른 담당자 루틴을 볼 수 있습니다."
+      : late
+        ? "미실행 " + late + "건 — 예정 시각이 지났는데 오늘 실행 기록이 없습니다. 담당 비서가 돌았는지 확인이 필요합니다."
         : waiting
           ? "대기 " + waiting + "건 — 다음 회차에서 확인합니다. 나머지 루틴은 정상입니다."
-          : (filterId ? filterName() + " 담당 루틴 " + rs.length + "건 모두 정상입니다." : "세 루틴 모두 정상입니다. 신호가 초록이면 별도 확인 없이 다음 단계로 진행합니다.");
+          : (filterId ? filterName() + " 담당 루틴 " + rows.length + "건 모두 정상입니다."
+            : "모든 루틴이 예정 시각 안에 돌았습니다.") +
+            (after9 ? " 9시 이후 도는 루틴 " + after9 + "건은 오전 9시 이전 완료 원칙에서 벗어납니다." : "")) +
+      (retired ? " 통합·종료된 루틴 " + retired + "건은 표시하지 않습니다." : "");
     markNextRoutine(kstNow().minutes);
   }
 
@@ -1410,7 +1500,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     const left = items.length - doneCount;
     const pill = $("#approval-pending");
     if (pill) {
-      pill.textContent = "승인 대기 " + left + "건" + (doneCount ? " · 승인 " + doneCount : "");
+      pill.textContent = "승인 대기 " + left + "건 · 문구 복사 전용" + (doneCount ? " (복사 " + doneCount + ")" : "");
       pill.className = "mini" + (left ? "" : " is-clear");
     }
     const KIND = { "마감 임박": "k-urgent", "발행 대기": "k-pub", "확인 필요": "k-chk" };
@@ -1419,9 +1509,9 @@ table.ms-table tr:last-child td{border-bottom:0}
       const key = approveKey(it);
       const ok = isApproved(it);
       const act = ok
-        ? '<span class="badge-approved">승인됨</span>' +
-          '<button class="btn-undo" type="button" data-undo="' + esc(key) + '" aria-label="' + esc(it.title + " 승인 되돌리기") + '">되돌리기</button>'
-        : '<button class="btn-approve" type="button" data-approve="' + esc(key) + '" aria-label="' + esc(it.title + " 승인 · 전달 문구 복사") + '">승인</button>';
+        ? '<span class="badge-approved">복사됨</span>' +
+          '<button class="btn-undo" type="button" data-undo="' + esc(key) + '" aria-label="' + esc(it.title + " 복사 표시 되돌리기") + '">되돌리기</button>'
+        : '<button class="btn-approve" type="button" data-approve="' + esc(key) + '" title="실행이 아니라 담당 비서에게 보낼 문구만 복사합니다" aria-label="' + esc(it.title + " 승인 대기 · 전달 문구 복사") + '">문구 복사</button>';
       return '<li class="row' + (ok ? " is-approved" : "") + '">' +
         '<span class="row-kind ' + (KIND[it.kind] || "k-chk") + '">' + esc(it.kind) + "</span>" +
         "<div><b>" + esc(it.title) + "</b><p>" + esc(it.ask) + "</p></div>" +
@@ -1432,8 +1522,8 @@ table.ms-table tr:last-child td{border-bottom:0}
     const note = $("#approval-note");
     if (note) {
       note.textContent = doneCount
-        ? "승인 " + doneCount + "건 처리됨 · 복사된 문구를 담당 비서에게 붙여넣으면 됩니다. 잘못 눌렀으면 '되돌리기'를 누르세요."
-        : "승인 1건이면 담당 비서가 바로 다음 단계로 넘어갑니다. 누르면 전달 문구가 자동으로 복사됩니다.";
+        ? "복사 " + doneCount + "건 · 복사된 문구를 담당 비서에게 붙여넣으면 실제로 진행됩니다. 잘못 눌렀으면 '되돌리기'를 누르세요."
+        : "이 버튼은 실행이 아니라 담당 비서에게 보낼 문구를 복사하는 단계입니다. 복사한 문구를 붙여넣어야 실제로 진행됩니다.";
     }
     $("#approval-tag").textContent = ap.sample ? "샘플" : "실데이터";
     $("#approval-tag").className = "tag " + (ap.sample ? "sample" : "live");
@@ -1517,36 +1607,47 @@ table.ms-table tr:last-child td{border-bottom:0}
     }
   }
 
-  /* ---------------- 03 deadlines (D-DAY ~ D-5) ---------------- */
+  /* ---------------- 03 deadlines (마감 초과 + D-DAY ~ D-5) ---------------- */
   function renderDeadlines() {
     const all = (office.deadlines || []).slice().sort((a, b) => (a.due || "").localeCompare(b.due || ""));
-    const windowed = all.filter((d) => {
-      const dd = daysUntil(d.due);
-      return dd != null && dd >= 0 && dd <= 5;
-    });
-    const hidden = all.length - windowed.length;
-    const ds = windowed.filter((d) => showOwner(d.owner));
+    const within = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd >= 0 && dd <= 5; });
+    /* 지난 일정은 숨기지 않습니다 — 미완료만 '마감 초과'로 모아 남깁니다. */
+    const over = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd < 0 && d.completed !== true; });
+    const donePast = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd < 0 && d.completed === true; });
+    const hidden = all.length - within.length - over.length - donePast.length;
+
+    const ovBox = $("#dep-overdue");
+    if (ovBox) {
+      const mine = over.filter((d) => showOwner(d.owner));
+      ovBox.innerHTML = mine.length
+        ? '<p class="ov-head">마감 초과 · 미완료 <b>' + mine.length + "</b>건 — 지나도 숨기지 않고 남겨 둡니다</p>" +
+          mine.map((d) => depRow(d, { overdue: true })).join("")
+        : "";
+    }
+
+    const ds = within.filter((d) => showOwner(d.owner));
     const dtag = $("#deadline-tag");
     if (dtag) {
-      const allReal = windowed.length > 0 && windowed.every((d) => d.sample === false);
-      const anyReal = windowed.some((d) => d.sample === false);
-      dtag.textContent = windowed.length ? "D-5 이내 · " + (allReal ? "실데이터" : anyReal ? "일부 샘플" : "샘플") : "D-5 이내 없음";
-      dtag.className = "tag " + (allReal ? "live" : "sample");
+      const pool = within.length ? within : over;
+      const allReal = pool.length > 0 && pool.every((d) => d.sample === false);
+      const anyReal = pool.some((d) => d.sample === false);
+      const base = within.length ? "D-5 이내 " + within.length + "건" : "D-5 이내 없음";
+      dtag.textContent = base + (allReal ? " · 실데이터" : anyReal ? " · 일부 샘플" : "") +
+        (over.length ? " · 초과 " + over.length + "건" : "");
+      dtag.className = "tag " + (over.length ? "danger" : allReal ? "live" : "sample");
     }
-    $("#dep-list2").innerHTML = ds.length ? ds.map((d) => {
-      const dd = daysUntil(d.due);
-      const cls = dd == null ? "" : dd < 0 ? "past" : dd === 0 ? "d0" : dd <= 2 ? "d1" : "";
-      return '<div class="dep-item">' +
-        '<span class="dday ' + cls + '">' + ddayLabel(dd) + "</span>" +
-        "<div><div class=\"di-t\">" + esc(d.campaign) + '</div><div class="di-s">' + esc(d.deliverable) + "</div></div>" +
-        '<div class="di-r"><b>' + esc(d.status) + "</b>" + esc(d.platform) + " · " + esc(d.owner) +
-          (d.due ? "<br>" + esc(d.due.slice(5).replace("-", "/")) : "") + "</div></div>";
-    }).join("") : emptyNote(filterName() + " 담당 D-5 안 마감 일정이 없습니다");
+    $("#dep-list2").innerHTML = ds.length
+      ? ds.map((d) => depRow(d, {})).join("")
+      : emptyNote(filterName() + " 담당 D-5 안 마감 일정이 없습니다");
     const note = $("#deadline-note");
     if (note) {
-      note.textContent = hidden
-        ? "D-5 밖 일정 " + hidden + "건은 표시하지 않습니다. D-DAY부터 D-5까지 마감되는 일정만 모아 둡니다."
-        : "D-DAY부터 D-5까지 마감되는 일정만 보여 줍니다. 지난 일정은 자동으로 빠집니다.";
+      const parts = [];
+      if (hidden) parts.push("D-5 밖 일정 " + hidden + "건은 표시하지 않습니다");
+      if (over.length) parts.push("마감이 지난 미완료 " + over.length + "건은 위에 '마감 초과'로 따로 표시합니다");
+      if (donePast.length) parts.push("지난 완료 " + donePast.length + "건은 목록에서 뺀니다");
+      note.textContent = parts.length
+        ? parts.join(" · ") + ". 발행 완료와 체험단 플랫폼 제출 완료는 따로 표기합니다."
+        : "D-DAY부터 D-5까지 마감되는 일정입니다. 발행 완료와 체험단 플랫폼 제출 완료는 따로 표기합니다.";
     }
   }
 
@@ -1628,7 +1729,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     const needLabel = { "뷰티": "주제당 2편", "생활건강": "주제당 1편", "리빙": "6편" };
     const rule = "상태 = 보유 원고 ÷ 주당 발행 필요량(" + Object.keys(needLabel).map((k) => k + " " + needLabel[k]).join(" · ") +
       ") · 3주치 이상 충분 / 1~3주치 부족 / 1주치 미만·보유 0 생성 필요 · 보류 원고는 보유에서 제외";
-    $("#ms-note").textContent = "11-29 09:10 시트 조회 · " + (m.note ? m.note + " · " : "") + rule;
+    $("#ms-note").textContent = "시트 읽기 전용 조회 11-29 11:55 (뷰티 11:50) · " + (m.note ? m.note + " · " : "") + rule;
     const tag = $("#ms-tag");
     if (tag) {
       const liveOnly = rows.length ? rows.every((x) => x.sample !== true) : (m.sample !== true);
@@ -1678,24 +1779,34 @@ table.ms-table tr:last-child td{border-bottom:0}
     const KET_ORDER = ["뷰티", "리빙", "생활건강", "육아"];
     const ketRank = (t) => { const i = KET_ORDER.indexOf(t.topic); return i < 0 ? 99 : i; };
     const topics = (kc.topics || []).filter((t) => showOwner(t.owner)).sort((a, b) => ketRank(a) - ketRank(b));
-    const joined = filterId ? topics.reduce((a, t) => a + (t.joined || 0), 0) : (kc.total_joined != null ? kc.total_joined : topics.reduce((a, t) => a + (t.joined || 0), 0));
-    const target = filterId ? topics.reduce((a, t) => a + (t.target || 0), 0) : (kc.total_target != null ? kc.total_target : topics.reduce((a, t) => a + (t.target || 0), 0));
+    /* 주제별 상태: 실데이터 · 미수집 · 샘플 — 값이 없는 주제를 0으로 보이지 않게 합니다. */
+    const ketState = (t) => t.state || (t.sample === true ? "샘플" : "실데이터");
+    const sumOf = (key) => topics.reduce((a, t) => a + (t[key] == null ? 0 : Number(t[key])), 0);
+    const missing = topics.filter((t) => ketState(t) === "미수집" || ketState(t) === "조회 실패").length;
+    const sampleCount = topics.filter((t) => ketState(t) === "샘플").length;
+    const joined = filterId ? sumOf("joined") : (kc.total_joined != null ? kc.total_joined : sumOf("joined"));
+    const target = filterId ? sumOf("target") : (kc.total_target != null ? kc.total_target : sumOf("target"));
     $("#ket-total").textContent = num(joined);
     const ketTag = $("#ket-tag");
     if (ketTag) {
-      ketTag.textContent = kc.sample ? "샘플" : "실데이터";
-      ketTag.className = "tag " + (kc.sample ? "sample" : "live");
+      const allMissing = topics.length > 0 && missing === topics.length;
+      ketTag.textContent = sampleCount ? "샘플 포함" : allMissing ? "미수집" : missing ? "일부 미수집" : "실데이터";
+      ketTag.className = "tag " + (sampleCount || missing ? "sample" : "live");
     }
     const ketWin = $("#ket-window");
     if (ketWin) ketWin.textContent = kc.window || "이번 주";
     $("#ket-target").textContent = topics.length
-      ? "/ " + num(target) + " 목표 · " + (kc.window || "")
+      ? "/ " + num(target) + " 목표 · " + (kc.window || "") + (missing ? " · 미수집 " + missing + "개 주제" : "")
       : "· " + (kc.window || "") + " 담당 항목 없음";
     $("#ket-list").innerHTML = topics.length ? topics.map((t) => {
-      const pct = t.target ? Math.min(100, Math.round((t.joined / t.target) * 100)) : 0;
-      return "<li><span class=\"kt\">" + esc(t.topic) + "<span>" + esc(t.owner || "") + "</span></span>" +
-        '<span class="kb"><i style="width:' + pct + '%"></i></span>' +
-        '<span class="kv">' + num(t.joined) + ' <small>/ ' + num(t.target) + "</small></span></li>";
+      const st = ketState(t);
+      const na = st === "미수집" || st === "조회 실패" || t.joined == null;
+      const pct = !na && t.target ? Math.min(100, Math.round((t.joined / t.target) * 100)) : 0;
+      return "<li><span class=\"kt\">" + esc(t.topic) + "<span>" + esc(t.owner || "") + "</span>" +
+        (na ? '<em class="ket-st" title="' + esc(t.note || "이번 주 수치 미수집") + '">' + esc(st === "조회 실패" ? "조회 실패" : "미수집") + "</em>" : "") +
+        '</span><span class="kb"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="kv' + (na ? " kv-na" : "") + '">' + (na ? "—" : num(t.joined)) +
+        ' <small>/ ' + (t.target == null ? "—" : num(t.target)) + "</small></span></li>";
     }).join("") : emptyNote(filterName() + " 담당으로 잡힌 키챌 주제가 없습니다", "li");
   }
 
@@ -1767,7 +1878,7 @@ table.ms-table tr:last-child td{border-bottom:0}
           '<div class="idx-bar ' + (hasIdx ? "" : "na") + '"><i style="width:' + (hasIdx ? idx.score : 0) + '%"></i></div></div>' +
         '<div><div class="vis-top"><span>방문자 일평균</span><b>' + (avg != null ? num(avg) + "명" : esc(c.visitors_state || "미동기화")) + "</b></div>" +
           '<div class="vis-sub">' + (avg != null
-            ? "전일까지 " + done.length + "일 기준" + (sum != null ? " · 최근 7일 합 " + num(sum) + "명" : "")
+            ? "전일까지 " + done.length + "일 기준" + (sum != null ? " · 구간 합 " + num(sum) + "명(" + (c.visitor_days || done.length) + "일)" : "")
             : "방문자수 비공개") + "</div>" +
           '<div class="spark" aria-hidden="true">' + bars + "</div></div>" +
         idxDetail(idx) +
@@ -1885,7 +1996,14 @@ table.ms-table tr:last-child td{border-bottom:0}
     appId: "1:405553326821:web:38befea0fd1a430830c20c"
   };
   /* 허용 계정 — Firebase 규칙의 auth.token.email 목록과 같아야 합니다. */
-  const ALLOWED_EMAILS = ["<ALLOWED_EMAIL_1>", "poniq2027@gmail.com", "<ALLOWED_EMAIL_3>"];
+  /* 허용 계정 — 공개 저장소라 이메일 원문을 두지 않고 SHA-256 앞 32자만 둡니다.
+     최종 차단은 Firebase Realtime Database 규칙이 하고, 이 목록은 화면 안내용입니다.
+     계정을 바꿀 때: 새 이메일의 sha256 hex 앞 32자를 넣고 docs/rtdb-rules.json 의 규칙도 함께 고칩니다. */
+  const ALLOWED_EMAIL_SHA256 = [
+    "04e7e8131c42126215258331e1b50860",
+    "24c3e5d5358140cf0dd70a3944acf9a4",
+    "cc85b758c27ef873093c0000f18af0ad"
+  ];
 
   const DB = FIREBASE_CONFIG.databaseURL || "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
   const MSG_PATH = "/messages.json";
@@ -1927,9 +2045,16 @@ table.ms-table tr:last-child td{border-bottom:0}
   function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 무시 */ } }
 
   /* ---------------- 로그인 (Google) ---------------- */
+  function sha256Hex(text) {
+    const enc = new TextEncoder().encode(text);
+    return window.crypto.subtle.digest("SHA-256", enc).then((buf) =>
+      Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join(""));
+  }
   function allowed(email) {
-    const e = String(email || "").toLowerCase();
-    return ALLOWED_EMAILS.some((x) => x.toLowerCase() === e);
+    const e = String(email || "").trim().toLowerCase();
+    if (!e) return Promise.resolve(false);
+    if (!(window.crypto && window.crypto.subtle)) return Promise.resolve(true); // 규칙이 최종 판정
+    return sha256Hex(e).then((h) => ALLOWED_EMAIL_SHA256.indexOf(h.slice(0, 32)) >= 0).catch(() => true);
   }
 
   function gateNote(text) {
@@ -1955,16 +2080,20 @@ table.ms-table tr:last-child td{border-bottom:0}
       authCfg.auth.getRedirectResult().catch(() => {});
       authCfg.auth.onAuthStateChanged((user) => {
         authCfg.ready = true;
-        if (user && !allowed(user.email)) {
-          const bad = user.email || "알 수 없는 계정";
-          authCfg.auth.signOut().catch(() => {});
-          authCfg.user = null;
-          gateNote(bad + " 계정은 이 방에 접근할 수 없습니다. 허용된 Google 계정으로 로그인해 주세요.");
-        } else {
-          authCfg.user = user ? { email: (user.email || "").toLowerCase(), uid: user.uid, raw: user } : null;
-          if (authCfg.user) gateNote("");
-        }
-        applyAuth();
+        const settle = (ok) => {
+          if (user && !ok) {
+            const bad = user.email || "알 수 없는 계정";
+            authCfg.auth.signOut().catch(() => {});
+            authCfg.user = null;
+            gateNote(bad + " 계정은 이 방에 접근할 수 없습니다. 허용된 Google 계정으로 로그인해 주세요.");
+          } else {
+            authCfg.user = user ? { email: (user.email || "").toLowerCase(), uid: user.uid, raw: user } : null;
+            if (authCfg.user) gateNote("");
+          }
+          applyAuth();
+        };
+        if (user) allowed(user.email).then(settle);
+        else settle(true);
       });
     } catch (e) {
       authCfg.enabled = false;

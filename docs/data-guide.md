@@ -88,8 +88,13 @@ index.html 안의 <script type="application/json">  (file:// 로 열 때 쓰는 
 
 - `id` 는 파트 안에서 겹치지 않게 붙입니다(`a1`, `a2`, `r-0830` 처럼).
 - 승인 대기·마감·루틴에는 `owner` 를 반드시 넣습니다. 캐릭터 필터가 `owner` 로 거릅니다.
-- 마감 `due` 는 `YYYY-MM-DD`. 화면은 D-DAY~D-5 만 보여 주고 지난 일정은 자동으로 뺍니다.
-- 끝난 항목은 파트에서 지웁니다. 지난 마감을 계속 두면 `13 지난 일정` 안내 숫자만 늘어납니다.
+- 승인 버튼은 **실행이 아니라 전달 문구 복사**입니다. 화면에도 `문구 복사`로 표시되고, 복사한 문구를 담당 비서에게 붙여넣어야 진행됩니다.
+- 마감 `due` 는 `YYYY-MM-DD`. 화면은 D-DAY~D-5 를 보여 주고, **날짜가 지난 미완료 건은 '마감 초과'로 따로 남깁니다**(숨기지 않음).
+- 마감에는 `completed`(끝났으면 `true`)와 `deliverables[]` 를 넣으면 **발행 완료 / 플랫폼 제출 완료**를 따로 보여 줍니다.
+- 루틴에는 `time`(`HH:MM`)·`last_run`(`MM-DD HH:MM`)을 꼭 적습니다. **예정 시각이 지나고 그날 실행 기록이 없으면 화면이 '오늘 회차 기록 없음'으로 표시**합니다(정상으로 두지 않음).
+  - `cadence: "48h"` 는 2일 간격 작업이라 매일 판정에서 뺍니다.
+  - 다른 루틴에 통합해 없어진 루틴은 지우지 말고 `retired: true` 로 남깁니다(화면에서 숨기고 안내만).
+- 끝난 승인 항목은 파트에서 지웁니다.
 
 ### channels[] — 채널 하나
 
@@ -216,11 +221,11 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 | `provenance.live` | 자동 수집 한 줄 + 공통 문구 + 담당자별 문구 |
 | `agents[]` | 캐릭터 카드 |
 | `pending_members[]` | 아직 연결되지 않은 자리(뭉치) |
-| `routines[]` | 정기 루틴 — `state`: `ok`(초록) · `warn`(노랑) · `late`/`fail`(빨강) · `wait`(회색) |
+| `routines[]` | 정기 루틴 — `state`: `ok`(초록) · `warn`(노랑) · `late`/`fail`(빨강) · `wait`(회색). 화면은 `time`·`last_run` 으로 **오늘 회차 미기록**을 다시 계산합니다 |
 | `approvals` | `counts` 자동 계산 + `items` |
 | `radar` | `departure`(뷰티 Top3 이탈) · `living`(리빙 키챌 순위) · `new_campaigns`(48시간 신규) |
 | `blockers[]` | 막힌 루틴 경고등 — `tone`: `danger` · `warn` · `info`, `type: "policy"` 는 막힘 건수에서 제외 |
-| `deadlines[]` | 체험단 마감 — `due` 기준 D-DAY~D-5 만 표시 |
+| `deadlines[]` | 체험단 마감 — D-DAY~D-5 + **지난 미완료는 `마감 초과`** |
 | `manuscripts` | 자동화 원고 — `topics[]`(주제별 `ready` 보유 · `published` 발행완료 · `hold` 보류 · `need` 주당 필요량) 로 표를 그리고 상태(생성 필요/부족/충분)는 화면이 계산 |
 
 ### approvals.items[]
@@ -232,6 +237,23 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 
 - `kind`: `마감 임박` | `발행 대기` | `확인 필요` (그 밖의 값은 '확인 필요' 색)
 - `due` 가 있으면 D-day 자동 계산, 비우면 '상시'.
+
+### deadlines[] — 마감 일정 (발행 / 플랫폼 제출 구분)
+
+```json
+{ "campaign": "천*재", "platform": "브랜드커넥트", "owner": "꼬미",
+  "due": "2026-11-29", "status": "클립 미업로드", "deliverable": "블로그 1편 + 네이버 클립 1건",
+  "completed": false,
+  "deliverables": [
+    { "name": "블로그 후기", "publish": "발행 완료", "submit": "제출 완료", "note": "11-24 00:00 발행" },
+    { "name": "네이버 클립", "publish": "미발행", "submit": "미제출", "note": "11-24~29 업로드 0건" }
+  ] }
+```
+
+- `deliverables[]`: 산출물별로 **발행**(`publish`)과 **체험단 플랫폼 제출**(`submit`)을 따로 적습니다.
+  값은 `발행 완료` · `미발행` · `제출 완료` · `미제출` · `확인 불가` — 화면은 `미*`/`확인 불가` 를 색으로 구분합니다.
+- `completed: true` 면 지난 날짜여도 '마감 초과'에 넣지 않고 완료로 봅니다.
+- `deliverables` 가 없는 옛 항목은 `status` 문구만 보여 줍니다(곰뎅 파트처럼 옛 형식이 남아 있어도 화면은 깨지지 않음).
 
 ### radar
 
@@ -260,7 +282,7 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 | --- | --- |
 | `week` | 주간 창 (수집 결과가 있으면 그 값) |
 | `channels[]` | 채널 + 발행량·지수·방문자·`note` |
-| `keyword_challenge` | `topics[]` · `total_joined` · `total_target` 자동 계산 |
+| `keyword_challenge` | `topics[]` · `total_joined` · `total_target` · `states[]` · `missing` 자동 계산 |
 
 - `publish_7d`: 요일별 발행 개수. 모르는 값은 `null` → 표에 `–`.
 - `visitors_7d`: 일별 방문자. `null` 이면 점선 막대.
@@ -268,6 +290,17 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 - `visitor_done_days`: 그 일평균에 들어간 일수.
 - `index.score` 가 `null` 이면 "미동기화"로 표시되고 막대가 점선이 됩니다.
 - `sample: false` 인 채널은 표에서 연한 초록 배경으로 강조됩니다.
+
+### keyword_challenge — 실데이터·미수집 구분
+
+```json
+{ "topic": "리빙", "joined": null, "target": null, "owner": "꼬미",
+  "state": "미수집", "sample": false, "note": "누적 839개(11-26 마지막 수집)" }
+```
+
+- `state`: `실데이터` · `미수집` · `조회 실패` · `샘플`. 없으면 `sample` 값으로 추론합니다.
+- `joined`/`target` 이 `null` 이면 화면은 **0 이 아니라 `—`** 로 그리고 `미수집` 딱지를 붙입니다.
+- 주제가 섞여 있으면 합계 옆에 `미수집 N개 주제` 가 따라붙습니다. **0건과 미수집을 섞지 않습니다.**
 
 ---
 

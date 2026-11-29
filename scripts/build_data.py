@@ -194,10 +194,10 @@ def main() -> int:
             series += ms
     if topics:
         manuscripts = {
-            "total": sum(int(t.get("ready", 0)) + int(t.get("published", 0)) + int(t.get("hold", 0)) for t in topics),
-            "published": sum(int(t.get("published", 0)) for t in topics),
-            "ready": sum(int(t.get("ready", 0)) for t in topics),
-            "hold": sum(int(t.get("hold", 0)) for t in topics),
+            "total": sum(int(t.get("ready") or 0) + int(t.get("published") or 0) + int(t.get("hold") or 0) for t in topics),
+            "published": sum(int(t.get("published") or 0) for t in topics),
+            "ready": sum(int(t.get("ready") or 0) for t in topics),
+            "hold": sum(int(t.get("hold") or 0) for t in topics),
             "sample": any(t.get("sample") for t in topics),
             "topics": topics,
             "series": series,
@@ -281,9 +281,13 @@ def main() -> int:
     topics += kc_common.pop("extra_topics", [])
     keyword_challenge = dict(kc_common)
     keyword_challenge["topics"] = topics
-    keyword_challenge["total_joined"] = sum(int(t.get("joined", 0)) for t in topics)
-    keyword_challenge["total_target"] = sum(int(t.get("target", 0)) for t in topics)
-    keyword_challenge["sample"] = any(t.get("sample", True) for t in topics)
+    keyword_challenge["total_joined"] = sum(int(t.get("joined") or 0) for t in topics)
+    keyword_challenge["total_target"] = sum(int(t.get("target") or 0) for t in topics)
+    # 주제별 상태: 실데이터 · 미수집 · 조회 실패 · 샘플 — 0과 미수집을 섞지 않기 위해 따로 남깁니다.
+    kc_states = [t.get("state") or ("샘플" if t.get("sample", True) else "실데이터") for t in topics]
+    keyword_challenge["states"] = kc_states
+    keyword_challenge["sample"] = any(s == "샘플" for s in kc_states)
+    keyword_challenge["missing"] = sum(1 for s in kc_states if s in ("미수집", "조회 실패"))
 
     sns = {
         "schema_version": common.get("schema_version", "1.0.0"),
