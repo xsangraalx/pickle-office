@@ -16,7 +16,8 @@ fetch("index.html").then((r) => r.text()).then((src) => {
      'token: () => Promise.resolve("sample")'],
     ['current: () => authCfg.user', 'current: () => ({ email: "sample@example.com" })'],
     ['enabled: () => !!authCfg.enabled', 'enabled: () => true'],
-    ['return req("GET", NODE + ".json")', 'return Promise.resolve(window.__LH)']
+    ['return req("GET", NODE + ".json")', 'return Promise.resolve(window.__LH)'],
+    ['window.OfficeLearning.onAuth(authCfg.user)', 'window.OfficeLearning.onAuth({ email: "sample@example.com" })']
   ];
   reps.forEach((p) => { h = h.replace(p[0], p[1]); });
   document.open(); document.write(h); document.close();
