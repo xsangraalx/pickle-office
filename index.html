@@ -6766,17 +6766,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       if (!act) return;
       const key = act.getAttribute("data-key"), a = act.getAttribute("data-act");
       if (a === "resume-learning") {
-        /* 학습중 타일 — 목록을 학습중으로 걸고, 이어 볼 영상이 있으면 새 탭으로 바로 연다 */
-        e.preventDefault();
+        /* 학습중 타일 — 목록을 학습중으로 걸고, 이어 볼 영상은 링크 기본 동작으로 새 탭에 연다.
+           (링크를 지우는 re-render 가 기본 이동을 끊지 않도록 필터 적용을 한 박자 뒤로 미룹니다) */
         const href = act.getAttribute("href") || "";
-        S.status = "학습중";
-        render();
-        if (href) {
-          try {
-            const w = window.open(href, "_blank", "noopener,noreferrer");
-            if (!w) note("팝업이 차단되어 새 탭을 열지 못했어요 · 목록에서 원문을 눌러 주세요");
-          } catch (err) { location.href = href; }
+        if (!href) {
+          e.preventDefault();
+          S.status = "학습중";
+          render();
+          return;
         }
+        setTimeout(() => { S.status = "학습중"; render(); }, 0);
         return;
       }
       if (a === "detail") openDetail(key);
