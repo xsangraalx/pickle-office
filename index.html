@@ -157,8 +157,10 @@ ul,ol{list-style:none}
 .desk .d-task{display:block;font-size:11px;color:var(--ink-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .desk.is-pending{--acc:var(--ink-3);--acc-l:#EFE9DE}
 .desk.is-pending .av{display:grid;place-items:center;background:#FBFAF6;border:1.5px dashed var(--sage-m);color:var(--sage-d);font-size:15px;font-weight:800;letter-spacing:0}
+.desk.is-pending.is-backup .av{background:#F2F7EF;border:1.5px solid #C9DBC3}
 .desk.is-pending .av::after{display:none}
 .desk .d-animal.is-wait{color:var(--sage-d);background:var(--sage-l);border:1px dashed var(--sage-m)}
+.desk .d-animal.is-backup{color:#4F6A52;background:#EEF5EC;border:1px solid #C9DBC3}
 /* 오늘의 데스크 카드·하단 설명의 잔여 사용량 칩 */
 .qchip{display:inline-flex;align-items:center;gap:3px;vertical-align:1.5px;margin-left:6px;padding:1px 6px 1px 5px;border-radius:999px;border:1px solid rgba(203,222,198,.9);background:rgba(243,248,240,.92);color:#5F755C;font-size:9.5px;font-weight:800;letter-spacing:-.1px;white-space:nowrap}
 .qchip .qd{width:4px;height:4px;border-radius:50%;background:#7E9C7C;flex:none}
@@ -1284,10 +1286,10 @@ table.ms-table tr:last-child td{border-bottom:0}
           '<span class="d-task">' + esc(a.task) + "</span>" +
         "</span></button>";
     }).join("") + pending.map((m, i) =>
-      '<button class="desk is-pending" type="button" data-room="' + esc(m.id || m.room) + '">' +
+      '<button class="desk is-pending' + (m.status_tone === "wait" ? "" : " is-backup") + '" type="button" data-room="' + esc(m.id || m.room) + '">' +
         '<span class="av" aria-hidden="true"><span>' + esc(m.name.slice(0, 1)) + '</span></span>' +
         '<span class="d-body">' +
-          '<span class="d-top"><span class="d-name">' + esc(m.name) + '</span><span class="d-animal is-wait">' + esc(m.status) + '</span></span>' +
+          '<span class="d-top"><span class="d-name">' + esc(m.name) + '</span><span class="d-animal ' + (m.status_tone === "wait" ? "is-wait" : "is-backup") + '">' + esc(m.status) + '</span></span>' +
           '<span class="d-role">' + esc(m.seat || m.room) + ' · ' + esc((agents.length + i + 1) + "번째 자리") + '</span>' +
           '<span class="d-task">' + esc(m.note) + '</span>' +
         "</span></button>"
