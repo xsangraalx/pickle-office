@@ -5473,7 +5473,11 @@ window.__PREVIEW_WEEK__ = {"v": 1, "source": "google_calendar", "timezone": "Asi
     try {
       if (window.OfficeGate) window.OfficeGate.setUser({ email: "preview@local", uid: "preview",
         raw: { getIdToken: function () { return Promise.resolve("preview"); } } });
-      if (window.OfficeGate && window.OfficeGate.isLoaded && window.OfficeGate.isLoaded()) { clearInterval(t); return; }
+      if (window.OfficeGate && window.OfficeGate.isLoaded && window.OfficeGate.isLoaded()) {
+        var h = location.hash;
+        if (h) { var el = document.querySelector(h); if (el) setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 300); }
+        clearInterval(t); return;
+      }
     } catch (e) { document.title = "PREVIEW ERROR " + e; }
     if (tries > 20) clearInterval(t);
   }, 300);
