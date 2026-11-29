@@ -21,7 +21,7 @@ window.__LH = {"items": {
 }};
 </script>
 <script>
-fetch("index.html").then((r) => r.text()).then((src) => {
+fetch("index.html?cb=" + Date.now()).then((r) => r.text()).then((src) => {
   let h = src;
   const reps = [
     ['token: () => (authCfg.user && authCfg.user.raw ? authCfg.user.raw.getIdToken() : Promise.reject(new Error("signed-out")))',
