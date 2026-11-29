@@ -290,11 +290,16 @@ ul,ol{list-style:none}
 @media (max-width:680px){
   .agent-sheet{left:0;right:0;top:auto;bottom:0;transform:translateY(16px);width:100%;max-height:86dvh;border-radius:20px 20px 0 0;padding:14px 13px calc(12px + env(safe-area-inset-bottom,0px))}
   .agent-sheet.show{transform:none}
-  .pin .pin-txt .pin-role{font-size:7px}
-  .pin .st{font-size:7px;padding:0 4px;bottom:-12px}
-  .pin .pin-main{padding:3px 6px 3px 3px;gap:4px}
-  .pin .pin-txt b{font-size:9.5px}
-  .pin .ok-mark{top:-11px;min-width:12px;height:12px;font-size:7px}
+  /* 좁은 화면 — 다섯 이름표가 겹치지 않게 이름만 남깁니다. 직함·잔여량은 아래 설명·데스크 카드·상세 패널에 그대로 나옵니다. */
+  .stage-tag{font-size:8px;padding:3px 6px;letter-spacing:.3px;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tod-chip{padding:3px 7px;font-size:8.5px;gap:4px}
+  .tod-chip span{font-size:7.5px}
+  .pin .pin-role{display:none}
+  .pin .qbadge[data-q="normal"]{display:none}
+  .pin .pin-main{padding:2px 6px 2px 3px;gap:3px}
+  .pin .pin-txt b{font-size:9px}
+  .pin .st{font-size:7px;padding:0 4px;bottom:-11px}
+  .pin .ok-mark{top:-10px;min-width:12px;height:12px;font-size:7px}
 }
 
 .hero-side{display:flex;flex-direction:column;gap:9px;padding:12px}
@@ -1465,9 +1470,9 @@ table.ms-table tr:last-child td{border-bottom:0}
   const PINS = {
     gomdeng: { x: 56.5, y: 39.2 },
     mungchi: { x: 33.0, y: 53.0 },
-    chati:   { x: 77.5, y: 70.0 },
+    chati:   { x: 77.5, y: 67.5 },
     kkoomi:  { x: 12.0, y: 73.5 },
-    porori:  { x: 68.0, y: 84.0 }
+    porori:  { x: 68.0, y: 85.5 }
   };
   /* 야간 소등·모니터 좌표는 이름표가 아니라 캐릭터 몸통 중심 */
   const SEAT_CENTER = {
