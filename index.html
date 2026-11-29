@@ -105,9 +105,9 @@ ul,ol{list-style:none}
 .stage-3d{position:absolute;inset:0;transition:transform .35s cubic-bezier(.2,.7,.3,1);transform:perspective(1400px) rotateX(2.4deg) rotateY(-1.6deg) scale(1.012);will-change:transform}
 .stage-3d img{width:100%;height:100%;object-fit:cover}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.30),transparent 55%),linear-gradient(180deg,transparent 62%,rgba(74,49,32,.20) 100%)}
-.pin{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:6px;padding:5px 9px 5px 5px;border-radius:999px;border:1px solid rgba(255,253,249,.85);background:rgba(255,253,249,.92);color:var(--ink);font-size:11px;font-weight:800;letter-spacing:-.2px;cursor:pointer;box-shadow:0 8px 18px -10px rgba(46,32,18,.85);z-index:3;transition:transform .16s ease,background .16s ease,color .16s ease}
-.pin .pin-av{width:20px;height:20px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.06);flex:none}
-.pin .pin-dot{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
+.pin{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;border-radius:999px;border:1px solid rgba(255,253,249,.85);background:rgba(255,253,249,.92);color:var(--ink);font-size:10.5px;font-weight:800;letter-spacing:-.2px;cursor:pointer;box-shadow:0 8px 18px -10px rgba(46,32,18,.85);z-index:3;transition:transform .16s ease,background .16s ease,color .16s ease}
+.pin .pin-av{width:18px;height:18px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.06);flex:none}
+.pin .pin-dot{width:6px;height:6px;border-radius:50%;background:var(--acc);flex:none}
 .pin:hover,.pin.is-active{background:var(--wood-d);color:#FFF6E8;border-color:rgba(255,246,232,.6);transform:translate(-50%,-56%) scale(1.04)}
 .pin.is-active .pin-dot{box-shadow:0 0 0 3px rgba(255,246,232,.3)}
 .pin.room{font-weight:700;color:var(--ink-2);background:rgba(252,248,240,.86);padding:4px 9px}
@@ -478,6 +478,12 @@ tr.tatu td{background:rgba(238,243,236,.35)}
   .tl-detail{min-height:0}
   .board > section{scroll-margin-top:76px}
   .qlink{font-size:11px;padding:6px 9px 6px 6px}
+  /* 좁은 화면 — 이름표가 캐릭터를 가리지 않게 작게 (아바타는 숨기고 이름+점만) */
+  .pin{font-size:9.5px;padding:3px 7px;gap:4px}
+  .pin .pin-av{display:none}
+  .pin .pin-dot{width:5px;height:5px}
+  .pin.room{font-size:10px;padding:3px 8px}
+  .room-zone .rz-plate{font-size:11px;padding:4px 9px;gap:5px}
   .hero-side{grid-template-columns:1fr}
   .stats{gap:6px}
   .stat b{font-size:18px}
@@ -1024,13 +1030,14 @@ tr.tatu td{background:rgba(238,243,236,.35)}
   }
 
   /* ---------------- agents / diorama ---------------- */
-  /* PINS — x·y 는 캐릭터가 있는 자리, dx·dy 는 이름표를 캐릭터 아래로 내리는 값(%).
-     이름표가 아바타를 가리지 않도록 캐릭터 몸 아래쪽에 붙입니다. */
+  /* PINS — 이름표(캐릭터 이름 + 담당자 선택 버튼) 좌표(%).
+     캐릭터 얼굴·몸을 1px도 가리지 않도록, 각자 책상 앞면·바닥의 빈 자리에만 놓습니다.
+     (원본 이미지 1254x1254 기준 — 곰뎅·꼬미 책상 앞면, 포로리 책상 아래 바닥, 채티 책상 앞면) */
   const PINS = {
-    gomdeng: { x: 24, y: 33, dx: 6, dy: 9.5 },
-    kkoomi: { x: 75, y: 28, dx: -1.5, dy: 11.5 },
-    porori: { x: 24, y: 63, dx: -1.5, dy: 3.5 },
-    chati: { x: 84, y: 43, dx: -4, dy: 18 }
+    gomdeng: { x: 33.5, y: 45.5 },
+    kkoomi: { x: 69.5, y: 45 },
+    porori: { x: 26.3, y: 71 },
+    chati: { x: 81.5, y: 65 }
   };
   const ROOMS = [
     { id: "mungchi", x: 30, y: 63, w: 42, h: 30, label: "뭉치", note: "뭉치 자리 · 오전에 Pickle 연결 예정 — 큰 책상을 비워 뒀어요", pending: true },
@@ -1043,8 +1050,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
     const pins = $("#pins");
     pins.innerHTML = agents.map((a) => {
       const p = PINS[a.id] || { x: 50, y: 50 };
-      const lx = p.x + (p.dx || 0), ly = p.y + (p.dy || 0);
-      return '<button class="pin" type="button" data-agent="' + esc(a.id) + '" style="left:' + lx + '%;top:' + ly + '%" ' +
+      return '<button class="pin" type="button" data-agent="' + esc(a.id) + '" style="left:' + p.x + '%;top:' + p.y + '%" ' +
         'aria-label="' + esc(a.name + " " + a.animal + " " + a.room) + '">' +
         '<img class="pin-av" src="' + esc(a.avatar) + '" alt="" width="20" height="20" loading="lazy" />' +
         esc(a.name) + '<i class="pin-dot" style="background:' + (ACCENTS[a.accent] || ACCENTS.green).color + '"></i></button>';
