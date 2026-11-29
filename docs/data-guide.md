@@ -9,7 +9,7 @@
 
 ```
 office-data/data/parts/common.json          공통 값
-office-data/data/parts/{gomdeng,kkoomi,porori,chati}.json   담당자별 파트
+office-data/data/parts/{gomdeng,kkoomi,porori,chati,mungchi}.json   담당자별 파트
 office-data/data/metrics/public-feed.json   공개 지표 자동 수집 결과
         │  python3 office-data/scripts/build_data.py
         ▼
@@ -59,8 +59,31 @@ Firebase RTDB /officeData                   화면은 로그인 후에만 읽음
 | `manuscripts[]` | `manuscripts.series[]`, `total`·`published` 는 시리즈 합계로 자동 계산 |
 | `channels[]` | `sns-metrics.json` 의 `channels[]` (순서는 `common.channel_order`) |
 | `keyword_challenge[]` | `keyword_challenge.topics[]`, 합계 자동 계산 |
-| `pending_members[]` | `pending_members[]` — `quota_status`·`quota_label` 도 함께 넘어갑니다 |
+| `pending_members[]` | `pending_members[]` — `quota_status`·`quota_label` 도 함께 넘어갑니다 (2026-11-29 조직 개편 뒤로는 빈 배열 — 뭉치는 `parts/mungchi.json` 의 `agent`) |
 | `updated_at` | `generated_at` 후보 (파트·공통·수집 결과 중 가장 최근 시각) |
+
+### agent.title · agent.dept · agent.duty — 조직도 (2026-11-29 개편)
+
+```json
+"agent": {
+  "id": "gomdeng", "name": "곰뎅", "…": "…",
+  "title": "CEO",
+  "dept": "경영총괄실",
+  "duty": "전체 업무 총괄 및 내부 결재"
+}
+```
+
+| 필드 | 화면 |
+| --- | --- |
+| `title` | 이름 옆 직책 배지 — `CEO` · `CMO` · `팀장` · `CSO` · `COO` |
+| `dept` | 이름 아래 소속 부서 (조직현황 카드 · 상세 패널 · 디오라마 아래 설명) |
+| `duty` | 이름 아래 핵심 담당 업무 한 줄 |
+
+- 다섯 명 고정입니다: 곰뎅 `CEO`/경영총괄실 · 꼬미 `CMO`/콘텐츠마케팅부 · 포로리 `팀장`/콘텐츠사업부 ·
+  채티 `CSO`/전략기획실 · 뭉치 `COO`/운영지원실. `room`(데스크 01~04) 표기는 더 쓰지 않습니다.
+- `common.office.org_note` 에 **“최종 의사결정권과 사업 운영 승인 권한은 대표님(사용자)에게 있으며,
+  직책은 AI 비서 내부 역할 구분 명칭입니다.”** 문구를 두고, 화면은 조직현황 카드 아래에 그대로 보여 줍니다.
+- 직책은 표기입니다. 업무 분담·자동화 권한은 각 파트의 루틴·승인·마감·채널 데이터 그대로입니다.
 
 ### agent.quota_status · agent.quota_label — 잔여 사용량 배지 (선택)
 
@@ -84,8 +107,8 @@ Firebase RTDB /officeData                   화면은 로그인 후에만 읽음
 
 - `quota_label` 을 비우면 상태별 기본 문구를 씁니다. 직접 적으면 그 문구를 그대로 씁니다(예: `50% 남음`).
 - 모르는 값은 `normal` 로 처리됩니다.
-- `data/parts/common.json` 의 `pending_members[]`(뭉치 자리)에도 같은 두 필드를 씁니다.
-- 배지는 이름표 위쪽에 작게 붙어 캐릭터 얼굴을 가리지 않습니다. `오늘의 데스크` 카드와
+- `data/parts/mungchi.json`(뭉치 자리)에도 같은 두 필드를 씁니다.
+- 배지는 이름표 위쪽에 작게 붙어 캐릭터 얼굴을 가리지 않습니다. `Pickle Office 조직현황` 카드와
   디오라마 아래 설명에도 같은 값이 칩으로 나옵니다.
 
 ### 새 항목을 넣을 때
@@ -164,7 +187,7 @@ Firebase RTDB /officeData                   화면은 로그인 후에만 읽음
 | `schema_version` | 데이터 형식 버전 |
 | `updated_at` | 공통 문구를 마지막으로 고친 시각 |
 | `timezone` | 표시 시간대 |
-| `office` | 이름·한 줄 소개·데스크 수·데이터 출처 저장소 |
+| `office` | 이름·한 줄 소개·멤버 수·조직 안내 문구(`org_note`)·부서 목록·데이터 출처 저장소 |
 | `agent_order` | `agents[]` 순서 |
 | `channel_order` | `channels[]` 순서 (클립까지) |
 | `feed_labels` | 자동 수집 결과 한 줄에 쓸 채널 이름 (`beauty`/`living`/`health`) |
@@ -174,7 +197,7 @@ Firebase RTDB /officeData                   화면은 로그인 후에만 읽음
 | `keyword_challenge` | 주제별 키챌 제목·기간, `extra_topics`(담당 없는 주제) |
 | `approvals_sample` | 승인함 샘플 여부 |
 | `blockers` | 공통 경고등 |
-| `pending_members` | 백업 지원 자리(뭉치) |
+| `pending_members` | 비어 있음 (2026-11-29 조직 개편 — 뭉치는 `parts/mungchi.json` 의 `agent`) |
 
 ---
 
@@ -228,7 +251,7 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 | `generated_at` | 파트·공통·수집 결과 중 가장 최근 시각 (화면 하단) |
 | `provenance.live` | 자동 수집 한 줄 + 공통 문구 + 담당자별 문구 |
 | `agents[]` | 캐릭터 카드 |
-| `pending_members[]` | 아직 연결되지 않은 자리(뭉치) |
+| `pending_members[]` | 예전 백업 자리(뭉치). 2026-11-29 이후 빈 배열 — 뭉치는 `agents[]` 의 `COO` |
 | `routines[]` | 정기 루틴 — `state`: `ok`(초록) · `warn`(노랑) · `late`/`fail`(빨강) · `wait`(회색). 화면은 `time`·`last_run` 으로 **오늘 회차 미기록**을 다시 계산합니다 |
 | `approvals` | `counts` 자동 계산 + `items` |
 | `radar` | `departure`(뷰티 Top3 이탈) · `living`(리빙 키챌 순위) · `new_campaigns`(48시간 신규) |

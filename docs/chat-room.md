@@ -35,7 +35,7 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 | `kkoomi` | 꼬미 | 🐶 |
 | `porori` | 포로리 | 🐿️ |
 | `mungchi` | 뭉치 | 🐰 |
-| `chati` | 채티 | 🟢 |
+| `chati` | 채티 | 🤖 |
 | (모르는 값) | 손님 | 💬 |
 
 멘션 목록은 `["@곰뎅", "@꼬미", "@포로리", "@뭉치", "@채티", "@전체"]` 입니다.

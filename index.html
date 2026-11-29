@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Pickle Office · 합동 비서실 현황판</title>
-<meta name="description" content="4인 합동 비서실의 하루 루틴, 승인 대기함, 체험단 마감·신규 레이더, 발행·키챌·블로그 지수를 한 판에 보는 현황판입니다." />
+<meta name="description" content="5인 합동 비서실의 조직현황(직책·부서·담당), 하루 루틴, 승인 대기함, 체험단 마감·신규 레이더, 발행·키챌·블로그 지수를 한 판에 보는 현황판입니다." />
 <meta name="theme-color" content="#F7F1E6" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F3E9D8'/%3E%3Crect x='12' y='30' width='40' height='20' rx='6' fill='%237C5334'/%3E%3Crect x='16' y='34' width='10' height='12' rx='3' fill='%23E4D2B9'/%3E%3Ccircle cx='38' cy='40' r='5' fill='%235E7C60'/%3E%3C/svg%3E" />
@@ -198,6 +198,12 @@ ul,ol{list-style:none}
      ("캐릭터가 다 잘렸는데..")으로 1층은 폐지 — 캐릭터는 전신으로 걷고, 2층 곰뎅 책상만 .gdesk 가 가립니다
    ============================================================ */
 #actors{position:absolute;inset:0;z-index:3;pointer-events:none}
+/* 보고·결재·업무 인계 흐름 — 실제 /officeData 상태에서만 캐릭터 자리 사이로 서류가 오갑니다 (AI 토큰 0) */
+#flows{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.flowdoc{position:absolute;transform:translate(-50%,50%);display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;background:rgba(255,253,249,.96);border:1px solid rgba(233,223,208,.95);box-shadow:0 8px 16px -12px rgba(46,32,18,.95);font-size:8px;font-weight:800;letter-spacing:-.1px;color:var(--ink-2);white-space:nowrap;opacity:0;will-change:left,bottom}
+.flowdoc[data-kind="approve"]{background:rgba(255,246,228,.97);border-color:#E8C990;color:#8A5E13}
+.flowdoc[data-kind="handoff"]{background:rgba(238,247,239,.97);border-color:#BFDCC6;color:#2F6B45}
+@media (prefers-reduced-motion:reduce){.flowdoc{display:none}}
 /* 2026-11-29 — 자유 이동(roam): left·bottom 을 바꾸면 --walk-ms 시간 동안 미끄러지듯 걷습니다 */
 .actor{position:absolute;left:calc(var(--x) * 1%);bottom:calc((100 - var(--y)) * 1%);width:calc(var(--w) * 1%);transform:translateX(calc(-50% + var(--wx, 0) * 1%));transition:transform 2.45s cubic-bezier(.42,0,.32,1),left var(--walk-ms,0ms) linear,bottom var(--walk-ms,0ms) linear;z-index:var(--d);pointer-events:auto;cursor:pointer}
 .actor>span.ai{display:grid;width:100%}
@@ -267,6 +273,8 @@ ul,ol{list-style:none}
 .pin[data-state="approve"] .st::after{content:"";position:absolute;left:50%;top:-4px;transform:translateX(-50%);border:3px solid transparent;border-bottom-color:#E8C990;border-top:0}
 .pin[data-state="idle"] .st{background:#EDF1F6;border-color:#CAD6E4;color:#465A72}
 .pin[data-state="rest"] .st{background:#E8EDF5;border-color:#B9C7DA;color:#33465F;animation:restBreath 4.6s ease-in-out infinite}
+.pin[data-state="error"] .st{background:#FBEAE7;border-color:#EFC6BF;color:#9A3E36;animation:stBob 1.9s ease-in-out infinite}
+.pin[data-state="handoff"] .st{background:#EAF4EC;border-color:#BFDCC6;color:#2F6B45}
 @keyframes stBob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-1.5px)}}
 @keyframes restBreath{0%,100%{opacity:1}50%{opacity:.62}}
 .pin .ok-mark{position:absolute;right:-3px;top:-13px;display:inline-flex;align-items:center;justify-content:center;gap:1px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:#EAF4EC;border:1px solid #BFDCC6;color:#2F6B45;font-size:7.5px;font-weight:800;box-shadow:0 4px 10px -8px rgba(46,32,18,.9);pointer-events:none}
@@ -292,6 +300,8 @@ ul,ol{list-style:none}
 .as-chip[data-tone="idle"]{background:#EDF1F6;border-color:#CAD6E4;color:#465A72}
 .as-chip[data-tone="rest"]{background:#E8EDF5;border-color:#B9C7DA;color:#33465F}
 .as-chip[data-tone="review"]{background:#F3EEFB;border-color:#D8CCEE;color:#5B4A86}
+.as-chip[data-tone="error"]{background:#FBEAE7;border-color:#EFC6BF;color:#9A3E36}
+.as-chip[data-tone="handoff"]{background:#EAF4EC;border-color:#BFDCC6;color:#2F6B45}
 .as-chip[data-tone="done"]{background:#EAF4EC;border-color:#BFDCC6;color:#2F6B45}
 .as-sec{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
 .as-sec h3{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--ink-2);margin-bottom:6px;letter-spacing:-.1px}
@@ -343,6 +353,8 @@ ul,ol{list-style:none}
 .stage-note .sn-body .sn-st[data-state="idle"]{background:#EDF1F6;border-color:#CAD6E4;color:#465A72}
 .stage-note .sn-body .sn-st[data-state="rest"]{background:#E8EDF5;border-color:#B9C7DA;color:#33465F}
 .stage-note .sn-body .sn-st[data-state="review"]{background:#F3EEFB;border-color:#D8CCEE;color:#5B4A86}
+.stage-note .sn-body .sn-st[data-state="handoff"]{background:#EAF4EC;border-color:#BFDCC6;color:#2F6B45}
+.stage-note .sn-body .sn-st[data-state="error"]{background:#FBEAE7;border-color:#EFC6BF;color:#9A3E36}
 .lane-row{flex-wrap:wrap}
 .lane-row .lr-r{margin-left:auto;font-size:10px;font-weight:800;color:var(--ink-3);white-space:nowrap}
 .lane-row .lr-ask{flex-basis:100%;font-size:10.5px;line-height:1.45;color:var(--ink-3)}
@@ -366,6 +378,19 @@ ul,ol{list-style:none}
 .hero-side .hs-head{display:flex;align-items:baseline;justify-content:space-between;padding:4px 4px 2px}
 .hs-head h2{font-size:13px;font-weight:800;letter-spacing:-.2px}
 .hs-head span{font-size:10.5px;color:var(--ink-3);font-weight:700}
+/* 조직현황 — 실제 업무 상태별 인원 (데이터에서 계산한 값만) */
+.org-states{display:flex;flex-wrap:wrap;gap:4px;padding:0 4px 4px}
+.org-states[hidden]{display:none}
+.org-states .os{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;letter-spacing:-.1px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);background:rgba(255,253,249,.92);color:var(--ink-2);white-space:nowrap}
+.org-states .os b{font-variant-numeric:tabular-nums;font-size:10.5px}
+.org-states .os[data-state="work"]{background:#EAF3FB;border-color:#BFD8EC;color:#2E5C84}
+.org-states .os[data-state="live"]{background:#E7F2FB;border-color:#A9CFEA;color:#20587F}
+.org-states .os[data-state="approve"]{background:#FFF6E4;border-color:#E8C990;color:#8A5E13}
+.org-states .os[data-state="review"]{background:#F3EEFB;border-color:#D8CCEE;color:#5B4A86}
+.org-states .os[data-state="handoff"]{background:#EAF4EC;border-color:#BFDCC6;color:#2F6B45}
+.org-states .os[data-state="error"]{background:#FBEAE7;border-color:#EFC6BF;color:#9A3E36}
+.org-states .os[data-state="rest"]{background:#E8EDF5;border-color:#B9C7DA;color:#33465F}
+.org-states .os[data-state="idle"]{background:#EDF1F6;border-color:#CAD6E4;color:#465A72}
 .desk{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:9px 10px;border-radius:14px;border:1px solid transparent;background:transparent;text-align:left;cursor:pointer;transition:.16s ease;width:100%}
 .desk:hover{background:rgba(247,241,230,.9);border-color:var(--line-soft)}
 .desk.is-active{background:#fff;border-color:#E2D3BC;box-shadow:0 10px 22px -18px rgba(74,49,32,.9)}
@@ -373,19 +398,31 @@ ul,ol{list-style:none}
 .desk .d-body{display:block;min-width:0}
 .desk .av img{width:100%;height:100%;object-fit:cover}
 .desk .av::after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid #fff}
-.desk .d-top{display:flex;align-items:center;gap:6px}
+.desk .d-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;row-gap:2px}
 .desk .d-name{font-size:13px;font-weight:800}
-.desk .d-animal{font-size:10.5px;font-weight:700;color:var(--acc);background:var(--acc-l);border-radius:999px;padding:1px 6px}
-.desk .d-role{display:block;font-size:11.5px;color:var(--ink-3);font-weight:600;margin-top:1px}
+/* 직책 배지(CEO·CMO·팀장·CSO·COO) — 동물 종류 문구 대신 이 배지를 씁니다 */
+.desk .d-title{font-size:10px;font-weight:800;letter-spacing:.4px;color:var(--acc);background:var(--acc-l);border:1px solid rgba(0,0,0,.04);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.desk .d-dept{display:flex;align-items:center;gap:5px;flex-wrap:wrap;row-gap:3px;font-size:11.5px;color:var(--ink-2);font-weight:700;margin-top:2px;min-width:0}
+.desk .d-dept .d-dot{width:5px;height:5px;border-radius:50%;background:var(--acc);flex:none}
+.desk .d-state{font-size:9.5px;font-weight:800;letter-spacing:-.1px;border-radius:999px;padding:0 6px;border:1px solid var(--line);background:#fff;color:var(--ink-2);white-space:nowrap}
+.desk .d-state::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.75;margin-right:3px;vertical-align:1px}
+.desk .d-state[data-state="work"]{background:#EAF3FB;border-color:#BFD8EC;color:#2E5C84}
+.desk .d-state[data-state="live"]{background:#E7F2FB;border-color:#A9CFEA;color:#20587F}
+.desk .d-state[data-state="approve"]{background:#FFF6E4;border-color:#E8C990;color:#8A5E13}
+.desk .d-state[data-state="review"]{background:#F3EEFB;border-color:#D8CCEE;color:#5B4A86}
+.desk .d-state[data-state="handoff"]{background:#EAF4EC;border-color:#BFDCC6;color:#2F6B45}
+.desk .d-state[data-state="error"]{background:#FBEAE7;border-color:#EFC6BF;color:#9A3E36}
+.desk .d-state[data-state="rest"]{background:#E8EDF5;border-color:#B9C7DA;color:#33465F}
+.desk .d-state[data-state="idle"]{background:#EDF1F6;border-color:#CAD6E4;color:#465A72}
+.desk .d-duty{display:block;font-size:11px;color:var(--ink-3);font-weight:600;margin-top:2px;line-height:1.35;overflow-wrap:anywhere}
 .desk .d-task{display:block;font-size:11px;color:var(--ink-2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .desk.is-pending{--acc:var(--ink-3);--acc-l:#EFE9DE}
 .desk.is-pending .av{display:grid;place-items:center;background:#FBFAF6;border:1.5px dashed var(--sage-m);color:var(--sage-d);font-size:15px;font-weight:800;letter-spacing:0}
 .desk.is-pending.is-backup .av{background:#F2F7EF;border:1.5px solid #C9DBC3}
 .desk.is-pending .av::after{display:none}
 .desk.is-pending .av.has-img{background:#FBFAF6;border:1.5px solid #fff;box-shadow:0 0 0 1px #C9DBC3,0 2px 6px -3px rgba(74,49,32,.5)}
-.desk .d-animal.is-wait{color:var(--sage-d);background:var(--sage-l);border:1px dashed var(--sage-m)}
-.desk .d-animal.is-backup{color:#4F6A52;background:#EEF5EC;border:1px solid #C9DBC3}
-/* 오늘의 데스크 카드·하단 설명의 잔여 사용량 칩 */
+.desk .d-state.is-wait{color:var(--sage-d);background:var(--sage-l);border:1px dashed var(--sage-m)}
+/* 조직현황 카드·하단 설명의 잔여 사용량 칩 */
 .qchip{display:inline-flex;align-items:center;gap:3px;vertical-align:1.5px;margin-left:6px;padding:1px 6px 1px 5px;border-radius:999px;border:1px solid rgba(203,222,198,.9);background:rgba(243,248,240,.92);color:#5F755C;font-size:9.5px;font-weight:800;letter-spacing:-.1px;white-space:nowrap}
 .qchip .qd{width:4px;height:4px;border-radius:50%;background:#7E9C7C;flex:none}
 .qchip[data-q="low"]{color:#8A5E13;background:#FFF6E6;border-color:#E7CD9F}
@@ -399,7 +436,7 @@ ul,ol{list-style:none}
 .room-zone .rz-plate .qbadge{font-size:8px;padding:0 4px 0 3px}
 .desk .d-top{flex-wrap:wrap;row-gap:2px}
 .desk.is-pending .d-task{color:var(--ink-3)}
-.hero-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px 4px 2px}
+.hero-foot{margin-top:auto;display:block;padding:9px 4px 2px;font-size:10px;line-height:1.5;color:var(--ink-3);font-weight:600;border-top:1px dashed var(--line);margin-top:6px}
 .hs-sum{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:2px;padding-top:11px;border-top:1px dashed var(--line)}
 .hs-sum a{position:relative;display:block;text-decoration:none;color:inherit;border-radius:12px;background:linear-gradient(180deg,#FFFDF9,#F8F2E7);border:1px solid var(--line-soft);padding:8px 9px;box-shadow:inset 0 1px 0 #fff;transition:.16s ease}
 .hs-sum a:hover{border-color:#D9C9AE;transform:translateY(-1px);box-shadow:inset 0 1px 0 #fff,0 10px 20px -16px rgba(74,49,32,.95)}
@@ -1230,7 +1267,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       </span>
       <div>
         <h1>Pickle Office</h1>
-        <p>4인 합동 비서실 · 데일리 현황판</p>
+        <p>5인 합동 비서실 · 데일리 현황판</p>
       </div>
     </div>
     <div class="top-right">
@@ -1289,6 +1326,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
             <span class="stage-alt" role="img" aria-label="바다가 내다보이는 통유리창의 3D 미니어처 사무실. 가운데 높은 단상 책상에 빨간 스카프를 두른 갈색 곰 곰뎅이, 그 아래 왼쪽 책상에 크림색 토끼 뭉치, 오른쪽 계단 옆 책상에 파란 링이 빛나는 흰 로봇 채티, 앞쪽 왼쪽 책상에 파란 목줄의 푸들 꼬미, 앞쪽 오른쪽 책상에 초록 스카프의 다람쥐 포로리가 각자 모니터를 마주 보고 앉아 있다. 창밖으로 시간대에 따라 아침·낮·노을·야간 바다와 등대가 보이고 바닥은 따뜻한 나무색이다."></span>
             <div class="sea-life" aria-hidden="true"><i class="sf"></i><i class="sw"></i><i class="sg"></i></div>
             <div id="monitors" aria-hidden="true"></div>
+            <div id="flows" aria-hidden="true"></div>
             <div id="actors" aria-hidden="true"></div>
             <div id="actor-fg" aria-hidden="true"></div>
             <div id="fg-gomdeng-desk" class="gdesk" aria-hidden="true"></div>
@@ -1300,11 +1338,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       </div>
 
       <aside class="card hero-side" aria-label="다섯 자리">
-        <div class="hs-head"><h2>오늘의 데스크</h2><span id="desk-count">4 DESKS</span></div>
+        <div class="hs-head"><h2>Pickle Office 조직현황</h2><span id="desk-count">5 MEMBERS</span></div>
+        <div class="org-states" id="org-states" aria-label="실제 업무 상태별 인원" hidden></div>
         <div class="gate" id="gate-side" hidden>
           <span class="gs-ico" aria-hidden="true">🔒</span>
           <b>지정된 계정만 열람할 수 있습니다</b>
-          <p>Google 계정으로 로그인하면 오늘의 데스크와 업무 현황이 보입니다.</p>
+          <p>Google 계정으로 로그인하면 조직현황과 업무 현황이 보입니다.</p>
           <button class="chat-google" id="board-signin-side" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
         </div>
         <div id="desk-list"></div>
@@ -1661,7 +1700,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     red:   { color: "#B4483F", soft: "#FBEDEB" },
     sky:   { color: "#41739C", soft: "#EBF2F8" },
     green: { color: "#3D8055", soft: "#EAF4EC" },
-    ai:    { color: "#3D8055", soft: "#EAF4EC" }
+    ai:    { color: "#2C6DB0", soft: "#EAF2FB" }
   };
 
   /* 실데이터는 공개 저장소·공개 JSON 이 아니라 Firebase Realtime Database 의 /officeData 에서
@@ -1787,9 +1826,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function filterPerson() {
     if (!filterId) return null;
     const a = (office.agents || []).find((x) => x.id === filterId);
-    if (a) return { id: a.id, name: a.name, sub: a.animal, avatar: a.avatar };
+    if (a) return { id: a.id, name: a.name, sub: seatTitle(a), avatar: a.avatar };
     const p = (office.pending_members || []).find((x) => x.id === filterId);
-    if (p) return { id: p.id, name: p.name, sub: p.status || "백업 지원", avatar: null };
+    if (p) return { id: p.id, name: p.name, sub: seatTitle(p), avatar: null };
     return null;
   }
   const filterName = () => (filterPerson() || {}).name || "";
@@ -2014,12 +2053,23 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      (2층 곰뎅은 배경을 잘라 덮는 폴리곤 대신 전용 투명 책상 레이어 .gdesk 가 자연스럽게 가립니다)
      되살리려면 이 객체에 `자리: [[[x,y],…]]` 를 다시 넣으면 됩니다. */
   const FG = {};
-  /* 파트 JSON 에 없는 표시용 보정 — 뭉치는 공통 백업 자리(사용량 소진 시 인계)라는 의미를 드러냅니다. */
+  /* 조직도 기본값 — 파트 JSON 이 없을 때(로그인 전·데이터 결손)도 직책·부서·핵심 담당이 보이게 하는 보정값입니다.
+     실제 값은 항상 파트 JSON(agent.title·dept·duty)이 우선합니다. */
+  const ORG_DEFAULT = {
+    gomdeng: { title: "CEO", dept: "경영총괄실", duty: "전체 업무 총괄 및 내부 결재" },
+    kkoomi:  { title: "CMO", dept: "콘텐츠마케팅부", duty: "콘텐츠 마케팅 실무" },
+    porori:  { title: "팀장", dept: "콘텐츠사업부", duty: "서브블로그 및 신규 콘텐츠 채널 육성" },
+    chati:   { title: "CSO", dept: "전략기획실", duty: "사업전략·데이터 분석·콘텐츠 기획·자동화 최적화" },
+    mungchi: { title: "COO", dept: "운영지원실", duty: "업무 연속성 확보·백업·시스템 운영 지원" }
+  };
+  /* 대표님(사용자) 권한 문구 — 데이터(office.org_note)가 있으면 그 문구를 씁니다. */
+  const ORG_NOTE = "최종 의사결정권과 사업 운영 승인 권한은 대표님(사용자)에게 있으며, 직책은 AI 비서 내부 역할 구분 명칭입니다.";
+  /* 파트 JSON 에 없는 표시용 보정 — 뭉치는 운영지원실(백업·인계 담당)이라는 의미를 드러냅니다. */
   const SEAT_EXTRA = {
     mungchi: {
-      animal: "토끼", emoji: "🐰", role: "공통 백업",
-      scope: "꼬미·곰뎅·포로리 사용량 소진 시 인계",
-      note: "꼬미·곰뎅·포로리 사용량이 소진되면 업무를 이어받는 자리 · GitHub 연동 완료"
+      role: "운영지원 · 백업 인계",
+      scope: "실시간 지시·동기화 대체 실행, 사용량 소진 담당자 업무 인계",
+      note: "곰뎅·꼬미·포로리·채티 사용량이 소진되면 업무를 이어받는 운영지원 자리 · GitHub 연동 완료"
     }
   };
 
@@ -2057,18 +2107,20 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   /* 로그인 전 — 데이터가 없어도 캐릭터 다섯은 기본 자리·기본 동작으로 보입니다.
      로그인하면 같은 자리에 실제 업무 상태(타이핑·결재 대기·휴식)가 입혀집니다. */
   const STAGE_SEATS = [
-    { id: "gomdeng", name: "곰뎅", animal: "곰", emoji: "🐻", accent: "red", kind: "stage" },
-    { id: "mungchi", name: "뭉치", animal: "토끼", emoji: "🐰", accent: "green", kind: "stage" },
-    { id: "chati", name: "채티", animal: "AI 오브", emoji: "🟢", accent: "ai", kind: "stage" },
-    { id: "porori", name: "포로리", animal: "다람쥐", emoji: "🐿️", accent: "green", kind: "stage" },
-    { id: "kkoomi", name: "꼬미", animal: "강아지", emoji: "🐶", accent: "sky", kind: "stage" }
+    { id: "gomdeng", name: "곰뎅", accent: "red", kind: "stage" },
+    { id: "mungchi", name: "뭉치", accent: "green", kind: "stage" },
+    { id: "chati", name: "채티", accent: "ai", kind: "stage" },
+    { id: "porori", name: "포로리", accent: "green", kind: "stage" },
+    { id: "kkoomi", name: "꼬미", accent: "sky", kind: "stage" }
   ];
   function stageSeats() {
     const list = seats();
     return list.length ? list : STAGE_SEATS;
   }
-  function seatAnimal(s) { return ((SEAT_EXTRA[s.id] || {}).animal) || s.animal || "비서"; }
-  function seatEmoji(s) { return ((SEAT_EXTRA[s.id] || {}).emoji) || s.emoji || "•"; }
+  function orgOf(s) { return ORG_DEFAULT[s.id] || {}; }
+  function seatTitle(s) { return (s && s.title) || ((SEAT_EXTRA[s.id] || {}).title) || orgOf(s).title || "비서"; }
+  function seatDept(s) { return (s && s.dept) || ((SEAT_EXTRA[s.id] || {}).dept) || orgOf(s).dept || ""; }
+  function seatDuty(s) { return (s && s.duty) || ((SEAT_EXTRA[s.id] || {}).duty) || orgOf(s).duty || ""; }
   function seatRole(s) { return ((SEAT_EXTRA[s.id] || {}).role) || s.role || s.status || ""; }
   function seatScope(s) { return ((SEAT_EXTRA[s.id] || {}).scope) || s.scope || ""; }
   function seatNote(s) { return ((SEAT_EXTRA[s.id] || {}).note) || s.note || ""; }
@@ -2088,44 +2140,85 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const liveDone = lv && (lv.status === "answered" || lv.status === "done") && Date.now() - lv.at < 3 * 3600 * 1000 ? 1 : 0;
     return dl + liveDone;
   }
-  /* 상태 한 곳에서 결정 — 실제 데이터(status_tone·quota_status·approvals·RTDB 지시 상태)만 사용합니다.
-     우선순위: 사용량 소진 > 실시간 지시 > 대표님 결재 대기 > 내부 검수 > 업무 중 > 대기 */
+  /* 상태 한 곳에서 결정 — 실제 데이터(status_tone·quota_status·approvals·blockers·routines·RTDB 지시 상태)만 사용합니다.
+     우선순위: 사용량 소진(휴식) > 실시간 지시 > 오류·미실행 > 결재 요청 > 내부 검수 > 업무 인계 > 업무 수행 > 대기
+     직책은 내부 역할 구분 명칭이고, 결재·승인의 최종 권한은 대표님에게 있습니다. */
+  const APPROVER_ID = "gomdeng";
+  /* 사용량이 소진된 담당자 — 그 업무는 운영지원실(뭉치)이 이어받습니다 */
+  function exhaustedSeats() {
+    return seats().filter((s) => s.quota_status === "exhausted" && s.id !== "mungchi");
+  }
+  function handoffFor(s) {
+    return exhaustedSeats().filter((x) => x.id !== s.id);
+  }
+  /* 오류·미실행 신호 — 막힌 루틴(danger·fail·late)·오늘 회차 기록 없는 정기 루틴 */
+  function faultOf(s) {
+    const name = s.name || "";
+    const bl = (office.blockers || []).filter((b) => b.owner === name && b.type !== "policy" &&
+      (b.tone === "danger" || b.tone === "fail" || b.tone === "late"));
+    const rt = (office.routines || []).filter((r) => r.retired !== true && r.owner === name && routineSignal(r).late);
+    return { blockers: bl, routines: rt, count: bl.length + rt.length };
+  }
   function seatState(s) {
     if (s.quota_status === "exhausted") {
-      return { key: "rest", label: s.quota_label || "사용량 소진", note: "휴식 · 뭉치 인계 대기" };
+      const to = (handoffFor(s)[0] || {}).name || "뭉치";
+      return { key: "rest", label: s.quota_label || "사용량 소진", note: "업무 인계 · " + to + " 대행" };
     }
     const sy = window.__officeSync;
     if (sy && sy.owner && sy.owner === s.id) return { key: "live", label: "동기화 실행 중", note: sy.label };
     const lv = liveAgent(s.id);
+    if (lv && (lv.status === "error" || lv.status === "failed")) return { key: "error", label: "지시 오류", note: lv.reason || lv.text || "" };
     if (lv && (lv.status === "working" || lv.status === "running")) return { key: "live", label: "지시 수행 중", note: lv.text || "" };
     if (lv && (lv.status === "pending" || lv.status === "received" || lv.status === "seen" || lv.status === "reading")) {
       return { key: "live", label: "지시 전달 대기", note: lv.text || "" };
     }
+    const fault = s.kind === "member" ? { count: 0, blockers: [], routines: [] } : faultOf(s);
+    if (fault.count) {
+      const first = (fault.blockers[0] || {}).title || (fault.routines[0] || {}).name || "";
+      return { key: "error", label: "확인 필요 " + fault.count + "건", note: first };
+    }
     const ap = approvalsFor(s.name || "");
-    if (ap.length) return { key: "approve", label: "승인 " + ap.length + "건", note: ap[0].title };
+    if (ap.length) return { key: "approve", label: "결재 요청 " + ap.length + "건", note: ap[0].title };
     const rb = (office.blockers || []).filter((b) => b.owner === s.name && b.type === "review");
     if (rb.length) return { key: "review", label: "내부 검수", note: rb[0].title || "" };
-    if (s.kind === "member") return { key: "idle", label: "백업 대기", note: seatScope(s) };
-    if (s.status_tone === "work") return { key: "work", label: "업무 중", note: s.status || "" };
-    if (s.status_tone === "ok") return { key: "work", label: "업무 중", note: s.status || "" };
+    /* 업무 인계 — 운영지원실(뭉치)만 표시합니다. 소진된 담당자의 업무를 이어받는 중이라는 뜻 */
+    const ho = handoffFor(s);
+    if (s.id === "mungchi" && ho.length) {
+      return { key: "handoff", label: "인계 대행 " + ho.length + "건", note: ho.map((x) => x.name).join("·") + " 업무 대행" };
+    }
+    if (s.kind === "member") return { key: "idle", label: "대기", note: seatScope(s) };
+    if (s.status_tone === "work" || s.status_tone === "ok") return { key: "work", label: "업무 수행", note: s.status || "" };
     if (s.status_tone === "wait") return { key: "idle", label: "대기 · 휴식", note: s.status || "" };
     return { key: "idle", label: "대기 · 휴식", note: s.status || "" };
   }
 
   let agentClicksBound = false;
+  /* 조직현황 — 실제 업무 상태별 인원. key 는 seatState() 가 돌려주는 값만 씁니다. */
+  const STATE_LABEL = { work: "업무 수행", live: "지시 수행", approve: "결재 요청", review: "내부 검수", handoff: "업무 인계", error: "확인 필요", rest: "휴식 · 소진", idle: "대기" };
+  const STATE_ORDER = ["work", "live", "approve", "review", "handoff", "error", "rest", "idle"];
+  function renderOrgStates(list) {
+    const box = $("#org-states");
+    if (!box) return;
+    const map = {};
+    (list || seats()).forEach((s) => { const k = seatState(s).key; map[k] = (map[k] || 0) + 1; });
+    const keys = STATE_ORDER.filter((k) => map[k]);
+    if (!keys.length) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = keys.map((k) =>
+      '<span class="os" data-state="' + esc(k) + '"><b>' + map[k] + '</b>' + esc(STATE_LABEL[k] || k) + "</span>").join("");
+  }
   function renderAgents() {
     const ss = seats();
-    const pending = ss.filter((s) => s.kind === "member");
     const pins = $("#pins");
     pins.innerHTML = ss.map((s) => {
       const p = PINS[s.id] || { x: 50, y: 50 };
-      const st = seatState(s), role = seatRole(s), done = doneCount(s);
+      const st = seatState(s), title = seatTitle(s), dept = seatDept(s), done = doneCount(s);
       return '<button class="pin" type="button" data-agent="' + esc(s.id) + '" data-state="' + esc(st.key) + '" style="left:' + p.x + '%;top:' + p.y + '%" ' +
-        'aria-label="' + esc(s.name + " " + seatAnimal(s) + " · " + role + " · " + st.label + " · 잔여 사용량 " + quotaOf(s).label) + '">' +
+        'aria-label="' + esc(s.name + " " + title + " · " + dept + " · " + st.label + " · 잔여 사용량 " + quotaOf(s).label) + '">' +
         quotaBadge(s) +
         '<span class="pin-main">' +
           (s.avatar ? '<img class="pin-av" src="' + esc(s.avatar) + '" alt="" width="20" height="20" loading="lazy" />' : '') +
-          '<span class="pin-txt"><b>' + esc(s.name) + '</b><i class="pin-role">' + esc(role) + '</i></span>' +
+          '<span class="pin-txt"><b>' + esc(s.name) + '</b><i class="pin-role">' + esc(title) + '</i></span>' +
           '<i class="pin-dot" style="background:' + (ACCENTS[s.accent] || ACCENTS.green).color + '"></i>' +
         '</span>' +
         '<span class="st">' + esc(st.label) + '</span>' +
@@ -2133,38 +2226,31 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '</button>';
     }).join("");
 
-    $("#desk-list").innerHTML = (office.agents || []).map((a) => {
-      const ac = ACCENTS[a.accent] || ACCENTS.green;
-      const s = seatById(a.id) || a;
-      return '<button class="desk" type="button" data-agent="' + esc(a.id) + '" style="--acc:' + ac.color + ';--acc-l:' + ac.soft + '">' +
-        '<span class="av"><img src="' + esc(a.avatar) + '" alt="" width="44" height="44" loading="lazy" /></span>' +
-        '<span class="d-body">' +
-          '<span class="d-top"><span class="d-name">' + esc(a.name) + '</span><span class="d-animal">' + esc(a.animal) + "</span>" +
-          quotaChip(a) + "</span>" +
-          '<span class="d-role">' + esc(a.room) + " · " + esc(seatRole(s)) + "</span>" +
-          '<span class="d-task">' + esc(a.task) + "</span>" +
-        "</span></button>";
-    }).join("") + pending.map((m, i) =>
-      '<button class="desk is-pending' + (m.status_tone === "wait" ? "" : " is-backup") + '" type="button" data-agent="' + esc(m.id) + '">' +
-        '<span class="av' + (m.avatar ? " has-img" : "") + '" aria-hidden="true">' +
-          (m.avatar
-            ? '<img src="' + esc(m.avatar) + '" alt="" width="44" height="44" loading="lazy" />'
-            : '<span>' + esc(m.name.slice(0, 1)) + '</span>') +
+    /* 조직현황 카드 — 이름 아래 직책 배지 → 소속 부서·실제 업무 상태 → 핵심 담당 업무 → 지금 하는 일 */
+    $("#desk-list").innerHTML = ss.map((s) => {
+      const ac = ACCENTS[s.accent] || ACCENTS.green;
+      const st = seatState(s), dept = seatDept(s), duty = seatDuty(s);
+      return '<button class="desk' + (s.kind === "member" ? " is-pending" : "") + '" type="button" data-agent="' + esc(s.id) + '" data-state="' + esc(st.key) + '" style="--acc:' + ac.color + ';--acc-l:' + ac.soft + '">' +
+        '<span class="av' + (s.avatar ? " has-img" : "") + '">' +
+          (s.avatar
+            ? '<img src="' + esc(s.avatar) + '" alt="" width="44" height="44" loading="lazy" />'
+            : '<span aria-hidden="true">' + esc(s.name.slice(0, 1)) + '</span>') +
         '</span>' +
         '<span class="d-body">' +
-          '<span class="d-top"><span class="d-name">' + esc(m.name) + '</span><span class="d-animal is-backup">' + esc(seatRole(m)) + '</span>' + quotaChip(m) + "</span>" +
-          '<span class="d-role">' + esc(m.seat || m.room) + " · " + esc(seatScope(m)) + "</span>" +
-          '<span class="d-task">' + esc(seatNote(m)) + "</span>" +
-        "</span></button>"
-    ).join("");
+          '<span class="d-top"><span class="d-name">' + esc(s.name) + '</span><span class="d-title">' + esc(seatTitle(s)) + '</span>' + quotaChip(s) + '</span>' +
+          '<span class="d-dept"><i class="d-dot" aria-hidden="true"></i>' + esc(dept || seatRole(s)) +
+            '<span class="d-state" data-state="' + esc(st.key) + '">' + esc(st.label) + '</span></span>' +
+          (duty ? '<span class="d-duty">' + esc(duty) + '</span>' : '') +
+          '<span class="d-task">' + esc(s.task || seatNote(s) || "확인된 진행 업무 없음 · 대기 중") + '</span>' +
+        '</span></button>';
+    }).join("");
 
-    $("#desk-count").textContent = (office.agents || []).length + " DESKS" + (pending.length ? " + " + pending.length + " 백업" : "");
+    $("#desk-count").textContent = ss.length + " MEMBERS";
+
+    renderOrgStates(ss);
 
     const foot = $("#hero-foot");
-    if (foot) {
-      foot.innerHTML = ss.map((s) => '<span class="mini' + (s.kind === "member" ? " is-pending" : "") + '">' +
-        esc(seatEmoji(s) + " " + s.name + " · " + seatRole(s)) + "</span>").join("");
-    }
+    if (foot) foot.textContent = (office.office && office.office.org_note) || ORG_NOTE;
 
     renderSeatFx();
 
@@ -2197,7 +2283,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const st = seatState(s), el = $('#pins .pin[data-agent="' + s.id + '"]');
       if (!el) return;
       el.dataset.state = st.key;
-      el.setAttribute("aria-label", s.name + " " + seatAnimal(s) + " · " + seatRole(s) + " · " + st.label + " · 잔여 사용량 " + quotaOf(s).label);
+      el.setAttribute("aria-label", s.name + " " + seatTitle(s) + " · " + seatDept(s) + " · " + st.label + " · 잔여 사용량 " + quotaOf(s).label);
       const chip = el.querySelector(".st");
       if (chip) chip.textContent = st.label;
       const ok = el.querySelector(".ok-mark");
@@ -2211,6 +2297,17 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       } else if (!done && ok) ok.remove();
       else if (ok) { ok.textContent = "✓" + done; ok.title = "오늘 완료 " + done + "건 · 지시 응답"; }
     });
+    /* 조직현황 카드의 상태 배지·상태별 인원도 같은 계산값으로 함께 갱신합니다 */
+    const ss = seats();
+    $$("#desk-list .desk").forEach((d) => {
+      const s = ss.filter((x) => x.id === d.dataset.agent)[0];
+      if (!s) return;
+      const st = seatState(s);
+      d.dataset.state = st.key;
+      const chip = d.querySelector(".d-state");
+      if (chip) { chip.dataset.state = st.key; chip.textContent = st.label; }
+    });
+    renderOrgStates(ss);
     renderSeatFx();
     const cur = sheetId ? seatById(sheetId) : null;
     if (cur) fillSheet(cur);
@@ -2221,8 +2318,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      · rest/idle → rest(커피 들고 쉼). 상태가 바뀌면 carry-doc(서류 운반)을 잠깐 거쳐 이어집니다.
      한가한 자리는 가끔 걷기(walk-*)로 자리 곁을 한 걸음 오가고, 대기 자리는 커피 ↔ 타이핑을 오갑니다.
      전부 CSS/JS 연출이라 AI 토큰은 들지 않습니다. */
-  const POSE_OF_STATE = { work: "typing", live: "typing", approve: "talk-approve", review: "talk-approve", rest: "rest", idle: "rest" };
-  const BUBBLE_OF_STATE = { approve: null, review: null, rest: "휴식", idle: "대기" };
+  const POSE_OF_STATE = { work: "typing", live: "typing", approve: "talk-approve", review: "talk-approve", error: "typing", handoff: "carry-doc", rest: "rest", idle: "rest" };
+  /* 말풍선 — 결재·검수는 서류(talk-approve) 자세로 보고, 인계는 서류(상자)를 들고, 오류는 확인 배지 */
+  const BUBBLE_OF_STATE = { approve: "결재", review: "검수", rest: "휴식", idle: "대기", error: "확인", handoff: "인계" };
   const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const actorPlay = {};
 
@@ -2427,7 +2525,52 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     else paintPose(s.id, base);
   }
 
-  /* 대기 자리(사용량 여유) 커피 ↔ 타이핑 · 일 시킨 캐릭터만 자리에 두고 나머지는 사무실을 걷습니다 */
+  /* 대기 자리만 사무실을 걷고, 일·결재·오류·인계·휴식 상태는 자기 자리를 지킵니다 */
+  /* 보고·결재·업무 인계 흐름 — 실제 상태(결재 요청·업무 인계)에서만 캐릭터 자리 사이로 서류가 오갑니다.
+     결재 요청은 곰뎅(CEO·내부 결재) 자리 방향으로, 업무 인계는 소진된 담당자 자리에서 뭉치(COO·운영지원) 자리로 갑니다. */
+  const FLOW_NEXT = {};
+  function sendDoc(fromId, toId, kind, label) {
+    const box = $("#flows");
+    const a = ACTORS[fromId], b = ACTORS[toId];
+    if (!box || !a || !b) return;
+    const el = document.createElement("span");
+    el.className = "flowdoc";
+    el.dataset.kind = kind;
+    el.innerHTML = '<span class="fd-ic" aria-hidden="true">' + (kind === "approve" ? "📄" : "📦") + "</span>" + esc(label);
+    el.style.left = a.x + "%";
+    el.style.bottom = (100 - a.y + 7) + "%";
+    box.appendChild(el);
+    const b1 = 100 - a.y + 7, b2 = 100 - b.y + 9;
+    const midX = a.x + (b.x - a.x) * 0.55;
+    const midB = b1 + (b2 - b1) * 0.55 + 6;   /* 살짝 떠서 날아가는 곡선 */
+    try {
+      const anim = el.animate([
+        { left: a.x + "%", bottom: b1 + "%", opacity: 0 },
+        { left: a.x + "%", bottom: b1 + 3 + "%", opacity: 1, offset: 0.16 },
+        { left: midX + "%", bottom: midB + "%", opacity: 1, offset: 0.62 },
+        { left: b.x + "%", bottom: b2 + "%", opacity: 0 }
+      ], { duration: 2800, easing: "ease-in-out" });
+      anim.onfinish = () => el.remove();
+    } catch (e) {
+      el.remove();   /* WAAPI 를 못 쓰는 환경에서는 흐름 연출만 생략합니다 */
+    }
+  }
+  function maybeReportFlow(s, st, now) {
+    if (REDUCED_MOTION || !atSeat(s.id) || roamMoving(s.id)) return;
+    if (now < (FLOW_NEXT[s.id] || 0)) return;
+    if (st.key === "approve" || st.key === "review") {
+      FLOW_NEXT[s.id] = now + 12000 + Math.random() * 7000;
+      sendDoc(s.id, APPROVER_ID, "approve", st.key === "review" ? "검수 보고" : "결재 요청");
+      return;
+    }
+    if (st.key === "handoff" && s.id === "mungchi") {
+      const src = exhaustedSeats()[0];
+      if (!src) return;
+      FLOW_NEXT[s.id] = now + 14000 + Math.random() * 8000;
+      sendDoc(src.id, "mungchi", "handoff", "업무 인계");
+    }
+  }
+  const AT_DESK_STATES = { work: 1, live: 1, approve: 1, review: 1, error: 1, handoff: 1, rest: 1 };
   function tickActors() {
     if (REDUCED_MOTION || document.hidden) return;
     const now = Date.now();
@@ -2435,19 +2578,33 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const p = playOf(s.id);
       if (!p.base) return;
       roamPinFade(s.id, !atSeat(s.id));   // 자리를 비운 동안 이름표를 흐리게(상태를 1.5초마다 맞춰 둡니다)
-      /* 실시간 지시 수행 중(live) — 일하는 캐릭터는 자리로 돌아와 그 자리에서 일합니다 */
-      if (p.state === "live") {
+      const st = seatState(s);
+      maybeReportFlow(s, st, now);
+      /* 자리를 지키는 상태 — 걷고 있더라도 자기 자리로 돌아와 그 상태대로 움직입니다 */
+      if (AT_DESK_STATES[st.key]) {
         const r = ROAM[s.id], seat = actorSeat(s.id);
         if (r && !r.busy && (Math.abs(r.x - seat.x) > 0.01 || Math.abs(r.y - seat.y) > 0.01)) walkTo(s.id, seat.x, seat.y);
+        if (p.busy || roamMoving(s.id) || now < p.next) return;
+        if (st.key === "approve" || st.key === "review") {
+          playTemp(s.id, "carry-doc", 2600);   /* 서류를 들고 곰뎅(결재 자리) 방향으로 보고 */
+          p.next = now + 12000 + Math.random() * 6000;
+        } else if (st.key === "handoff") {
+          playTemp(s.id, "carry-doc", 2600);   /* 소진된 담당자 업무를 넘겨받는 중 */
+          p.next = now + 14000 + Math.random() * 7000;
+        } else if (st.key === "error") {
+          p.next = now + 8000 + Math.random() * 5000;
+        } else if (st.key === "rest") {
+          p.next = now + 40000 + Math.random() * 30000;
+        } else {
+          p.next = now + 22000 + Math.random() * 16000;
+        }
         return;
       }
       if (p.busy || roamMoving(s.id) || now < p.next) return;
       if (ROAM_STOPS[s.id]) roamStep(s.id);
-      else if (p.state === "idle") {
+      else {
         playTemp(s.id, "typing", 5200 + Math.random() * 2600);
-        p.next = now + 11000 + Math.random() * 9000;
-      } else {
-        p.next = now + 45000 + Math.random() * 45000;
+        p.next = now + 14000 + Math.random() * 9000;
       }
     });
   }
@@ -2560,7 +2717,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (!note) return;
     const st = seatState(s);
     note.innerHTML = (s.avatar ? '<img class="sn-av" src="' + esc(s.avatar) + '" alt="" width="30" height="30" />' : '') +
-      '<span class="sn-body"><b>' + esc(s.name) + " · " + esc(seatAnimal(s)) + " · " + esc(seatRole(s)) + quotaChip(s) + statusChipInline(st) + "</b>" +
+      '<span class="sn-body"><b>' + esc(s.name) + " · " + esc(seatTitle(s)) + " · " + esc(seatDept(s)) + quotaChip(s) + statusChipInline(st) + "</b>" +
       "<span>" + esc(s.task || seatNote(s) || "확인된 진행 업무 없음 · 대기 중") + "</span></span>" +
       '<button class="sn-more" type="button" data-sheet="' + esc(s.id) + '">상세 보기</button>';
   }
@@ -2581,14 +2738,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function fillSheet(s) {
     const st = seatState(s), role = seatRole(s), scope = seatScope(s);
     $("#as-title").textContent = s.name;
-    $("#as-meta").textContent = [seatAnimal(s), s.room || "", role].filter(Boolean).join(" · ");
+    $("#as-meta").textContent = [seatTitle(s), seatDept(s)].filter(Boolean).join(" · ");
     const av = $("#as-av");
     if (s.avatar) { av.src = s.avatar; av.alt = s.name; av.hidden = false; av.classList.remove("no-img"); }
     else { av.hidden = true; }
 
     $("#as-chips").innerHTML = '<span class="as-chip" data-tone="' + esc(st.key) + '">' + esc(st.label) + "</span>" +
       '<span class="as-chip" data-tone="' + (s.quota_status === "exhausted" ? "rest" : "") + '">잔여 사용량 ' + esc(quotaOf(s).label) + "</span>" +
-      (scope && scope !== role ? '<span class="as-chip">' + esc(scope) + "</span>" : "");
+      (seatDuty(s) ? '<span class="as-chip">' + esc(seatDuty(s)) + "</span>" : "") +
+      (scope && scope !== role && scope !== seatDuty(s) ? '<span class="as-chip">' + esc(scope) + "</span>" : "");
 
     const task = String(s.task || "").trim();
     $("#as-task").textContent = task || seatNote(s) || "확인된 진행 업무 없음 · 대기 중";
@@ -3992,7 +4150,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     kkoomi:  { name: "꼬미",   emoji: "🐶" },
     porori:  { name: "포로리", emoji: "🐿️" },
     mungchi: { name: "뭉치",   emoji: "🐰" },
-    chati:   { name: "채티",   emoji: "🟢" },
+    chati:   { name: "채티",   emoji: "🤖" },
     guest:   { name: "손님",   emoji: "💬" }
   };
   const MENTIONS = ["@곰뎅", "@꼬미", "@포로리", "@뭉치", "@채티", "@전체"];
