@@ -9,6 +9,8 @@
   (저장소 **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`** 를 한 번 켜면 위 주소로 열립니다.)
 - **정적 페이지** — 빌드 도구 없이 `index.html` 하나와 JSON 으로 동작합니다.
 - **공개 저장소** — 개인정보·정산 금액·계정 비밀번호는 담지 않습니다.
+- **AI 학습 노트** — `ai-study.html` (상단 **`📚 AI 학습`** 링크). 클로드·깃허브 기본기와 업무 자동화 실전까지 **무료 자료 11개**를
+  카테고리 필터와 수강 완료 체크(localStorage 진행률)로 보는 공개 페이지입니다. 자료 목록·수정 방법은 `docs/ai-learning-guide.md` 에 있습니다.
 
 ## 캐릭터
 
