@@ -5467,20 +5467,23 @@ window.__PREVIEW_WEEK__ = {"v": 1, "source": "google_calendar", "timezone": "Asi
 <script>
 (function () {
   if (!window.__PREVIEW_LOGIN__) return;
+  /* 실제 Firebase 가 나중에 setUser(null) 을 불러 잠그는 것을 막습니다(확인용 페이지 한정). */
+  var gate = window.OfficeGate;
+  if (gate && gate.setUser && !gate.__previewWrapped) {
+    var orig = gate.setUser.bind(gate);
+    gate.setUser = function (u) { if (!u) return; return orig(u); };
+    gate.__previewWrapped = true;
+  }
   var tries = 0;
   var t = setInterval(function () {
     tries += 1;
     try {
       if (window.OfficeGate) window.OfficeGate.setUser({ email: "preview@local", uid: "preview",
         raw: { getIdToken: function () { return Promise.resolve("preview"); } } });
-      if (window.OfficeGate && window.OfficeGate.isLoaded && window.OfficeGate.isLoaded()) {
-        var h = location.hash;
-        if (h) { var el = document.querySelector(h); if (el) setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 300); }
-        clearInterval(t); return;
-      }
+      if (window.OfficeGate && window.OfficeGate.isLoaded && window.OfficeGate.isLoaded()) { clearInterval(t); return; }
     } catch (e) { document.title = "PREVIEW ERROR " + e; }
-    if (tries > 20) clearInterval(t);
-  }, 300);
+    if (tries > 30) clearInterval(t);
+  }, 250);
 })();
 </script>
 </body>
