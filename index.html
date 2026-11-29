@@ -2890,17 +2890,19 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }
 
     const ds = upcoming.filter((d) => showOwner(d.owner));
+    const dsOver = over.filter((d) => showOwner(d.owner));
     const dtag = $("#deadline-tag");
     if (dtag) {
-      const pool = upcoming.length ? upcoming : over;
+      /* 담당자 필터가 걸려 있으면 태그 숫자도 화면에 보이는 건수와 맞춥니다 */
+      const pool = ds.length ? ds : dsOver;
       const allReal = pool.length > 0 && pool.every((d) => d.sample === false);
       const anyReal = pool.some((d) => d.sample === false);
-      const base = upcoming.length ? "마감 전 " + upcoming.length + "건" : "마감 전 일정 없음";
-      dtag.textContent = base + (over.length ? " · 기한 지난 " + over.length + "건" : "") +
+      const base = ds.length ? "마감 전 " + ds.length + "건" : "마감 전 없음";
+      dtag.textContent = base + (dsOver.length ? " · 기한 지난 " + dsOver.length + "건" : "") +
         (allReal ? " · 실데이터" : anyReal ? " · 일부 샘플" : "");
-      dtag.title = "마감일이 남은 일정 " + upcoming.length + "건" +
-        (over.length ? " · 기한이 지나도록 미완료인 건 " + over.length + "건" : " · 기한이 지난 건 없음");
-      dtag.className = "tag " + (over.length ? "danger" : allReal ? "live" : "sample");
+      dtag.title = "마감일이 남은 일정 " + ds.length + "건" +
+        (dsOver.length ? " · 기한이 지나도록 미완료인 건 " + dsOver.length + "건" : " · 기한이 지난 건 없음");
+      dtag.className = "tag " + (dsOver.length ? "danger" : allReal ? "live" : "sample");
     }
     $("#dep-list2").innerHTML = ds.length
       ? ds.map((d) => depRow(d, {})).join("")
@@ -2908,7 +2910,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const note = $("#deadline-note");
     if (note) {
       const parts = [];
-      if (over.length) parts.push("기한이 지난 미완료 " + over.length + "건은 위쪽에 따로 모았습니다");
+      if (dsOver.length) parts.push("기한이 지난 미완료 " + dsOver.length + "건은 위쪽에 따로 모았습니다");
       if (doneCount) parts.push("완료된 블로그 체험단 " + doneCount + "건은 목록에서 뺐습니다");
       note.textContent = (parts.length
         ? parts.join(" · ") + ". "
