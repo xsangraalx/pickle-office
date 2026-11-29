@@ -704,7 +704,7 @@ table.ms-table tr:last-child td{border-bottom:0}
 .idx-mets li.lo b{color:#9A3E36}
 .idx-mets li.na{background:#F7F1E6;border:1px dashed #EDE3D3;color:#B3A695}
 .idx-mets li.na b{color:#B3A695}
-.idx-src{font-size:9px;font-weight:700;color:#A99C8D;letter-spacing:.1px;white-space:nowrap}
+.idx-src{font-size:9px;font-weight:700;color:#A99C8D;letter-spacing:.1px;white-space:nowrap;display:none}   /* 2026-11-29 — '기준 블스피 2026-11-27(비공식)' 출처줄 숨김(대표님 지시) */
 .vis-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:9.5px;color:var(--ink-3);font-weight:700;margin-bottom:4px}
 .vis-top b{font-size:11.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .vis-sub{display:block;font-size:9.5px;font-weight:700;color:var(--ink-3);margin:-2px 0 5px;line-height:1.3}
@@ -717,7 +717,7 @@ table.ms-table tr:last-child td{border-bottom:0}
 /* 2026-11-29 대표님 지시 — 하단 '데이터 기준 · 실데이터' 가 너무 많이 보여서 아예 숨깁니다.
    섹션·항목마다 붙던 '실데이터/샘플' 꼬리표와 긴 출처 각주(foot-note), 상세 패널 하단 출처도 함께 숨깁니다.
    값을 쓰는 코드는 그대로 두고 눈에만 보이지 않게 했습니다(되살리려면 이 블록만 지우면 됩니다). */
-.foot,.foot-note,.as-foot,.tag.live,.tag.sample{display:none!important}
+.foot,.foot-note,.as-foot,.tag.live,.tag.sample,.tag.src{display:none!important}
 /* 지금 시각·다음 일정 칩은 정보라서 남깁니다 */
 #now-tag{display:inline-flex!important}
 .foot{margin-top:16px;display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
@@ -1233,9 +1233,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           <span class="sect-num">04</span>
           <div>
             <h2 class="sect-title" id="s4t">블로그별 블로그 지수 + 방문자수</h2>
-            <p class="sect-sub">뷰티 &gt; 리빙 &gt; 생활건강 순 · 블스피 추정/실측 + 방문자 일평균(전일까지)</p>
+            <p class="sect-sub">뷰티 &gt; 리빙 &gt; 생활건강 순 · 블로그 지수 + 방문자 일평균(전일까지)</p>
           </div>
-          <div class="sect-tags"><span class="tag live">7일</span><span class="tag wood">블스피 비공식</span></div>
+          <div class="sect-tags"><span class="tag live">7일</span><span class="tag src">블스피 비공식</span></div>
         </div>
         <div class="blogs" id="blog-list"></div>
         <p class="foot-note">지수는 외부 블로그 지수 사이트 <b>블스피 2026-11-27 화면 기준(비공식 추정치)</b>입니다 — 네이버 공식 지표가 아닙니다. 추정 등급·점수와 실측 등급·점수를 나란히 두고 막대는 실측 점수로 그립니다. 세부 지표의 <b>–</b>는 그 사이트에서 값을 주지 않은 항목입니다. 방문자는 네이버 공개 방문자수로 자동 수집하며(뷰티·리빙 최근 5일), <b>일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만으로 계산</b>합니다. 생활건강은 방문자수를 공개하지 않아 비어 있습니다.</p>
@@ -2083,7 +2083,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     mungchi: [[41.5, 61], [38.2, 66], [32.5, 72], [27.5, 77.5], [33, 81.5], [40.5, 83.6], [46.5, 83.4]],
     chati:   [[73.2, 63.6], [74.6, 70], [71, 75.5], [65.5, 79.5], [59.5, 83], [53.5, 83.4]],
     porori:  [[62, 78.5], [56.5, 80.5], [50.5, 83.6], [44, 85.4], [38, 85], [34, 83.4], [40.5, 82]],
-    kkoomi:  [[22.8, 79.5], [16.5, 77.5], [11, 73], [7.6, 66], [8.8, 58], [13.4, 61.5], [17.4, 69]]
+    kkoomi:  [[22.8, 79.5], [16.5, 77.5], [12, 73], [10.5, 66], [12, 58], [14.5, 62], [17.4, 69]]
   };
   const ROAM_SPEED = 92;                 // 화면 px/초 (1600×900 기준)
   const ROAM = {};                       // id -> { x, y, busy }
@@ -2111,8 +2111,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const pin = $('#pins .pin[data-agent="' + id + '"]'), base = PINS[id], seat = actorSeat(id);
     if (pin && base) {
       pin.style.transition = "left " + d + "ms linear,top " + d + "ms linear,transform .16s ease,background .16s ease,color .16s ease";
-      pin.style.left = (base.x + (x - seat.x)) + "%";
-      pin.style.top = (base.y + (y - seat.y)) + "%";
+      /* 무대 밖으로 이름표가 나가 잘리지 않게 3~97% 안으로 붙잡아 둡니다 */
+      const clamp = (v) => Math.max(3, Math.min(97, v));
+      pin.style.left = clamp(base.x + (x - seat.x)) + "%";
+      pin.style.top = clamp(base.y + (y - seat.y)) + "%";
     }
   }
 
@@ -2771,8 +2773,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const sum = arr.reduce((a, b) => a + (b || 0), 0);
       return '<tr' + (c.sample === false ? ' class="tatu"' : "") + ">" +
         '<td class="acct"><span class="acct-in"><img src="' + esc(c.avatar) + '" alt="" width="24" height="24" loading="lazy" />' +
-          "<span><b>" + esc(c.name) + "</b><span>" + esc(c.handle) + " · " + esc(c.owner) +
-          (c.sample === false ? " · 실데이터" : " · 샘플") + "</span></span></span></td>" +
+          "<span><b>" + esc(c.name) + "</b><span>" + esc(c.handle) + " · " + esc(c.owner) + "</span></span></span></td>" +
         cells +
         '<td class="tot">' + sum + "</td>" +
         '<td class="tot">' + (c.publish_target != null ? c.publish_target : "—") + "</td></tr>";
@@ -2883,8 +2884,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const sum = c.visitors_total != null ? c.visitors_total : (known.length === vis.length && known.length ? known.reduce((a, b) => a + b, 0) : null);
       return '<div class="blog">' +
         '<div class="blog-id"><img src="' + esc(c.avatar) + '" alt="" width="34" height="34" loading="lazy" />' +
-          "<span><b>" + esc(c.name) + "</b><span>" + esc(c.handle) + " · " + esc(c.owner) +
-          (c.sample === false ? "" : " · 샘플") + "</span></span></div>" +
+          "<span><b>" + esc(c.name) + "</b><span>" + esc(c.handle) + " · " + esc(c.owner) + "</span></span></div>" +
         '<div><div class="idx-top"><span>' + (idx.measured ? "지수 · 실측" : "블로그 지수") + "</span>" +
           '<b class="' + (hasIdx ? "" : "na") + '">' + (hasIdx ? idx.score + " / 100 · " + esc(idx.label) : "미동기화") + "</b></div>" +
           '<div class="idx-bar ' + (hasIdx ? "" : "na") + '"><i style="width:' + (hasIdx ? idx.score : 0) + '%"></i></div></div>' +
