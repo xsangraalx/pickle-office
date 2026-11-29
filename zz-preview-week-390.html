@@ -8,8 +8,23 @@ body{margin:0;background:#e9e2d6;font:12px/1.4 sans-serif}
 iframe{display:block;border:0;width:390px;height:844px;background:#fff}
 </style></head><body>
 <div class="row">
-  <div class="col"><div class="cap">390px · 이번 주 일정 스트립</div><iframe src="zz-preview-week.html?v=6#ws"></iframe></div>
-  <div class="col"><div class="cap">390px · 06 원고 표(접힘)</div><iframe src="zz-preview-week.html?v=6#s6"></iframe></div>
-  <div class="col"><div class="cap">390px · 비로그인(잠금)</div><iframe src="zz-preview-week.html?v=6&login=0"></iframe></div>
+  <div class="col"><div class="cap">390px · 이번 주 일정 스트립</div><iframe data-scroll="ws" src="zz-preview-week.html?v=7"></iframe></div>
+  <div class="col"><div class="cap">390px · 06 원고 표(접힘)</div><iframe data-scroll="s6" src="zz-preview-week.html?v=7"></iframe></div>
+  <div class="col"><div class="cap">390px · 비로그인(잠금)</div><iframe src="zz-preview-week.html?v=7&login=0"></iframe></div>
 </div>
+<script>
+document.querySelectorAll('iframe[data-scroll]').forEach(function (f) {
+  var t = setInterval(function () {
+    try {
+      var d = f.contentDocument;
+      var el = d && d.getElementById(f.dataset.scroll);
+      if (el && el.offsetHeight) {
+        el.scrollIntoView({ block: 'start' });
+        clearInterval(t);
+      }
+    } catch (e) {}
+  }, 500);
+  setTimeout(function () { clearInterval(t); }, 12000);
+});
+</script>
 </body></html>
