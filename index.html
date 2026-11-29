@@ -2630,18 +2630,24 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (bk) { bk.classList.remove("show"); setTimeout(() => { if (!sheetId) bk.hidden = true; }, 200); }
     if (sheetFocus && sheetFocus.focus) { try { sheetFocus.focus(); } catch (e) { /* 무시 */ } }
   }
+  /* 상세 패널(#agent-sheet·#sheet-back)은 이 스크립트보다 뒤에 그려집니다.
+     예전에는 bootChrome 이 실행되는 순간 패널 요소가 아직 없어 리스너가 하나도 붙지 않았고,
+     그래서 × 닫기 버튼과 바깥 배경 클릭이 반응하지 않았습니다(열리기만 하고 닫히지 않음).
+     지금은 document 에 위임해 파싱 순서·재렌더와 무관하게 동작합니다. */
+  let sheetBound = false;
   function bindSheet() {
+    if (sheetBound) return;
+    sheetBound = true;
+    document.addEventListener("click", (e) => {
+      const t = e.target;
+      if (!t || typeof t.closest !== "function") return;
+      if (t.closest("#as-close") || t.closest("#sheet-back")) { closeSheet(); return; }
+      const j = t.closest("[data-jump]");
+      if (j) jumpToSection(j.getAttribute("data-jump"), j.getAttribute("data-agent"));
+    });
     const x = $("#as-close"), bk = $("#sheet-back");
     if (x) x.addEventListener("click", closeSheet);
     if (bk) bk.addEventListener("click", closeSheet);
-    const sh = $("#agent-sheet");
-    if (sh && sh.dataset.jumpBound !== "1") {
-      sh.dataset.jumpBound = "1";
-      sh.addEventListener("click", (e) => {
-        const b = e.target.closest("[data-jump]");
-        if (b) jumpToSection(b.getAttribute("data-jump"), b.getAttribute("data-agent"));
-      });
-    }
   }
 
   function initTilt() {
