@@ -496,6 +496,7 @@ table.ms-table tr:last-child td{border-bottom:0}
 .chat-who select{font:inherit;font-size:11.5px;font-weight:800;color:var(--ink);padding:6px 26px 6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238B7F72' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/9px 6px;appearance:none;-webkit-appearance:none;cursor:pointer;box-shadow:0 1px 0 #fff inset}
 .chat-who select:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
 .chat-log{height:clamp(300px,56vh,560px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 10px 10px;border-radius:16px;border:1px solid var(--line-soft);background:radial-gradient(120% 70% at 50% 0%,#FFFDF8,#FBF6EC 72%);display:flex;flex-direction:column;gap:12px}
+.chat-log > .msg:first-child{margin-top:auto}
 .msg{display:flex;align-items:flex-end;gap:8px;min-width:0}
 .msg-av{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(74,49,32,.08)}
 .msg-body{min-width:0;max-width:min(84%,600px);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
@@ -1915,12 +1916,6 @@ table.ms-table tr:last-child td{border-bottom:0}
       else if (m.status === "seen" || m.status === "reading") { tag.className = "msg-tag pending"; tag.textContent = "· 읽음"; }
       else { tag.className = "msg-tag pending"; tag.textContent = "· 전달 대기"; }
       meta.appendChild(tag);
-      if (m.target) {
-        const to = document.createElement("span");
-        to.className = "msg-tag done";
-        to.textContent = m.target;
-        meta.appendChild(to);
-      }
     }
 
     body.appendChild(who);
