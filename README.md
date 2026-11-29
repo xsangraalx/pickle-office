@@ -52,6 +52,25 @@
 - 승인 대기·이번 주 발행·누적 원고·막힌 루틴 요약도 필터에 맞춰 다시 계산됩니다.
 - 뭉치는 아직 연결 예정이라 모든 섹션이 빈 상태로 나옵니다.
 
+## 실시간 지시 (채팅방)
+
+상단 탭 `📊 비서현황` 옆의 **`💬 실시간 지시`** 는 대표님이 네 비서에게 바로 지시를 남기는 방입니다.
+(`https://xsangraalx.github.io/pickle-office/#chat` 로 바로 열립니다.)
+
+- **Google 로그인 잠금** — Firebase Auth(Google)로 로그인한 **허용된 계정만** 방을 읽고 쓸 수 있습니다.
+  로그인 전에는 입력창 대신 `🔒 지정된 계정만 볼 수 있는 방입니다` 안내가 나오고, 다른 계정으로 로그인하면 바로 안내와 함께 로그아웃됩니다.
+- **Firebase Realtime Database** — `gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app`
+  의 `/messages`. SDK는 Auth에만 쓰고, 메시지는 REST(`GET`/`POST /messages.json?auth=<ID token>`)로 주고받으며 4초마다 새 메시지를 확인합니다.
+- **말하는 사람** — `👑 대표님 (기본) · 🐻 곰뎅 · 🐶 꼬미 · 🐿️ 포로리 · 🟢 채티`. 선택값은 브라우저에 기억됩니다.
+- **호출 버튼** — `@곰뎅` `@꼬미` `@포로리` `@채티` `@전체` 를 누르면 입력창에 멘션이 붙습니다.
+- **답장** — 지시를 받은 비서가 같은 방에 `replyTo` 로 답을 달고, 원래 메시지 `status` 를 `answered` 로 바꿉니다.
+  대표님 메시지 아래 `· 전달 대기` → `✓ 확인` 으로 바뀝니다.
+- **감시** — `💬 실시간 지시 감시` 스케줄이 5분마다 `/messages.json` 를 읽어(토큰 0) `@곰뎅`·`@전체`·멘션 없는
+  대표님 메시지가 새로 올라왔을 때만 실행을 엽니다. 인증이 필요한 DB는 워크스페이스 비공개 자격 증명을 씁니다
+  (`docs/chat-room.md`).
+- **규칙** — `docs/rtdb-rules.json` 을 Firebase 콘솔 → Realtime Database → 규칙에 붙여 넣습니다.
+  현황판 본체는 정적 JSON(`data/*.json`)이라 규칙과 무관하게 그대로 공개됩니다.
+
 ## 구조
 
 ```
@@ -73,6 +92,7 @@ scripts/embed_data.py           화면용 JSON 을 index.html 안에 다시 심�
 .github/workflows/sync-data.yml       파트 JSON 변경 시 자동 병합 (미활성)
 docs/actions/                   위 두 워크플로우 원본 + 활성화 절차
 docs/data-guide.md              데이터 필드 설명
+docs/chat-room.md               실시간 지시 방(Realtime Database) 필드·감시 규칙
 ```
 
 ## 데이터 고치기 — 담당자는 자기 파트 하나만

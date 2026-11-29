@@ -482,6 +482,20 @@ table.ms-table tr:last-child td{border-bottom:0}
 
 /* ---------- 실시간 지시 (chat room) ---------- */
 .chat-card{padding:14px 14px 12px;margin-top:12px}
+.chat-user{display:inline-flex;align-items:center;gap:5px;max-width:46vw;padding:4px 10px;border-radius:999px;background:var(--sage-l);color:var(--sage-d);border:1px solid var(--sage-m);font-size:10.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-signout{font:inherit;font-size:10.5px;font-weight:800;color:var(--ink-2);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.chat-signout:hover{border-color:#DCCDB6;color:var(--ink)}
+.chat-gate{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 18px;border-radius:16px;border:1px dashed var(--line);background:radial-gradient(120% 80% at 50% 0%,#FFFDF8,#F8F1E4 75%);text-align:center}
+.chat-gate-ico{font-size:20px;line-height:1}
+.chat-gate b{font-size:13.5px;letter-spacing:-.2px}
+.chat-gate p{font-size:11.5px;color:var(--ink-3);font-weight:600;line-height:1.6;max-width:340px}
+.chat-google{display:inline-flex;align-items:center;gap:9px;margin-top:4px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 8px 18px -14px rgba(74,49,32,.9);transition:.16s ease}
+.chat-google:hover{border-color:#D5C5AC;transform:translateY(-1px)}
+.chat-google .g{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#F1EAE0;color:#8A6A44;font-size:11px;font-weight:900}
+.chat-gate-note{color:#9A3E36 !important;font-weight:800 !important;font-size:11px !important}
+.chat-gate-sub{font-size:10px !important;color:#A99B8A !important}
+.chat-live[data-state="locked"]{background:var(--amber-l);color:#7E5716;border-color:#EBD4AC}
+.chat-live[data-state="locked"] i{background:var(--amber);box-shadow:0 0 0 3px rgba(169,118,31,.16)}
 .chat-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:11px}
 .chat-title{font-size:13px;font-weight:800;letter-spacing:-.2px;color:var(--ink)}
 .chat-live{display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 9px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:-.1px;background:var(--green-l);color:#2E6B46;border:1px solid #D3E7D7;transition:.2s ease}
@@ -860,6 +874,8 @@ table.ms-table tr:last-child td{border-bottom:0}
     <div class="chat-head">
       <span class="chat-live" id="chat-live" data-state="connecting"><i aria-hidden="true"></i><span id="chat-live-text">연결 중</span></span>
       <h2 class="chat-title" id="chat-title">실시간 지시</h2>
+      <span class="chat-user" id="chat-user" hidden></span>
+      <button class="chat-signout" id="chat-signout" type="button" hidden>로그아웃</button>
       <label class="chat-who" for="chat-speaker">말하는 사람
         <select id="chat-speaker">
           <option value="boss" selected>👑 대표님 (곰뎅)</option>
@@ -870,6 +886,15 @@ table.ms-table tr:last-child td{border-bottom:0}
         </select>
       </label>
     </div>
+    <div class="chat-gate" id="chat-gate" hidden>
+      <span class="chat-gate-ico" aria-hidden="true">🔒</span>
+      <b>지정된 계정만 볼 수 있는 방입니다</b>
+      <p>Google 계정으로 로그인하면 지시를 남기고 답장을 받을 수 있어요.</p>
+      <button class="chat-google" id="chat-signin" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
+      <p class="chat-gate-note" id="chat-gate-note" hidden></p>
+      <p class="chat-gate-sub">허용된 계정만 읽기·쓰기가 됩니다. 페이지 소스에 비밀 키는 없습니다.</p>
+    </div>
+    <div id="chat-body">
     <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="실시간 지시 대화">
       <div class="chat-empty"><b>아직 메시지가 없습니다</b>@곰뎅 으로 부르면 전달돼요. 아래에 지시를 남겨 주세요.</div>
     </div>
@@ -884,7 +909,8 @@ table.ms-table tr:last-child td{border-bottom:0}
       <textarea class="chat-input" id="chat-input" rows="1" maxlength="2000" placeholder="메시지를 입력하세요 (@곰뎅 으로 부르면 전달돼요)" aria-label="메시지 입력"></textarea>
       <button class="chat-send" id="chat-send" type="submit">보내기</button>
     </form>
-    <p class="chat-foot">곰뎅 비서실 · 실시간 공유 오피스 — DB <b>gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app</b> · REST 연결 · 4초마다 새 메시지 확인. 공개 페이지라 이름·금액 같은 개인정보는 적지 않습니다.</p>
+    </div><!-- /chat-body -->
+    <p class="chat-foot">곰뎅 비서실 · 실시간 공유 오피스 — DB <b>gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app</b> · Google 로그인 인증 · 4초마다 새 메시지 확인. 지정 계정만 열람할 수 있지만 화면 캡처·공유에는 주의해 주세요.</p>
   </section>
 </div>
 
@@ -1778,17 +1804,31 @@ table.ms-table tr:last-child td{border-bottom:0}
 })();
 </script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script>
 /* ============================================================
-   실시간 지시 — Firebase Realtime Database 채팅방
-   - REST 전용(API 키·SDK 없음): GET /messages.json · POST /messages.json
-   - 4초 폴링 · 보내면 바로 갱신 · 연결 상태 배지
+   실시간 지시 — Firebase Realtime Database 채팅방 (Google 로그인 잠금)
+   - 로그인: Firebase Auth(Google) — 허용된 계정만 /messages 읽기·쓰기
+   - 통신: REST (GET·POST /messages.json + ?auth=<ID token>) · 4초 폴링
+   - FIREBASE_CONFIG 는 공개 식별자입니다(비밀키 아님).
    ============================================================ */
 (function () {
   "use strict";
 
-  const DB = "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const FIREBASE_CONFIG = {
+    apiKey: "",
+    authDomain: "",
+    databaseURL: "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "",
+    appId: ""
+  };
+  /* 허용 계정 — Firebase 규칙의 auth.token.email 목록과 같아야 합니다. */
+  const ALLOWED_EMAILS = ["<ALLOWED_EMAIL_1>"];
+
+  const DB = FIREBASE_CONFIG.databaseURL || "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
   const MSG_PATH = "/messages.json";
+  const META_PATH = "/meta.json";
   const POLL_MS = 4000;
   const MAX_RENDER = 80;
   const SPEAKER_KEY = "pickle-office.chat.speaker";
@@ -1820,10 +1860,118 @@ table.ms-table tr:last-child td{border-bottom:0}
     lastLen: 0
   };
 
+  const authCfg = { enabled: false, auth: null, user: null, ready: false };
+
   function storeGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
   function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 무시 */ } }
 
-  /* --- 시간: Asia/Seoul 고정 표시 --- */
+  /* ---------------- 로그인 (Google) ---------------- */
+  function allowed(email) {
+    const e = String(email || "").toLowerCase();
+    return ALLOWED_EMAILS.some((x) => x.toLowerCase() === e);
+  }
+
+  function gateNote(text) {
+    const el = $("#chat-gate-note");
+    if (!el) return;
+    el.textContent = text || "";
+    el.hidden = !text;
+  }
+
+  function initAuth() {
+    const cfgReady = typeof firebase !== "undefined" && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.authDomain && FIREBASE_CONFIG.appId;
+    if (!cfgReady) {
+      authCfg.enabled = false;
+      authCfg.ready = true;
+      applyAuth();
+      return;
+    }
+    try {
+      if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      authCfg.auth = firebase.auth();
+      authCfg.enabled = true;
+      authCfg.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+      authCfg.auth.getRedirectResult().catch(() => {});
+      authCfg.auth.onAuthStateChanged((user) => {
+        authCfg.ready = true;
+        if (user && !allowed(user.email)) {
+          const bad = user.email || "알 수 없는 계정";
+          authCfg.auth.signOut().catch(() => {});
+          authCfg.user = null;
+          gateNote(bad + " 계정은 이 방에 접근할 수 없습니다. 허용된 Google 계정으로 로그인해 주세요.");
+        } else {
+          authCfg.user = user ? { email: (user.email || "").toLowerCase(), uid: user.uid, raw: user } : null;
+          if (authCfg.user) gateNote("");
+        }
+        applyAuth();
+      });
+    } catch (e) {
+      authCfg.enabled = false;
+      authCfg.ready = true;
+      applyAuth();
+    }
+  }
+
+  function applyAuth() {
+    const gate = $("#chat-gate");
+    const body = $("#chat-body");
+    const chip = $("#chat-user");
+    const out = $("#chat-signout");
+    const locked = authCfg.enabled && !authCfg.user;
+
+    if (gate) gate.hidden = !locked;
+    if (body) body.hidden = locked;
+    if (chip) {
+      chip.hidden = !authCfg.user;
+      chip.textContent = authCfg.user ? "🔓 " + authCfg.user.email : "";
+    }
+    if (out) out.hidden = !authCfg.user;
+
+    if (locked) {
+      setLive("locked");
+      stopPoll();
+      state.messages = [];
+      state.sig = "";
+      renderList();
+      state.unread = 0;
+      paintUnread();
+      return;
+    }
+    refresh();
+    startPoll();
+  }
+
+  function signIn() {
+    if (!authCfg.enabled || !authCfg.auth) {
+      gateNote("Firebase 인증 설정이 아직 없습니다.");
+      return;
+    }
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    authCfg.auth.signInWithPopup(provider).catch((err) => {
+      const code = (err && err.code) || "";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || code === "auth/unauthorized-domain") {
+        authCfg.auth.signInWithRedirect(provider).catch(() => gateNote("로그인 창을 열 수 없습니다 (" + code + ")"));
+        return;
+      }
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+      if (code === "auth/account-exists-with-different-credential") { gateNote("같은 이메일의 다른 로그인 방식이 있습니다. Google 계정으로 다시 시도해 주세요."); return; }
+      gateNote("로그인에 실패했습니다 (" + (code || "unknown") + ")");
+    });
+  }
+
+  function signOutNow() {
+    if (!authCfg.auth) return;
+    authCfg.auth.signOut().catch(() => {});
+  }
+
+  /* ---------------- 공통 ---------------- */
+  function apiUrl(path) {
+    if (!authCfg.enabled) return Promise.resolve(DB + path);
+    if (!authCfg.user || !authCfg.user.raw) return Promise.reject(new Error("signed-out"));
+    return authCfg.user.raw.getIdToken().then((token) => DB + path + (path.indexOf("?") >= 0 ? "&" : "?") + "auth=" + encodeURIComponent(token));
+  }
+
   function fmtTime(ts) {
     if (!ts) return "";
     const d = new Date(ts + 9 * 3600 * 1000);
@@ -1837,7 +1985,6 @@ table.ms-table tr:last-child td{border-bottom:0}
     return MENTIONS.filter((m) => text.indexOf(m) >= 0);
   }
 
-  /* --- Firebase 응답 정리: { pushKey: {sender, senderId, text, createdAt, …} } --- */
   function normalize(data) {
     const list = [];
     if (!data || typeof data !== "object") return list;
@@ -1866,12 +2013,16 @@ table.ms-table tr:last-child td{border-bottom:0}
     return list.slice(-MAX_RENDER);
   }
 
-  /* --- 연결 상태 배지 --- */
   function setLive(kind) {
     const el = $("#chat-live"), txt = $("#chat-live-text");
     if (!el) return;
     el.setAttribute("data-state", kind);
-    if (txt) txt.textContent = kind === "live" ? "실시간 연결됨" : (kind === "connecting" ? "연결 중" : "연결 끊김 · 재시도");
+    if (txt) {
+      txt.textContent = kind === "live" ? "실시간 연결됨"
+        : kind === "connecting" ? "연결 중"
+        : kind === "locked" ? "로그인 필요"
+        : "연결 끊김 · 재시도";
+    }
   }
 
   function note(text) {
@@ -1883,7 +2034,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     note.t = setTimeout(() => el.classList.remove("show"), 2400);
   }
 
-  /* --- 메시지 한 줄 --- */
+  /* ---------------- 말풍선 ---------------- */
   function buildMessage(m) {
     const sp = SPEAKERS[m.senderId] || SPEAKERS.guest;
     const mine = m.senderId === "boss";
@@ -1975,12 +2126,18 @@ table.ms-table tr:last-child td{border-bottom:0}
     if (fresh && state.view !== "chat") { state.unread += fresh; paintUnread(); }
   }
 
-  /* --- 읽기 --- */
+  /* ---------------- 읽기·쓰기 ---------------- */
   function refresh() {
     if (state.busy) return;
+    if (authCfg.enabled && !authCfg.user) return;
     state.busy = true;
-    fetch(DB + MSG_PATH, { cache: "no-store" })
-      .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    apiUrl(MSG_PATH)
+      .then((url) => fetch(url, { cache: "no-store" }))
+      .then((r) => {
+        if (r.status === 401 || r.status === 403) { const e = new Error("denied"); e.denied = true; throw e; }
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
       .then((data) => {
         const list = normalize(data);
         trackUnread(list);
@@ -1988,7 +2145,10 @@ table.ms-table tr:last-child td{border-bottom:0}
         renderList();
         setLive("live");
       })
-      .catch(() => setLive("offline"))
+      .catch((e) => {
+        if (e && e.denied) setLive("locked");
+        else setLive("offline");
+      })
       .then(() => { state.busy = false; });
   }
 
@@ -2000,16 +2160,26 @@ table.ms-table tr:last-child td{border-bottom:0}
     if (state.timer) { clearInterval(state.timer); state.timer = null; }
   }
 
-  /* --- 쓰기 --- */
   function autoGrow(el) {
     el.style.height = "auto";
     el.style.height = Math.min(el.scrollHeight, 120) + "px";
+  }
+
+  function markMeta(ts, senderId) {
+    apiUrl(META_PATH)
+      .then((url) => fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lastMessageAt: ts, lastSenderId: senderId, updatedAtISO: new Date(ts).toISOString() })
+      }))
+      .catch(() => { /* meta 는 감시용 보조 정보 — 실패해도 메시지는 남습니다 */ });
   }
 
   function send() {
     const input = $("#chat-input");
     const btn = $("#chat-send");
     if (!input) return;
+    if (authCfg.enabled && !authCfg.user) { gateNote("로그인 후에 보낼 수 있습니다."); return; }
     const text = (input.value || "").replace(/\s+$/, "");
     if (!text.trim()) { input.focus(); return; }
 
@@ -2031,24 +2201,26 @@ table.ms-table tr:last-child td{border-bottom:0}
     };
 
     if (btn) btn.disabled = true;
-    fetch(DB + MSG_PATH, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    })
+    apiUrl(MSG_PATH)
+      .then((url) => fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }))
       .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(() => {
         input.value = "";
         autoGrow(input);
         setLive("live");
         note("보냈어요");
+        markMeta(now, state.speaker);
         refresh();
       })
       .catch(() => { setLive("offline"); note("전송 실패 — 연결을 확인하고 다시 눌러 주세요"); })
       .then(() => { if (btn) btn.disabled = false; input.focus(); });
   }
 
-  /* --- 화면 전환 --- */
+  /* ---------------- 화면 전환 ---------------- */
   function setView(view, opts) {
     opts = opts || {};
     state.view = view === "chat" ? "chat" : "board";
@@ -2061,13 +2233,13 @@ table.ms-table tr:last-child td{border-bottom:0}
     if (state.view === "chat") {
       state.unread = 0;
       paintUnread();
-      refresh();
-      startPoll();
+      if (authCfg.enabled && !authCfg.user) setLive("locked");
+      else { refresh(); startPoll(); }
       const input = $("#chat-input");
-      if (input && opts.focus !== false) setTimeout(() => input.focus({ preventScroll: true }), 60);
+      if (input && opts.focus !== false && !(authCfg.enabled && !authCfg.user)) setTimeout(() => input.focus({ preventScroll: true }), 60);
       if (!opts.keepHash) { try { history.replaceState(null, "", "#chat"); } catch (e) { /* 무시 */ } }
     } else {
-      startPoll();
+      if (!(authCfg.enabled && !authCfg.user)) startPoll();
       if (!opts.keepHash) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* 무시 */ } }
     }
   }
@@ -2088,6 +2260,11 @@ table.ms-table tr:last-child td{border-bottom:0}
     $$(".modetab").forEach((b) => {
       b.addEventListener("click", () => setView(b.getAttribute("data-view")));
     });
+
+    const signin = $("#chat-signin");
+    if (signin) signin.addEventListener("click", signIn);
+    const signout = $("#chat-signout");
+    if (signout) signout.addEventListener("click", signOutNow);
 
     const form = $("#chat-form");
     if (form) form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
@@ -2122,10 +2299,10 @@ table.ms-table tr:last-child td{border-bottom:0}
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) stopPoll();
-      else { refresh(); startPoll(); }
+      else if (!(authCfg.enabled && !authCfg.user)) { refresh(); startPoll(); }
     });
 
-    refresh();
+    initAuth();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

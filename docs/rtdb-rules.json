@@ -1,0 +1,16 @@
+{
+  "_설명": "Firebase Realtime Database → 규칙에 이 내용을 붙여 넣으세요. messages 는 지정 계정만 읽기·쓰기, meta 는 시각만 공개입니다.",
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "messages": {
+      ".read": "auth != null && auth.token.email === '<ALLOWED_EMAIL_1>'",
+      ".write": "auth != null && auth.token.email === '<ALLOWED_EMAIL_1>'",
+      ".indexOn": ["createdAt"]
+    },
+    "meta": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === '<ALLOWED_EMAIL_1>'"
+    }
+  }
+}
