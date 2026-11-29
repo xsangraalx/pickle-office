@@ -2098,7 +2098,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     return Math.abs(r.x - seat.x) < 0.01 && Math.abs(r.y - seat.y) < 0.01;
   }
 
-  /* 캐릭터와 이름표 핀을 같은 만큼 옮깁니다 — 핀은 이름·직함·상태를 그대로 달고 부드럽게 따라옵니다 */
+  /* 캐릭터와 이름표 핀을 함께 옮깁니다 — 자리에서는 기존 핀 자리(얼굴을 가리지 않게 잡아 둔 곳),
+     사무실을 걷는 동안에는 발밑 이름표처럼 캐릭터 아래로 내려 얼굴·몸을 가리지 않습니다. */
   function movePose(id, x, y, ms) {
     const el = actorEl(id);
     const d = Math.max(0, Math.round(ms));
@@ -2111,10 +2112,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const pin = $('#pins .pin[data-agent="' + id + '"]'), base = PINS[id], seat = actorSeat(id);
     if (pin && base) {
       pin.style.transition = "left " + d + "ms linear,top " + d + "ms linear,transform .16s ease,background .16s ease,color .16s ease";
+      const away = Math.abs(x - seat.x) > 0.01 || Math.abs(y - seat.y) > 0.01;
       /* 무대 밖으로 이름표가 나가 잘리지 않게 3~97% 안으로 붙잡아 둡니다 */
       const clamp = (v) => Math.max(3, Math.min(97, v));
-      pin.style.left = clamp(base.x + (x - seat.x)) + "%";
-      pin.style.top = clamp(base.y + (y - seat.y)) + "%";
+      pin.style.left = clamp(away ? x : base.x) + "%";
+      pin.style.top = clamp(away ? y + 3.4 : base.y) + "%";
     }
   }
 
