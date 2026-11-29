@@ -72,6 +72,31 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 | `retriedAt` | (선택) 마지막 재시도 요청 시각(epoch ms) |
 | `assignedTo` | (선택) 실제 처리 주체의 `senderId`. 화면은 보존만 하고 표시는 상태로 합니다 |
 | `replyTo` | 답장일 때 원래 메시지의 push 키 |
+| `attachments` | (선택) 파일·사진 배열. 아래 **첨부** 절 참고 |
+
+## 첨부 (파일·사진) — 2026-11-29 22:5x 추가
+
+`#chat` 입력창의 `📎` 버튼 · 채팅 영역으로 **드래그 앤 드롭** · 입력창에 **붙여넣기(캡처 이미지)** 세 가지로 첨부합니다.
+전송하면 메시지 한 건 안에 아래 배열로 저장되고, 화면은 사진을 썸네일(클릭하면 라이트박스)로,
+일반 파일을 이름·용량·내려받기 링크로 그립니다.
+
+```json
+"attachments": [
+  { "name": "현황판.png", "type": "image/webp", "size": 184320, "kind": "image", "dataUrl": "data:image/webp;base64,..." },
+  { "name": "11월 마감.pdf", "type": "application/pdf", "size": 92160, "kind": "file", "dataUrl": "data:application/pdf;base64,..." }
+]
+```
+
+| 항목 | 값 |
+| --- | --- |
+| 저장 위치 | `/messages/{id}/attachments` — **기존 인증 잠금 그대로**(허용된 Google 계정만 읽기·쓰기, 비로그인 GET 401). Firebase Storage 는 쓰지 않습니다 |
+| 공개 저장소·공개 호스팅 | 파일을 올리지 않습니다(저장소에는 첨부 코드만, 실제 파일은 RTDB 안) |
+| 사진 처리 | 전송 전 브라우저 Canvas 로 **긴 변 최대 1280px · WebP 품질 0.82**(미지원 시 JPEG)로 축소·압축. 목표 640KB, 필요하면 1024/800px·품질 0.7/0.6 으로 낮춤 |
+| 일반 파일 | PDF · TXT · CSV · MD · DOCX · XLSX 등 종류 제한 없음(내려받기 링크) |
+| 용량·개수 제한 | **메시지 1건당 합계 1.5MB · 최대 3개**(화면에서 전송 전 검사, 넘으면 안내 문구) |
+| 본문 없이 전송 | 가능 — 첨부만 있고 본문이 비어 있어도 전송됩니다(`text: ""`) |
+| 읽기 비용 | `/messages.json` 한 번에 첨부까지 내려옵니다. 사진은 압축본이라 건당 수백 KB 수준입니다 |
+| 감시 출력 | `💬 실시간 지시 감시` 의 `check.sh` 는 첨부의 `name`·`type`·`size` 만 요약하고 `dataUrl` 은 stdout에 남기지 않습니다 |
 
 ## 상태 계약 (실제 실행 결과 기준)
 
