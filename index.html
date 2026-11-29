@@ -2111,6 +2111,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   /* ---------------- character filter ---------------- */
   let filterId = null;
+  let snsGroup = null;      /* 📣 SNS 성과관리 — 플랫폼 그룹 필터 (null = 전체, 화면 전환 탭과 별개) */
   const OWNER_ID = { "곰뎅": "gomdeng", "꼬미": "kkoomi", "포로리": "porori", "채티": "chati", "뭉치": "mungchi" };
   const ownerId = (name) => OWNER_ID[name] || null;
   const showOwner = (name) => !filterId || ownerId(name) === filterId;
@@ -3945,7 +3946,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '<div class="sns-tile" data-tone="' + esc(t.tone) + '"><span>' + esc(t.label) + "</span><b>" + num(t.value) + "</b>" +
       (t.sub ? "<small>" + esc(t.sub) + "</small>" : "") + "</div>").join("");
 
-    const cur = state.snsGroup;
+    const cur = snsGroup;
     if (chipsEl) {
       chipsEl.innerHTML = ['<button class="sns-chip" type="button" data-group="all" aria-pressed="' + (!cur) + '">전체 <i>' + num(board.total) + "</i></button>"]
         .concat(groups.map((g) => '<button class="sns-chip" type="button" data-group="' + esc(g.id) + '" aria-pressed="' + (cur === g.id) + '">' +
@@ -3987,7 +3988,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const b = e.target && e.target.closest ? e.target.closest("button[data-group]") : null;
       if (!b) return;
       const id = b.getAttribute("data-group");
-      state.snsGroup = id === "all" || id === state.snsGroup ? null : id;
+      snsGroup = id === "all" || id === snsGroup ? null : id;
       renderSns();
     });
   }
@@ -4062,7 +4063,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (ws) ws.hidden = true;
     const asof = $("#sns-asof");
     if (asof) asof.textContent = "";
-    state.snsGroup = null;
+    snsGroup = null;
     snsSetGate(true);
     const blanks = {
       "#desk-count": "", "#approval-pending": "승인 대기 —", "#new-live": "—", "#ket-total": "—", "#ket-target": "",
@@ -4124,6 +4125,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       });
     },
     isLoaded() { return officeLoaded; }
+  };
+
+  /* 다른 모듈(화면 전환 탭)이 SNS 현황판을 열고·잠글 수 있게 내보봅니다. */
+  window.OfficeSns = {
+    render: renderSns,
+    gate: snsSetGate,
+    hasData: () => !!(sns && sns.channel_board)
   };
 
   /* 승인 계정으로 실데이터를 받은 뒤 한 번에 그립니다 */
@@ -4597,7 +4605,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     sig: "",
     lastLen: 0,
     filter: "all",     /* all · open(미답변·진행중) · done(완료) */
-    snsGroup: null,    /* 📣 SNS 성과관리 — 플랫폼 그룹 필터 (null = 전체) */
     scope: "all",      /* all · today */
     query: "",
     shown: 20,
@@ -5841,8 +5848,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       if (!(authCfg.enabled && !authCfg.user)) startPoll();
       if (!opts.keepHash) { try { history.replaceState(null, "", "#learning"); } catch (e) { /* 무시 */ } }
     } else if (state.view === "sns") {
-      if (authCfg.enabled && !authCfg.user) snsSetGate(true);
-      else { startPoll(); renderSns(); }
+      const snsUi = window.OfficeSns;
+      if (authCfg.enabled && !authCfg.user) { if (snsUi) snsUi.gate(true); }
+      else { startPoll(); if (snsUi) snsUi.render(); }
       if (!opts.keepHash) { try { history.replaceState(null, "", "#sns"); } catch (e) { /* 무시 */ } }
     } else {
       if (!(authCfg.enabled && !authCfg.user)) startPoll();
