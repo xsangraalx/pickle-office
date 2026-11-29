@@ -1976,6 +1976,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }
     selectAgent((office.agents || [])[0] ? office.agents[0].id : null, true);
     syncFilterHighlight();
+    roamSyncPins();   // 이름표를 다시 그린 직후에도 걷는 중인 캐릭터 자리에 다시 붙입니다
   }
 
   /* 상태 배지·소등·모니터 빛만 다시 그립니다(실시간 지시 상태 갱신용) */
