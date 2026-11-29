@@ -6357,9 +6357,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       ["학습 완료일", it.completedAt || "—"]
     ];
     p.push('<div class="lm-grid">' + kv.map((r) => '<div class="lm-kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>').join("") + '</div>');
+    const resumeOk = it.status === "학습중" && !!safeUrl(it.url);
     p.push('<div class="lm-act">' +
-      (it.status === "학습중" && safeUrl(it.url) ? '<a class="lbtn primary" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">▶ 이어서 보기</a>' : '') +
-      (NEXT[it.status] ? '<button class="lbtn primary" type="button" data-mact="next">' + NEXT_LABEL[it.status] + '</button>' : '<button class="lbtn" type="button" data-mact="back">↺ 학습중으로</button>') +
+      (resumeOk ? '<a class="lbtn primary" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">▶ 이어서 보기</a>' : '') +
+      (NEXT[it.status] ? '<button class="lbtn' + (resumeOk ? "" : " primary") + '" type="button" data-mact="next">' + NEXT_LABEL[it.status] + '</button>' : '<button class="lbtn" type="button" data-mact="back">↺ 학습중으로</button>') +
       '<button class="lbtn" type="button" data-mact="fav">' + (it.favorite ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기") + '</button>' +
       '<button class="lbtn" type="button" data-mact="save-memo">메모 저장</button>' +
       '<span class="spacer"></span>' +
