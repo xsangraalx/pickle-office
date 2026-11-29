@@ -112,6 +112,8 @@ ul,ol{list-style:none}
 .pin.is-active .pin-dot{box-shadow:0 0 0 3px rgba(255,246,232,.3)}
 .pin.room{font-weight:700;color:var(--ink-2);background:rgba(252,248,240,.86);padding:4px 9px}
 .pin.room:hover{background:#fff;color:var(--ink);transform:translate(-50%,-54%)}
+.pin.is-seat{border-color:rgba(94,124,96,.6);background:rgba(250,253,248,.95)}
+.pin .pin-em{font-style:normal;font-size:9px;font-weight:800;color:var(--sage-d);background:var(--sage-l);border-radius:999px;padding:1px 5px;letter-spacing:0}
 /* ---------- 잔여 사용량 배지 — 이름표 위(캐릭터 얼굴은 가리지 않게) ---------- */
 .qbadge{position:absolute;left:50%;top:-15px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:3px;padding:1px 5px 1px 4px;border-radius:999px;border:1px solid rgba(203,222,198,.92);background:rgba(248,252,246,.95);color:#5F755C;font-size:8.5px;font-weight:800;letter-spacing:-.1px;line-height:1.5;white-space:nowrap;box-shadow:0 4px 10px -8px rgba(46,32,18,.9);pointer-events:none;z-index:4}
 .qbadge .qd{width:4.5px;height:4.5px;border-radius:50%;background:#7E9C7C;flex:none}
@@ -128,6 +130,7 @@ ul,ol{list-style:none}
 .room-zone .rz-plate{position:absolute;left:50%;bottom:0;transform:translate(-50%,50%);display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:5px 11px;border-radius:999px;background:rgba(255,253,249,.96);border:1px solid rgba(94,124,96,.5);box-shadow:0 10px 20px -12px rgba(46,32,18,.9);font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px}
 .room-zone .rz-plate b{font-size:12.5px;font-weight:800}
 .room-zone .rz-plate .rz-dot{width:8px;height:8px;border-radius:50%;background:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14);flex:none}
+.room-zone .rz-plate .rz-av{width:17px;height:17px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(94,124,96,.38),0 2px 5px -3px rgba(74,49,32,.7);flex:none}
 .room-zone .rz-plate em{font-style:normal;font-size:10px;font-weight:800;color:var(--sage-d);background:var(--sage-l);border-radius:999px;padding:1px 6px}
 .room-zone:hover .rz-plate,.room-zone.is-active .rz-plate{background:#fff;border-color:var(--sage)}
 .stage-note{margin:10px 4px 12px;display:flex;align-items:center;gap:9px;min-height:38px}
@@ -159,6 +162,7 @@ ul,ol{list-style:none}
 .desk.is-pending .av{display:grid;place-items:center;background:#FBFAF6;border:1.5px dashed var(--sage-m);color:var(--sage-d);font-size:15px;font-weight:800;letter-spacing:0}
 .desk.is-pending.is-backup .av{background:#F2F7EF;border:1.5px solid #C9DBC3}
 .desk.is-pending .av::after{display:none}
+.desk.is-pending .av.has-img{background:#FBFAF6;border:1.5px solid #fff;box-shadow:0 0 0 1px #C9DBC3,0 2px 6px -3px rgba(74,49,32,.5)}
 .desk .d-animal.is-wait{color:var(--sage-d);background:var(--sage-l);border:1px dashed var(--sage-m)}
 .desk .d-animal.is-backup{color:#4F6A52;background:#EEF5EC;border:1px solid #C9DBC3}
 /* 오늘의 데스크 카드·하단 설명의 잔여 사용량 칩 */
@@ -632,10 +636,12 @@ table.ms-table tr:last-child td{border-bottom:0}
   .pin{font-size:9.5px;padding:3px 7px;gap:4px}
   .pin .pin-av{display:none}
   .pin .pin-dot{width:5px;height:5px}
+  .pin .pin-em{font-size:8px;padding:0 4px}
   .pin.room{font-size:10px;padding:3px 8px}
   .pin .qbadge{font-size:7.5px;top:-12px;padding:1px 4px 1px 3px;gap:2px}
   .pin .qbadge .qd{width:3.5px;height:3.5px}
   .room-zone .rz-plate{font-size:11px;padding:4px 9px;gap:5px}
+  .room-zone .rz-plate .rz-av{width:15px;height:15px}
   .hero-side{grid-template-columns:1fr}
   .stats{gap:6px}
   .stat b{font-size:18px}
@@ -725,7 +731,7 @@ table.ms-table tr:last-child td{border-bottom:0}
         <div class="stage" id="stage">
           <span class="stage-tag">3D MINIATURE · 4 DESKS + 뭉치</span>
           <div class="stage-3d" id="stage3d">
-            <img src="assets/office-diorama.webp" alt="따뜻한 나무 바닥의 3D 미니어처 사무실. 왼쪽 뒤 창가의 가장 크고 넓은 책상에 빨간 스카프를 한 갈색 곰이 앉아 모니터 두 대로 일하고, 오른쪽 뒤 강아지·왼쪽 앞 다람쥐·오른쪽 앞 초록 AI 오브가 모두 가운데 라운지(소파·러그·테이블)를 향해 안쪽으로 앉아 있다. 앞쪽 가운데 책상은 뭉치가 앉을 빈 초록 의자만 놓여 있다." width="1254" height="1254" decoding="async" />
+            <img src="assets/office-diorama.webp" alt="따뜻한 나무 바닥의 3D 미니어처 사무실. 왼쪽 뒤 창가의 가장 크고 넓은 책상에 빨간 스카프를 한 갈색 곰이 앉아 모니터 두 대로 일하고, 오른쪽 뒤 강아지·왼쪽 앞 다람쥐·오른쪽 앞 초록 AI 오브가 모두 가운데 라운지(소파·러그·테이블)를 향해 안쪽으로 앉아 있다. 앞쪽 가운데 책상의 초록 의자에는 연분홍 클레이 아기 돼지 뭉치가 크림색 스카프를 두르고 앉아 있다." width="1254" height="1254" decoding="async" />
             <div id="pins"></div>
           </div>
         </div>
@@ -741,7 +747,7 @@ table.ms-table tr:last-child td{border-bottom:0}
           <span class="mini">🐶 강아지 · 리빙·취합</span>
           <span class="mini">🐿️ 다람쥐 · 서브블로그</span>
           <span class="mini">🟢 AI · 전략·원고</span>
-          <span class="mini is-pending">🪑 뭉치 · 백업 지원</span>
+          <span class="mini is-pending">🐷 뭉치 · 백업 지원</span>
         </div>
       </aside>
     </section>
@@ -1295,7 +1301,7 @@ table.ms-table tr:last-child td{border-bottom:0}
      캐릭터 얼굴·몸을 1px도 가리지 않도록, 각자 책상 앞면·바닥의 빈 자리에만 놓습니다.
      (원본 이미지 1254x1254 기준 — 다섯 책상이 모두 가운데 라운지를 향해 안쪽으로 앉아 있습니다.
       곰뎅은 왼쪽 뒤 창가의 가장 큰 책상, 꼬미·포로리·채티는 각자 책상 앞면·바닥,
-      뭉치 자리는 앞쪽 가운데 빈 책상과 빈 의자) */
+      뭉치 자리는 앞쪽 가운데 책상과 초록 의자에 앉은 뭉치) */
   const PINS = {
     gomdeng: { x: 27.5, y: 47.5 },
     kkoomi: { x: 66.5, y: 45.5 },
@@ -1303,7 +1309,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     chati: { x: 77, y: 72 }
   };
   const ROOMS = [
-    { id: "mungchi", x: 41, y: 65, w: 28, h: 26.5, label: "뭉치", status: "백업 지원", note: "뭉치 자리 · GitHub 연동 완료 — 곰뎅 사용량이 소진되면 백업으로 이어받아요", pending: true },
+    { id: "mungchi", x: 37.5, y: 87.5, asPin: true, label: "뭉치", status: "백업 지원", note: "뭉치 자리 · GitHub 연동 완료 — 곰뎅 사용량이 소진되면 백업으로 이어받아요", pending: true },
     { id: "lounge", x: 51, y: 46, label: "라운지", note: "잠깐 쉬어 가는 자리 · 아이디어 메모 보관" }
   ];
 
@@ -1344,13 +1350,26 @@ table.ms-table tr:last-child td{border-bottom:0}
         quotaBadge(a) +
         '<img class="pin-av" src="' + esc(a.avatar) + '" alt="" width="20" height="20" loading="lazy" />' +
         esc(a.name) + '<i class="pin-dot" style="background:' + (ACCENTS[a.accent] || ACCENTS.green).color + '"></i></button>';
-    }).join("") + ROOMS.map((r) => r.w
-      ? '<button class="room-zone" type="button" data-room="' + esc(r.id) + '" style="left:' + r.x + '%;top:' + r.y + '%;width:' + r.w + '%;height:' + r.h + '%" ' +
-        'aria-label="' + esc(r.label + " 자리 · " + r.note) + '">' +
-        '<span class="rz-plate"><i class="rz-dot"></i><b>' + esc(r.label) + '</b><em>' + esc(r.status || "백업 지원") + '</em>' +
-        (pendingById[r.id] ? quotaBadge(pendingById[r.id]) : "") + '</span></button>'
-      : '<button class="pin room" type="button" data-room="' + esc(r.id) + '" style="left:' + r.x + '%;top:' + r.y + '%">' + esc(r.label) + "</button>"
-    ).join("");
+    }).join("") + ROOMS.map((r) => {
+      const m = pendingById[r.id];
+      if (r.asPin) {
+        return '<button class="pin is-seat" type="button" data-room="' + esc(r.id) + '" style="left:' + r.x + '%;top:' + r.y + '%" ' +
+          'aria-label="' + esc(r.label + " · " + (r.status || "백업 지원") + " · " + r.note) + '">' +
+          (m ? quotaBadge(m) : "") +
+          (m && m.avatar ? '<img class="pin-av" src="' + esc(m.avatar) + '" alt="" width="20" height="20" loading="lazy" />' : '') +
+          esc(r.label) + (r.status ? '<em class="pin-em">' + esc(r.status) + '</em>' : '') +
+          '<i class="pin-dot" style="background:var(--sage-m)"></i></button>';
+      }
+      if (r.w) {
+        return '<button class="room-zone" type="button" data-room="' + esc(r.id) + '" style="left:' + r.x + '%;top:' + r.y + '%;width:' + r.w + '%;height:' + r.h + '%" ' +
+          'aria-label="' + esc(r.label + " 자리 · " + r.note) + '">' +
+          '<span class="rz-plate">' + (m && m.avatar
+            ? '<img class="rz-av" src="' + esc(m.avatar) + '" alt="" width="18" height="18" loading="lazy" />'
+            : '<i class="rz-dot"></i>') + '<b>' + esc(r.label) + '</b><em>' + esc(r.status || "백업 지원") + '</em>' +
+          (m ? quotaBadge(m) : "") + '</span></button>';
+      }
+      return '<button class="pin room" type="button" data-room="' + esc(r.id) + '" style="left:' + r.x + '%;top:' + r.y + '%">' + esc(r.label) + "</button>";
+    }).join("");
 
     $("#desk-list").innerHTML = agents.map((a) => {
       const ac = ACCENTS[a.accent] || ACCENTS.green;
@@ -1364,7 +1383,11 @@ table.ms-table tr:last-child td{border-bottom:0}
         "</span></button>";
     }).join("") + pending.map((m, i) =>
       '<button class="desk is-pending' + (m.status_tone === "wait" ? "" : " is-backup") + '" type="button" data-room="' + esc(m.id || m.room) + '">' +
-        '<span class="av" aria-hidden="true"><span>' + esc(m.name.slice(0, 1)) + '</span></span>' +
+        '<span class="av' + (m.avatar ? " has-img" : "") + '" aria-hidden="true">' +
+          (m.avatar
+            ? '<img src="' + esc(m.avatar) + '" alt="" width="44" height="44" loading="lazy" />'
+            : '<span>' + esc(m.name.slice(0, 1)) + '</span>') +
+        '</span>' +
         '<span class="d-body">' +
           '<span class="d-top"><span class="d-name">' + esc(m.name) + '</span><span class="d-animal ' + (m.status_tone === "wait" ? "is-wait" : "is-backup") + '">' + esc(m.status) + '</span></span>' +
           '<span class="d-role">' + esc(m.seat || m.room) + ' · ' + esc((agents.length + i + 1) + "번째 자리") + '</span>' +
