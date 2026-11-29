@@ -4,13 +4,13 @@
     ".read": false,
     ".write": false,
     "messages": {
-      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === 'poniq2027@gmail.com' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === 'poniq2027@gmail.com' || auth.token.email === '<ALLOWED_EMAIL_3>')",
       ".indexOn": ["createdAt"]
     },
     "meta": {
       ".read": true,
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === 'poniq2027@gmail.com' || auth.token.email === '<ALLOWED_EMAIL_3>')"
     }
   }
 }
