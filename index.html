@@ -51,7 +51,7 @@ ul,ol{list-style:none}
 .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
 
 /* ---------- top bar ---------- */
-.topbar{position:sticky;top:0;z-index:40;background:rgba(251,246,236,.82);backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid rgba(233,223,208,.9)}
+.topbar{position:sticky;top:0;z-index:60;background:rgba(251,246,236,.92);backdrop-filter:saturate(140%) blur(10px);-webkit-backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid rgba(233,223,208,.9)}
 .topbar-in{display:flex;align-items:center;gap:14px;padding:11px 0}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
 .mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(160deg,#F5EBD9,#EBDCC4);border:1px solid #E0CDB2;display:grid;place-items:center;box-shadow:0 1px 0 #fff inset,0 6px 14px -10px rgba(74,49,32,.7);flex:none}
@@ -403,7 +403,7 @@ ul,ol{list-style:none}
 .fg-head h3::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--sage-m);flex:none}
 .fg-head .fg-note{font-size:10.5px;color:var(--ink-3);font-weight:700;letter-spacing:-.1px}
 .fg-head .tag{margin-left:auto}
-.board > section{scroll-margin-top:80px}
+.board > section{scroll-margin-top:calc(var(--hdr-h,62px) + var(--tabbar-h,74px) + 12px)}
 .mini{font-size:10.5px;font-weight:700;color:var(--ink-3);border:1px dashed var(--line);border-radius:999px;padding:3px 8px;background:rgba(255,253,249,.6)}
 
 /* ---------- board ---------- */
@@ -729,8 +729,11 @@ table.ms-table tr:last-child td{border-bottom:0}
 .foot p{font-size:10.5px;color:var(--ink-3);line-height:1.5}
 .sign{margin-top:14px;text-align:center;font-size:10px;color:#A99C8D;letter-spacing:.2px}
 
+/* ---------- 상단 틀 고정(엑셀 틀 고정) — 헤더 + 화면 전환 탭 줄까지 스크롤해도 붙어 있습니다 ---------- */
+.tabbar{position:sticky;top:var(--hdr-h,62px);z-index:55;padding:14px 0 9px;background:rgba(249,244,235,.95);backdrop-filter:saturate(140%) blur(10px);-webkit-backdrop-filter:saturate(140%) blur(10px);box-shadow:0 14px 22px -22px rgba(74,49,32,.95)}
+
 /* ---------- mode tabs (비서현황 / 실시간 지시 / AI Learning Hub) ---------- */
-.modetabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:14px 0 0;padding:5px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#F7F1E6);border:1px solid var(--line);box-shadow:var(--shadow-1)}
+.modetabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;padding:5px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#F7F1E6);border:1px solid var(--line);box-shadow:var(--shadow-1)}
 .modetab{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:var(--ink-2);font-size:12.5px;font-weight:800;letter-spacing:-.2px;cursor:pointer;transition:.16s ease}
 .modetab:hover{background:rgba(255,255,255,.62);color:var(--ink)}
 .modetab[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 0 #fff inset,0 0 0 1px var(--line-soft),0 10px 18px -14px rgba(74,49,32,.95)}
@@ -961,7 +964,7 @@ table.ms-table tr:last-child td{border-bottom:0}
   .brand p{display:none}
   .tl-row{grid-template-columns:1fr}
   .tl-detail{min-height:0}
-  .board > section{scroll-margin-top:76px}
+  .board > section{scroll-margin-top:calc(var(--hdr-h,52px) + var(--tabbar-h,70px) + 10px)}
   .qlink{font-size:11px;padding:6px 9px 6px 6px}
   /* 좁은 화면 — 섹션 제목이 태그에 밀리지 않게 줄바꿈 허용 */
   .sect-head{flex-wrap:wrap;row-gap:6px}
@@ -1002,7 +1005,7 @@ table.ms-table tr:last-child td{border-bottom:0}
   .stage-3d{transform:none}
 }
 @media print{
-  .topbar,.quicknav,.modetabs,#view-chat,#view-learning{display:none}
+  .topbar,.tabbar,.quicknav,.modetabs,#view-chat,#view-learning{display:none}
   body{background:#fff}
   .card{break-inside:avoid;box-shadow:none}
 }
@@ -1076,13 +1079,17 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   </div>
 </header>
 
-<div class="wrap">
+<div class="tabbar" id="tabbar">
+ <div class="wrap">
   <div class="modetabs" role="tablist" aria-label="화면 전환">
     <button class="modetab" type="button" role="tab" data-view="board" aria-selected="true">📊 비서현황</button>
     <button class="modetab" type="button" role="tab" data-view="chat" aria-selected="false">💬 실시간 지시<span class="mt-badge" id="chat-badge" aria-hidden="true">0</span></button>
     <button class="modetab" type="button" role="tab" data-view="learning" aria-selected="false">📚 AI Learning Hub</button>
   </div>
+ </div>
+</div>
 
+<div class="wrap">
   <div class="view" id="view-board">
   <nav class="quicknav" aria-label="현황판 바로가기">
     <div class="qnav-in" id="qnav">
@@ -1207,13 +1214,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           <span class="sect-num">03</span>
           <div>
             <h2 class="sect-title" id="s3t">체험단 마감일 · 신규 체험단</h2>
-            <p class="sect-sub">D-5 마감 일정 + pickle-ops 48시간 신규 스캔</p>
+            <p class="sect-sub">마감일이 남은 일정 전부 + pickle-ops 48시간 신규 스캔</p>
           </div>
           <div class="sect-tags"><span class="tag live" id="deadline-tag">실데이터</span></div>
         </div>
         <div class="cm-grid">
           <div class="panel" aria-labelledby="s3a">
-            <h3 id="s3a">마감 일정<span class="tag wood">D-5 · 초과</span></h3>
+            <h3 id="s3a">마감 일정<span class="tag wood">남은 전부 · 초과</span></h3>
             <div id="dep-overdue"></div>
             <div class="dep-list" id="dep-list2"></div>
             <p class="foot-note" id="deadline-note"></p>
@@ -2646,14 +2653,36 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }
   }
 
-  /* ---------------- 03 deadlines (마감 초과 + D-DAY ~ D-5) ---------------- */
+  /* ---------------- 03 deadlines (마감 초과 + 마감일이 남은 일정 전부) ---------------- */
+  /* 이미 끝난 블로그 체험단 판정 — completed 플래그와 상태·진행단계 문구를 함께 봅니다.
+     '마감 임박'·'예정'·'미완료'는 진행 중이라 완료가 아닙니다. */
+  function deadlineDone(d) {
+    if (!d) return false;
+    if (d.completed === true) return true;
+    const raw = [d.status, d.stage, d.label, d.state].filter(Boolean).join(" ");
+    const t = String(raw).replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+    /* 납품 항목이 모두 '발행 완료' + '제출/등록 완료'면 끝난 건으로 봅니다 */
+    const dl = Array.isArray(d.deliverables) ? d.deliverables : [];
+    const allDone = dl.length > 0 && dl.every((x) =>
+      /발행\s*완료/.test(String(x.publish || "")) && /(제출|등록)\s*완료/.test(String(x.submit || "")));
+    if (!t) return allDone;
+    /* 진행 중을 가리키는 말을 먼저 봅니다 — '마감 임박'·'미완료'·'예정'은 끝난 건이 아닙니다 */
+    if (/마감\s*임박|미완료|미\s*완료|진행\s*중|진행중|예정/.test(t)) return false;
+    if (/^(완료(\s|$)|완료\s*확인|done$|completed$|closed$|마감$)/i.test(t)) return true;
+    if (/(발행|포스팅|등록|제출)\s*완료/.test(t)) return true;
+    return allDone;
+  }
+
   function renderDeadlines() {
-    const all = (office.deadlines || []).slice().sort((a, b) => (a.due || "").localeCompare(b.due || ""));
-    const within = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd >= 0 && dd <= 5; });
+    const source = office.deadlines || [];
+    /* 이미 완료된 블로그 체험단은 03 대시보드에 보이지 않게 합니다 */
+    const open = source.filter((d) => !deadlineDone(d));
+    const doneCount = source.length - open.length;
+    const all = open.slice().sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+    /* 마감일이 남은 일정은 최근 5일로 자르지 않고 전부 보여 줍니다 */
+    const upcoming = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd >= 0; });
     /* 지난 일정은 숨기지 않습니다 — 미완료만 '마감 초과'로 모아 남깁니다. */
-    const over = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd < 0 && d.completed !== true; });
-    const donePast = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd < 0 && d.completed === true; });
-    const hidden = all.length - within.length - over.length - donePast.length;
+    const over = all.filter((d) => { const dd = daysUntil(d.due); return dd != null && dd < 0; });
 
     const ovBox = $("#dep-overdue");
     if (ovBox) {
@@ -2664,30 +2693,29 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         : "";
     }
 
-    const ds = within.filter((d) => showOwner(d.owner));
+    const ds = upcoming.filter((d) => showOwner(d.owner));
     const dtag = $("#deadline-tag");
     if (dtag) {
-      const pool = within.length ? within : over;
+      const pool = upcoming.length ? upcoming : over;
       const allReal = pool.length > 0 && pool.every((d) => d.sample === false);
       const anyReal = pool.some((d) => d.sample === false);
-      const base = within.length ? "D-5 이내 " + within.length + "건" : "D-5 이내 없음";
+      const base = upcoming.length ? "남은 마감 " + upcoming.length + "건" : "남은 마감 없음";
       dtag.textContent = base + (allReal ? " · 실데이터" : anyReal ? " · 일부 샘플" : "") +
         (over.length ? " · 초과 " + over.length + "건" : "");
       dtag.className = "tag " + (over.length ? "danger" : allReal ? "live" : "sample");
     }
     $("#dep-list2").innerHTML = ds.length
       ? ds.map((d) => depRow(d, {})).join("")
-      : emptyNote(filterName() + " 담당 D-5 안 마감 일정이 없습니다");
+      : emptyNote(filterName() + " 담당 남은 마감 일정이 없습니다");
     const note = $("#deadline-note");
     if (note) {
       const parts = [];
-      if (hidden) parts.push("D-5 밖 일정 " + hidden + "건은 표시하지 않습니다");
       if (over.length) parts.push("마감이 지난 미완료 " + over.length + "건은 위에 '마감 초과'로 따로 표시합니다");
-      if (donePast.length) parts.push("지난 완료 " + donePast.length + "건은 목록에서 뺀니다");
+      if (doneCount) parts.push("완료된 블로그 체험단 " + doneCount + "건은 목록에서 뺐습니다");
       note.textContent = (parts.length
         ? parts.join(" · ") + ". "
-        : "D-DAY부터 D-5까지 마감되는 일정입니다. ") +
-        "발행 완료와 체험단 플랫폼 제출 완료는 따로 표기합니다. 출처: 「2026 블로그 운영 현황」 시트 마감 기록 + pickle-ops 48시간 스캔(11-29 00:15) · 담당 피클 확인 11-29 10:00";
+        : "마감일이 남은 일정을 5일 제한 없이 모두 표시합니다. ") +
+        "발행 완료와 체험단 플랫폼 제출 완료는 따로 표기합니다. 출처: 「2026 블로그 운영 현황」 시트 마감 기록 + pickle-ops 48시간 스캔(11-29 00:15) · 담당 피클 확인 11-29 21:10";
     }
   }
 
@@ -2696,9 +2724,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const nc = (office.radar || {}).new_campaigns || {};
     const ncOwner = nc.owner || "꼬미";
     const show = showOwner(ncOwner);
+    /* 이미 끝난 블로그 체험단 건은 신규 목록·숫자에서도 빼고 셉니다 */
+    const list = Array.isArray(nc.items) ? nc.items : Array.isArray(nc.campaigns) ? nc.campaigns : [];
+    const openList = list.filter((x) => !deadlineDone(x));
+    const liveN = list.length ? openList.length : nc.live;
     const live = $("#new-live");
     if (!live) return;
-    live.textContent = show ? num(nc.live) : "—";
+    live.textContent = show ? num(liveN) : "—";
     const at = nc.live_at ? nc.live_at.replace("T", " ").slice(5, 16) : "";
     const note = $("#new-live-note");
     if (note) {
@@ -3067,6 +3099,27 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   }
 
   /* 화면 틀 — 로그인 전에도 디오라마·캐릭터·시계는 그대로 돕니다 */
+  function initStickyChrome() {
+    /* 헤더 높이를 재서 탭 줄(tabbar)이 바로 아래에 붙게 합니다 — 모바일·글꼴 로딩 뒤에도 다시 맞춥니다.
+       앵커로 섹션을 건너뛸 때 제목이 가려지지 않도록 --hdr-h·--tabbar-h 를 scroll-margin 에서도 씁니다. */
+    const hdr = document.querySelector(".topbar");
+    const tab = document.querySelector("#tabbar");
+    const root = document.documentElement;
+    const sync = () => {
+      if (hdr) root.style.setProperty("--hdr-h", Math.round(hdr.getBoundingClientRect().height) + "px");
+      if (tab) root.style.setProperty("--tabbar-h", Math.round(tab.getBoundingClientRect().height) + "px");
+    };
+    sync();
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(sync);
+      if (hdr) ro.observe(hdr);
+      if (tab) ro.observe(tab);
+    }
+    window.addEventListener("resize", sync, { passive: true });
+    window.addEventListener("load", sync);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync).catch(() => {});
+  }
+
   function bootChrome() {
     bindApprovals();
     const fbClear = $("#fb-clear");
@@ -3090,6 +3143,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
     bindSheet();
     window.addEventListener("office:live", refreshPinStates);
+    initStickyChrome();
     initTilt();
     initSpy();
     tickClock();
