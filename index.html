@@ -1189,7 +1189,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       <section class="card">
         <h3>샘플 표시 안내</h3>
         <p id="prov-sample"></p>
-        <p style="margin-top:7px">공개 페이지입니다. 개인정보·정산 금액·계정 비밀번호는 담지 않습니다.</p>
+        <p style="margin-top:7px">승인된 Google 계정만 보는 페이지입니다. 개인정보·정산 금액·계정 비밀번호는 담지 않습니다.</p>
       </section>
     </div>
 
@@ -2853,7 +2853,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (syncInstalled) return;
     syncInstalled = true;
     Object.keys(SYNC_DEFS).forEach((id) => {
-      const sec = document.getElementById("s" + id);
+      const sec = document.getElementById("s" + String(Number(id)));   /* "01" → #s1 */
       if (!sec) return;
       const head = sec.querySelector(".sect-head");
       if (!head) return;
