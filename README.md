@@ -130,8 +130,11 @@ data/parts/chati.json           채티 담당 (전략 · 대량 원고)
 data/metrics/public-feed.json   블로그 공개 지표 자동 수집 결과 (Actions 가 씀)
 data/office-state.json          ↑ 를 병합한 화면용 파일 (자동 생성 · 직접 고치지 않음)
 data/sns-metrics.json           ↑ 를 병합한 화면용 파일 (자동 생성 · 직접 고치지 않음)
-assets/office-diorama.webp      바다 전망 3D 미니어처 (1600×900, 다섯 자리)
-assets/agents/*.webp            캐릭터 아바타 5종
+assets/office-diorama.webp      바다 전망 3D 미니어처 (1600×900, 다섯 자리) — Phase 1 원본, 지금 화면은 쓰지 않음
+assets/scene/office-empty.webp  빈 사무실 배경 (1600×900) — 캐릭터 없는 기본 레이어
+assets/scene/sea-*.webp         시간대별 바다 전망 4종 (morning · day · sunset · night)
+assets/char/*.webp              앉은 자세 캐릭터 스프라이트 5종 (320×320, 알파)
+assets/agents/*.webp            캐릭터 아바타 5종 (이름표·데스크 목록)
 scripts/build_data.py           파트 JSON 병합 → 화면용 JSON 2개
 scripts/fetch_public_metrics.py 네이버 공개 RSS·방문자수 수집
 scripts/embed_data.py           화면용 JSON 을 index.html 안에 다시 심기
@@ -139,7 +142,7 @@ scripts/embed_data.py           화면용 JSON 을 index.html 안에 다시 심�
 .github/workflows/sync-data.yml       파트 JSON 변경 시 자동 병합 (미활성)
 docs/actions/                   위 두 워크플로우 원본 + 활성화 절차
 docs/data-guide.md              데이터 필드 설명
-docs/interactive-office-assets.md  Phase 2 그림 리소스 규격(배경·캐릭터 스프라이트)
+docs/interactive-office-assets.md  Phase 2 그림 리소스 규격(배경·캐릭터 스프라이트) — 적용 완료
 docs/chat-room.md               실시간 지시 방(Realtime Database) 필드·감시 규칙
 ```
 
