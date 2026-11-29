@@ -181,11 +181,8 @@ ul,ol{list-style:none}
 #stage[data-tod="night"] .mon.back.on{opacity:.55}
 @keyframes monHalo{0%,100%{opacity:.5}50%{opacity:.68}}
 
-/* 야간 소등 — 대기·휴식·사용량 소진 자리만 어둡게 */
-#dimmed{position:absolute;inset:0;z-index:5;pointer-events:none}
-.seat-dim{position:absolute;width:26%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(3,7,18,.8),rgba(3,7,18,.42) 58%,rgba(3,7,18,0) 82%);opacity:0;transition:opacity 1.9s ease;mix-blend-mode:multiply}
-#stage[data-tod="night"] .seat-dim.on{opacity:.9;animation:dimBreath 7s ease-in-out infinite}
-@keyframes dimBreath{0%,100%{opacity:.88}50%{opacity:.66}}
+/* 야간 소등 폐지 (2026-11-29 대표님 지시) — 바다 배경(sea-night)에 달·별·등대와 따뜻한 실내 조명이
+   이미 들어 있어, 어둡게 덮는 오버레이는 두지 않습니다. 야간에도 실내는 밝고 따뜻하게 유지됩니다. */
 
 /* ============================================================
    Phase 3 — 상태에 따라 동작이 바뀌는 캐릭터 (2순위 동작 스프라이트 35종)
@@ -203,14 +200,13 @@ ul,ol{list-style:none}
 .actor[data-seat="kkoomi"][data-pose="typing"]>span.ai{transform:scaleX(-1)}
 .actor>span.ai>img{grid-area:1/1;display:block;width:100%;height:auto;transform-origin:50% 100%;will-change:transform,opacity;opacity:0;transition:opacity .2s ease}
 .actor>span.ai>img.is-on{opacity:1}
-#stage[data-tod="sunset"] .actor img{filter:sepia(.05) saturate(1.04) brightness(.99)}
-#stage[data-tod="night"] .actor img{filter:brightness(.86) saturate(.94)}
+/* 야간에도 캐릭터·말풍선 밝기는 주간과 같게 둡니다(시간대 색 보정 필터 없음, 2026-11-29 지시) */
 .actor[data-pose="typing"]>span.ai>img.is-on{animation:typeBob 2.4s ease-in-out infinite}
 .actor[data-state="live"][data-pose="typing"]>span.ai>img.is-on{animation-duration:1.15s}
 .actor[data-state="idle"][data-pose="typing"]>span.ai>img.is-on{animation:breath 5.6s ease-in-out infinite}
 .actor[data-pose="talk-approve"]>span.ai>img.is-on{animation:approveBob 2.8s ease-in-out infinite}
 .actor[data-pose="carry-doc"]>span.ai>img.is-on{animation:carryBob 1.5s ease-in-out infinite}
-.actor[data-pose="rest"]>span.ai>img.is-on{animation:slump 6.4s ease-in-out infinite;filter:brightness(.84) saturate(.9)}
+.actor[data-pose="rest"]>span.ai>img.is-on{animation:slump 6.4s ease-in-out infinite}
 .actor[data-pose^="walk"]>span.ai>img.is-on{animation:walkBob .92s ease-in-out infinite}
 @keyframes typeBob{0%,100%{transform:translateY(0) rotate(0)}22%{transform:translateY(-.9%) rotate(-.18deg)}44%{transform:translateY(-.2%) rotate(0)}68%{transform:translateY(-1.1%) rotate(.18deg)}}
 @keyframes approveBob{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-1.6%) rotate(-1.1deg)}70%{transform:translateY(-1.4%) rotate(1.1deg)}}
@@ -239,8 +235,7 @@ ul,ol{list-style:none}
 #stage[data-tod="day"] .gdesk{background-image:url(assets/scene/fg-gomdeng-desk-day.webp)}
 #stage[data-tod="sunset"] .gdesk{background-image:url(assets/scene/fg-gomdeng-desk-sunset.webp)}
 #stage[data-tod="night"] .gdesk{background-image:url(assets/scene/fg-gomdeng-desk-night.webp)}
-/* 정면 착석 스프라이트는 주황이 밝아 야간에 혼자 떠 보입니다 — 곰뎅만 조금 더 눌러 앉힙니다 */
-#stage[data-tod="night"] .actor[data-seat="gomdeng"] img{filter:brightness(.78) saturate(.9)}
+/* 정면 착석 스프라이트도 시간대와 무관하게 같은 밝기 — 별도 야간 필터를 두지 않습니다 */
 @media (prefers-reduced-motion:reduce){.actor>span.ai>img,.actor .bub,.mon{animation:none!important}.actor{transition:none}}
 
 
@@ -1002,7 +997,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
             <div id="actors" aria-hidden="true"></div>
             <div id="actor-fg" aria-hidden="true"></div>
             <div id="fg-gomdeng-desk" class="gdesk" aria-hidden="true"></div>
-            <div id="dimmed" aria-hidden="true"></div>
             <div id="pins"></div>
           </div>
           <span class="tod-chip" id="tod-chip"><b>낮</b><span>10:00–17:00 KST</span></span>
@@ -1593,11 +1587,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     kkoomi:  { x: 12.0, y: 73.5 },
     porori:  { x: 71.2, y: 81.6 }
   };
-  /* 야간 소등·모니터 후광 좌표는 이름표가 아니라 캐릭터 몸통 중심 (Phase 2 빈 사무실 기준) */
-  const SEAT_CENTER = {
-    gomdeng: { x: 57.2, y: 25 }, mungchi: { x: 41.5, y: 47 }, chati: { x: 73.2, y: 50 },
-    kkoomi: { x: 22.8, y: 64 }, porori: { x: 61.5, y: 63 }
-  };
+  /* 야간 소등 오버레이는 2026-11-29 지시로 폐지 — SEAT_CENTER 좌표도 함께 삭제했습니다.
+     (야간에도 실내는 sea-night.webp 의 달·별·등대 불빛과 따뜻한 조명 그대로 밝게 유지) */
   /* 모니터 영역(%) — 실제 업무 중(working)일 때만 은은한 화면 빛이 돕니다.
      Phase 2부터는 부드러운 방사형 후광이라 x·y 는 중심, w·h 는 지름입니다.
      back:true 는 모니터 뒷면이 보이는 자리(곰뎅)라 화면 대신 후광으로 그립니다. */
@@ -2005,20 +1996,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       ).join("")).join("");
       mon.dataset.built = "1";
     }
-    const dim = $("#dimmed");
-    if (dim && !dim.dataset.built) {
-      dim.innerHTML = Object.keys(PINS).map((id) => {
-        const c = SEAT_CENTER[id] || PINS[id];
-        return '<i class="seat-dim" data-seat="' + id + '" style="left:' + c.x + '%;top:' + c.y + '%"></i>';
-      }).join("");
-      dim.dataset.built = "1";
-    }
     stageSeats().forEach((s) => {
       const st = seatState(s);
       const busy = st.key === "work" || st.key === "live";
-      const away = st.key === "rest" || st.key === "idle";
       $$('.mon[data-seat="' + s.id + '"]').forEach((el) => el.classList.toggle("on", busy));
-      $$('.seat-dim[data-seat="' + s.id + '"]').forEach((el) => el.classList.toggle("on", away));
     });
   }
 
