@@ -2142,6 +2142,7 @@ table.ms-table tr:last-child td{border-bottom:0}
         return r.json();
       })
       .then((data) => {
+        if (authCfg.enabled && !authCfg.user) return;
         const list = normalize(data);
         trackUnread(list);
         state.messages = list;
@@ -2251,6 +2252,8 @@ table.ms-table tr:last-child td{border-bottom:0}
     state.speaker = storeGet(SPEAKER_KEY, "boss");
     if (!SPEAKERS[state.speaker]) state.speaker = "boss";
 
+    initAuth();
+
     const sel = $("#chat-speaker");
     if (sel) {
       sel.value = state.speaker;
@@ -2304,8 +2307,6 @@ table.ms-table tr:last-child td{border-bottom:0}
       if (document.hidden) stopPoll();
       else if (!(authCfg.enabled && !authCfg.user)) { refresh(); startPoll(); }
     });
-
-    initAuth();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
