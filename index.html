@@ -664,6 +664,26 @@ table.week td.acct{text-align:left;padding-left:9px;min-width:150px}
 .acct-in img{width:24px;height:24px;border-radius:8px;object-fit:cover;border:1px solid #fff;box-shadow:0 0 0 1px var(--line)}
 .acct-in b{font-size:11.5px;font-weight:800;display:block;line-height:1.2}
 .acct-in span{font-size:9.5px;color:var(--ink-3);font-weight:700}
+/* 06 발행 수량 표 — 좁은 화면(390px)에서도 왼쪽 '채널' 칸을 최소 폭으로 줄여 월~일 7요일이 잘리지 않고 한 화면에 들어오게 */
+@media (max-width:600px){
+  .week-wrap{overflow-x:auto}
+  table.week{min-width:0;table-layout:fixed;font-size:10px}
+  table.week th,table.week td{padding:6px 1px;font-size:10px}
+  table.week thead th{font-size:9.5px;letter-spacing:0}
+  table.week thead th .dt{font-size:8px;letter-spacing:-.2px}
+  table.week td.acct{width:62px;min-width:0;padding:6px 2px 6px 5px}
+  .acct-in{gap:0;min-width:0}
+  .acct-in img{display:none}
+  .acct-in>span{min-width:0;display:block}
+  .acct-in b{font-size:9.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acct-in span span{display:block;font-size:8px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acct-h{display:none} /* 좁은 화면에서는 '비공개 ·'(핸들)를 빼고 담당 이름만 */
+  table.week th:nth-last-child(2),table.week td:nth-last-child(2),
+  table.week th:last-child,table.week td:last-child{width:26px}
+  table.week thead th:nth-last-child(2),table.week thead th:last-child{font-size:8.5px;line-height:1.2}
+  table.week td.cnt{font-size:10.5px;font-weight:700}
+  table.week td.tot{font-size:10px}
+}
 td.cnt{font-variant-numeric:tabular-nums;font-weight:800;font-size:12px}
 td.cnt.on{color:var(--sage-d);background:rgba(211,231,215,.34)}
 td.cnt.off{color:#C3B6A6;font-weight:700}
@@ -3587,9 +3607,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }
     const today = kstTodayISO();
     const dueByDate = dueCountByDate();
+    const todayOk = /^\d{4}-\d{2}-\d{2}$/.test(today);
     const days = plan.days
       .map((d) => ({ date: String((d && d.date) || "").slice(0, 10), events: (d && Array.isArray(d.events)) ? d.events : [] }))
-      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date));
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date))
+      /* 자정을 넘긴 직후 서버 푸시(00:05) 전이라도 지난 날짜는 화면에 남기지 않습니다 — 표시 범위·일수도 남은 날 기준으로 계산됩니다. */
+      .filter((d) => !todayOk || d.date >= today)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     if (!days.length) { sec.hidden = true; list.innerHTML = ""; return; }
     list.innerHTML = days.map((d) => {
       const wk = dowOf(d.date);
@@ -3643,7 +3667,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const sum = arr.reduce((a, b) => a + (b || 0), 0);
       return '<tr' + (c.sample === false ? ' class="tatu"' : "") + ">" +
         '<td class="acct"><span class="acct-in"><img src="' + esc(c.avatar) + '" alt="" width="24" height="24" loading="lazy" />' +
-          "<span><b>" + esc(c.name) + "</b><span>" + esc(c.handle) + " · " + esc(c.owner) + "</span></span></span></td>" +
+          "<span><b>" + esc(c.name) + "</b><span><span class=\"acct-h\">" + esc(c.handle) + " · </span>" + esc(c.owner) + "</span></span></span></td>" +
         cells +
         '<td class="tot">' + sum + "</td>" +
         '<td class="tot">' + (c.publish_target != null ? c.publish_target : "—") + "</td></tr>";
