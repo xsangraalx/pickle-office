@@ -1076,6 +1076,9 @@ table.ms-table tr[hidden]{display:none!important}
 .ltag.st-applied{background:var(--green-l);border-color:#CFE5D4;color:#2E6B46}
 .ltag.st-other,.ltag.muted{background:#F4EEE3;border-color:#E7DCC9;color:var(--ink-2)}
 .ltag.reco{background:#FFF6DE;border-color:#E6CE96;color:#8A6A2A}
+.ltag.cost{background:#EAF4EC;border-color:#BFDCC6;color:#2F6B45}
+.ltag.cost[data-cost="국비"]{background:#FFF3E0;border-color:#EBCE9A;color:#8A5E13}
+.lchip .lct{font-weight:800;opacity:.62;font-variant-numeric:tabular-nums;font-size:10px}
 .li-act{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:3px}
 .lbtn{font:inherit;font-size:10.5px;font-weight:800;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;transition:.14s ease;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
 .lbtn:hover{border-color:#D5C5AC;color:var(--ink);transform:translateY(-1px)}
@@ -5461,7 +5464,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   const ITEMS = "/learningHub/items";
   const POLL_MS = 15000;
 
-  const CATS = ["숏폼", "블로그", "자동화", "도구"];
+  const CATS = ["숏폼", "블로그", "자동화", "도구", "국가·국비"];
   const STATUSES = ["미시청", "학습중", "적용완료"];
   const OWNERS = ["대표님", "채티", "꼬미", "곰뎅", "포로리", "뭉치"];
   /* 노션·원문에서 다른 표기가 들어와도 3단계로 안전하게 읽습니다. 쓰기는 항상 3단계 값. */
@@ -5597,6 +5600,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       practice: String(raw.practiceTask || raw.practice || ""),
       durationMin: isFinite(dur) && dur > 0 ? Math.round(dur) : null,
       difficulty: String(raw.difficulty || ""),
+      /* 수강 조건 — 완전 무료(0원)와 국비지원(내일배움카드·자부담)을 배지로 구분 */
+      cost: String(raw.cost || "").trim(),
+      costNote: String(raw.costNote || "").trim(),
       priorityText: prio,
       priority: priorityRank(prio),
       completedAt: String(raw.completedAt || "").trim(),
@@ -5687,7 +5693,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (p) p.textContent = n.all ? pct + "%" : "—";
     if (bar) bar.style.width = pct + "%";
     if (wrap) wrap.setAttribute("aria-valuenow", String(pct));
-    if (sub) sub.textContent = n.all ? "완료 " + n.done + " / 전체 " + n.all + "건 · 대기 " + n.wait + " · 진행 중 " + n.doing : "등록된 학습자료가 없습니다";
+    let text = n.all ? "완료 " + n.done + " / 전체 " + n.all + "건 · 대기 " + n.wait + " · 진행 중 " + n.doing : "등록된 학습자료가 없습니다";
+    if (n.all && S.cat !== "전체") {
+      const pick = S.items.filter((it) => it.category === S.cat);
+      if (pick.length) text += " · " + S.cat + " 완료 " + pick.filter((it) => it.status === "적용완료").length + " / " + pick.length;
+    }
+    if (sub) sub.textContent = text;
   }
 
   /* 비서현황의 `AI 역량 개발` 위젯 — 같은 실제 데이터로 요약 지표만 그립니다 */
@@ -5764,18 +5775,22 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '</button>'
     ).join("");
   }
-  function chip(group, value, on, extra) {
-    return '<button class="lchip' + (extra ? " " + extra : "") + '" type="button" data-f="' + group + '" data-v="' + esc(value) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(value === "전체" ? "전체" : value) + '</button>';
+  function chip(group, value, on, extra, count) {
+    return '<button class="lchip' + (extra ? " " + extra : "") + '" type="button" data-f="' + group + '" data-v="' + esc(value) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(value === "전체" ? "전체" : value) + (count != null ? ' <b class="lct">' + esc(count) + '</b>' : '') + '</button>';
   }
   function renderFilters() {
     const catEl = $("#learn-cat"), stEl = $("#learn-status");
+    const stN = {};
+    S.items.forEach((it) => { stN[it.status] = (stN[it.status] || 0) + 1; });
+    const catN = {};
+    S.items.forEach((it) => { catN[it.category] = (catN[it.category] || 0) + 1; });
     if (catEl) {
       const cats = CATS.slice();
       S.items.forEach((it) => { if (!it.categoryKnown && cats.indexOf(it.category) < 0 && cats.length < 10) cats.push(it.category); });
-      catEl.innerHTML = '<span class="cl">분야</span>' + chip("cat", "전체", S.cat === "전체") + cats.map((c) => chip("cat", c, S.cat === c)).join("");
+      catEl.innerHTML = '<span class="cl">분야</span>' + chip("cat", "전체", S.cat === "전체", "", S.items.length) + cats.map((c) => chip("cat", c, S.cat === c, "", catN[c] || 0)).join("");
     }
     if (stEl) {
-      stEl.innerHTML = '<span class="cl">상태</span>' + chip("status", "전체", S.status === "전체") + STATUSES.map((s) => chip("status", s, S.status === s)).join("") +
+      stEl.innerHTML = '<span class="cl">상태</span>' + chip("status", "전체", S.status === "전체", "", S.items.length) + STATUSES.map((s) => chip("status", s, S.status === s, "", stN[s] || 0)).join("") +
         '<button class="lchip fav" type="button" data-f="fav" data-v="1" aria-pressed="' + (S.fav ? "true" : "false") + '">★ 즐겨찾기만</button>';
     }
     const dur = $("#learn-dur");
@@ -5806,6 +5821,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function emptyBox(text) {
     return '<div class="empty-note learn-empty"><i aria-hidden="true">·</i><span>' + esc(text) + '</span></div>';
   }
+  function costTag(v) {
+    if (v !== "무료" && v !== "국비") return "";
+    return '<span class="ltag cost" data-cost="' + esc(v) + '">' + (v === "국비" ? "국비지원" : "완전 무료") + '</span>';
+  }
   function card(it) {
     const next = NEXT[it.status];
     return '<article class="li-card" data-key="' + esc(it.key) + '" data-status="' + esc(it.status) + '">' +
@@ -5817,6 +5836,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '<div class="li-meta">' +
         '<span class="ltag ' + (STATUS_TONE[it.status] || "st-other") + '">' + esc(it.status) + '</span>' +
         '<span class="ltag cat">' + esc(it.category) + '</span>' +
+        costTag(it.cost) +
         (it.recommended ? '<span class="ltag reco">✨ 추천</span>' : '') +
         (it.applied === true ? '<span class="ltag apply-true">업무 적용 ✓</span>' : '') +
         (it.owner ? '<span class="ltag muted">' + esc(it.owner) + '</span>' : '') +
@@ -5863,6 +5883,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     p.push('<div class="li-meta">' +
       '<span class="ltag ' + (STATUS_TONE[it.status] || "st-other") + '">' + esc(it.status) + '</span>' +
       '<span class="ltag cat">' + esc(it.category) + '</span>' +
+      costTag(it.cost) +
       (it.recommended ? '<span class="ltag reco">✨ 피클 추천</span>' : '') +
       (it.favorite ? '<span class="ltag reco">★ 즐겨찾기</span>' : '') +
     '</div>');
@@ -5873,6 +5894,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       if (it.applyPlan) p.push(sec("업무 적용 방법", it.applyPlan));
       if (it.practice) p.push(sec("실습 과제", it.practice));
     }
+    const costHead = it.cost === "국비" ? "국비지원" : it.cost === "무료" ? "완전 무료" : "";
+    const costText = [costHead, it.costNote || ""].filter(Boolean).join(" · ");
+    if (costText) p.push(sec("수강 조건 · 비용", costText));
     if (safeUrl(it.url)) p.push('<div class="lm-sec"><h4>참고 자료 · 원문</h4><p><a href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(it.url) + '</a></p></div>');
     p.push('<div class="lm-sec"><h4>핵심 메모 · 개인 학습 메모</h4>' +
       '<textarea class="lm-memo" id="lm-memo" maxlength="4000" placeholder="읽은 소감, 내 업무에 어떻게 쓸지 적어 두세요">' + esc(it.memo) + '</textarea>' +
@@ -5965,6 +5989,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       field("링크 (URL) *", '<input name="url" type="text" inputmode="url" maxlength="600" value="' + esc(it.url || "") + '" placeholder="https://"><span class="hint" id="lm-form-note">저장 전 URL·같은 주제(제목) 중복을 확인합니다.</span>', "full") +
       field("분야", '<select name="category">' + catOpts.map((c) => '<option value="' + esc(c) + '"' + (c === (it.category || "숏폼") ? " selected" : "") + '>' + esc(c) + '</option>').join("") + '</select>') +
       field("상태", '<select name="status">' + STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === st ? " selected" : "") + '>' + esc(s) + '</option>').join("") + '</select>') +
+      field("수강 조건", '<select name="cost">' + [["", "—"], ["무료", "완전 무료(0원)"], ["국비", "국비지원(내일배움카드·자부담)"]].map((v) => '<option value="' + esc(v[0]) + '"' + (v[0] === (it.cost || "") ? " selected" : "") + '>' + esc(v[1]) + '</option>').join("") + '</select>') +
+      field("비용 메모 (선택)", '<input name="costNote" type="text" maxlength="160" value="' + esc(it.costNote || "") + '" placeholder="예: 내일배움카드 필요 · 자부담 10%">') +
       field("등록자", '<select name="owner">' + ownerOpts.map((o) => '<option value="' + esc(o) + '"' + (o === owner ? " selected" : "") + '>' + esc(o) + '</option>').join("") + '</select>') +
       field("등록일", '<input name="createdAt" type="date" value="' + esc(it.createdAt || today()) + '">') +
       field("핵심 메모", '<textarea name="memo" maxlength="4000" placeholder="한 줄로 정리">' + esc(it.memo || "") + '</textarea>', "full") +
@@ -6163,6 +6189,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           applyPlan: get("applyPlan"),
           practiceTask: get("practiceTask"),
           difficulty: get("difficulty"),
+          cost: get("cost"),
+          costNote: get("costNote"),
           priority: get("priority"),
           applied: !!fd.get("applied"),
           appliedNote: get("appliedNote"),
