@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>렌더링 확인용 · 임시</title>
+<meta name="robots" content="noindex">
+</head>
+<body>
+<script>
+/* 렌더링 확인용 샘플 — 실제 학습 데이터가 아닙니다(공개 저장소에 학습 기록을 두지 않는 원칙). */
+window.__LH = {"items": {
+  "lh_s01": {"id":"lh_s01","title":"샘플 · 클로드 실무 30분 총정리","category":"도구","aiTool":"Claude","url":"https://www.youtube.com/watch?v=DDAKFq7zplY","status":"학습중","owner":"포로리","createdAt":"2026-11-30","memo":"","favorite":false,"recommended":false,"priority":"보통","durationMin":30,"summary":"샘플 요약입니다.","reason":"샘플 이유입니다.","updatedAt":"2026-11-30T01:30:00+09:00","v":2},
+  "lh_s02": {"id":"lh_s02","title":"샘플 · 클로드코드 바이브코딩","category":"자동화","aiTool":"Claude","url":"https://example.com/claude-code","status":"미시청","owner":"포로리","createdAt":"2026-11-30","memo":"","favorite":true,"recommended":true,"priority":"높음","durationMin":120,"summary":"샘플 요약입니다.","updatedAt":"2026-11-30T01:30:00+09:00","v":2},
+  "lh_s03": {"id":"lh_s03","title":"샘플 · 챗GPT 30분 올인원","category":"도구","aiTool":"ChatGPT","url":"https://example.com/chatgpt","status":"미시청","owner":"포로리","createdAt":"2026-11-30","memo":"","favorite":false,"recommended":false,"priority":"보통","durationMin":30,"summary":"샘플 요약입니다.","updatedAt":"2026-11-30T01:30:00+09:00","v":2},
+  "lh_s04": {"id":"lh_s04","title":"샘플 · 제미나이 실무 활용 통합본","category":"도구","aiTool":"Gemini","url":"https://example.com/gemini","status":"미시청","owner":"포로리","createdAt":"2026-11-30","memo":"","favorite":false,"recommended":false,"priority":"보통","durationMin":60,"summary":"샘플 요약입니다.","updatedAt":"2026-11-30T01:30:00+09:00","v":2},
+  "lh_s05": {"id":"lh_s05","title":"샘플 · 챗GPT vs 제미나이 vs 클로드 비교","category":"도구","aiTool":"AI 비교·종합","url":"https://example.com/compare","status":"미시청","owner":"포로리","createdAt":"2026-11-30","memo":"","favorite":false,"recommended":false,"priority":"보통","summary":"샘플 요약입니다.","updatedAt":"2026-11-30T01:30:00+09:00","v":2},
+  "lh_s06": {"id":"lh_s06","title":"샘플 · 깃허브 입문 수업","category":"도구","aiTool":"코딩·자동화","url":"https://example.com/github","status":"적용완료","owner":"뭉치","createdAt":"2026-11-29","memo":"","favorite":false,"recommended":false,"priority":"보통","completedAt":"2026-11-30","applied":true,"appliedAt":"2026-11-30","summary":"샘플 요약입니다.","updatedAt":"2026-11-30T01:30:00+09:00","v":2},
+  "lh_s07": {"id":"lh_s07","title":"샘플 · 국비 단기 과정","category":"국가·국비","aiTool":"공공·국비","url":"https://example.com/kdc","status":"미시청","owner":"포로리","createdAt":"2026-11-29","memo":"","favorite":false,"recommended":false,"priority":"보통","cost":"국비","costNote":"내일배움카드 필요 · 자부담 10%","summary":"샘플 요약입니다.","updatedAt":"2026-11-30T01:30:00+09:00","v":2},
+  "lh_s08": {"id":"lh_s08","title":"샘플 · 슈카월드 경제·시사 해설","category":"지식채널","aiTool":"지식채널","url":"https://www.youtube.com/@syukaworld","status":"미시청","owner":"포로리","createdAt":"2026-11-30","memo":"","favorite":false,"recommended":false,"priority":"보통","summary":"샘플 요약입니다.","updatedAt":"2026-11-30T01:30:00+09:00","v":2},
+  "lh_s09": {"id":"lh_s09","title":"샘플 · 분야만 있고 AI 표시 없는 자료","category":"숏폼","url":"https://example.com/noai","status":"미시청","owner":"뭉치","createdAt":"2026-11-29","memo":"","favorite":false,"recommended":false,"priority":"보통","summary":"샘플 요약입니다.","updatedAt":"2026-11-30T01:30:00+09:00","v":2},
+  "lh_s10": {"id":"lh_s10","title":"샘플 · 주소 없는 학습중 자료","category":"블로그","aiTool":"Claude","url":"","status":"학습중","owner":"포로리","createdAt":"2026-11-28","memo":"","favorite":false,"recommended":false,"priority":"보통","updatedAt":"2026-11-30T01:30:00+09:00","v":2}
+}};
+</script>
+<script>
+fetch("index.html").then((r) => r.text()).then((src) => {
+  let h = src;
+  const reps = [
+    ['token: () => (authCfg.user && authCfg.user.raw ? authCfg.user.raw.getIdToken() : Promise.reject(new Error("signed-out")))',
+     'token: () => Promise.resolve("sample")'],
+    ['current: () => authCfg.user', 'current: () => ({ email: "sample@example.com" })'],
+    ['enabled: () => !!authCfg.enabled', 'enabled: () => true'],
+    ['return req("GET", NODE + ".json")', 'return Promise.resolve(window.__LH)']
+  ];
+  reps.forEach((p) => { h = h.replace(p[0], p[1]); });
+  document.open(); document.write(h); document.close();
+}).catch((e) => { document.body.textContent = "FAIL " + e; });
+</script>
+</body>
+</html>
