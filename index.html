@@ -63,9 +63,6 @@ ul,ol{list-style:none}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,253,249,.8);color:var(--ink-2)}
 .pill .led{width:6px;height:6px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
 .pill.sample{background:var(--amber-l);border-color:#EBD4AC;color:#7E5716}
-/* 공개 AI 학습 노트(ai-study.html) — 상단 내비게이션 링크 */
-.top-link{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;border:1px solid var(--sage-m);background:var(--sage-l);color:var(--sage-d);font-size:11px;font-weight:800;letter-spacing:-.1px;text-decoration:none;white-space:nowrap;transition:.16s ease;box-shadow:0 1px 0 #fff inset}
-.top-link:hover{background:#E4EDE1;border-color:var(--sage);transform:translateY(-1px)}
 
 /* ---------- quick nav ---------- */
 .quicknav{margin:14px 0 0}
@@ -1119,6 +1116,68 @@ table.ms-table tr[hidden]{display:none!important}
 .lm-note{font-size:10px;font-weight:700;color:var(--ink-3);line-height:1.5}
 .lm-memo{width:100%;min-height:88px;font:inherit;font-size:12px;line-height:1.6;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:#fff;resize:vertical}
 .lm-memo:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
+.ltag.apply-true{background:var(--green-l);border-color:#CFE5D4;color:#2E6B46}
+
+/* ---------- 운영 담당 · 달성률 (AI Learning Hub) ---------- */
+.learn-ops{margin:0 0 10px;padding:10px 12px;border-radius:14px;border:1px solid #E4DAC6;background:linear-gradient(180deg,#FFFCF4,#FBF3E4);display:flex;flex-direction:column;gap:3px}
+.learn-ops .lo-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:800;color:var(--wood-d);letter-spacing:-.1px}
+.learn-ops .lo-badge{font-size:9px;font-weight:800;color:#FBF4E6;background:var(--wood);border-radius:999px;padding:2px 7px;letter-spacing:.2px}
+.learn-ops p{font-size:10.5px;font-weight:600;color:var(--ink-3);line-height:1.55}
+.learn-rate{margin-top:8px;padding:10px 12px 9px;border-radius:14px;border:1px solid #DCE8D8;background:radial-gradient(120% 90% at 0% 0%,#F6FBF3,#FBF7EE 82%)}
+.learn-rate-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.learn-rate-top b{font-size:10.5px;font-weight:800;color:var(--sage-d)}
+.learn-rate-top .lr-pct{margin-left:auto;font-size:15px;font-weight:800;color:var(--sage-d);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.learn-bar{margin-top:7px;height:8px;border-radius:999px;background:#E7EDE2;overflow:hidden;box-shadow:inset 0 1px 2px rgba(74,49,32,.06)}
+.learn-bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7E9C7C,#5E7C60);transition:width .35s cubic-bezier(.2,.7,.3,1)}
+.learn-rate-sub{margin-top:6px;font-size:10px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.lm-apply{margin-top:12px;padding:10px 11px;border-radius:13px;border:1px dashed #DDE5D6;background:#FBFDF9}
+.lm-apply[data-on="1"]{border-style:solid;border-color:#CFE5D4;background:#F7FBF4}
+.lm-apply-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.lm-apply .lm-memo{min-height:62px}
+.lm-apply .lm-act2{margin-top:6px;display:flex;justify-content:flex-end}
+
+/* ---------- 비서현황 · AI 역량 개발 위젯 (실데이터 /learningHub) ---------- */
+.comp-card{padding:14px 15px 13px}
+.comp-card[hidden]{display:none!important}
+.comp-lead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border-radius:12px;border:1px solid #E4DAC6;background:linear-gradient(180deg,#FFFCF4,#FBF3E4);font-size:10.5px;font-weight:600;color:var(--ink-3);line-height:1.5}
+.comp-lead b{font-size:11px;font-weight:800;color:var(--wood-d)}
+.comp-lead .cl-badge{font-size:9px;font-weight:800;color:#FBF4E6;background:var(--wood);border-radius:999px;padding:2px 7px;letter-spacing:.2px}
+.comp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.comp-m{padding:9px 10px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(180deg,#FFFDF9,#FBF6EC);min-width:0}
+.comp-m span{display:block;font-size:9.5px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comp-m b{display:block;font-size:19px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--sage-d);letter-spacing:-.5px}
+.comp-m[data-tone="all"] b{color:var(--wood-d)}
+.comp-m[data-tone="wait"] b{color:var(--amber)}
+.comp-m[data-tone="doing"] b{color:var(--sky)}
+.comp-m[data-tone="done"] b{color:var(--green)}
+.comp-rate{margin-top:9px;padding:10px 12px 9px;border-radius:14px;border:1px solid #DCE8D8;background:radial-gradient(120% 90% at 0% 0%,#F6FBF3,#FBF7EE 82%)}
+.comp-rate-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.comp-rate-top b{font-size:10.5px;font-weight:800;color:var(--sage-d)}
+.comp-rate-top .cpct{margin-left:auto;font-size:16px;font-weight:800;color:var(--sage-d);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.comp-bar{margin-top:7px;height:8px;border-radius:999px;background:#E7EDE2;overflow:hidden;box-shadow:inset 0 1px 2px rgba(74,49,32,.06)}
+.comp-bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7E9C7C,#5E7C60);transition:width .35s cubic-bezier(.2,.7,.3,1)}
+.comp-sub{margin-top:6px;font-size:10px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.comp-top{margin-top:11px}
+.comp-top>b{display:block;font-size:10.5px;font-weight:800;color:var(--ink-3);margin-bottom:5px}
+.comp-top>b span{font-weight:800;color:var(--sage)}
+.comp-list{display:flex;flex-direction:column;gap:4px}
+.comp-item{display:flex;align-items:center;gap:7px;width:100%;text-align:left;font:inherit;padding:7px 9px;border-radius:11px;border:1px solid var(--line-soft);background:#fff;cursor:pointer;min-width:0;transition:.14s ease}
+.comp-item:hover{border-color:#DCCDB6;background:#FFFDF7;transform:translateY(-1px)}
+.comp-item .ci-r{flex:none;width:20px;height:20px;border-radius:7px;display:grid;place-items:center;background:var(--sage-l);color:var(--sage-d);font-size:9.5px;font-weight:800}
+.comp-item .ci-t{flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comp-item .ci-p{flex:none;font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;border:1px solid #EBD4AC;background:var(--amber-l);color:#7E5716}
+.comp-item .ci-p.low{border-color:var(--line);background:#F4EEE3;color:var(--ink-3)}
+.comp-foot{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.comp-go{display:inline-flex;align-items:center;gap:5px;padding:8px 15px;border-radius:999px;border:1px solid var(--wood-d);background:linear-gradient(180deg,#8E6440,#6F4A2C);color:#FFF7EA;font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.1px;cursor:pointer;box-shadow:0 10px 18px -14px rgba(74,49,32,.95),inset 0 1px 0 rgba(255,255,255,.2);transition:.16s ease}
+.comp-go:hover{transform:translateY(-1px)}
+.comp-note{font-size:10px;font-weight:700;color:var(--ink-3);line-height:1.5}
+@media (max-width:680px){
+  .comp-card{padding:11px 11px 10px}
+  .comp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .comp-m b{font-size:17px}
+  .comp-item .ci-t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .learn-ops p{font-size:10px}
+}
 @media (max-width:680px){
   .learn-card{padding:11px 11px 9px}
   .learn-title{display:none}
@@ -1271,7 +1330,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       </div>
     </div>
     <div class="top-right">
-      <a class="top-link" href="ai-study.html" title="무료 AI 학습 리스트 — 클로드·깃허브·자동화 실전">📚 AI 학습</a>
       <span class="pill" id="sync-pill"><span class="led"></span><span id="sync-text">동기화 확인 중</span></span>
       <button class="sync-all" id="sync-all" type="button" hidden>🔄 전체 동기화</button>
       <span class="clock" id="clock">--:--<small id="clock-date"></small></span>
@@ -1371,6 +1429,42 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           <span class="ws-count" id="ws-count">일정 —</span>
         </div>
         <ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
+      </section>
+
+      <!-- AI 역량 개발 — AI Learning Hub 요약 위젯 (실데이터 /learningHub · 로그인 후 표시) -->
+      <section class="card col-12 comp-card" id="ai-comp" aria-labelledby="ai-comp-t" hidden>
+        <div class="sect-head">
+          <span class="sect-num">AI</span>
+          <div>
+            <h2 class="sect-title" id="ai-comp-t">AI 역량 개발</h2>
+            <p class="sect-sub">AI Learning Hub 학습 현황 — 전체·대기·진행·완료와 달성률</p>
+          </div>
+          <div class="sect-tags"><span class="tag live" id="comp-tag">불러오는 중</span></div>
+        </div>
+        <div class="comp-lead">
+          <span class="cl-badge">운영 총괄</span>
+          <b>채티 · CSO·전략기획실</b>
+          <span>모든 피클이 업무 효율화·자동화·사업 성장에 도움이 되는 AI 학습자료를 등록·추천합니다.</span>
+        </div>
+        <div class="comp-grid">
+          <div class="comp-m" data-tone="all"><span>전체 학습자료</span><b id="comp-all">—</b></div>
+          <div class="comp-m" data-tone="wait"><span>학습 대기</span><b id="comp-wait">—</b></div>
+          <div class="comp-m" data-tone="doing"><span>진행 중</span><b id="comp-doing">—</b></div>
+          <div class="comp-m" data-tone="done"><span>완료</span><b id="comp-done">—</b></div>
+        </div>
+        <div class="comp-rate">
+          <div class="comp-rate-top"><b>학습 달성률</b><span class="cpct" id="comp-pct">—</span></div>
+          <div class="comp-bar" role="progressbar" aria-label="학습 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="comp-barwrap"><i id="comp-bar"></i></div>
+          <p class="comp-sub" id="comp-sub">불러오는 중…</p>
+        </div>
+        <div class="comp-top">
+          <b>우선순위 높은 학습자료 <span id="comp-top-n"></span></b>
+          <div class="comp-list" id="comp-list"></div>
+        </div>
+        <div class="comp-foot">
+          <button class="comp-go" id="comp-go" type="button">학습하러 가기 →</button>
+          <span class="comp-note" id="comp-note">상세 목록·등록·편집은 AI Learning Hub 탭에서 합니다.</span>
+        </div>
       </section>
 
       <!-- 01 -->
@@ -1640,7 +1734,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     <div class="learn-body" id="learn-body" hidden>
       <div class="learn-alert" id="learn-alert" hidden></div>
+      <div class="learn-ops" aria-label="AI Learning Hub 운영 담당">
+        <span class="lo-t"><span class="lo-badge">운영 총괄</span>채티 · CSO·전략기획실</span>
+        <p>모든 피클이 업무 효율화·자동화·사업 성장에 도움이 되는 AI 학습자료를 등록·추천할 수 있습니다. 단순 AI 뉴스보다 실제 업무에 바로 쓰는 자료를 우선합니다.</p>
+      </div>
       <div class="learn-sum" id="learn-sum" aria-label="학습 요약"></div>
+      <div class="learn-rate">
+        <div class="learn-rate-top"><b>학습 달성률</b><span class="lr-pct" id="learn-pct">—</span></div>
+        <div class="learn-bar" role="progressbar" aria-label="학습 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="learn-barwrap"><i id="learn-bar"></i></div>
+        <p class="learn-rate-sub" id="learn-rate-sub">불러오는 중…</p>
+      </div>
       <section class="learn-reco" id="learn-reco" aria-labelledby="learn-reco-t" hidden>
         <div class="lr-head"><b id="learn-reco-t">오늘의 추천 학습 3개</b><span id="learn-reco-sub">피클 추천 · 아직 안 본 항목</span></div>
         <div class="lr-grid" id="learn-reco-grid"></div>
@@ -1666,7 +1769,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         <div class="learn-chips" id="learn-status" role="group" aria-label="상태 필터"><span class="cl">상태</span></div>
       </div>
       <div class="learn-list" id="learn-list"></div>
-      <p class="learn-foot" id="learn-foot">원본은 노션 <b>AI Learning Hub</b> DB, 이 화면은 Firebase RTDB <b>/learningHub</b> 의 요약입니다. 등록 전 URL 중복을 확인하고, 확인되지 않은 값은 비워 둡니다.</p>
+      <p class="learn-foot" id="learn-foot">원본은 노션 <b>AI Learning Hub</b> DB, 이 화면은 Firebase RTDB <b>/learningHub</b> 의 요약입니다. 등록 전 URL·주제 중복을 확인하고, 확인되지 않은 값은 비워 둡니다. 학습 완료 뒤 실무 적용 여부는 상태와 별도로 기록합니다.</p>
     </div>
 
     <div class="learn-modal" id="learn-modal" hidden>
@@ -5360,7 +5463,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   const CATS = ["숏폼", "블로그", "자동화", "도구"];
   const STATUSES = ["미시청", "학습중", "적용완료"];
-  const OWNERS = ["대표님", "꼬미", "곰뎅", "포로리", "뭉치"];
+  const OWNERS = ["대표님", "채티", "꼬미", "곰뎅", "포로리", "뭉치"];
   /* 노션·원문에서 다른 표기가 들어와도 3단계로 안전하게 읽습니다. 쓰기는 항상 3단계 값. */
   const STATUS_ALIAS = {
     "": "미시청", "미시청": "미시청", "미학습": "미시청", "학습대기": "미시청", "학습 대기": "미시청", "대기": "미시청", "대기중": "미시청", "미착수": "미시청",
@@ -5485,8 +5588,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       favorite: raw.favorite === true || raw.favorite === "true",
       recommended: raw.recommended === true || raw.recommended === "true",
       summary: String(raw.summary || ""),
-      reason: String(raw.reason || ""),
+      reason: String(raw.reason || raw.necessity || ""),
       applyPlan: String(raw.applyPlan || ""),
+      /* 학습 완료 뒤 실무 적용 여부 — 상태(3단계)와 별도 기록. 모르면 null(미기록) */
+      applied: raw.applied === true || raw.applied === "true" ? true : raw.applied === false || raw.applied === "false" ? false : null,
+      appliedNote: String(raw.appliedNote || ""),
+      appliedAt: String(raw.appliedAt || "").trim(),
       practice: String(raw.practiceTask || raw.practice || ""),
       durationMin: isFinite(dur) && dur > 0 ? Math.round(dur) : null,
       difficulty: String(raw.difficulty || ""),
@@ -5524,6 +5631,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       .catch((e) => {
         const code = e && e.status;
         setLive("offline");
+        const wtag = $("#comp-tag");
+        if (wtag) wtag.textContent = code === 401 || code === 403 ? "권한 없음" : "연결 안 됨";
         if (code === 401 || code === 403) {
           alertBox("학습 노트를 읽지 못했습니다 (HTTP " + code + "). Firebase Realtime Database 규칙에 /learningHub 노드가 반영됐는지 확인해 주세요.");
         } else {
@@ -5541,6 +5650,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         /* 메모를 쓰는 중이거나 저장 전 입력이 있으면 주기 갱신이 덮어쓰지 않게 합니다 */
         const ta = $("#lm-memo");
         if (ta && (document.activeElement === ta || ta.value !== it.memo)) return;
+        const ap = $("#lm-applied");
+        if (ap && (document.activeElement === ap || ap.value !== it.appliedNote)) return;
         fillDetail(it);
       }
       return;
@@ -5566,6 +5677,56 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const n = counts();
     const el = $("#learn-sum");
     if (el) el.innerHTML = tile("all", "전체 학습", n.all) + tile("wait", "미시청", n.wait) + tile("doing", "학습중", n.doing) + tile("done", "적용완료", n.done) + tile("fav", "★ 즐겨찾기", n.fav);
+  }
+  function rate(n) {
+    return n.all ? Math.round((n.done / n.all) * 100) : 0;
+  }
+  function renderRate() {
+    const n = counts(), pct = rate(n);
+    const p = $("#learn-pct"), bar = $("#learn-bar"), wrap = $("#learn-barwrap"), sub = $("#learn-rate-sub");
+    if (p) p.textContent = n.all ? pct + "%" : "—";
+    if (bar) bar.style.width = pct + "%";
+    if (wrap) wrap.setAttribute("aria-valuenow", String(pct));
+    if (sub) sub.textContent = n.all ? "완료 " + n.done + " / 전체 " + n.all + "건 · 대기 " + n.wait + " · 진행 중 " + n.doing : "등록된 학습자료가 없습니다";
+  }
+
+  /* 비서현황의 `AI 역량 개발` 위젯 — 같은 실제 데이터로 요약 지표만 그립니다 */
+  function renderWidget() {
+    const box = $("#ai-comp");
+    if (!box) return;
+    if (!S.auth) { box.hidden = true; return; }
+    box.hidden = false;
+    const tag = $("#comp-tag");
+    if (!S.loaded) { if (tag) tag.textContent = "불러오는 중"; return; }
+    const n = counts(), pct = rate(n);
+    const set = (sel, v) => { const el = $(sel); if (el) el.textContent = v; };
+    set("#comp-all", n.all);
+    set("#comp-wait", n.wait);
+    set("#comp-doing", n.doing);
+    set("#comp-done", n.done);
+    set("#comp-pct", n.all ? pct + "%" : "—");
+    const bar = $("#comp-bar");
+    if (bar) bar.style.width = pct + "%";
+    const wrap = $("#comp-barwrap");
+    if (wrap) wrap.setAttribute("aria-valuenow", String(pct));
+    set("#comp-sub", n.all ? "완료 " + n.done + " / 전체 " + n.all + "건 · 대기 " + n.wait + " · 진행 중 " + n.doing : "등록된 학습자료가 없습니다");
+    if (tag) tag.textContent = "실데이터";
+    const top = S.items.filter((it) => it.status !== "적용완료")
+      .sort((a, b) => (b.priority - a.priority) || String(b.createdAt || "").localeCompare(String(a.createdAt || "")) || String(a.title).localeCompare(String(b.title), "ko"))
+      .slice(0, 3);
+    const list = $("#comp-list"), topn = $("#comp-top-n");
+    if (topn) topn.textContent = top.length ? "TOP " + top.length : "";
+    if (list) {
+      list.innerHTML = top.length ? top.map((it, i) =>
+        '<button class="comp-item" type="button" data-ckey="' + esc(it.key) + '">' +
+          '<span class="ci-r" aria-hidden="true">' + (i + 1) + '</span>' +
+          '<span class="ci-t">' + esc(it.title) + '</span>' +
+          '<span class="ci-p' + (it.priority >= 3 ? "" : " low") + '">' + esc(it.priorityText || "미지정") + '</span>' +
+        '</button>'
+      ).join("") : '<p class="comp-note">아직 우선순위가 매겨진 미완료 학습자료가 없습니다. AI Learning Hub에서 학습자료를 등록해 주세요.</p>';
+    }
+    const appliedN = S.items.filter((it) => it.applied === true).length;
+    set("#comp-note", "업무 적용 기록 " + appliedN + "건 · 상세 목록·등록·편집은 AI Learning Hub 탭에서 합니다.");
   }
 
   function byNew(a, b) {
@@ -5657,6 +5818,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         '<span class="ltag ' + (STATUS_TONE[it.status] || "st-other") + '">' + esc(it.status) + '</span>' +
         '<span class="ltag cat">' + esc(it.category) + '</span>' +
         (it.recommended ? '<span class="ltag reco">✨ 추천</span>' : '') +
+        (it.applied === true ? '<span class="ltag apply-true">업무 적용 ✓</span>' : '') +
         (it.owner ? '<span class="ltag muted">' + esc(it.owner) + '</span>' : '') +
         (it.createdAt ? '<span class="ltag muted">' + esc(it.createdAt) + '</span>' : '') +
         (it.durationMin ? '<span class="ltag muted">⏱ ' + esc(it.durationMin) + '분</span>' : '') +
@@ -5685,9 +5847,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function render() {
     if (!S.loaded) return;
     renderSum();
+    renderRate();
     renderReco();
     renderFilters();
     renderList(true);
+    renderWidget();
   }
 
   /* ---------------- 상세 · 편집 ---------------- */
@@ -5713,12 +5877,23 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     p.push('<div class="lm-sec"><h4>핵심 메모 · 개인 학습 메모</h4>' +
       '<textarea class="lm-memo" id="lm-memo" maxlength="4000" placeholder="읽은 소감, 내 업무에 어떻게 쓸지 적어 두세요">' + esc(it.memo) + '</textarea>' +
       '<div class="lm-note">저장하면 이 계정의 PC·모바일 화면에 바로 반영됩니다.</div></div>');
+    const apOn = it.applied === true;
+    p.push('<div class="lm-sec lm-apply" data-on="' + (it.applied === true ? "1" : it.applied === false ? "0" : "") + '">' +
+      '<h4>학습 완료 후 실무 적용</h4>' +
+      '<div class="lm-apply-row">' +
+        '<button class="lbtn' + (apOn ? " primary" : "") + '" type="button" data-mact="toggle-applied" aria-pressed="' + (apOn ? "true" : "false") + '">' + (apOn ? "✓ 적용함" : "적용함으로 기록") + '</button>' +
+        '<span class="lm-note">' + (it.applied === true ? "업무 적용 기록 있음" + (it.appliedAt ? " · " + esc(it.appliedAt) : "") : it.applied === false ? "아직 적용 전으로 기록됨" : "적용 여부가 아직 기록되지 않았습니다") + '</span>' +
+      '</div>' +
+      '<textarea class="lm-memo" id="lm-applied" maxlength="2000" placeholder="어디에 어떻게 적용했는지 적어 두세요 (예: 블로그 초안 작성 자동화에 적용)">' + esc(it.appliedNote) + '</textarea>' +
+      '<div class="lm-act2"><button class="lbtn" type="button" data-mact="save-applied">적용 메모 저장</button></div>' +
+    '</div>');
     const kv = [
       ["등록자", it.owner || "—"],
       ["등록일", it.createdAt || "—"],
       ["예상 학습 시간", it.durationMin ? it.durationMin + "분" : "—"],
       ["난이도", it.difficulty || "—"],
       ["우선순위", it.priorityText || "—"],
+      ["업무 적용", it.applied === true ? "적용함" + (it.appliedAt ? " (" + it.appliedAt + ")" : "") : it.applied === false ? "적용 전" : "미기록"],
       ["학습 완료일", it.completedAt || "—"]
     ];
     p.push('<div class="lm-grid">' + kv.map((r) => '<div class="lm-kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>').join("") + '</div>');
@@ -5743,8 +5918,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function refill(it) {
     const ta = $("#lm-memo");
     const draft = ta ? ta.value : null;
+    const ap = $("#lm-applied");
+    const apDraft = ap ? ap.value : null;
     fillDetail(it);
     if (draft != null) { const nt = $("#lm-memo"); if (nt && nt.value !== draft) nt.value = draft; }
+    if (apDraft != null) { const na = $("#lm-applied"); if (na && na.value !== apDraft) na.value = apDraft; }
   }
   function openDetail(key) {
     const it = S.items.find((x) => x.key === key);
@@ -5757,6 +5935,23 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function field(label, inner, cls) {
     return '<div class="lm-f' + (cls ? " " + cls : "") + '"><label>' + esc(label) + '</label>' + inner + '</div>';
   }
+  /* 제목 중복(같은 주제) 판단 — 공백·괄호·기호를 빼고 비교하고, 표기가 조금 달라도 80% 이상 겹치면 비슷한 주제로 봅니다 */
+  function normTitle(t) {
+    return String(t || "").toLowerCase().replace(/\[[^\]]*\]|\([^)]*\)/g, " ").replace(/[^0-9a-z가-힣]+/g, "");
+  }
+  function bigrams(s) {
+    const out = new Set();
+    for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2));
+    if (s.length === 1) out.add(s);
+    return out;
+  }
+  function titleSim(a, b) {
+    const A = bigrams(normTitle(a)), B = bigrams(normTitle(b));
+    if (!A.size || !B.size) return 0;
+    let hit = 0;
+    A.forEach((g) => { if (B.has(g)) hit++; });
+    return (2 * hit) / (A.size + B.size);
+  }
   function formHtml(it) {
     it = it || {};
     const catOpts = CATS.slice();
@@ -5767,14 +5962,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (ownerOpts.indexOf(owner) < 0) ownerOpts.unshift(owner);
     return '<form class="lm-form" id="lm-form" autocomplete="off" novalidate>' +
       field("제목 *", '<input name="title" type="text" maxlength="200" value="' + esc(it.title || "") + '" placeholder="예: 노션 + 피클 자동 정리 루틴">', "full") +
-      field("링크 (URL) *", '<input name="url" type="text" inputmode="url" maxlength="600" value="' + esc(it.url || "") + '" placeholder="https://"><span class="hint" id="lm-form-note">저장 전 URL 중복을 확인합니다.</span>', "full") +
+      field("링크 (URL) *", '<input name="url" type="text" inputmode="url" maxlength="600" value="' + esc(it.url || "") + '" placeholder="https://"><span class="hint" id="lm-form-note">저장 전 URL·같은 주제(제목) 중복을 확인합니다.</span>', "full") +
       field("분야", '<select name="category">' + catOpts.map((c) => '<option value="' + esc(c) + '"' + (c === (it.category || "숏폼") ? " selected" : "") + '>' + esc(c) + '</option>').join("") + '</select>') +
       field("상태", '<select name="status">' + STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === st ? " selected" : "") + '>' + esc(s) + '</option>').join("") + '</select>') +
       field("등록자", '<select name="owner">' + ownerOpts.map((o) => '<option value="' + esc(o) + '"' + (o === owner ? " selected" : "") + '>' + esc(o) + '</option>').join("") + '</select>') +
       field("등록일", '<input name="createdAt" type="date" value="' + esc(it.createdAt || today()) + '">') +
       field("핵심 메모", '<textarea name="memo" maxlength="4000" placeholder="한 줄로 정리">' + esc(it.memo || "") + '</textarea>', "full") +
-      field("핵심 개념 · 요약 (선택)", '<textarea name="summary" maxlength="4000">' + esc(it.summary || "") + '</textarea>', "full") +
-      field("학습이 필요한 이유 (선택)", '<textarea name="reason" maxlength="2000">' + esc(it.reason || "") + '</textarea>', "full") +
+      field("핵심 요약 (선택)", '<textarea name="summary" maxlength="4000">' + esc(it.summary || "") + '</textarea>', "full") +
+      field("학습 필요성 — 왜 지금 이 자료인가 (선택)", '<textarea name="reason" maxlength="2000">' + esc(it.reason || "") + '</textarea>', "full") +
       field("업무 적용 방법 (선택)", '<textarea name="applyPlan" maxlength="2000">' + esc(it.applyPlan || "") + '</textarea>', "full") +
       field("예상 학습 시간(분)", '<input name="durationMin" type="number" min="1" step="5" inputmode="numeric" value="' + esc(it.durationMin || "") + '">') +
       field("난이도 (선택)", '<input name="difficulty" type="text" maxlength="20" value="' + esc(it.difficulty || "") + '" placeholder="입문 · 중급 · 고급">') +
@@ -5783,7 +5978,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '<div class="lm-f full"><div class="lt-row">' +
         '<label class="lm-check"><input type="checkbox" name="favorite"' + (it.favorite ? " checked" : "") + '> 즐겨찾기</label>' +
         '<label class="lm-check"><input type="checkbox" name="recommended"' + (it.recommended ? " checked" : "") + '> 피클 추천</label>' +
+        '<label class="lm-check"><input type="checkbox" name="applied"' + (it.applied === true ? " checked" : "") + '> 학습 완료 후 업무에 적용함</label>' +
       '</div></div>' +
+      field("업무 적용 메모 (선택)", '<textarea name="appliedNote" maxlength="2000" placeholder="어디에 어떻게 적용했는지">' + esc(it.appliedNote || "") + '</textarea>', "full") +
       '<div class="lm-act">' +
         '<button class="lbtn primary" type="submit">저장</button>' +
         '<button class="lbtn" type="button" data-mact="cancel">취소</button>' +
@@ -5867,6 +6064,33 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       return false;
     });
   }
+  /* 학습 완료 뒤 실무 적용 여부 — 상태와 별도로 토글·메모를 기록합니다 */
+  function toggleApplied(key) {
+    const it = S.items.find((x) => x.key === key);
+    if (!it) return Promise.resolve(false);
+    const next = it.applied !== true;
+    return patchItem(key, { applied: next, appliedAt: next ? (it.appliedAt || today()) : "" }).then(() => {
+      note(next ? "업무 적용으로 기록했어요" : "적용 기록을 해제했어요");
+      const now = S.items.find((x) => x.key === key);
+      if (now) refill(now);
+      return true;
+    }).catch(() => { note("적용 여부를 저장하지 못했어요"); return false; });
+  }
+  function saveApplied(key, el) {
+    if (!el) return Promise.resolve(false);
+    const btn = $('[data-mact="save-applied"]');
+    if (btn) btn.disabled = true;
+    return patchItem(key, { appliedNote: el.value || "" }).then(() => {
+      note("적용 메모를 저장했어요");
+      const now = S.items.find((x) => x.key === key);
+      if (now) refill(now);
+      return true;
+    }).catch(() => {
+      note("적용 메모를 저장하지 못했어요");
+      if (btn) btn.disabled = false;
+      return false;
+    });
+  }
   function removeItem(key) {
     const it = S.items.find((x) => x.key === key);
     if (!it) return;
@@ -5897,6 +6121,22 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       fillDetail(dup);
       return;
     }
+    /* 같은 주제(제목) 중복 방지 — 같은 제목은 막고, 표만 다른 비슷한 제목은 한 번 확인 */
+    const nt = normTitle(title);
+    const same = nt ? S.items.find((x) => x.key !== editKey && normTitle(x.title) === nt) : null;
+    if (same) {
+      say("같은 제목의 학습자료가 이미 있습니다 — " + same.title);
+      note("같은 제목이 이미 있어요: " + same.title);
+      S.modal = { mode: "view", key: same.key };
+      fillDetail(same);
+      return;
+    }
+    const near = S.items.find((x) => x.key !== editKey && titleSim(x.title, title) >= 0.8);
+    if (near && !window.confirm("비슷한 주제의 학습자료가 이미 있습니다: ‘" + near.title + "’\n\n같은 자료일 수 있습니다. 그래도 새로 등록할까요?")) {
+      S.modal = { mode: "view", key: near.key };
+      fillDetail(near);
+      return;
+    }
     const prev = editKey ? S.items.find((x) => x.key === editKey) : null;
     const status = get("status") || "미시청";
     const submit = form.querySelector('button[type="submit"]');
@@ -5924,6 +6164,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           practiceTask: get("practiceTask"),
           difficulty: get("difficulty"),
           priority: get("priority"),
+          applied: !!fd.get("applied"),
+          appliedNote: get("appliedNote"),
+          appliedAt: fd.get("applied") ? ((prev && prev.appliedAt) || today()) : "",
           completedAt: status === "적용완료" ? ((prev && prev.completedAt) || today()) : "",
           updatedAt: new Date().toISOString(),
           source: "Pickle Office 웹",
@@ -5967,7 +6210,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       if (body) body.hidden = false;
       setLive("connecting");
       load().then((ok) => { if (ok) setLive("live"); });
-      if (S.view) startPoll();
+      startPoll();
     } else {
       if (chip) chip.hidden = true;
       if (out) out.hidden = true;
@@ -5980,6 +6223,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       alertBox("");
       setLive("locked");
       stopPoll();
+      renderWidget();
     }
   }
   function startPoll() {
@@ -5992,8 +6236,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   }
   function onView(on) {
     S.view = !!on;
-    if (!on) { stopPoll(); if (S.modal) closeModal(); return; }
+    /* 비서현황의 AI 역량 개발 위젯도 같은 데이터를 씁니다 — 로그인 상태면 화면과 무관하게 갱신 */
+    if (!on && S.modal) closeModal();
     if (S.auth) { load(); startPoll(); }
+    else renderWidget();
   }
 
   /* ---------------- 시작 ---------------- */
@@ -6005,6 +6251,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (a === "cancel") { if (S.modal && S.modal.mode === "new") closeModal(); else if (key) openDetail(key); return; }
     if (a === "edit") { openForm(key); return; }
     if (a === "save-memo") { saveMemo(key, $("#lm-memo")); return; }
+    if (a === "toggle-applied") { toggleApplied(key); return; }
+    if (a === "save-applied") { saveApplied(key, $("#lm-applied")); return; }
     if (a === "next") { const it = S.items.find((x) => x.key === key); if (it && NEXT[it.status]) setStatus(key, NEXT[it.status]); return; }
     if (a === "back") { setStatus(key, "학습중"); return; }
     if (a === "fav") { toggleFav(key); return; }
@@ -6018,6 +6266,17 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (out) out.addEventListener("click", () => { if (window.OfficeAuth) window.OfficeAuth.signOut(); });
     const add = $("#learn-add");
     if (add) add.addEventListener("click", () => openForm(null));
+    /* 비서현황 위젯 → AI Learning Hub로 이어지는 바로가기 */
+    const cgo = $("#comp-go");
+    if (cgo) cgo.addEventListener("click", () => { location.hash = "#learning"; });
+    const clist = $("#comp-list");
+    if (clist) clist.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ckey]");
+      if (!b) return;
+      const key = b.getAttribute("data-ckey");
+      location.hash = "#learning";
+      setTimeout(() => { if (S.loaded) openDetail(key); }, 160);
+    });
     const q = $("#learn-q");
     if (q) q.addEventListener("input", () => { S.q = q.value || ""; renderList(true); });
     const sort = $("#learn-sort");
