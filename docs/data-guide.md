@@ -45,7 +45,7 @@ index.html 안의 <script type="application/json">  (file:// 로 열 때 쓰는 
 
 | 필드 | 병합 결과에서 가는 곳 |
 | --- | --- |
-| `agent` | `office-state.json` 의 `agents[]` (순서는 `common.agent_order`) |
+| `agent` | `office-state.json` 의 `agents[]` (순서는 `common.agent_order`) — `quota_status`·`quota_label` 도 함께 넘어갑니다 |
 | `provenance[]` | `provenance.live[]` (공통 문구 다음, 담당자 순서대로 이어 붙임) |
 | `routines[]` | `routines[]` — `time` 오름차순 정렬 |
 | `approvals[]` | `approvals.items[]` — `마감 임박` → `발행 대기` → `확인 필요` → 마감일 순. `counts` 는 `kind` 로 자동 계산 |
@@ -55,8 +55,34 @@ index.html 안의 <script type="application/json">  (file:// 로 열 때 쓰는 
 | `manuscripts[]` | `manuscripts.series[]`, `total`·`published` 는 시리즈 합계로 자동 계산 |
 | `channels[]` | `sns-metrics.json` 의 `channels[]` (순서는 `common.channel_order`) |
 | `keyword_challenge[]` | `keyword_challenge.topics[]`, 합계 자동 계산 |
-| `pending_members[]` | `pending_members[]` |
+| `pending_members[]` | `pending_members[]` — `quota_status`·`quota_label` 도 함께 넘어갑니다 |
 | `updated_at` | `generated_at` 후보 (파트·공통·수집 결과 중 가장 최근 시각) |
+
+### agent.quota_status · agent.quota_label — 잔여 사용량 배지 (선택)
+
+피클 앱의 일일 사용량(%)은 스크립트로 읽어 올 수 없습니다. 그래서 한 피클이 사용량 소진으로
+멈췄을 때는 **다른 피클이 그 담당자의 파트 JSON** 에 아래 두 값을 적어 줍니다.
+두 필드를 비우면 `normal`(여유)로 채워집니다.
+
+```json
+"agent": {
+  "id": "gomdeng", "name": "곰뎅", "…": "…",
+  "quota_status": "exhausted",
+  "quota_label": "소진 · 휴식"
+}
+```
+
+| `quota_status` | 화면 (이름표 위 작은 배지) |
+| --- | --- |
+| `normal` (기본) | 은은한 세이지 점 + `여유` |
+| `low` | 주황 점 + `얼마 안 남음` |
+| `exhausted` | 눈에 띄는 주황·빨강 배지 + `소진 · 휴식` (점이 천천히 깜빡임) |
+
+- `quota_label` 을 비우면 상태별 기본 문구를 씁니다. 직접 적으면 그 문구를 그대로 씁니다(예: `50% 남음`).
+- 모르는 값은 `normal` 로 처리됩니다.
+- `data/parts/common.json` 의 `pending_members[]`(뭉치 자리)에도 같은 두 필드를 씁니다.
+- 배지는 이름표 위쪽에 작게 붙어 캐릭터 얼굴을 가리지 않습니다. `오늘의 데스크` 카드와
+  디오라마 아래 설명에도 같은 값이 칩으로 나옵니다.
 
 ### 새 항목을 넣을 때
 

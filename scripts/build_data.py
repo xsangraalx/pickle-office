@@ -36,6 +36,14 @@ CHANNEL_ORDER_DEFAULT = ["beauty-main", "living-main", "health-main", "clip-shor
 KIND_ORDER = {"마감 임박": 0, "발행 대기": 1, "확인 필요": 2}
 RADAR_ORDER = ["departure", "living", "new_campaigns"]
 
+# 캐릭터 카드의 잔여 사용량 배지 (선택 필드)
+#   quota_status : normal | low | exhausted   (없거나 모르는 값이면 normal)
+#   quota_label  : 화면에 그대로 쓰는 짧은 문구 (없으면 상태별 기본 문구)
+# 피클 앱의 일일 사용량은 자동으로 읽어 올 수 없어서, 사용량이 소진돼 멈춘 피클이 있으면
+# 다른 피클이 그 담당자의 파트 JSON 에 두 필드를 적어 주는 방식입니다.
+QUOTA_STATUSES = ("normal", "low", "exhausted")
+QUOTA_LABELS = {"normal": "여유", "low": "얼마 안 남음", "exhausted": "소진 · 휴식"}
+
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
@@ -59,6 +67,18 @@ def fmt(ts: datetime) -> str:
 
 def num(n) -> str:
     return "{:,}".format(int(n))
+
+
+def with_quota(item: dict) -> dict:
+    """캐릭터 카드·연결 예정 자리에 잔여 사용량 값을 채워 넣습니다 (원본은 건드리지 않음)."""
+    out = dict(item)
+    status = str(out.get("quota_status") or "normal").strip().lower()
+    if status not in QUOTA_STATUSES:
+        status = "normal"
+    label = str(out.get("quota_label") or "").strip() or QUOTA_LABELS[status]
+    out["quota_status"] = status
+    out["quota_label"] = label
+    return out
 
 
 def feed_line(key: str, entry: dict, label: str) -> str:
@@ -117,10 +137,11 @@ def main() -> int:
     for part in parts:
         provenance += part.get("provenance", [])
 
-    agents = [p["agent"] for p in parts if p.get("agent")]
-    pending = list(common.get("pending_members", []))
+    agents = [with_quota(p["agent"]) for p in parts if p.get("agent")]
+    pending: list[dict] = list(common.get("pending_members", []))
     for part in parts:
         pending += part.get("pending_members", [])
+    pending = [with_quota(m) for m in pending]
 
     routines: list[dict] = []
     for part in parts:
