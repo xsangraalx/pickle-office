@@ -913,6 +913,7 @@ table.ms-table tr:last-child td{border-bottom:0}
 @media (max-width:680px){
   .learn-card{padding:11px 11px 9px}
   .learn-title{display:none}
+  .learn-card .chat-user{display:none!important}
   .learn-add{padding:6px 11px;font-size:11px}
   .learn-sum{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ls-tile b{font-size:16px}
@@ -4344,6 +4345,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       if (b) b.innerHTML = detailHtml(it);
     }
   }
+  function refill(it) {
+    const ta = $("#lm-memo");
+    const draft = ta ? ta.value : null;
+    fillDetail(it);
+    if (draft != null) { const nt = $("#lm-memo"); if (nt && nt.value !== draft) nt.value = draft; }
+  }
   function openDetail(key) {
     const it = S.items.find((x) => x.key === key);
     if (!it) return;
@@ -4437,7 +4444,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     return patchItem(key, patch).then(() => {
       note("‘" + status + "’로 저장했어요");
       const now = S.items.find((x) => x.key === key);
-      if (now) fillDetail(now);
+      if (now) refill(now);
       return true;
     }).catch(() => { note("상태를 저장하지 못했어요 · 연결을 확인해 주세요"); return false; });
   }
@@ -4446,7 +4453,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (!it) return Promise.resolve(false);
     return patchItem(key, { favorite: !it.favorite }).then(() => {
       const now = S.items.find((x) => x.key === key);
-      if (now) fillDetail(now);
+      if (now) refill(now);
       return true;
     }).catch(() => { note("즐겨찾기를 저장하지 못했어요"); return false; });
   }

@@ -122,6 +122,10 @@ curl -s -o /dev/null -w '%{http_code}\n' https://gomdeng-pickle-office-default-r
 ## 5. 지금 상태
 
 - 2026-11-29: 탭·화면·`/learningHub` 스키마·규칙 사본을 추가했습니다.
-- 노션 `AI Learning Hub` DB 는 이 워크스페이스의 노션 연결에 공유되어 있지 않아 자동 대조는 아직 없습니다.
+- 노션 `AI Learning Hub` DB 가 만들어졌습니다(2026-11-29 꼬미 측 확인). 초기 데이터 2건이 있으나
+  이 워크스페이스에는 링크·분야 값까지 전달되지 않아 화면에 올리지 않았습니다 — 확인된 값만 등록합니다.
+  노션 DB·데이터 소스 ID 는 공개 저장소에 적지 않고 워크스페이스 내부 지침과 `/learningHub/meta/notion` 에만 둡니다.
+- Firebase 콘솔의 실제 규칙에 `learningHub` 노드를 추가해야 승인 계정 화면에서 목록이 열립니다
+  (그 전에도 루트 `.read:false` 로 막혀 데이터는 안전하고, 비로그인 GET 은 401).
+- 이 워크스페이스의 노션 연결에는 이 DB 가 공유되어 있지 않아 자동 대조는 아직 없습니다.
   등록·수정은 피클이 노션을 읽어 위 스키마로 `/learningHub` 에 쓰는 방식입니다.
-- Firebase 콘솔의 실제 규칙에 `learningHub` 노드를 추가해야 승인 계정 화면에서 목록이 열립니다.
