@@ -1419,6 +1419,14 @@ window.__PREVIEW_WEEK_FRESH__ = {"v": 1, "source": "google_calendar", "timezone"
     if (u.indexOf("/meta.json") >= 0) return json({ lastMessageAt: 0 });
     return json({});
   };
+  var m = /[?&]to=([A-Za-z0-9_-]+)/.exec(location.search);
+  if (m) {
+    var n = 0;
+    var t2 = setInterval(function () {
+      var el = document.getElementById(m[1]);
+      if (el && el.offsetHeight) { el.scrollIntoView({ block: "start" }); n += 1; if (n > 8) clearInterval(t2); }
+    }, 400);
+  }
 })();
 </script>
 </head>
