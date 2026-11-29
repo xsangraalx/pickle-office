@@ -2665,12 +2665,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const dl = Array.isArray(d.deliverables) ? d.deliverables : [];
     const allDone = dl.length > 0 && dl.every((x) =>
       /발행\s*완료/.test(String(x.publish || "")) && /(제출|등록)\s*완료/.test(String(x.submit || "")));
-    if (!t) return allDone;
+    if (allDone) return true;   // 납품이 모두 끝났으면 상태 문구가 낡았어도 완료로 봅니다
+    if (!t) return false;
     /* 진행 중을 가리키는 말을 먼저 봅니다 — '마감 임박'·'미완료'·'예정'은 끝난 건이 아닙니다 */
     if (/마감\s*임박|미완료|미\s*완료|진행\s*중|진행중|예정/.test(t)) return false;
     if (/^(완료(\s|$)|완료\s*확인|done$|completed$|closed$|마감$)/i.test(t)) return true;
     if (/(발행|포스팅|등록|제출)\s*완료/.test(t)) return true;
-    return allDone;
+    return false;
   }
 
   function renderDeadlines() {
