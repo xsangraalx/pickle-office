@@ -632,15 +632,30 @@ tr.tatu td{background:rgba(238,243,236,.35)}
 table.ms-table{width:100%;border-collapse:collapse;font-size:11.5px}
 table.ms-table th{font-size:10px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;text-align:left;padding:8px 8px 6px;border-bottom:1px solid var(--line-soft)}
 table.ms-table th.c,table.ms-table td.c{text-align:right;white-space:nowrap}
-table.ms-table th:nth-child(2),table.ms-table td:nth-child(2){width:88px}
-table.ms-table th:nth-child(3),table.ms-table td:nth-child(3){width:110px}
-table.ms-table th:nth-child(4),table.ms-table td:nth-child(4){width:150px}
+table.ms-table th:nth-child(2),table.ms-table td:nth-child(2){width:70px}
+table.ms-table th:nth-child(3),table.ms-table td:nth-child(3){width:62px}
+table.ms-table th:nth-child(4),table.ms-table td:nth-child(4){width:92px}
+table.ms-table th:nth-child(5),table.ms-table td:nth-child(5){width:118px}
 table.ms-table td{padding:8px;border-bottom:1px dashed var(--line-soft);vertical-align:middle}
 table.ms-table tr:last-child td{border-bottom:0}
 .ms-row-t{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;vertical-align:middle}
 .ms-ch{font-size:9px;font-weight:800;letter-spacing:-.1px;padding:1px 5px;border-radius:5px;background:#F4EEE3;color:#7C6E5B;border:1px solid var(--line-soft)}
 .ms-name{font-size:12px;font-weight:800;letter-spacing:-.2px}
-.ms-hold{display:inline-block;margin-left:5px;font-size:9.5px;font-weight:800;color:#8B7F72;background:#F2ECE1;border-radius:5px;padding:1px 5px}
+.ms-hold-v{color:#8B7F72}
+.ms-act{display:inline-flex;align-items:center;font-size:10px;font-weight:800;line-height:1.45;padding:3px 8px;border-radius:8px;border:1px solid transparent;white-space:normal;text-align:left}
+.ms-act.ok{background:var(--green-l);color:#2E6B46;border-color:#D3E7D7}
+.ms-act.short{background:var(--amber-l);color:#7E5716;border-color:#EBD4AC}
+.ms-act.need{background:var(--red-l);color:#9A3E36;border-color:#F0CEC9}
+.ms-act.off{background:#F2ECE1;color:#8B7F72;border-color:#E4DACA}
+.ms-act-sub{display:block;margin-top:3px;font-size:9.5px;font-weight:700;color:var(--ink-3);line-height:1.4}
+.ms-signal{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;margin:0 0 10px}
+.ms-sig{border:1px solid var(--line-soft);border-radius:12px;background:rgba(255,253,249,.85);padding:9px 10px}
+.ms-sig-h{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11.5px;font-weight:800}
+.ms-sig-h .ms-ch{margin-left:0}
+.ms-sig-r{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:700;color:var(--ink-3);margin-top:3px}
+.ms-sig-r b{font-size:12px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.ms-sig-r.warn b{color:#9A3E36}
+.ms-sig-sub{margin-top:6px;font-size:9.5px;font-weight:700;color:var(--ink-3);line-height:1.45}
 .ms-v{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .ms-na{color:#C3B6A6;font-weight:700}
 .ms-st{display:inline-flex;align-items:baseline;gap:4px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
@@ -649,15 +664,16 @@ table.ms-table tr:last-child td{border-bottom:0}
 .ms-st.short{background:var(--amber-l);color:#7E5716;border-color:#EBD4AC}
 .ms-st.need{background:var(--red-l);color:#9A3E36;border-color:#F0CEC9}
 @media (max-width:760px){
-  .ms-col-pub{display:none}
+  .ms-col-pub,.ms-col-state{display:none}
   table.ms-table td,table.ms-table th{padding:8px 4px}
   table.ms-table th{padding-bottom:6px}
-  table.ms-table th:nth-child(2),table.ms-table td:nth-child(2){width:54px}
-  table.ms-table th:nth-child(4),table.ms-table td:nth-child(4){width:104px}
+  table.ms-table th:nth-child(2),table.ms-table td:nth-child(2){width:46px}
+  table.ms-table th:nth-child(3),table.ms-table td:nth-child(3){width:44px}
   .ms-row-t{flex-wrap:nowrap;white-space:nowrap}
   .ms-name{font-size:11.5px}
-  .ms-st{padding:3px 6px;font-size:9.5px}
-  .ms-st i{font-size:9px}
+  .ms-act{font-size:9.5px;padding:3px 6px}
+  .ms-signal{grid-template-columns:1fr 1fr;gap:6px}
+  .ms-sig{padding:8px 9px}
 }
 
 /* keychallenge */
@@ -772,7 +788,7 @@ table.ms-table tr:last-child td{border-bottom:0}
 .chat-who select{font:inherit;font-size:11.5px;font-weight:800;color:var(--ink);padding:6px 26px 6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238B7F72' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/9px 6px;appearance:none;-webkit-appearance:none;cursor:pointer;box-shadow:0 1px 0 #fff inset}
 .chat-who select:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
 .chat-log{height:clamp(300px,56vh,560px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 10px 10px;border-radius:16px;border:1px solid var(--line-soft);background:radial-gradient(120% 70% at 50% 0%,#FFFDF8,#FBF6EC 72%);display:flex;flex-direction:column;gap:12px}
-.chat-log > .msg:first-child{margin-top:auto}
+.chat-log > :first-child{margin-top:auto}
 .msg{display:flex;align-items:flex-end;gap:8px;min-width:0}
 .msg-av{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(74,49,32,.08)}
 .msg-body{min-width:0;max-width:min(84%,600px);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
@@ -797,6 +813,30 @@ table.ms-table tr:last-child td{border-bottom:0}
 .msg.me .msg-err{text-align:right}
 .chat-empty{margin:auto;padding:26px 14px;text-align:center;font-size:11.5px;font-weight:700;color:var(--ink-3);line-height:1.7}
 .chat-empty b{display:block;font-size:13px;color:var(--ink-2);margin-bottom:5px}
+/* 실시간 지시 — 찾기·필터·더 보기 */
+.chat-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+.ct-group{display:flex;flex-wrap:wrap;gap:4px}
+.ct-chip{font:inherit;font-size:11px;font-weight:800;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;transition:.15s ease;white-space:nowrap}
+.ct-chip:hover{border-color:#DCCDB6;color:var(--ink)}
+.ct-chip.on{background:var(--sage-l);border-color:var(--sage-m);color:var(--sage-d)}
+.ct-search{flex:1 1 170px;min-width:130px;display:flex}
+.ct-search input{width:100%;font:inherit;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.ct-search input::placeholder{color:#A99B8A;font-weight:600}
+.ct-search input:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
+.chat-meta{display:flex;align-items:center;gap:8px;margin:0 0 7px}
+.chat-meta button{font:inherit;font-size:10.5px;font-weight:800;padding:4px 11px;border-radius:999px;border:1px dashed #DCCDB6;background:#FFFDF8;color:var(--ink-2);cursor:pointer}
+.chat-meta button:hover{border-color:#C9B79B;color:var(--ink)}
+.chat-meta button[hidden]{display:none!important}
+.chat-meta button b{font-weight:800;color:var(--sage-d)}
+.ct-count{margin-left:auto;font-size:10px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chat-log-wrap{position:relative}
+.chat-jump{position:absolute;right:11px;bottom:11px;z-index:3;font:inherit;font-size:10.5px;font-weight:800;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;box-shadow:0 10px 20px -14px rgba(74,49,32,.9)}
+.chat-jump[hidden]{display:none!important}
+.chat-jump:hover{border-color:#DCCDB6;color:var(--ink)}
+.chat-day{display:flex;align-items:center;gap:9px;margin:3px 0;font-size:10px;font-weight:800;color:var(--ink-3);letter-spacing:.2px}
+.chat-day::before,.chat-day::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.chat-miss{margin:auto;padding:26px 14px;text-align:center;font-size:11.5px;font-weight:700;color:var(--ink-3);line-height:1.7}
+.chat-miss b{display:block;font-size:13px;color:var(--ink-2);margin-bottom:5px}
 .chat-quick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
 .chat-quick button{font:inherit;font-size:11.5px;font-weight:800;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;transition:.16s ease;box-shadow:0 1px 0 #fff inset}
 .chat-quick button:hover{border-color:#DCCDB6;color:var(--ink);transform:translateY(-1px)}
@@ -813,7 +853,11 @@ table.ms-table tr:last-child td{border-bottom:0}
   .chat-card{padding:11px 11px 9px}
   .chat-head{gap:7px}
   .chat-title{display:none}
-  .chat-log{height:calc(100dvh - 372px);min-height:250px;max-height:58vh;padding:12px 8px 8px}
+  .chat-tools{gap:5px;margin-bottom:7px}
+  .ct-chip{font-size:10.5px;padding:5px 9px}
+  .ct-search{flex:1 1 100%;order:3;min-width:0}
+  .ct-count{font-size:9.5px}
+  .chat-log{height:calc(100dvh - 438px);min-height:230px;max-height:56vh;padding:12px 8px 8px}
   .msg-body{max-width:86%}
   .chat-quick{gap:5px;margin:9px 0 7px}
   .chat-quick button{padding:6px 10px;font-size:11px}
@@ -1298,14 +1342,22 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
             </div>
           </div>
           <div class="pub-block" aria-labelledby="s6b">
-            <h3 id="s6b">자동화 원고 누적 수량<span class="mini">주제별 보유 · 생성 필요 여부</span></h3>
+            <h3 id="s6b">자동화 원고 누적 수량<span class="mini">주제별 보유 · 다음에 할 일</span></h3>
             <div class="ms-top" id="ms-top"></div>
             <div class="ms-bar"><i id="ms-progress"></i></div>
+            <div class="ms-signal" id="ms-signal" hidden></div>
             <div class="ms-table-wrap">
               <table class="ms-table">
-                <caption class="skip">주제별 보유 원고와 생성 필요 상태</caption>
+                <caption class="skip">주제별 보유 원고와 다음에 할 일</caption>
                 <thead>
-                  <tr><th scope="col">주제</th><th scope="col" class="c">보유</th><th scope="col" class="c ms-col-pub">발행 완료</th><th scope="col" class="c">상태</th></tr>
+                  <tr>
+                    <th scope="col">주제</th>
+                    <th scope="col" class="c">보유</th>
+                    <th scope="col" class="c ms-col-hold">보류</th>
+                    <th scope="col" class="c ms-col-pub">발행 완료</th>
+                    <th scope="col" class="c ms-col-state">여유 · 상태</th>
+                    <th scope="col" class="ms-col-act">다음에 할 일</th>
+                  </tr>
                 </thead>
                 <tbody id="ms-body"></tbody>
               </table>
@@ -1360,8 +1412,27 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       <p class="chat-gate-sub">허용된 계정만 읽기·쓰기가 됩니다. 페이지 소스에 비밀 키는 없습니다.</p>
     </div>
     <div id="chat-body">
-    <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="실시간 지시 대화">
-      <div class="chat-empty"><b>아직 메시지가 없습니다</b>@곰뎅 으로 부르면 전달돼요. 아래에 지시를 남겨 주세요.</div>
+    <div class="chat-tools" id="chat-tools">
+      <div class="ct-group" role="group" aria-label="상태 필터">
+        <button type="button" class="ct-chip on" data-cfilter="all" aria-pressed="true">전체</button>
+        <button type="button" class="ct-chip" data-cfilter="open" aria-pressed="false">미답변·진행중</button>
+        <button type="button" class="ct-chip" data-cfilter="done" aria-pressed="false">완료</button>
+      </div>
+      <div class="ct-group" role="group" aria-label="기간">
+        <button type="button" class="ct-chip" data-cscope="today" aria-pressed="false">오늘만</button>
+        <button type="button" class="ct-chip on" data-cscope="all" aria-pressed="true">전체 기간</button>
+      </div>
+      <label class="ct-search"><span class="skip">키워드 검색</span><input id="chat-search" type="search" placeholder="키워드 검색 (예: 06, 마감)" autocomplete="off" /></label>
+    </div>
+    <div class="chat-meta">
+      <button type="button" id="chat-more" hidden>↑ 이전 대화 더 보기 <b id="chat-more-n"></b></button>
+      <span class="ct-count" id="chat-count"></span>
+    </div>
+    <div class="chat-log-wrap">
+      <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="실시간 지시 대화">
+        <div class="chat-empty"><b>아직 메시지가 없습니다</b>@곰뎅 으로 부르면 전달돼요. 아래에 지시를 남겨 주세요.</div>
+      </div>
+      <button type="button" class="chat-jump" id="chat-jump" hidden>↓ 최신 메시지</button>
     </div>
     <div class="chat-quick" id="chat-quick" aria-label="호출 버튼">
       <button type="button" data-mention="@곰뎅">@곰뎅</button>
@@ -2772,6 +2843,56 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (st.label === "생성 필요") return st.weeks > 0 ? "<i>1주 미만</i>" : "<i>보유 0</i>";
     return "<i>약 " + Math.max(1, Math.floor(st.weeks)) + "주치</i>";
   }
+  function msSignals() {
+    const s = (office.manuscripts || {}).signals;
+    return s && Array.isArray(s.channels) && s.channels.length ? s : null;
+  }
+  function msSeasonOff(topic) {
+    const s = msSignals();
+    const list = s && Array.isArray(s.season_off) ? s.season_off : [];
+    return list.indexOf(topic) >= 0;
+  }
+  /* 표의 '다음에 할 일' — 모두 데이터의 보유·필요·주치에서만 계산합니다(추측 없음). */
+  function msAction(t) {
+    if (msSeasonOff(t.topic)) return { key: "off", label: "시즌OFF · 봄까지 보류" };
+    const ready = Number(t.ready) || 0;
+    if (!ready) return { key: "need", label: "원고 생성 요청" };
+    if (t.st.key === "need") return { key: "need", label: "이번 주 원고 생성" };
+    if (t.st.key === "short") return { key: "short", label: "다음 주까지 생성" };
+    return { key: "ok", label: "정상 · 발행만" };
+  }
+  function renderMsSignals() {
+    const el = $("#ms-signal");
+    if (!el) return;
+    const s = msSignals();
+    const cards = s ? s.channels.filter((c) => showOwner(c.owner)) : [];
+    if (!cards.length) { el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    el.innerHTML = cards.map((c) => {
+      const imgKnown = c.image_ready != null || c.image_need != null;
+      const crmKnown = c.crm_linked != null || c.crm_missing != null;
+      const rows = [];
+      if (imgKnown) {
+        rows.push('<div class="ms-sig-r' + (Number(c.image_need) > 0 ? " warn" : "") + '"><span>이미지 생성 요청</span><b>' + num(c.image_need) + "편</b></div>");
+        rows.push('<div class="ms-sig-r"><span>이미지 준비완료</span><b>' + num(c.image_ready) + "편</b></div>");
+      }
+      if (crmKnown) {
+        rows.push('<div class="ms-sig-r' + (Number(c.crm_missing) > 0 ? " warn" : "") + '"><span>CRM 링크 미등록</span><b>' + num(c.crm_missing) + "편</b></div>");
+        rows.push('<div class="ms-sig-r"><span>CRM 링크 등록</span><b>' + num(c.crm_linked) + "편</b></div>");
+      }
+      if (!imgKnown && !crmKnown) rows.push('<div class="ms-sig-r"><span>이미지 · CRM</span><b>확인 필요</b></div>');
+      const sub = [];
+      if (c.review != null) sub.push("검수 필요 " + num(c.review));
+      if (c.waiting != null) sub.push("발행대기 " + num(c.waiting));
+      if (c.hold != null) sub.push("보류 " + num(c.hold));
+      return '<div class="ms-sig">' +
+        '<div class="ms-sig-h"><span class="ms-ch">' + esc(c.channel) + "</span><b>" + esc(c.owner) + "</b></div>" +
+        rows.join("") +
+        (sub.length ? '<div class="ms-sig-sub">' + esc(sub.join(" · ")) + "</div>" : "") +
+        (c.note ? '<div class="ms-sig-sub">' + esc(c.note) + "</div>" : "") +
+        "</div>";
+    }).join("");
+  }
   function renderManuscripts() {
     const m = office.manuscripts || {};
     const topics = (m.topics || []).filter((t) => showOwner(t.owner));
@@ -2790,19 +2911,27 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     const rows = topics.map((t) => Object.assign({}, t, { st: msState(t) }))
       .sort((a, b) => (MS_STATE_RANK[a.st.key] - MS_STATE_RANK[b.st.key]) || ((Number(a.ready) || 0) - (Number(b.ready) || 0)));
-    $("#ms-body").innerHTML = rows.length ? rows.map((t) =>
-      '<tr><td><span class="ms-row-t">' + (t.channel && t.channel !== t.topic ? '<span class="ms-ch">' + esc(t.channel) + "</span>" : "") +
-        '<b class="ms-name">' + esc(t.topic) + "</b></span>" +
-        (Number(t.hold) ? '<span class="ms-hold">보류 ' + num(t.hold) + "</span>" : "") + "</td>" +
+    $("#ms-body").innerHTML = rows.length ? rows.map((t) => {
+      const act = msAction(t);
+      const hold = Number(t.hold) || 0;
+      return '<tr><td><span class="ms-row-t">' + (t.channel && t.channel !== t.topic ? '<span class="ms-ch">' + esc(t.channel) + "</span>" : "") +
+        '<b class="ms-name">' + esc(t.topic) + "</b></span></td>" +
       '<td class="c"><b class="ms-v">' + num(t.ready) + "</b>편</td>" +
+      '<td class="c ms-col-hold">' + (hold ? '<b class="ms-v ms-hold-v">' + num(hold) + "</b>편" : '<span class="ms-na">—</span>') + "</td>" +
       '<td class="c ms-col-pub">' + (Number(t.published) ? '<b class="ms-v">' + num(t.published) + "</b>편" : '<span class="ms-na">—</span>') + "</td>" +
-      '<td class="c"><span class="ms-st ' + t.st.key + '">' + t.st.label + msWeeksText(t.st) + "</span></td></tr>"
-    ).join("") : '<tr><td colspan="4">' + emptyNote(filterName() + " 담당으로 잡힌 원고 주제가 없습니다") + "</td></tr>";
+      '<td class="c ms-col-state"><span class="ms-st ' + t.st.key + '">' + t.st.label + msWeeksText(t.st) + "</span></td>" +
+      '<td class="ms-col-act"><span class="ms-act ' + act.key + '">' + act.label + "</span>" +
+        (hold ? '<span class="ms-act-sub">보류 ' + num(hold) + "편은 발행 대상에서 제외</span>" : "") + "</td></tr>";
+    }).join("") : '<tr><td colspan="6">' + emptyNote(filterName() + " 담당으로 잡힌 원고 주제가 없습니다") + "</td></tr>";
 
     const needLabel = { "뷰티": "주제당 2편", "생활건강": "주제당 1편", "리빙": "6편" };
     const rule = "상태 = 보유 원고 ÷ 주당 발행 필요량(" + Object.keys(needLabel).map((k) => k + " " + needLabel[k]).join(" · ") +
       ") · 3주치 이상 충분 / 1~3주치 부족 / 1주치 미만·보유 0 생성 필요 · 보류 원고는 보유에서 제외";
-    $("#ms-note").textContent = "시트 읽기 전용 조회 11-29 11:55 (뷰티 11:50) · " + (m.note ? m.note + " · " : "") + rule;
+    const sig = msSignals();
+    const sigWhen = sig && sig.as_of ? String(sig.as_of).replace("T", " ").slice(5, 16) : "";
+    $("#ms-note").textContent = "주제 수치: 시트 읽기 전용 조회 11-29 11:55 (뷰티 11:50)" + (m.note ? " · " + m.note : "") + " · " + rule +
+      (sig ? " · 채널 신호 " + sigWhen + " 재조회 — 이미지 생성 요청은 보유 원고 중 이미지상태가 준비완료가 아닌 편, CRM 미등록은 시트 규칙상 적합 상품이 없으면 비워 두는 경우가 있어 그대로 보충 대상은 아닙니다" : "");
+    renderMsSignals();
     const tag = $("#ms-tag");
     if (tag) {
       const liveOnly = rows.length ? rows.every((x) => x.sample !== true) : (m.sample !== true);
@@ -3012,10 +3141,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function clearDataUI() {
     ["#pins", "#desk-list", "#hs-sum", "#hero-foot", "#approval-stats", "#approval-list", "#block-list",
       "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
-      "#week-head", "#week-body", "#ms-top", "#ms-body", "#prov-live", "#stage-note"].forEach((sel) => {
+      "#week-head", "#week-body", "#ms-top", "#ms-body", "#ms-signal", "#prov-live", "#stage-note"].forEach((sel) => {
       const el = $(sel);
       if (el) el.innerHTML = "";
     });
+    const msig = $("#ms-signal");
+    if (msig) msig.hidden = true;
     const blanks = {
       "#desk-count": "", "#approval-pending": "승인 대기 —", "#new-live": "—", "#ket-total": "—", "#ket-target": "",
       "#block-count": "0건 막힘", "#updated-at": "", "#prov-sample": ""
@@ -3480,7 +3611,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      토큰·트래픽 절약: 예전에는 화면과 상관없이 4초마다 계속 읽었습니다. */
   const POLL_MS_CHAT = 5000;
   const POLL_MS_BOARD = 20000;
-  const MAX_RENDER = 80;
+  const MAX_RENDER = 300;      /* 서버에서 읽어 두는 최대 건수 */
+  const CHAT_PAGE = 20;        /* 처음 보여 주는 최근 건수 · '더 보기' 한 번에 늘어나는 건수 */
   const SPEAKER_KEY = "pickle-office.chat.speaker";
 
   const SPEAKERS = {
@@ -3510,7 +3642,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     busy: false,
     firstLoad: true,
     sig: "",
-    lastLen: 0
+    lastLen: 0,
+    filter: "all",     /* all · open(미답변·진행중) · done(완료) */
+    scope: "all",      /* all · today */
+    query: "",
+    shown: 20,
+    jump: false
   };
 
   const authCfg = { enabled: false, auth: null, user: null, ready: false };
@@ -3842,33 +3979,122 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       });
   }
 
-  function renderList() {
+  /* ---------------- 목록 그리기 — 최근 N건 · 상태·기간·검색 필터 · 날짜 구분 ---------------- */
+  function msgKind(m) {
+    const s = String(m.status || "").toLowerCase();
+    if (s === "answered" || s === "done" || s === "sent") return "done";
+    if (s === "error" || s === "failed" || s === "working" || s === "running" ||
+        s === "received" || s === "seen" || s === "reading" || s === "pending") return "open";
+    return m.mentions.length && !m.replyTo ? "open" : "done";
+  }
+  function kstKey(ts) {
+    const d = new Date(ts + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+  }
+  const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+  function dayLabel(key) {
+    const now = Date.now();
+    if (key === kstKey(now)) return "오늘";
+    if (key === kstKey(now - 86400000)) return "어제";
+    const parts = key.split("-");
+    const d = new Date(key + "T00:00:00Z");
+    return Number(parts[1]) + "." + parts[2] + " (" + DAY_NAMES[d.getUTCDay()] + ")";
+  }
+  function filteredMessages() {
+    const q = String(state.query || "").trim().toLowerCase();
+    const today = kstKey(Date.now());
+    return state.messages.filter((m) => {
+      if (state.scope === "today" && kstKey(m.ts) !== today) return false;
+      if (state.filter !== "all" && msgKind(m) !== state.filter) return false;
+      if (q) {
+        const hay = (m.sender + " " + (m.target || "") + " " + m.text).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+  function chatSignature(shown) {
+    return state.messages.map((m) => m.id + ":" + m.status + ":" + (m.errorReason || "") + ":" + (m.retryCount || 0)).join("|") +
+      "#" + state.filter + "|" + state.scope + "|" + state.query + "|" + shown;
+  }
+  function renderChatMeta(all, shown) {
+    const btn = $("#chat-more"), n = $("#chat-more-n"), count = $("#chat-count");
+    const hidden = Math.max(0, all.length - shown);
+    if (btn) {
+      btn.hidden = hidden <= 0;
+      if (n) n.textContent = hidden > 0 ? "+" + Math.min(CHAT_PAGE, hidden) + "건" : "";
+    }
+    if (count) {
+      if (!all.length) {
+        count.textContent = state.messages.length ? "0 / " + state.messages.length + "건" : "";
+      } else {
+        const narrowed = state.filter !== "all" || state.scope !== "all" || !!String(state.query || "").trim();
+        count.textContent = "표시 " + shown + " / " + all.length + "건" + (narrowed ? " · 전체 " + state.messages.length + "건 중" : "");
+      }
+    }
+  }
+  function syncJump() {
+    const log = $("#chat-log"), j = $("#chat-jump");
+    if (!log || !j) return;
+    j.hidden = log.scrollHeight - log.scrollTop - log.clientHeight < 70;
+  }
+  function chatRefilter() {
+    state.shown = CHAT_PAGE;
+    state.sig = "";
+    renderList();
+  }
+  function renderList(anchor) {
     const log = $("#chat-log");
     if (!log) return;
-    const sig = state.messages.map((m) => m.id + ":" + m.status + ":" + (m.errorReason || "") + ":" + (m.retryCount || 0)).join("|");
-    if (sig === state.sig) return;
+    const all = filteredMessages();
+    const shown = Math.min(state.shown, all.length);
+    const sig = chatSignature(shown);
+    if (sig === state.sig) { renderChatMeta(all, shown); return; }
     state.sig = sig;
 
     const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 70;
+    const prevTop = log.scrollTop;
+    const prevHeight = log.scrollHeight;
     log.textContent = "";
 
-    if (!state.messages.length) {
-      const empty = document.createElement("div");
-      empty.className = "chat-empty";
+    if (!all.length) {
+      const box = document.createElement("div");
+      box.className = "chat-miss";
       const b = document.createElement("b");
-      b.textContent = "아직 메시지가 없습니다";
-      empty.appendChild(b);
-      empty.appendChild(document.createTextNode("@곰뎅 으로 부르면 전달돼요. 아래에 지시를 남겨 주세요."));
-      log.appendChild(empty);
+      b.textContent = state.messages.length ? "조건에 맞는 대화가 없습니다" : "아직 메시지가 없습니다";
+      box.appendChild(b);
+      box.appendChild(document.createTextNode(state.messages.length
+        ? "상태·기간·검색어를 바꾸면 다시 보입니다."
+        : "@곰뎅 으로 부르면 전달돼요. 아래에 지시를 남겨 주세요."));
+      log.appendChild(box);
       state.lastLen = 0;
+      renderChatMeta(all, 0);
+      syncJump();
       return;
     }
 
+    const slice = all.slice(Math.max(0, all.length - shown));
     const frag = document.createDocumentFragment();
-    state.messages.forEach((m) => frag.appendChild(buildMessage(m)));
+    let day = "";
+    slice.forEach((m) => {
+      const key = kstKey(m.ts);
+      if (key !== day) {
+        const sep = document.createElement("div");
+        sep.className = "chat-day";
+        sep.textContent = dayLabel(key);
+        frag.appendChild(sep);
+        day = key;
+      }
+      frag.appendChild(buildMessage(m));
+    });
     log.appendChild(frag);
-    if (atBottom || state.lastLen !== state.messages.length) log.scrollTop = log.scrollHeight;
-    state.lastLen = state.messages.length;
+
+    if (state.jump) { log.scrollTop = log.scrollHeight; state.jump = false; }
+    else if (anchor || !atBottom) log.scrollTop = Math.max(0, log.scrollHeight - prevHeight + prevTop);
+    else log.scrollTop = log.scrollHeight;
+    state.lastLen = all.length;
+    renderChatMeta(all, shown);
+    syncJump();
   }
 
   function paintUnread() {
@@ -4053,6 +4279,50 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         storeSet(SPEAKER_KEY, state.speaker);
       });
     }
+
+    /* 찾기·필터·더 보기 */
+    $$("[data-cfilter]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.filter = b.getAttribute("data-cfilter") || "all";
+        $$("[data-cfilter]").forEach((x) => {
+          const on = x === b;
+          x.classList.toggle("on", on);
+          x.setAttribute("aria-pressed", String(on));
+        });
+        chatRefilter();
+      });
+    });
+    $$("[data-cscope]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.scope = b.getAttribute("data-cscope") === "today" ? "today" : "all";
+        $$("[data-cscope]").forEach((x) => {
+          const on = x === b;
+          x.classList.toggle("on", on);
+          x.setAttribute("aria-pressed", String(on));
+        });
+        chatRefilter();
+      });
+    });
+    const chatSearch = $("#chat-search");
+    if (chatSearch) {
+      let searchTimer = null;
+      chatSearch.addEventListener("input", () => {
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => { state.query = chatSearch.value || ""; chatRefilter(); }, 160);
+      });
+    }
+    const chatMore = $("#chat-more");
+    if (chatMore) chatMore.addEventListener("click", () => {
+      const log = $("#chat-log");
+      const anchor = log ? { h: log.scrollHeight, t: log.scrollTop } : null;
+      state.shown = state.shown + CHAT_PAGE;
+      state.sig = "";
+      renderList(anchor);
+    });
+    const chatJump = $("#chat-jump");
+    if (chatJump) chatJump.addEventListener("click", () => { state.jump = true; state.sig = ""; renderList(); });
+    const chatLog = $("#chat-log");
+    if (chatLog) chatLog.addEventListener("scroll", syncJump, { passive: true });
 
     $$(".modetab").forEach((b) => {
       b.addEventListener("click", () => setView(b.getAttribute("data-view")));
