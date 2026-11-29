@@ -120,8 +120,10 @@ PATCH /messages/{id}.json
 
 `senderId` 는 **보지 않습니다**. 화면의 `말하는 사람` 을 잘못 고르면 `senderId` 가 `kkoomi`·`porori` 로
 저장되기 때문입니다(2026-11-29 실제 `15:43` 메시지가 `senderId: "kkoomi"`). `@곰뎅` 만 지목한 메시지는
-건너뜁니다. 이미 보고한 메시지는 `state/watch.json` 의 `id → retryCount` 로 기억해 다시 열지 않고,
-같은 `id` 라도 `retryCount` 가 올라가면(재시도) 새 지시로 다시 엽니다.
+건너뜁니다. 이미 넘겨준 메시지는 `state/watch.json` 의 `id → {rc, at}` 로 기억해 다시 열지 않고,
+같은 `id` 라도 `retryCount` 가 올라가면(화면의 `[재시도]`) 새 지시로 다시 엽니다. 넘겨준 뒤 15분이
+지나도 아직 `pending` 이면 실행이 시작되지 않은 것으로 보고 한 번 더 넘깁니다(그때는 실행 쪽에서
+현재 상태를 먼저 확인).
 
 자격 증명은 워크스페이스 비공개 파일 `secrets/pickle-office-rtdb.json` 에 둡니다(저장소에 넣지 않음).
 
