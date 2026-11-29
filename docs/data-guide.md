@@ -320,3 +320,11 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 | 가족·건강·인증·고객 정보 | 쓰지 않음 |
 
 마스킹은 화면·문서·예시·커밋 메시지 모두에 똑같이 적용합니다.
+
+---
+
+## 7. AI Learning Hub — 별도 저장소 `/learningHub`
+
+학습 항목은 이 현황판 데이터(`/officeData`)에 섞지 않고 **Firebase RTDB `/learningHub`** 에 따로 둡니다.
+원본은 노션 `AI Learning Hub` DB 이고, 화면은 승인 계정에서만 읽습니다. 스키마·URL 중복 방지·공통 등록 규칙은
+`docs/learning-hub.md` 에 있습니다. 공개 저장소에는 학습 데이터도 개인 메모도 두지 않습니다.

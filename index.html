@@ -722,8 +722,8 @@ table.ms-table tr:last-child td{border-bottom:0}
 .foot p{font-size:10.5px;color:var(--ink-3);line-height:1.5}
 .sign{margin-top:14px;text-align:center;font-size:10px;color:#A99C8D;letter-spacing:.2px}
 
-/* ---------- mode tabs (비서현황 / 실시간 지시) ---------- */
-.modetabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:14px 0 0;padding:5px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#F7F1E6);border:1px solid var(--line);box-shadow:var(--shadow-1)}
+/* ---------- mode tabs (비서현황 / 실시간 지시 / AI Learning Hub) ---------- */
+.modetabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:14px 0 0;padding:5px;border-radius:16px;background:linear-gradient(180deg,#FFFDF9,#F7F1E6);border:1px solid var(--line);box-shadow:var(--shadow-1)}
 .modetab{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:var(--ink-2);font-size:12.5px;font-weight:800;letter-spacing:-.2px;cursor:pointer;transition:.16s ease}
 .modetab:hover{background:rgba(255,255,255,.62);color:var(--ink)}
 .modetab[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 0 #fff inset,0 0 0 1px var(--line-soft),0 10px 18px -14px rgba(74,49,32,.95)}
@@ -811,6 +811,121 @@ table.ms-table tr:last-child td{border-bottom:0}
   .chat-foot{font-size:10px;line-height:1.5}
 }
 
+/* ---------- AI Learning Hub ---------- */
+.learn-card{padding:14px 14px 12px;margin-top:12px}
+.learn-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:11px}
+.learn-title{font-size:13.5px;font-weight:800;letter-spacing:-.2px;color:var(--ink)}
+.learn-add{display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:7px 13px;border-radius:999px;border:1px solid var(--wood-d);background:linear-gradient(180deg,#8E6440,#6F4A2C);color:#FFF7EA;font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.1px;cursor:pointer;box-shadow:0 10px 18px -14px rgba(74,49,32,.95),inset 0 1px 0 rgba(255,255,255,.2);transition:.16s ease}
+.learn-add:hover{transform:translateY(-1px)}
+.learn-add[hidden],.learn-gate[hidden],.learn-body[hidden],.learn-reco[hidden],.learn-modal[hidden],.learn-alert[hidden],.learn-card .chat-user[hidden],.learn-card .chat-signout[hidden]{display:none!important}
+.learn-alert{margin:0 0 9px;padding:9px 11px;border-radius:12px;border:1px solid #F0CEC9;background:var(--red-l);color:#9A3E36;font-size:11px;font-weight:700;line-height:1.5}
+.learn-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ls-tile{padding:9px 10px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(180deg,#FFFDF9,#FBF6EC);min-width:0}
+.ls-tile span{display:block;font-size:9.5px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls-tile b{display:block;font-size:18px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--sage-d);letter-spacing:-.5px}
+.ls-tile[data-tone="all"] b{color:var(--wood-d)}
+.ls-tile[data-tone="wait"] b{color:var(--amber)}
+.ls-tile[data-tone="doing"] b{color:var(--sky)}
+.ls-tile[data-tone="done"] b{color:var(--green)}
+.ls-tile[data-tone="fav"] b{color:#A9822C}
+.learn-reco{margin-top:10px;padding:12px;border-radius:16px;border:1px solid #DCE8D8;background:radial-gradient(120% 90% at 0% 0%,#F5FAF2,#FBF7EE 80%)}
+.lr-head{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.lr-head b{font-size:12px;font-weight:800;color:var(--sage-d)}
+.lr-head span{font-size:10.5px;font-weight:700;color:var(--ink-3)}
+.lr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.lr-card{position:relative;text-align:left;padding:10px 11px 10px 30px;border-radius:13px;border:1px solid var(--line);background:#fff;cursor:pointer;box-shadow:0 8px 18px -18px rgba(74,49,32,.9);font:inherit;color:var(--ink);transition:.16s ease;min-width:0}
+.lr-card:hover{border-color:#CFDCC8;transform:translateY(-1px)}
+.lr-num{position:absolute;left:9px;top:10px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;background:var(--sage-l);color:var(--sage-d);font-size:9.5px;font-weight:800}
+.lr-card b{display:block;font-size:11.5px;font-weight:800;line-height:1.45;letter-spacing:-.1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lr-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.learn-tools{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+.lt-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.learn-q{flex:1 1 190px;min-width:0;padding:9px 12px;border-radius:11px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;color:var(--ink);box-shadow:inset 0 1px 2px rgba(74,49,32,.05)}
+.learn-q::placeholder{color:#A99B8A}
+.learn-q:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
+.lt-sel{font:inherit;font-size:11.5px;font-weight:800;color:var(--ink);padding:8px 26px 8px 11px;border-radius:11px;border:1px solid var(--line);background:#fff url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238B7F72' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/9px 6px;appearance:none;-webkit-appearance:none;cursor:pointer;box-shadow:0 1px 0 #fff inset}
+.lt-sel:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
+.lt-sel[hidden]{display:none!important}
+.learn-chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.learn-chips .cl{font-size:9.5px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;margin-right:2px}
+.lchip{font:inherit;font-size:11px;font-weight:800;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;transition:.14s ease;white-space:nowrap}
+.lchip:hover{border-color:#DCCDB6;color:var(--ink)}
+.lchip[aria-pressed="true"]{background:var(--sage-d);border-color:var(--sage-d);color:#F7FBF4;box-shadow:0 8px 16px -12px rgba(46,32,18,.9)}
+.lchip.fav[aria-pressed="true"]{background:#8A6A2A;border-color:#7A5D21;color:#FFF7E4}
+.learn-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
+.li-card{display:flex;flex-direction:column;gap:7px;padding:12px 12px 11px;border-radius:15px;border:1px solid var(--line);background:linear-gradient(180deg,#FFFDF9,#FCF8F0);box-shadow:0 10px 22px -22px rgba(74,49,32,.9);transition:.16s ease;min-width:0}
+.li-card:hover{border-color:#DCCDB6;transform:translateY(-1px)}
+.li-card[data-status="적용완료"]{background:linear-gradient(180deg,#FBFFF9,#F4FAF3);border-color:#D9E8D5}
+.li-top{display:flex;align-items:flex-start;gap:6px}
+.li-fav{flex:none;width:24px;height:24px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#C6B8A3;font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.li-fav[aria-pressed="true"]{background:#FFF6DE;border-color:#E6CE96;color:#B08A2E}
+.li-title{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;line-height:1.45;letter-spacing:-.2px;color:var(--ink);text-align:left;background:none;border:0;padding:0;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.li-title:hover{color:var(--wood-d);text-decoration:underline;text-underline-offset:2px}
+.li-memo{margin:0;font-size:11px;line-height:1.55;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.li-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.ltag{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);white-space:nowrap}
+.ltag.cat{background:var(--cream);border-color:#E5D8C3;color:#6A5334}
+.ltag.st-misichung{background:var(--amber-l);border-color:#EBD4AC;color:#7E5716}
+.ltag.st-learning{background:var(--sky-l);border-color:#C8DCEC;color:#2E5C84}
+.ltag.st-applied{background:var(--green-l);border-color:#CFE5D4;color:#2E6B46}
+.ltag.st-other,.ltag.muted{background:#F4EEE3;border-color:#E7DCC9;color:var(--ink-2)}
+.ltag.reco{background:#FFF6DE;border-color:#E6CE96;color:#8A6A2A}
+.li-act{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:3px}
+.lbtn{font:inherit;font-size:10.5px;font-weight:800;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;transition:.14s ease;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.lbtn:hover{border-color:#D5C5AC;color:var(--ink);transform:translateY(-1px)}
+.lbtn.primary{background:var(--sage-d);border-color:var(--sage-d);color:#F7FBF4}
+.lbtn.primary:hover{background:#33492F}
+.lbtn.warn{color:var(--red);border-color:#E7B8B3;background:#fff}
+.lbtn.warn:hover{background:var(--red-l)}
+.lbtn[disabled]{opacity:.55;cursor:default;transform:none}
+.learn-empty{grid-column:1/-1}
+.learn-foot{margin-top:10px;font-size:10px;color:var(--ink-3);line-height:1.55;overflow-wrap:anywhere}
+.learn-foot b{font-weight:800;color:var(--ink-2)}
+.learn-modal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
+.lm-veil{position:absolute;inset:0;background:rgba(46,37,26,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.lm-panel{position:relative;z-index:1;width:min(600px,100%);max-height:min(86vh,780px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,#FFFDF9,#FCF8F0);box-shadow:0 30px 70px -30px rgba(46,32,18,.7);padding:16px 16px 18px}
+.lm-head{display:flex;align-items:flex-start;gap:8px;position:sticky;top:-16px;z-index:2;margin:-16px -16px 10px;padding:14px 16px 10px;background:linear-gradient(180deg,#FFFDF9 62%,rgba(255,253,249,.88));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:1px solid var(--line-soft);border-radius:20px 20px 0 0}
+.lm-head h3{font-size:14px;font-weight:800;letter-spacing:-.3px;line-height:1.45;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.lm-x{flex:none;width:28px;height:28px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font-size:12px;cursor:pointer;display:grid;place-items:center;padding:0}
+.lm-sec{margin-top:12px}
+.lm-sec h4{font-size:10.5px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;margin-bottom:4px}
+.lm-sec p{font-size:12px;line-height:1.65;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.lm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;margin-top:12px;padding-top:11px;border-top:1px dashed var(--line-soft)}
+.lm-kv{display:flex;flex-direction:column;gap:1px;min-width:0}
+.lm-kv span{font-size:9.5px;font-weight:800;color:var(--ink-3)}
+.lm-kv b{font-size:11.5px;font-weight:800;color:var(--ink);overflow-wrap:anywhere}
+.lm-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.lm-f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lm-f.full{grid-column:1/-1}
+.lm-f label{font-size:10px;font-weight:800;color:var(--ink-3)}
+.lm-f input,.lm-f select,.lm-f textarea{font:inherit;font-size:12px;color:var(--ink);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;box-shadow:inset 0 1px 2px rgba(74,49,32,.04);min-width:0}
+.lm-f textarea{resize:vertical;min-height:60px;line-height:1.55}
+.lm-f input:focus,.lm-f select:focus,.lm-f textarea:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
+.lm-f .hint{font-size:9.5px;font-weight:700;color:var(--ink-3);line-height:1.45}
+.lm-check{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--ink-2);padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.lm-check input{accent-color:var(--sage);width:14px;height:14px;margin:0}
+.lm-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:13px;padding-top:11px;border-top:1px solid var(--line-soft)}
+.lm-act .spacer{margin-left:auto}
+.lm-note{font-size:10px;font-weight:700;color:var(--ink-3);line-height:1.5}
+.lm-memo{width:100%;min-height:88px;font:inherit;font-size:12px;line-height:1.6;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:#fff;resize:vertical}
+.lm-memo:focus{outline:none;border-color:var(--sage-m);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
+@media (max-width:680px){
+  .learn-card{padding:11px 11px 9px}
+  .learn-title{display:none}
+  .learn-add{padding:6px 11px;font-size:11px}
+  .learn-sum{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ls-tile b{font-size:16px}
+  .learn-list{grid-template-columns:1fr}
+  .lr-grid{grid-template-columns:1fr}
+  .learn-modal{align-items:flex-end;padding:0}
+  .lm-panel{width:100%;max-height:90dvh;border-radius:20px 20px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .lm-form{grid-template-columns:1fr}
+}
+@media (max-width:430px){
+  .modetab{font-size:10.5px;gap:4px;padding:8px 4px;letter-spacing:-.3px}
+  .modetab .mt-badge{min-width:15px;height:15px;font-size:9px}
+}
+
 /* floating toast */
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:80;max-width:min(92vw,430px);display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 15px;border-radius:999px;background:rgba(46,37,26,.95);color:#FFF9EE;font-size:12px;font-weight:800;letter-spacing:-.1px;text-align:center;line-height:1.35;box-shadow:0 18px 36px -18px rgba(46,32,18,.95),0 1px 0 rgba(255,255,255,.14) inset;opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .2s ease,transform .22s cubic-bezier(.2,.7,.3,1)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -878,7 +993,7 @@ table.ms-table tr:last-child td{border-bottom:0}
   .stage-3d{transform:none}
 }
 @media print{
-  .topbar,.quicknav,.modetabs,#view-chat{display:none}
+  .topbar,.quicknav,.modetabs,#view-chat,#view-learning{display:none}
   body{background:#fff}
   .card{break-inside:avoid;box-shadow:none}
 }
@@ -956,6 +1071,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   <div class="modetabs" role="tablist" aria-label="화면 전환">
     <button class="modetab" type="button" role="tab" data-view="board" aria-selected="true">📊 비서현황</button>
     <button class="modetab" type="button" role="tab" data-view="chat" aria-selected="false">💬 실시간 지시<span class="mt-badge" id="chat-badge" aria-hidden="true">0</span></button>
+    <button class="modetab" type="button" role="tab" data-view="learning" aria-selected="false">📚 AI Learning Hub</button>
   </div>
 
   <div class="view" id="view-board">
@@ -1245,6 +1361,65 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     </form>
     </div><!-- /chat-body -->
     <p class="chat-foot">곰뎅 비서실 · 실시간 공유 오피스 — DB <b>gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app</b> · Google 로그인 인증 · 화면에 따라 5초(#chat)·20초(#board)마다 새 메시지 확인(백그라운드 중단). 지정 계정만 열람할 수 있지만 화면 캡처·공유에는 주의해 주세요.</p>
+  </section>
+
+  <!-- AI Learning Hub — 개인 AI 학습 관리 (RTDB /learningHub · Google 로그인 잠금) -->
+  <section class="card learn-card view" id="view-learning" aria-labelledby="learn-title" hidden>
+    <div class="learn-head">
+      <span class="chat-live" id="learn-live" data-state="locked"><i aria-hidden="true"></i><span id="learn-live-text">로그인 필요</span></span>
+      <h2 class="learn-title" id="learn-title">📚 AI Learning Hub</h2>
+      <span class="chat-user" id="learn-user" hidden></span>
+      <button class="chat-signout" id="learn-signout" type="button" hidden>로그아웃</button>
+      <button class="learn-add" id="learn-add" type="button" hidden>＋ 학습 추가</button>
+    </div>
+
+    <div class="chat-gate learn-gate" id="learn-gate" hidden>
+      <span class="chat-gate-ico" aria-hidden="true">🔒</span>
+      <b>지정된 계정만 볼 수 있는 학습 노트입니다</b>
+      <p>Google 계정으로 로그인하면 학습 항목·핵심 메모·개인 메모가 열립니다. 실시간 지시 방과 같은 로그인을 씁니다.</p>
+      <button class="chat-google" id="learn-signin" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
+      <p class="chat-gate-note" id="learn-gate-note" hidden></p>
+      <p class="chat-gate-sub">학습 기록은 공개 저장소·공개 JSON에 두지 않습니다. 인증 뒤 Firebase Realtime Database 에서만 읽습니다.</p>
+    </div>
+
+    <div class="learn-body" id="learn-body" hidden>
+      <div class="learn-alert" id="learn-alert" hidden></div>
+      <div class="learn-sum" id="learn-sum" aria-label="학습 요약"></div>
+      <section class="learn-reco" id="learn-reco" aria-labelledby="learn-reco-t" hidden>
+        <div class="lr-head"><b id="learn-reco-t">오늘의 추천 학습 3개</b><span id="learn-reco-sub">피클 추천 · 아직 안 본 항목</span></div>
+        <div class="lr-grid" id="learn-reco-grid"></div>
+      </section>
+      <div class="learn-tools">
+        <div class="lt-row">
+          <input class="learn-q" id="learn-q" type="search" placeholder="제목 · 메모 · 링크 검색" aria-label="학습 항목 검색" autocomplete="off">
+          <select class="lt-sel" id="learn-sort" aria-label="정렬">
+            <option value="new">최신순</option>
+            <option value="status">상태순</option>
+            <option value="fav">즐겨찾기 우선</option>
+            <option value="priority">우선순위순</option>
+          </select>
+          <select class="lt-sel" id="learn-dur" aria-label="예상 학습 시간" hidden>
+            <option value="">시간 전체</option>
+            <option value="5">5분 이하</option>
+            <option value="10">10분 이하</option>
+            <option value="20">20분 이하</option>
+            <option value="30">30분 이상</option>
+          </select>
+        </div>
+        <div class="learn-chips" id="learn-cat" role="group" aria-label="분야 필터"><span class="cl">분야</span></div>
+        <div class="learn-chips" id="learn-status" role="group" aria-label="상태 필터"><span class="cl">상태</span></div>
+      </div>
+      <div class="learn-list" id="learn-list"></div>
+      <p class="learn-foot" id="learn-foot">원본은 노션 <b>AI Learning Hub</b> DB, 이 화면은 Firebase RTDB <b>/learningHub</b> 의 요약입니다. 등록 전 URL 중복을 확인하고, 확인되지 않은 값은 비워 둡니다.</p>
+    </div>
+
+    <div class="learn-modal" id="learn-modal" hidden>
+      <div class="lm-veil" id="learn-modal-veil"></div>
+      <div class="lm-panel" role="dialog" aria-modal="true" aria-labelledby="learn-modal-title">
+        <div class="lm-head"><h3 id="learn-modal-title">학습 항목</h3><button class="lm-x" id="learn-modal-x" type="button" aria-label="닫기">✕</button></div>
+        <div id="learn-modal-body"></div>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -3198,6 +3373,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (sig === gateSig) return;
     gateSig = sig;
     try { if (window.OfficeGate) window.OfficeGate.setUser(authCfg.user); } catch (e) { /* 무시 */ }
+    try { if (window.OfficeLearning) window.OfficeLearning.onAuth(authCfg.user); } catch (e) { /* 무시 */ }
   }
 
   function initAuth() {
@@ -3656,12 +3832,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   /* ---------------- 화면 전환 ---------------- */
   function setView(view, opts) {
     opts = opts || {};
-    state.view = view === "chat" ? "chat" : "board";
+    state.view = view === "chat" ? "chat" : view === "learning" ? "learning" : "board";
     $$(".modetab").forEach((b) => b.setAttribute("aria-selected", String(b.getAttribute("data-view") === state.view)));
     const board = $("#view-board");
     const chat = $("#view-chat");
-    if (board) board.hidden = state.view === "chat";
+    const learn = $("#view-learning");
+    if (board) board.hidden = state.view !== "board";
     if (chat) chat.hidden = state.view !== "chat";
+    if (learn) learn.hidden = state.view !== "learning";
+    /* AI 학습 탭 — 열려 있을 때만 15초 폴링 (학습 모듈이 스스로 관리) */
+    try { if (window.OfficeLearning) window.OfficeLearning.onView(state.view === "learning"); } catch (e) { /* 무시 */ }
 
     if (state.view === "chat") {
       state.unread = 0;
@@ -3671,6 +3851,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const input = $("#chat-input");
       if (input && opts.focus !== false && !(authCfg.enabled && !authCfg.user)) setTimeout(() => input.focus({ preventScroll: true }), 60);
       if (!opts.keepHash) { try { history.replaceState(null, "", "#chat"); } catch (e) { /* 무시 */ } }
+    } else if (state.view === "learning") {
+      if (!(authCfg.enabled && !authCfg.user)) startPoll();
+      if (!opts.keepHash) { try { history.replaceState(null, "", "#learning"); } catch (e) { /* 무시 */ } }
     } else {
       if (!(authCfg.enabled && !authCfg.user)) startPoll();
       if (!opts.keepHash) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* 무시 */ } }
@@ -3729,11 +3912,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
 
     const hash = (location.hash || "").replace(/^#/, "");
-    setView(hash === "chat" ? "chat" : "board", { focus: hash === "chat", keepHash: hash !== "chat" });
+    const view0 = hash === "chat" ? "chat" : hash === "learning" ? "learning" : "board";
+    setView(view0, { focus: hash === "chat", keepHash: hash === "chat" || hash === "learning" });
 
     window.addEventListener("hashchange", () => {
       const h = (location.hash || "").replace(/^#/, "");
       if (h === "chat") setView("chat", { keepHash: true });
+      else if (h === "learning") setView("learning", { keepHash: true });
       else if (h === "" || /^s\d+$/.test(h)) setView("board", { keepHash: true });
     });
 
@@ -3750,8 +3935,743 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     signIn: signIn,
     signOut: signOutNow,
     current: () => authCfg.user,
+    enabled: () => !!authCfg.enabled,
     token: () => (authCfg.user && authCfg.user.raw ? authCfg.user.raw.getIdToken() : Promise.reject(new Error("signed-out")))
   };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+<script>
+/* ============================================================
+   AI Learning Hub — 개인 AI 학습 관리
+   - 원본은 노션 `AI Learning Hub` DB, 이 화면은 그 요약을 Firebase RTDB
+     `/learningHub/items/{id}` 에서 읽어 그립니다. (공개 저장소·공개 JSON 에는 학습 데이터 없음)
+   - 승인된 Google 계정(실시간 지시 방과 같은 로그인)만 읽기·쓰기 — 최종 차단은 RTDB 규칙.
+   - 저장은 항목 단위(PUT/PATCH /learningHub/items/{id}.json)라 여러 피클이 동시에
+     등록해도 다른 항목을 덮어쓰지 않습니다. id 는 등록 시 URL 해시(같은 URL → 같은 id).
+   - 추측 금지: 비어 있는 값은 지어내지 않고 '—' 로 둡니다.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const DB = "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const NODE = "/learningHub";
+  const ITEMS = "/learningHub/items";
+  const POLL_MS = 15000;
+
+  const CATS = ["숏폼", "블로그", "자동화", "도구"];
+  const STATUSES = ["미시청", "학습중", "적용완료"];
+  const OWNERS = ["대표님", "꼬미", "곰뎅", "포로리", "뭉치"];
+  /* 노션·원문에서 다른 표기가 들어와도 3단계로 안전하게 읽습니다. 쓰기는 항상 3단계 값. */
+  const STATUS_ALIAS = {
+    "": "미시청", "미시청": "미시청", "미학습": "미시청", "학습대기": "미시청", "학습 대기": "미시청", "대기": "미시청", "대기중": "미시청", "미착수": "미시청",
+    "학습중": "학습중", "학습 중": "학습중", "진행중": "학습중", "진행 중": "학습중", "보는중": "학습중",
+    "적용완료": "적용완료", "적용 완료": "적용완료", "완료": "적용완료", "학습완료": "적용완료", "학습 완료": "적용완료",
+    "실습완료": "적용완료", "실습 완료": "적용완료", "업무적용완료": "적용완료", "업무 적용 완료": "적용완료", "적용중": "학습중"
+  };
+  const STATUS_TONE = { "미시청": "st-misichung", "학습중": "st-learning", "적용완료": "st-applied" };
+  const NEXT = { "미시청": "학습중", "학습중": "적용완료" };
+  const NEXT_LABEL = { "미시청": "▶ 학습 시작", "학습중": "✓ 적용 완료" };
+  const STATUS_RANK = { "미시청": 0, "학습중": 1, "적용완료": 2 };
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pad2 = (n) => (n < 10 ? "0" : "") + n;
+  function today() {
+    const d = new Date(Date.now() + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+  }
+  function safeUrl(u) {
+    const s = String(u || "").trim();
+    if (!s) return "";
+    const withScheme = /^https?:\/\//i.test(s) ? s : "https://" + s;
+    try { const p = new URL(withScheme); return /^https?:$/.test(p.protocol) ? p.href : ""; } catch (e) { return ""; }
+  }
+  /* 같은 주소인지 판단하기 위한 정규화 — 호스트 소문자·www 제거, 추적 파라미터·해시 제거 */
+  function normUrl(u) {
+    const s = String(u || "").trim();
+    if (!s) return "";
+    const withScheme = /^https?:\/\//i.test(s) ? s : "https://" + s;
+    try {
+      const p = new URL(withScheme);
+      const host = p.hostname.replace(/^www\./i, "").toLowerCase();
+      const path = p.pathname.replace(/\/+$/, "");
+      const keep = new URLSearchParams();
+      p.searchParams.forEach((v, k) => { if (!/^(utm_|fbclid$|gclid$|igshid$|si$|feature$|ref$|spm$|mc_cid$|mc_eid$)/i.test(k)) keep.append(k, v); });
+      const qs = keep.toString();
+      return host + path + (qs ? "?" + qs : "");
+    } catch (e) {
+      return s.toLowerCase();
+    }
+  }
+  function hash16(text) {
+    if (window.crypto && window.crypto.subtle) {
+      return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then((buf) =>
+        Array.from(new Uint8Array(buf)).slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join(""));
+    }
+    let h1 = 2166136261, h2 = 5381;
+    for (let i = 0; i < text.length; i++) {
+      h1 = ((h1 ^ text.charCodeAt(i)) * 16777619) >>> 0;
+      h2 = ((h2 * 33) + text.charCodeAt(i)) >>> 0;
+    }
+    return Promise.resolve(h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0"));
+  }
+
+  const S = {
+    items: [], loaded: false, busy: false, auth: null, view: false,
+    q: "", cat: "전체", status: "전체", fav: false, dur: "", sort: "new",
+    timer: null, modal: null
+  };
+
+  /* ---------------- 연결 ---------------- */
+  function token() {
+    if (window.OfficeAuth && window.OfficeAuth.token) return window.OfficeAuth.token();
+    return Promise.reject(new Error("no-auth"));
+  }
+  function req(method, path, body) {
+    return token().then((t) => fetch(DB + path + (path.indexOf("?") >= 0 ? "&" : "?") + "auth=" + encodeURIComponent(t), {
+      method: method,
+      cache: "no-store",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined
+    })).then((r) => {
+      if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+      return r.text().then((txt) => (txt ? JSON.parse(txt) : null));
+    });
+  }
+
+  function setLive(kind) {
+    const el = $("#learn-live"), t = $("#learn-live-text");
+    if (!el) return;
+    el.setAttribute("data-state", kind);
+    if (t) t.textContent = kind === "live" ? "실시간 연결됨" : kind === "connecting" ? "연결 중" : kind === "locked" ? "로그인 필요" : "연결 끊김 · 재시도";
+  }
+  function alertBox(text) {
+    const el = $("#learn-alert");
+    if (!el) return;
+    el.textContent = text || "";
+    el.hidden = !text;
+  }
+  function note(text) {
+    const el = $("#toast");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add("show");
+    if (note.t) clearTimeout(note.t);
+    note.t = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  /* ---------------- 읽기 ---------------- */
+  function normalize(key, raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const title = String(raw.title || raw.name || "").trim();
+    const url = String(raw.url || raw.link || "").trim();
+    if (!title && !url) return null;
+    const cat = String(raw.category || "").trim();
+    const stRaw = String(raw.status || "").trim();
+    const dur = Number(raw.durationMin);
+    const prio = String(raw.priority == null ? "" : raw.priority).trim();
+    return {
+      key: String(key),
+      title: title || "(제목 없음)",
+      category: cat || "기타",
+      categoryKnown: CATS.indexOf(cat) >= 0,
+      url: url,
+      status: STATUS_ALIAS[stRaw] || "미시청",
+      statusRaw: stRaw,
+      owner: String(raw.owner || "").trim(),
+      createdAt: String(raw.createdAt || "").trim(),
+      memo: String(raw.memo || ""),
+      favorite: raw.favorite === true || raw.favorite === "true",
+      recommended: raw.recommended === true || raw.recommended === "true",
+      summary: String(raw.summary || ""),
+      reason: String(raw.reason || ""),
+      applyPlan: String(raw.applyPlan || ""),
+      practice: String(raw.practiceTask || raw.practice || ""),
+      durationMin: isFinite(dur) && dur > 0 ? Math.round(dur) : null,
+      difficulty: String(raw.difficulty || ""),
+      priorityText: prio,
+      priority: priorityRank(prio),
+      completedAt: String(raw.completedAt || "").trim(),
+      updatedAt: String(raw.updatedAt || ""),
+      _raw: raw
+    };
+  }
+  function priorityRank(v) {
+    const s = String(v || "").trim().toLowerCase();
+    if (!s) return 0;
+    if (/^(높|상|high|urgent|긴급|1)/.test(s)) return 3;
+    if (/^(보통|중|medium|normal|mid|2)/.test(s)) return 2;
+    if (/^(낮|하|low|3)/.test(s)) return 1;
+    return 0;
+  }
+
+  function load() {
+    if (!S.auth || S.busy) return Promise.resolve(false);
+    S.busy = true;
+    return req("GET", NODE + ".json")
+      .then((data) => {
+        const raw = (data && data.items) || {};
+        const list = [];
+        Object.keys(raw).forEach((k) => { const it = normalize(k, raw[k]); if (it) list.push(it); });
+        S.items = list;
+        S.loaded = true;
+        alertBox("");
+        setLive("live");
+        afterLoad();
+        return true;
+      })
+      .catch((e) => {
+        const code = e && e.status;
+        setLive("offline");
+        if (code === 401 || code === 403) {
+          alertBox("학습 노트를 읽지 못했습니다 (HTTP " + code + "). Firebase Realtime Database 규칙에 /learningHub 노드가 반영됐는지 확인해 주세요.");
+        } else {
+          alertBox("목록을 불러오지 못했습니다 (" + ((e && e.message) || "연결 오류") + "). 잠시 뒤 다시 시도합니다.");
+        }
+        return false;
+      })
+      .then((ok) => { S.busy = false; return ok; });
+  }
+  function afterLoad() {
+    if (S.modal) {
+      if (S.modal.mode === "view") {
+        const it = S.items.find((x) => x.key === S.modal.key);
+        if (it) fillDetail(it); else closeModal();
+      }
+      return;
+    }
+    render();
+  }
+
+  /* ---------------- 그리기 ---------------- */
+  function counts() {
+    const n = { all: S.items.length, wait: 0, doing: 0, done: 0, fav: 0 };
+    S.items.forEach((it) => {
+      if (it.status === "미시청") n.wait++;
+      else if (it.status === "학습중") n.doing++;
+      else n.done++;
+      if (it.favorite) n.fav++;
+    });
+    return n;
+  }
+  function tile(tone, label, v) {
+    return '<div class="ls-tile" data-tone="' + tone + '"><span>' + esc(label) + '</span><b>' + esc(v) + '</b></div>';
+  }
+  function renderSum() {
+    const n = counts();
+    const el = $("#learn-sum");
+    if (el) el.innerHTML = tile("all", "전체 학습", n.all) + tile("wait", "미시청", n.wait) + tile("doing", "학습중", n.doing) + tile("done", "적용완료", n.done) + tile("fav", "★ 즐겨찾기", n.fav);
+  }
+
+  function byNew(a, b) {
+    const da = String(a.createdAt || ""), db = String(b.createdAt || "");
+    if (da !== db) return da < db ? 1 : -1;
+    return String(a.title).localeCompare(String(b.title), "ko");
+  }
+  function sorter() {
+    if (S.sort === "status") return (a, b) => (STATUS_RANK[a.status] - STATUS_RANK[b.status]) || byNew(a, b);
+    if (S.sort === "fav") return (a, b) => ((b.favorite ? 1 : 0) - (a.favorite ? 1 : 0)) || byNew(a, b);
+    if (S.sort === "priority") return (a, b) => (b.priority - a.priority) || byNew(a, b);
+    return byNew;
+  }
+  function recoList() {
+    const pool = S.items.filter((it) => it.status !== "적용완료");
+    const rec = pool.filter((it) => it.recommended).sort((a, b) => (b.priority - a.priority) || byNew(a, b));
+    const rest = pool.filter((it) => !it.recommended && it.status === "미시청").sort(byNew);
+    return rec.concat(rest).slice(0, 3);
+  }
+  function renderReco() {
+    const box = $("#learn-reco"), grid = $("#learn-reco-grid");
+    if (!box || !grid) return;
+    const list = recoList();
+    if (!list.length) { box.hidden = true; grid.innerHTML = ""; return; }
+    box.hidden = false;
+    grid.innerHTML = list.map((it, i) =>
+      '<button class="lr-card" type="button" data-act="detail" data-key="' + esc(it.key) + '">' +
+        '<span class="lr-num">' + (i + 1) + '</span>' +
+        '<b>' + esc(it.title) + '</b>' +
+        '<span class="lr-meta">' +
+          '<span class="ltag ' + (STATUS_TONE[it.status] || "st-other") + '">' + esc(it.status) + '</span>' +
+          '<span class="ltag cat">' + esc(it.category) + '</span>' +
+          (it.durationMin ? '<span class="ltag muted">⏱ ' + esc(it.durationMin) + '분</span>' : '') +
+        '</span>' +
+      '</button>'
+    ).join("");
+  }
+  function chip(group, value, on, extra) {
+    return '<button class="lchip' + (extra ? " " + extra : "") + '" type="button" data-f="' + group + '" data-v="' + esc(value) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(value === "전체" ? "전체" : value) + '</button>';
+  }
+  function renderFilters() {
+    const catEl = $("#learn-cat"), stEl = $("#learn-status");
+    if (catEl) {
+      const cats = CATS.slice();
+      S.items.forEach((it) => { if (!it.categoryKnown && cats.indexOf(it.category) < 0 && cats.length < 10) cats.push(it.category); });
+      catEl.innerHTML = '<span class="cl">분야</span>' + chip("cat", "전체", S.cat === "전체") + cats.map((c) => chip("cat", c, S.cat === c)).join("");
+    }
+    if (stEl) {
+      stEl.innerHTML = '<span class="cl">상태</span>' + chip("status", "전체", S.status === "전체") + STATUSES.map((s) => chip("status", s, S.status === s)).join("") +
+        '<button class="lchip fav" type="button" data-f="fav" data-v="1" aria-pressed="' + (S.fav ? "true" : "false") + '">★ 즐겨찾기만</button>';
+    }
+    const dur = $("#learn-dur");
+    if (dur) {
+      const has = S.items.some((it) => it.durationMin != null);
+      dur.hidden = !has;
+      if (!has) S.dur = "";
+      dur.value = S.dur;
+    }
+  }
+  function visible() {
+    const q = S.q.trim().toLowerCase();
+    return S.items.filter((it) => {
+      if (S.cat !== "전체" && it.category !== S.cat) return false;
+      if (S.status !== "전체" && it.status !== S.status) return false;
+      if (S.fav && !it.favorite) return false;
+      if (S.dur) {
+        if (it.durationMin == null) return false;
+        if (S.dur === "30" ? it.durationMin < 30 : it.durationMin > Number(S.dur)) return false;
+      }
+      if (q) {
+        const hay = [it.title, it.memo, it.url, it.summary, it.reason, it.applyPlan, it.practice, it.category, it.owner].join(" ").toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    }).sort(sorter());
+  }
+  function emptyBox(text) {
+    return '<div class="empty-note learn-empty"><i aria-hidden="true">·</i><span>' + esc(text) + '</span></div>';
+  }
+  function card(it) {
+    const next = NEXT[it.status];
+    return '<article class="li-card" data-key="' + esc(it.key) + '" data-status="' + esc(it.status) + '">' +
+      '<div class="li-top">' +
+        '<button class="li-fav" type="button" data-act="fav" data-key="' + esc(it.key) + '" aria-pressed="' + (it.favorite ? "true" : "false") + '" aria-label="즐겨찾기">' + (it.favorite ? "★" : "☆") + '</button>' +
+        '<button class="li-title" type="button" data-act="detail" data-key="' + esc(it.key) + '">' + esc(it.title) + '</button>' +
+      '</div>' +
+      (it.memo ? '<p class="li-memo">' + esc(it.memo) + '</p>' : '') +
+      '<div class="li-meta">' +
+        '<span class="ltag ' + (STATUS_TONE[it.status] || "st-other") + '">' + esc(it.status) + '</span>' +
+        '<span class="ltag cat">' + esc(it.category) + '</span>' +
+        (it.recommended ? '<span class="ltag reco">✨ 추천</span>' : '') +
+        (it.owner ? '<span class="ltag muted">' + esc(it.owner) + '</span>' : '') +
+        (it.createdAt ? '<span class="ltag muted">' + esc(it.createdAt) + '</span>' : '') +
+        (it.durationMin ? '<span class="ltag muted">⏱ ' + esc(it.durationMin) + '분</span>' : '') +
+      '</div>' +
+      '<div class="li-act">' +
+        (next ? '<button class="lbtn primary" type="button" data-act="next" data-key="' + esc(it.key) + '">' + NEXT_LABEL[it.status] + '</button>' : '') +
+        (safeUrl(it.url) ? '<a class="lbtn" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">원문 ↗</a>' : '') +
+        '<button class="lbtn" type="button" data-act="detail" data-key="' + esc(it.key) + '">상세</button>' +
+      '</div>' +
+    '</article>';
+  }
+  function renderList(keepScroll) {
+    const el = $("#learn-list");
+    if (!el) return;
+    const y = keepScroll ? window.scrollY : null;
+    const list = visible();
+    if (!S.items.length) {
+      el.innerHTML = emptyBox("등록된 학습 항목이 없습니다. ‘＋ 학습 추가’로 첫 항목을 등록하거나, 피클에게 \"AI 학습노트에 추가해 줘\"라고 말해 주세요.");
+    } else if (!list.length) {
+      el.innerHTML = emptyBox("조건에 맞는 학습 항목이 없습니다. 필터를 바꿔 보세요.");
+    } else {
+      el.innerHTML = list.map(card).join("");
+    }
+    if (y != null && Math.abs(window.scrollY - y) > 4) window.scrollTo(0, y);
+  }
+  function render() {
+    if (!S.loaded) return;
+    renderSum();
+    renderReco();
+    renderFilters();
+    renderList(true);
+  }
+
+  /* ---------------- 상세 · 편집 ---------------- */
+  function sec(title, text) {
+    return '<div class="lm-sec"><h4>' + esc(title) + '</h4><p>' + esc(text) + '</p></div>';
+  }
+  function detailHtml(it) {
+    const p = [];
+    p.push('<div class="li-meta">' +
+      '<span class="ltag ' + (STATUS_TONE[it.status] || "st-other") + '">' + esc(it.status) + '</span>' +
+      '<span class="ltag cat">' + esc(it.category) + '</span>' +
+      (it.recommended ? '<span class="ltag reco">✨ 피클 추천</span>' : '') +
+      (it.favorite ? '<span class="ltag reco">★ 즐겨찾기</span>' : '') +
+    '</div>');
+    const summary = it.summary || it.reason || it.applyPlan || it.practice;
+    if (summary) {
+      if (it.summary) p.push(sec("핵심 개념 · 요약", it.summary));
+      if (it.reason) p.push(sec("학습이 필요한 이유", it.reason));
+      if (it.applyPlan) p.push(sec("업무 적용 방법", it.applyPlan));
+      if (it.practice) p.push(sec("실습 과제", it.practice));
+    }
+    if (safeUrl(it.url)) p.push('<div class="lm-sec"><h4>참고 자료 · 원문</h4><p><a href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(it.url) + '</a></p></div>');
+    p.push('<div class="lm-sec"><h4>핵심 메모 · 개인 학습 메모</h4>' +
+      '<textarea class="lm-memo" id="lm-memo" maxlength="4000" placeholder="읽은 소감, 내 업무에 어떻게 쓸지 적어 두세요">' + esc(it.memo) + '</textarea>' +
+      '<div class="lm-note">저장하면 이 계정의 PC·모바일 화면에 바로 반영됩니다.</div></div>');
+    const kv = [
+      ["등록자", it.owner || "—"],
+      ["등록일", it.createdAt || "—"],
+      ["예상 학습 시간", it.durationMin ? it.durationMin + "분" : "—"],
+      ["난이도", it.difficulty || "—"],
+      ["우선순위", it.priorityText || "—"],
+      ["학습 완료일", it.completedAt || "—"]
+    ];
+    p.push('<div class="lm-grid">' + kv.map((r) => '<div class="lm-kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>').join("") + '</div>');
+    p.push('<div class="lm-act">' +
+      (NEXT[it.status] ? '<button class="lbtn primary" type="button" data-mact="next">' + NEXT_LABEL[it.status] + '</button>' : '<button class="lbtn" type="button" data-mact="back">↺ 학습중으로</button>') +
+      '<button class="lbtn" type="button" data-mact="fav">' + (it.favorite ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기") + '</button>' +
+      '<button class="lbtn" type="button" data-mact="save-memo">메모 저장</button>' +
+      '<span class="spacer"></span>' +
+      '<button class="lbtn" type="button" data-mact="edit">수정</button>' +
+      '<button class="lbtn warn" type="button" data-mact="del">삭제</button>' +
+    '</div>');
+    return p.join("");
+  }
+  function fillDetail(it) {
+    if (S.modal && S.modal.mode === "view" && S.modal.key === it.key) {
+      const t = $("#learn-modal-title");
+      if (t) t.textContent = it.title;
+      const b = $("#learn-modal-body");
+      if (b) b.innerHTML = detailHtml(it);
+    }
+  }
+  function openDetail(key) {
+    const it = S.items.find((x) => x.key === key);
+    if (!it) return;
+    S.modal = { mode: "view", key: key };
+    fillDetail(it);
+    openModal();
+  }
+
+  function field(label, inner, cls) {
+    return '<div class="lm-f' + (cls ? " " + cls : "") + '"><label>' + esc(label) + '</label>' + inner + '</div>';
+  }
+  function formHtml(it) {
+    it = it || {};
+    const catOpts = CATS.slice();
+    if (it.category && catOpts.indexOf(it.category) < 0) catOpts.push(it.category);
+    const st = it.status || "미시청";
+    const owner = it.owner || "대표님";
+    const ownerOpts = OWNERS.slice();
+    if (ownerOpts.indexOf(owner) < 0) ownerOpts.unshift(owner);
+    return '<form class="lm-form" id="lm-form" autocomplete="off" novalidate>' +
+      field("제목 *", '<input name="title" type="text" maxlength="200" value="' + esc(it.title || "") + '" placeholder="예: 노션 + 피클 자동 정리 루틴">', "full") +
+      field("링크 (URL) *", '<input name="url" type="text" inputmode="url" maxlength="600" value="' + esc(it.url || "") + '" placeholder="https://"><span class="hint" id="lm-form-note">저장 전 URL 중복을 확인합니다.</span>', "full") +
+      field("분야", '<select name="category">' + catOpts.map((c) => '<option value="' + esc(c) + '"' + (c === (it.category || "숏폼") ? " selected" : "") + '>' + esc(c) + '</option>').join("") + '</select>') +
+      field("상태", '<select name="status">' + STATUSES.map((s) => '<option value="' + esc(s) + '"' + (s === st ? " selected" : "") + '>' + esc(s) + '</option>').join("") + '</select>') +
+      field("등록자", '<select name="owner">' + ownerOpts.map((o) => '<option value="' + esc(o) + '"' + (o === owner ? " selected" : "") + '>' + esc(o) + '</option>').join("") + '</select>') +
+      field("등록일", '<input name="createdAt" type="date" value="' + esc(it.createdAt || today()) + '">') +
+      field("핵심 메모", '<textarea name="memo" maxlength="4000" placeholder="한 줄로 정리">' + esc(it.memo || "") + '</textarea>', "full") +
+      field("핵심 개념 · 요약 (선택)", '<textarea name="summary" maxlength="4000">' + esc(it.summary || "") + '</textarea>', "full") +
+      field("학습이 필요한 이유 (선택)", '<textarea name="reason" maxlength="2000">' + esc(it.reason || "") + '</textarea>', "full") +
+      field("업무 적용 방법 (선택)", '<textarea name="applyPlan" maxlength="2000">' + esc(it.applyPlan || "") + '</textarea>', "full") +
+      field("예상 학습 시간(분)", '<input name="durationMin" type="number" min="1" step="5" inputmode="numeric" value="' + esc(it.durationMin || "") + '">') +
+      field("난이도 (선택)", '<input name="difficulty" type="text" maxlength="20" value="' + esc(it.difficulty || "") + '" placeholder="입문 · 중급 · 고급">') +
+      field("우선순위 (선택)", '<select name="priority">' + ["", "높음", "보통", "낮음"].map((v) => '<option value="' + esc(v) + '"' + (v === (it.priorityText || "") ? " selected" : "") + '>' + esc(v || "—") + '</option>').join("") + '</select>') +
+      field("실습 과제 (선택)", '<input name="practiceTask" type="text" maxlength="300" value="' + esc(it.practice || "") + '">') +
+      '<div class="lm-f full"><div class="lt-row">' +
+        '<label class="lm-check"><input type="checkbox" name="favorite"' + (it.favorite ? " checked" : "") + '> 즐겨찾기</label>' +
+        '<label class="lm-check"><input type="checkbox" name="recommended"' + (it.recommended ? " checked" : "") + '> 피클 추천</label>' +
+      '</div></div>' +
+      '<div class="lm-act">' +
+        '<button class="lbtn primary" type="submit">저장</button>' +
+        '<button class="lbtn" type="button" data-mact="cancel">취소</button>' +
+        '<span class="spacer"></span>' +
+        '<span class="lm-note" id="lm-save-note"></span>' +
+      '</div>' +
+    '</form>';
+  }
+  function openForm(key) {
+    const it = key ? S.items.find((x) => x.key === key) : null;
+    S.modal = { mode: it ? "edit" : "new", key: key || "" };
+    const t = $("#learn-modal-title");
+    if (t) t.textContent = it ? "학습 항목 수정" : "새 학습 항목";
+    const b = $("#learn-modal-body");
+    if (b) b.innerHTML = formHtml(it);
+    openModal();
+    setTimeout(() => { const i = $("#lm-form input[name=title]"); if (i) i.focus({ preventScroll: true }); }, 60);
+  }
+  function openModal() {
+    const m = $("#learn-modal");
+    if (!m) return;
+    m.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeModal() {
+    const m = $("#learn-modal");
+    if (m) m.hidden = true;
+    S.modal = null;
+    document.body.style.overflow = "";
+    if (S.loaded) render();
+  }
+
+  /* ---------------- 쓰기 ---------------- */
+  function patchItem(key, patch) {
+    const body = Object.assign({ updatedAt: new Date().toISOString() }, patch);
+    return req("PATCH", ITEMS + "/" + encodeURIComponent(key) + ".json", body).then(() => {
+      const it = S.items.find((x) => x.key === key);
+      if (it) {
+        const merged = normalize(key, Object.assign({}, it._raw, body));
+        Object.keys(it).forEach((k) => { delete it[k]; });
+        Object.assign(it, merged);
+      }
+      if (S.loaded) render();
+      return true;
+    });
+  }
+  function setStatus(key, status) {
+    const it = S.items.find((x) => x.key === key);
+    if (!it) return Promise.resolve(false);
+    const patch = { status: status };
+    if (status === "적용완료") patch.completedAt = it.completedAt || today();
+    else patch.completedAt = "";
+    return patchItem(key, patch).then(() => {
+      note("‘" + status + "’로 저장했어요");
+      const now = S.items.find((x) => x.key === key);
+      if (now) fillDetail(now);
+      return true;
+    }).catch(() => { note("상태를 저장하지 못했어요 · 연결을 확인해 주세요"); return false; });
+  }
+  function toggleFav(key) {
+    const it = S.items.find((x) => x.key === key);
+    if (!it) return Promise.resolve(false);
+    return patchItem(key, { favorite: !it.favorite }).then(() => {
+      const now = S.items.find((x) => x.key === key);
+      if (now) fillDetail(now);
+      return true;
+    }).catch(() => { note("즐겨찾기를 저장하지 못했어요"); return false; });
+  }
+  function saveMemo(key, el) {
+    if (!el) return Promise.resolve(false);
+    const btn = $('[data-mact="save-memo"]');
+    if (btn) btn.disabled = true;
+    return patchItem(key, { memo: el.value || "" }).then(() => {
+      note("메모를 저장했어요");
+      const now = S.items.find((x) => x.key === key);
+      if (now) fillDetail(now);
+      return true;
+    }).catch(() => {
+      note("메모를 저장하지 못했어요");
+      if (btn) btn.disabled = false;
+      return false;
+    });
+  }
+  function removeItem(key) {
+    const it = S.items.find((x) => x.key === key);
+    if (!it) return;
+    if (!window.confirm("‘" + it.title + "’ 항목을 삭제할까요? 이 화면의 요약이 지워지며 되돌릴 수 없습니다.")) return;
+    req("DELETE", ITEMS + "/" + encodeURIComponent(key) + ".json").then(() => {
+      S.items = S.items.filter((x) => x.key !== key);
+      closeModal();
+      render();
+      note("삭제했어요");
+    }).catch(() => note("삭제하지 못했어요 · 연결을 확인해 주세요"));
+  }
+
+  function saveForm(form, editKey) {
+    if (!form) return;
+    const fd = new FormData(form);
+    const get = (k) => String(fd.get(k) || "").trim();
+    const say = (t) => { const el = $("#lm-save-note") || $("#lm-form-note"); if (el) el.textContent = t; };
+    const title = get("title"), urlRaw = get("url");
+    if (!title) { say("제목을 입력해 주세요"); return; }
+    if (!urlRaw) { say("링크(URL)를 입력해 주세요"); return; }
+    if (!safeUrl(urlRaw)) { say("http/https 주소를 넣어 주세요"); return; }
+    const nu = normUrl(urlRaw);
+    const dup = S.items.find((x) => x.key !== editKey && normUrl(x.url) === nu);
+    if (dup) {
+      say("이미 등록된 항목입니다 — " + dup.title);
+      note("이미 등록된 항목이에요: " + dup.title);
+      S.modal = { mode: "view", key: dup.key };
+      fillDetail(dup);
+      return;
+    }
+    const prev = editKey ? S.items.find((x) => x.key === editKey) : null;
+    const status = get("status") || "미시청";
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = true;
+    say("저장 중…");
+    const keyP = editKey ? Promise.resolve(editKey) : hash16(nu).then((h) => "lh_" + h);
+    keyP.then((key) =>
+      req("GET", ITEMS + "/" + encodeURIComponent(key) + ".json").then((exists) => {
+        if (exists && editKey !== key) { const e = new Error("dup-server"); throw e; }
+        const durNum = Number(get("durationMin"));
+        const body = {
+          id: key,
+          title: title,
+          category: get("category") || "도구",
+          url: urlRaw,
+          status: status,
+          owner: get("owner") || "대표님",
+          createdAt: get("createdAt") || today(),
+          memo: get("memo"),
+          favorite: !!fd.get("favorite"),
+          recommended: !!fd.get("recommended"),
+          summary: get("summary"),
+          reason: get("reason"),
+          applyPlan: get("applyPlan"),
+          practiceTask: get("practiceTask"),
+          difficulty: get("difficulty"),
+          priority: get("priority"),
+          completedAt: status === "적용완료" ? ((prev && prev.completedAt) || today()) : "",
+          updatedAt: new Date().toISOString(),
+          source: "Pickle Office 웹",
+          v: 2
+        };
+        if (isFinite(durNum) && durNum > 0) body.durationMin = Math.round(durNum);
+        return req("PUT", ITEMS + "/" + encodeURIComponent(key) + ".json", body).then(() => body);
+      })
+    ).then((body) => {
+      req("PATCH", NODE + "/meta.json", { updatedAt: body.updatedAt, schemaVersion: 2 }).catch(() => null);
+      const item = normalize(body.id, body);
+      const i = S.items.findIndex((x) => x.key === body.id);
+      if (i >= 0) S.items[i] = item; else S.items.push(item);
+      S.modal = { mode: "view", key: body.id };
+      render();
+      fillDetail(item);
+      openModal();
+      note(editKey ? "수정했어요" : "학습 항목을 등록했어요");
+      load();
+    }).catch((e) => {
+      if (submit) submit.disabled = false;
+      if (e && e.message === "dup-server") {
+        say("같은 URL의 항목이 이미 있습니다. 목록을 다시 불러옵니다.");
+        load();
+        return;
+      }
+      say("저장하지 못했어요 (" + ((e && e.message) || "오류") + ")");
+      note("저장하지 못했어요");
+    });
+  }
+
+  /* ---------------- 로그인 · 화면 ---------------- */
+  function onAuth(user) {
+    S.auth = user && user.email ? user : null;
+    const chip = $("#learn-user"), out = $("#learn-signout"), add = $("#learn-add"), gate = $("#learn-gate"), body = $("#learn-body");
+    if (S.auth) {
+      if (chip) { chip.hidden = false; chip.textContent = "🔓 " + S.auth.email; }
+      if (out) out.hidden = false;
+      if (add) add.hidden = false;
+      if (gate) gate.hidden = true;
+      if (body) body.hidden = false;
+      setLive("connecting");
+      load().then((ok) => { if (ok) setLive("live"); });
+      if (S.view) startPoll();
+    } else {
+      if (chip) chip.hidden = true;
+      if (out) out.hidden = true;
+      if (add) add.hidden = true;
+      if (gate) gate.hidden = false;
+      if (body) body.hidden = true;
+      if (S.modal) closeModal();
+      S.items = [];
+      S.loaded = false;
+      alertBox("");
+      setLive("locked");
+      stopPoll();
+    }
+  }
+  function startPoll() {
+    stopPoll();
+    if (document.hidden || !S.auth) return;
+    S.timer = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
+  }
+  function stopPoll() {
+    if (S.timer) { clearInterval(S.timer); S.timer = null; }
+  }
+  function onView(on) {
+    S.view = !!on;
+    if (!on) { stopPoll(); if (S.modal) closeModal(); return; }
+    if (S.auth) { load(); startPoll(); }
+  }
+
+  /* ---------------- 시작 ---------------- */
+  function onModalClick(e) {
+    const btn = e.target.closest("[data-mact]");
+    if (!btn) return;
+    const a = btn.getAttribute("data-mact");
+    const key = S.modal && S.modal.key;
+    if (a === "cancel") { if (S.modal && S.modal.mode === "new") closeModal(); else if (key) openDetail(key); return; }
+    if (a === "edit") { openForm(key); return; }
+    if (a === "save-memo") { saveMemo(key, $("#lm-memo")); return; }
+    if (a === "next") { const it = S.items.find((x) => x.key === key); if (it && NEXT[it.status]) setStatus(key, NEXT[it.status]); return; }
+    if (a === "back") { setStatus(key, "학습중"); return; }
+    if (a === "fav") { toggleFav(key); return; }
+    if (a === "del") { removeItem(key); return; }
+  }
+
+  function bind() {
+    const signin = $("#learn-signin");
+    if (signin) signin.addEventListener("click", () => { if (window.OfficeAuth) window.OfficeAuth.signIn(); });
+    const out = $("#learn-signout");
+    if (out) out.addEventListener("click", () => { if (window.OfficeAuth) window.OfficeAuth.signOut(); });
+    const add = $("#learn-add");
+    if (add) add.addEventListener("click", () => openForm(null));
+    const q = $("#learn-q");
+    if (q) q.addEventListener("input", () => { S.q = q.value || ""; renderList(true); });
+    const sort = $("#learn-sort");
+    if (sort) sort.addEventListener("change", () => { S.sort = sort.value || "new"; renderList(true); });
+    const dur = $("#learn-dur");
+    if (dur) dur.addEventListener("change", () => { S.dur = dur.value || ""; renderList(true); });
+    const body = $("#learn-body");
+    if (body) body.addEventListener("click", (e) => {
+      const c = e.target.closest("[data-f]");
+      if (c) {
+        const f = c.getAttribute("data-f"), v = c.getAttribute("data-v");
+        if (f === "cat") S.cat = v;
+        else if (f === "status") S.status = v;
+        else if (f === "fav") S.fav = !S.fav;
+        render();
+        return;
+      }
+      const act = e.target.closest("[data-act]");
+      if (!act) return;
+      const key = act.getAttribute("data-key"), a = act.getAttribute("data-act");
+      if (a === "detail") openDetail(key);
+      else if (a === "fav") toggleFav(key);
+      else if (a === "next") {
+        const it = S.items.find((x) => x.key === key);
+        if (it && NEXT[it.status]) setStatus(key, NEXT[it.status]);
+      }
+    });
+    const veil = $("#learn-modal-veil");
+    if (veil) veil.addEventListener("click", closeModal);
+    const x = $("#learn-modal-x");
+    if (x) x.addEventListener("click", closeModal);
+    const mbody = $("#learn-modal-body");
+    if (mbody) {
+      mbody.addEventListener("click", onModalClick);
+      mbody.addEventListener("submit", (e) => { e.preventDefault(); saveForm(e.target, S.modal && S.modal.mode === "edit" ? S.modal.key : ""); });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && S.modal) { e.stopPropagation(); closeModal(); }
+    }, true);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { stopPoll(); return; }
+      if (S.view && S.auth) { load(); startPoll(); }
+    });
+  }
+
+  function init() {
+    if (!$("#view-learning")) return;
+    bind();
+    const ready = !!(window.OfficeAuth && window.OfficeAuth.enabled && window.OfficeAuth.enabled());
+    if (!ready) {
+      const n = $("#learn-gate-note");
+      if (n) { n.textContent = "Google 로그인 설정을 확인하지 못했습니다. 잠시 뒤 새로고침해 주세요."; n.hidden = false; }
+      onAuth(null);
+      return;
+    }
+    onAuth(window.OfficeAuth.current ? window.OfficeAuth.current() : null);
+    const h = (location.hash || "").replace(/^#/, "");
+    if (h === "learning" && !S.view) onView(true);
+  }
+
+  window.OfficeLearning = { onAuth: onAuth, onView: onView };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

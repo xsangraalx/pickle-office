@@ -1,7 +1,8 @@
 {
-  "_설명": "Firebase Realtime Database → 규칙에 붙여 넣는 규칙의 사본입니다. messages·syncRequests·syncState·officeData 는 허용된 구글 계정만 읽기·쓰기, meta 는 시각만 공개입니다.",
+  "_설명": "Firebase Realtime Database → 규칙에 붙여 넣는 규칙의 사본입니다. messages·learningHub·syncRequests·syncState·officeData 는 허용된 구글 계정만 읽기·쓰기, meta 는 시각만 공개입니다.",
   "_허용계정": "허용 계정 이메일 3개는 이 공개 저장소에 적지 않습니다(2026-11-29 정리). 아래 <ALLOWED_EMAIL_1..3> 자리에 실제 주소를 넣어 Firebase 콘솔에서만 입력하세요. 화면 코드(index.html)는 같은 계정의 SHA-256 앞 32자만 들고 있습니다.",
-  "_적용상태": "2026-11-29 20:1x 반영 확인 — 허용 계정 노드(messages·meta·officeData·syncRequests·syncState)만 읽기·쓰기, 루트는 전면 차단. 비로그인 GET /syncRequests.json·/syncState.json·/officeData.json·/messages.json 모두 401, /meta/lastMessageAt.json 만 200(null).",
+  "_적용상태": "2026-11-29 20:1x 반영 확인 — 허용 계정 노드(messages·meta·officeData·syncRequests·syncState)만 읽기·쓰기, 루트는 전면 차단. 비로그인 GET /syncRequests.json·/syncState.json·/officeData.json·/messages.json 모두 401, /meta/lastMessageAt.json 만 200(null). /learningHub 는 이 파일에만 먼저 추가되어 있고, 콘솔 반영 전에는 루트 .read:false 로 막혀 비로그인 GET 401(반영 전에도 데이터는 안전). 반영하면 승인 계정만 읽기·쓰기입니다.",
+  "_learningHub": "AI Learning Hub 요약 저장소. /learningHub/items/{id} = 학습 항목 한 건, /learningHub/meta = 마지막 갱신 시각·스키마 버전. 승인 계정만 읽기·쓰기(개인 메모·학습 기록 비공개). 공개 저장소·GitHub Pages 에는 학습 데이터를 두지 않습니다.",
   "_즉시실행": "화면(index.html)은 로그인한 사용자의 ID 토큰으로 /syncRequests 에 요청을 남기고 /syncState 를 읽습니다. 실제 수집·병합은 워커(💬 실시간 지시 감시 회차)가 /officeData 로 올립니다.",
   "rules": {
     ".read": false,
@@ -14,6 +15,13 @@
     "meta": {
       ".read": true,
       ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+    },
+    "learningHub": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      "items": {
+        ".indexOn": ["createdAt", "status", "category", "owner"]
+      }
     },
     "officeData": {
       ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",

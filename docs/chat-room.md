@@ -157,7 +157,7 @@ PATCH /messages/{id}.json
 /syncState/{section}    마지막 실행 요약 — 화면의 "마지막 동기화 시각 · 성공/실패 · 사유"
 ```
 
-- 규칙: `/syncRequests` · `/syncState` 모두 `auth != null && email_verified && 허용 이메일 3개`만 읽기·쓰기.
+- 규칙: `/syncRequests` · `/syncState`(그리고 `/messages` · `/officeData` · `/learningHub`) 모두 `auth != null && email_verified && 허용 이메일 3개`만 읽기·쓰기.
 - 화면: 로그인 후 6초마다 두 노드를 읽어 버튼 상태(대기·실행 중·성공·실패+재시도)를 갱신하고,
   성공으로 바뀌면 `/officeData` 를 다시 받아 그립니다. 실행 중인 영역의 담당 캐릭터는 `동기화 실행 중` 으로 표시됩니다.
 - 중복 방지: 같은 영역에 `pending`/`running` 요청이 있으면 화면이 새 요청을 만들지 않고, 워커도 20분 넘게
