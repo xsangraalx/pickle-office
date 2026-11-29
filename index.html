@@ -105,7 +105,7 @@ ul,ol{list-style:none}
 .stage-3d{position:absolute;inset:0;transition:transform .35s cubic-bezier(.2,.7,.3,1);transform:perspective(1400px) rotateX(2.4deg) rotateY(-1.6deg) scale(1.012);will-change:transform}
 .stage-3d img{width:100%;height:100%;object-fit:cover}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.30),transparent 55%),linear-gradient(180deg,transparent 62%,rgba(74,49,32,.20) 100%)}
-.pin{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;border-radius:999px;border:1px solid rgba(255,253,249,.85);background:rgba(255,253,249,.92);color:var(--ink);font-size:10.5px;font-weight:800;letter-spacing:-.2px;cursor:pointer;box-shadow:0 8px 18px -10px rgba(46,32,18,.85);z-index:3;transition:transform .16s ease,background .16s ease,color .16s ease}
+.pin{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;border-radius:999px;border:1px solid rgba(255,253,249,.85);background:rgba(255,253,249,.92);color:var(--ink);font-size:10.5px;font-weight:800;letter-spacing:-.2px;cursor:pointer;box-shadow:0 8px 18px -10px rgba(46,32,18,.85);z-index:3;transition:left var(--walk-ms,0ms) linear,top var(--walk-ms,0ms) linear,transform .16s ease,background .16s ease,color .16s ease}
 .pin .pin-av{width:18px;height:18px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.06);flex:none}
 .pin .pin-dot{width:6px;height:6px;border-radius:50%;background:var(--acc);flex:none}
 .pin:hover,.pin.is-active{background:var(--wood-d);color:#FFF6E8;border-color:rgba(255,246,232,.6);transform:translate(-50%,-56%) scale(1.04)}
@@ -191,11 +191,12 @@ ul,ol{list-style:none}
    · 스프라이트는 모두 320x320 캔버스에 알파 bbox 높이 300px · 중심 x=160px 로
      맞춰져 있어, 포즈를 바꿔도 크기와 발 위치가 튀지 않습니다.
    · 두 장을 겹쳐 두고 opacity 만 바꿔 포즈 전환이 부드럽게 이어집니다(AI 토큰 0)
-   · 앞쪽 책상·모니터는 같은 배경을 잘라낸 조각(#actor-fg)을 캐릭터 위에 얹어
-     의자에 앉아 책상 뒤에 있는 것처럼 가립니다
+   · 앞쪽 책상·모니터를 배경 조각으로 가리던 방식(#actor-fg 폴리곤)은 2026-11-29 대표님 지적
+     ("캐릭터가 다 잘렸는데..")으로 1층은 폐지 — 캐릭터는 전신으로 걷고, 2층 곰뎅 책상만 .gdesk 가 가립니다
    ============================================================ */
 #actors{position:absolute;inset:0;z-index:3;pointer-events:none}
-.actor{position:absolute;left:calc(var(--x) * 1%);bottom:calc((100 - var(--y)) * 1%);width:calc(var(--w) * 1%);transform:translateX(calc(-50% + var(--wx, 0) * 1%));transition:transform 2.45s cubic-bezier(.42,0,.32,1);z-index:var(--d);pointer-events:auto;cursor:pointer}
+/* 2026-11-29 — 자유 이동(roam): left·bottom 을 바꾸면 --walk-ms 시간 동안 미끄러지듯 걷습니다 */
+.actor{position:absolute;left:calc(var(--x) * 1%);bottom:calc((100 - var(--y)) * 1%);width:calc(var(--w) * 1%);transform:translateX(calc(-50% + var(--wx, 0) * 1%));transition:transform 2.45s cubic-bezier(.42,0,.32,1),left var(--walk-ms,0ms) linear,bottom var(--walk-ms,0ms) linear;z-index:var(--d);pointer-events:auto;cursor:pointer}
 .actor>span.ai{display:grid;width:100%}
 .actor[data-seat="kkoomi"][data-pose="typing"]>span.ai{transform:scaleX(-1)}
 .actor>span.ai>img{grid-area:1/1;display:block;width:100%;height:auto;transform-origin:50% 100%;will-change:transform,opacity;opacity:0;transition:opacity .2s ease}
@@ -713,6 +714,12 @@ table.ms-table tr:last-child td{border-bottom:0}
 .spark i.z{background:#E7DECF}
 
 /* footer */
+/* 2026-11-29 대표님 지시 — 하단 '데이터 기준 · 실데이터' 가 너무 많이 보여서 아예 숨깁니다.
+   섹션·항목마다 붙던 '실데이터/샘플' 꼬리표와 긴 출처 각주(foot-note), 상세 패널 하단 출처도 함께 숨깁니다.
+   값을 쓰는 코드는 그대로 두고 눈에만 보이지 않게 했습니다(되살리려면 이 블록만 지우면 됩니다). */
+.foot,.foot-note,.as-foot,.tag.live,.tag.sample{display:none!important}
+/* 지금 시각·다음 일정 칩은 정보라서 남깁니다 */
+#now-tag{display:inline-flex!important}
 .foot{margin-top:16px;display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
 .foot .card{padding:15px 17px}
 .foot h3{font-size:11.5px;font-weight:800;margin-bottom:7px;color:var(--ink-2)}
@@ -1240,7 +1247,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           <span class="sect-num">05</span>
           <div>
             <h2 class="sect-title" id="s5t">키워드 챌린지 · 키챌 레이더</h2>
-            <p class="sect-sub">주제별 키챌 참여 수량(실데이터·미수집 구분) · Top3 이탈 키워드 · 채널별 순위</p>
+            <p class="sect-sub">주제별 키챌 참여 수량 · Top3 이탈 키워드 · 채널별 순위</p>
           </div>
           <div class="sect-tags"><span class="tag sample" id="ket-tag">샘플</span><span class="tag live" id="radar-tag">실데이터</span></div>
         </div>
@@ -1788,19 +1795,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     porori:  { file: "assets/char/porori.webp",  x: 62.0, y: 78.5, w: 15.4, d: 4, animal: "다람쥐", tag: "검수" },
     kkoomi:  { file: "assets/char/kkoomi.webp",  x: 22.8, y: 79.5, w: 16.2, d: 5, animal: "푸들", tag: "결재" }
   };
-  /* 앞쪽 가구 폴리곤 — 캐릭터보다 앞에 있는 책상·모니터를 잘라 덮는 영역(%).
-     한 자리에 여러 조각을 둘 수 있습니다(포로리: 모니터 + 책상 앞턱).
-     포로리는 모니터에 얼굴이 걸리지 않도록 x 62%로 옮기고, 책상 앞턱 라인을 따라 잘랐습니다. */
-  const FG = {
-    /* 곰뎅은 배경을 잘라 덮는 폴리곤 대신 전용 책상 전경 레이어(.gdesk, fg-gomdeng-desk-{tod}.webp)를 씁니다 */
-    mungchi: [[[36.6, 57.6], [48.8, 57.6], [48.8, 62], [36.6, 62]]],
-    chati: [[[68.6, 58.4], [79.2, 52.4], [79.8, 64.6], [68.2, 64.6]]],
-    porori: [
-      [[46.4, 62.2], [58.7, 62.2], [58.7, 73.8], [46.4, 73.8]],
-      [[44, 70.2], [48, 71.6], [52, 73.2], [56, 75.2], [60, 77.3], [64, 79.0], [68, 80.4], [68, 90], [44, 90]]
-    ],
-    kkoomi: [[[14.2, 72.6], [25.6, 71.4], [31.5, 72.6], [31.5, 88], [13.6, 88]]]
-  };
+  /* 앞쪽 가구 폴리곤 — 배경을 잘라 캐릭터 위에 덮는 영역(%).
+     2026-11-29 대표님 지적 — 1층 캐릭터(뭉치·채티·꼬미·포로리)의 하반신이 직사각형 컷에
+     걸려 반토막 나 보였습니다("캐릭터가 다 잘렸는데.."). 그래서 1층은 전경 컷을 전부 걷어 내고
+     캐릭터를 온전한 전신으로 각자 자리 앞에 세웠습니다. 자유 이동(roam) 중에도 가려지지 않습니다.
+     (2층 곰뎅은 배경을 잘라 덮는 폴리곤 대신 전용 투명 책상 레이어 .gdesk 가 자연스럽게 가립니다)
+     되살리려면 이 객체에 `자리: [[[x,y],…]]` 를 다시 넣으면 됩니다. */
+  const FG = {};
   /* 파트 JSON 에 없는 표시용 보정 — 뭉치는 공통 백업 자리(사용량 소진 시 인계)라는 의미를 드러냅니다. */
   const SEAT_EXTRA = {
     mungchi: {
@@ -2072,6 +2073,92 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }, 2500);
   }
 
+  /* ---------------- 사무실 자유 이동 (roam) ----------------
+     2026-11-29 대표님 지시: "내가 일 시킨 애 빼고는 사무실 돌아다니게 해줄 수도 있어?"
+     실시간 지시(live)를 수행 중인 캐릭터만 자리에 앉아 일하고, 나머지(idle·backup·rest·approve·
+     일반 work)는 사무실 바닥·라운지 웨이포인트를 걷습니다. CSS transition + JS 타이머라 AI 토큰은 들지 않습니다.
+     웨이포인트는 [x, y] % (바닥/라운지 실좌표)이고, 첫 좌표가 그 캐릭터의 자리입니다. */
+  const ROAM_STOPS = {
+    gomdeng: [[57.25, 36], [61.5, 35.4], [65.5, 35], [68.6, 36.2], [64.8, 37.4]],
+    mungchi: [[41.5, 61], [38.2, 66], [32.5, 72], [27.5, 77.5], [33, 81.5], [40.5, 83.6], [46.5, 83.4]],
+    chati:   [[73.2, 63.6], [74.6, 70], [71, 75.5], [65.5, 79.5], [59.5, 83], [53.5, 83.4]],
+    porori:  [[62, 78.5], [56.5, 80.5], [50.5, 83.6], [44, 85.4], [38, 85], [34, 83.4], [40.5, 82]],
+    kkoomi:  [[22.8, 79.5], [16.5, 77.5], [11, 73], [7.6, 66], [8.8, 58], [13.4, 61.5], [17.4, 69]]
+  };
+  const ROAM_SPEED = 92;                 // 화면 px/초 (1600×900 기준)
+  const ROAM = {};                       // id -> { x, y, busy }
+  function actorSeat(id) { return ACTORS[id] || { x: 50, y: 50 }; }
+  function roamAt(id) {
+    if (!ROAM[id]) { const seat = actorSeat(id); ROAM[id] = { x: seat.x, y: seat.y, busy: false }; }
+    return ROAM[id];
+  }
+  function roamMoving(id) { const r = ROAM[id]; return !!(r && r.busy); }
+  function atSeat(id) {
+    const r = roamAt(id), seat = actorSeat(id);
+    return Math.abs(r.x - seat.x) < 0.01 && Math.abs(r.y - seat.y) < 0.01;
+  }
+
+  /* 캐릭터와 이름표 핀을 같은 만큼 옮깁니다 — 핀은 이름·직함·상태를 그대로 달고 부드럽게 따라옵니다 */
+  function movePose(id, x, y, ms) {
+    const el = actorEl(id);
+    const d = Math.max(0, Math.round(ms));
+    if (el) {
+      el.style.transition = "transform 2.45s cubic-bezier(.42,0,.32,1),left " + d + "ms linear,bottom " + d + "ms linear";
+      el.style.left = x + "%";
+      el.style.bottom = (100 - y) + "%";
+      el.style.zIndex = String(10 + Math.round(y));   // 앞(아래)에 있는 캐릭터가 위로 겹치게
+    }
+    const pin = $('#pins .pin[data-agent="' + id + '"]'), base = PINS[id], seat = actorSeat(id);
+    if (pin && base) {
+      pin.style.transition = "left " + d + "ms linear,top " + d + "ms linear,transform .16s ease,background .16s ease,color .16s ease";
+      pin.style.left = (base.x + (x - seat.x)) + "%";
+      pin.style.top = (base.y + (y - seat.y)) + "%";
+    }
+  }
+
+  /* 웨이포인트로 걸어갑니다 — 방향에 맞는 걷기 스프라이트을 쓰고, 가끔 서류(carry-doc)를 들고 이동 */
+  function walkTo(id, tx, ty) {
+    const r = roamAt(id), p = playOf(id), el = actorEl(id);
+    const dx = (tx - r.x) * 16, dy = (ty - r.y) * 9;      // 1600×900 기준 px
+    if (Math.hypot(dx, dy) < 6) { r.x = tx; r.y = ty; return; }
+    const ms = Math.max(800, Math.round(Math.hypot(dx, dy) / ROAM_SPEED * 1000));
+    const side = Math.abs(dx) >= Math.abs(dy) * 0.8;
+    const pose = side ? (dx > 0 ? "walk-right" : "walk-left") : (dy > 0 ? "walk-front" : "walk-back");
+    r.x = tx; r.y = ty; r.busy = true;
+    clearTimeout(p.rt);
+    paintPose(id, Math.random() < 0.18 ? "carry-doc" : pose);
+    movePose(id, tx, ty, ms);
+    p.rt = setTimeout(() => {
+      r.busy = false;
+      const back = atSeat(id);
+      if (back && el) el.style.zIndex = "";
+      paintPose(id, back ? (p.base || "rest") : "rest");   // 자리면 원래 업무 포즈, 바닥이면 커피 들고 한숨
+      p.next = Date.now() + (back ? 12000 + Math.random() * 16000 : 4000 + Math.random() * 7000);
+    }, ms + 80);
+  }
+
+  /* 다음 웨이포인트 고르기 — 자리에 있으면 나서고, 바닥에 있으면 다른 곳으로 가거나(68%) 자리로 돌아옵니다(32%) */
+  function roamStep(id) {
+    const stops = ROAM_STOPS[id];
+    if (!stops || stops.length < 2) return;
+    const r = roamAt(id), seat = actorSeat(id);
+    let target = seat;
+    if (atSeat(id) || Math.random() > 0.32) {
+      const list = stops.filter((st) => Math.abs(st[0] - r.x) > 1.2 || Math.abs(st[1] - r.y) > 1.2);
+      if (list.length) target = list[Math.floor(Math.random() * list.length)];
+    }
+    walkTo(id, target[0], target[1]);
+  }
+
+  /* 갱신으로 이름표를 다시 그려도 걷는 중이면 현재 위치를 유지합니다 */
+  function roamSyncPins() {
+    Object.keys(ROAM).forEach((id) => {
+      if (atSeat(id)) return;
+      const r = ROAM[id];
+      movePose(id, r.x, r.y, 0);
+    });
+  }
+
   function syncActor(s) {
     const el = actorEl(s.id);
     if (!el) return;
@@ -2093,7 +2180,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     p.base = base;
     p.state = key;
     if (!p.next) p.next = Date.now() + 9000 + Math.random() * 15000;
-    if (p.busy) return;                    // 연출 중이면 끝난 뒤 base 로 복귀합니다
+    if (p.busy || roamMoving(s.id)) return;   // 걷기·연출 중이면 걸음/포즈를 그대로 둡니다
+    if (!atSeat(s.id)) return;                // 사무실을 걷는 중이면 걷기/휴식 포즈 유지
     if (prev === base) { if (el.dataset.pose !== base) paintPose(s.id, base); return; }
     if (REDUCED_MOTION) { paintPose(s.id, base); return; }
     const docRun = (base === "talk-approve" && prev !== "") || (base === "typing" && prev === "talk-approve");
@@ -2101,19 +2189,24 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     else paintPose(s.id, base);
   }
 
-  /* 대기 자리(사용량 여유) 커피 ↔ 타이핑 · 업무 자리 가끔 한 걸음 */
+  /* 대기 자리(사용량 여유) 커피 ↔ 타이핑 · 일 시킨 캐릭터만 자리에 두고 나머지는 사무실을 걷습니다 */
   function tickActors() {
     if (REDUCED_MOTION || document.hidden) return;
     const now = Date.now();
     stageSeats().forEach((s) => {
       const p = playOf(s.id);
-      if (!p.base || p.busy || now < p.next) return;
-      if (p.state === "idle") {
+      if (!p.base) return;
+      /* 실시간 지시 수행 중(live) — 일하는 캐릭터는 자리로 돌아와 그 자리에서 일합니다 */
+      if (p.state === "live") {
+        const r = ROAM[s.id], seat = actorSeat(s.id);
+        if (r && !r.busy && (Math.abs(r.x - seat.x) > 0.01 || Math.abs(r.y - seat.y) > 0.01)) walkTo(s.id, seat.x, seat.y);
+        return;
+      }
+      if (p.busy || roamMoving(s.id) || now < p.next) return;
+      if (ROAM_STOPS[s.id]) roamStep(s.id);
+      else if (p.state === "idle") {
         playTemp(s.id, "typing", 5200 + Math.random() * 2600);
         p.next = now + 11000 + Math.random() * 9000;
-      } else if (p.base === "typing") {
-        walkStep(s.id, Math.random() < 0.5 ? -1 : 1);
-        p.next = now + 42000 + Math.random() * 36000;
       } else {
         p.next = now + 45000 + Math.random() * 45000;
       }
@@ -2162,6 +2255,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       fgBox.dataset.built = "1";
     }
     stageSeats().forEach(syncActor);
+    roamSyncPins();   // 자유 이동 중인 캐릭터의 이름표를 현재 위치에 다시 붙입니다
   }
 
   function renderSeatFx() {
@@ -3243,7 +3337,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   </div>
   <div class="as-chips" id="as-chips"></div>
   <section class="as-sec">
-    <h3>현재 수행 중 업무 <em>데이터 기준</em></h3>
+    <h3>현재 수행 중 업무</h3>
     <p class="as-task" id="as-task"></p>
     <div class="as-state" id="as-state"></div>
   </section>

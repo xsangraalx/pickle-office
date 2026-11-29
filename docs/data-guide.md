@@ -167,8 +167,8 @@ Firebase RTDB /officeData                   화면은 로그인 후에만 읽음
 | `agent_order` | `agents[]` 순서 |
 | `channel_order` | `channels[]` 순서 (클립까지) |
 | `feed_labels` | 자동 수집 결과 한 줄에 쓸 채널 이름 (`beauty`/`living`/`health`) |
-| `provenance` | 모두에게 해당하는 실데이터 문구 |
-| `provenance_sample` | 샘플 값 설명 (하단 카드) |
+| `provenance` | 모두에게 해당하는 실데이터 문구 — **2026-11-29 대표님 지시로 화면에서는 숨겼습니다**(데이터는 그대로 전달) |
+| `provenance_sample` | 샘플 값 설명 (하단 카드 — 같이 숨김) |
 | `week` | 주간 창 — 수집 결과의 `week` 가 있으면 그쪽이 우선 |
 | `keyword_challenge` | 주제별 키챌 제목·기간, `extra_topics`(담당 없는 주제) |
 | `approvals_sample` | 승인함 샘플 여부 |
