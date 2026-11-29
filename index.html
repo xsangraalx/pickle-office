@@ -656,6 +656,7 @@ table.ms-table tr:last-child td{border-bottom:0}
 .ms-sig-r b{font-size:12px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .ms-sig-r.warn b{color:#9A3E36}
 .ms-sig-sub{margin-top:6px;font-size:9.5px;font-weight:700;color:var(--ink-3);line-height:1.45}
+.ms-basis{margin-top:8px;font-size:9.5px;font-weight:700;color:var(--ink-3);line-height:1.55}
 .ms-v{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .ms-na{color:#C3B6A6;font-weight:700}
 .ms-st{display:inline-flex;align-items:baseline;gap:4px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
@@ -1362,6 +1363,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
                 <tbody id="ms-body"></tbody>
               </table>
             </div>
+            <p class="ms-basis" id="ms-basis"></p>
             <p class="foot-note" id="ms-note"></p>
           </div>
         </div>
@@ -2931,6 +2933,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const sigWhen = sig && sig.as_of ? String(sig.as_of).replace("T", " ").slice(5, 16) : "";
     $("#ms-note").textContent = "주제 수치: 시트 읽기 전용 조회 11-29 11:55 (뷰티 11:50)" + (m.note ? " · " + m.note : "") + " · " + rule +
       (sig ? " · 채널 신호 " + sigWhen + " 재조회 — 이미지 생성 요청은 보유 원고 중 이미지상태가 준비완료가 아닌 편, CRM 미등록은 시트 규칙상 적합 상품이 없으면 비워 두는 경우가 있어 그대로 보충 대상은 아닙니다" : "");
+    const basis = ["보류 = 발행·생성 대상에서 뺀 원고"];
+    if (sig) {
+      basis.push("이미지 필요 = 보유 중 이미지상태가 준비완료가 아닌 편");
+      basis.push("CRM 미등록은 적합 상품이 없으면 비워 두는 규칙이 있어 그대로 보충 대상은 아닙니다");
+      if (sig.season_off_note) basis.push(sig.season_off_note);
+      if (sigWhen) basis.push("채널 신호 시트 재조회 " + sigWhen);
+    }
+    const basisEl = $("#ms-basis");
+    if (basisEl) basisEl.textContent = basis.join(" · ");
     renderMsSignals();
     const tag = $("#ms-tag");
     if (tag) {
@@ -3141,7 +3152,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function clearDataUI() {
     ["#pins", "#desk-list", "#hs-sum", "#hero-foot", "#approval-stats", "#approval-list", "#block-list",
       "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
-      "#week-head", "#week-body", "#ms-top", "#ms-body", "#ms-signal", "#prov-live", "#stage-note"].forEach((sel) => {
+      "#week-head", "#week-body", "#ms-top", "#ms-body", "#ms-signal", "#ms-basis", "#prov-live", "#stage-note"].forEach((sel) => {
       const el = $(sel);
       if (el) el.innerHTML = "";
     });
