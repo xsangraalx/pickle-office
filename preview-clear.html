@@ -4266,7 +4266,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   "use strict";
   var DB = "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
   var now = Date.now();
-  var speakers = [["boss", "대표님"], ["mungchi", "뭉치"], ["kkoomi", "꼬미"]];
+  var speakers = [["boss", "대표님"], ["munchi", "뭉치"], ["kkoomi", "꼬미"]];
+  speakers[1][0] = "munchi";
+  speakers = [["boss", "대표님"], ["munchi", "뭉치"], ["kkoomi", "꼬미"]];
   function seed() {
     var out = {};
     for (var i = 0; i < 7; i += 1) {
@@ -4285,38 +4287,41 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   window.__stubCalls = [];
   window.__stubCleared = false;
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  function jsonRes(body) {
+    return Promise.resolve(new Response(JSON.stringify(body), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    }));
+  }
+  function emptyRes(status) {
+    return Promise.resolve(new Response(null, { status: status || 204 }));
+  }
   window.fetch = function (input, init) {
     var url = typeof input === "string" ? input : (input && input.url) || "";
     if (url.indexOf(DB) !== 0) return realFetch ? realFetch(input, init) : Promise.reject(new Error("no fetch"));
     var path = url.slice(DB.length).split("?")[0];
     var method = ((init && init.method) || "GET").toUpperCase();
     window.__stubCalls.push(method + " " + path);
-    function res(body, status) {
-      if (body === undefined || body === null) return Promise.resolve(new Response(null, { status: status || 204 }));
-      return Promise.resolve(new Response(JSON.stringify(body), {
-        status: status || 200, headers: { "Content-Type": "application/json" }
-      }));
-    }
     if (path === "/messages.json") {
-      if (method === "GET") return res(data);
-      if (method === "DELETE") { data = null; window.__stubCleared = true; return res(null, 204); }
+      if (method === "GET") return jsonRes(data);          /* 빈 방은 실제 RTDB 처럼 본문 null · 200 */
+      if (method === "DELETE") { data = null; window.__stubCleared = true; return emptyRes(204); }
       if (method === "PUT") {
         try { data = JSON.parse(init.body || "null"); } catch (e) { data = null; }
         window.__stubCleared = (data === null);
-        return res(null, 200);
+        return jsonRes(data);
       }
-      return res(null, 204);
+      return emptyRes(204);
     }
     var m = path.match(/^\/messages\/([^\/]+)\.json$/);
     if (m) {
       var key = decodeURIComponent(m[1]);
-      if (method === "DELETE") { if (data) delete data[key]; return res(null, 204); }
+      if (method === "GET") return jsonRes(data ? data[key] || null : null);
+      if (method === "DELETE") { if (data) delete data[key]; return emptyRes(204); }
       if (method === "PATCH" && data && data[key]) {
         try { Object.assign(data[key], JSON.parse(init.body || "{}")); } catch (e) { /* 무시 */ }
-        return res(data[key], 200);
+        return jsonRes(data[key]);
       }
     }
-    return res(null, 200);
+    return jsonRes(null);
   };
 })();
 </script>
