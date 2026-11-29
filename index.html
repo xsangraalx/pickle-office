@@ -1799,7 +1799,7 @@ table.ms-table tr:last-child td{border-bottom:0}
   function walkStep(id, dir) {
     const el = actorEl(id), p = playOf(id);
     if (!el) return;
-    const dist = id === "gomdeng" ? 8 : 12;
+    const dist = id === "gomdeng" ? 10 : 16;
     clearTimeout(p.t);
     p.busy = true;
     paintPose(id, dir < 0 ? "walk-left" : "walk-right");
