@@ -232,6 +232,15 @@ ul,ol{list-style:none}
 #stage[data-tod="day"] .afg{background-image:url(assets/scene/sea-day.webp)}
 #stage[data-tod="sunset"] .afg{background-image:url(assets/scene/sea-sunset.webp)}
 #stage[data-tod="night"] .afg{background-image:url(assets/scene/sea-night.webp)}
+/* 2층 곰뎅 책상 전경 레이어 — 1600×900 투명 PNG 5장(기본+시간대 4장)을 그대로 얹어
+   곰뎅을 모니터·책상 뒤에 정면으로 앉힙니다. 배경과 같은 cover 기준이라 좌표가 어긋나지 않습니다. */
+.gdesk{position:absolute;inset:0;z-index:4;pointer-events:none;background-image:url(assets/scene/fg-gomdeng-desk.webp);background-size:cover;background-position:50% 50%;background-repeat:no-repeat}
+#stage[data-tod="morning"] .gdesk{background-image:url(assets/scene/fg-gomdeng-desk-morning.webp)}
+#stage[data-tod="day"] .gdesk{background-image:url(assets/scene/fg-gomdeng-desk-day.webp)}
+#stage[data-tod="sunset"] .gdesk{background-image:url(assets/scene/fg-gomdeng-desk-sunset.webp)}
+#stage[data-tod="night"] .gdesk{background-image:url(assets/scene/fg-gomdeng-desk-night.webp)}
+/* 정면 착석 스프라이트는 주황이 밝아 야간에 혼자 떠 보입니다 — 곰뎅만 조금 더 눌러 앉힙니다 */
+#stage[data-tod="night"] .actor[data-seat="gomdeng"] img{filter:brightness(.78) saturate(.9)}
 @media (prefers-reduced-motion:reduce){.actor>span.ai>img,.actor .bub,.mon{animation:none!important}.actor{transition:none}}
 
 
@@ -992,6 +1001,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
             <div id="monitors" aria-hidden="true"></div>
             <div id="actors" aria-hidden="true"></div>
             <div id="actor-fg" aria-hidden="true"></div>
+            <div id="fg-gomdeng-desk" class="gdesk" aria-hidden="true"></div>
             <div id="dimmed" aria-hidden="true"></div>
             <div id="pins"></div>
           </div>
@@ -1576,7 +1586,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      바다 전망 원본 1600x900(16:9) 기준 — 캐릭터 얼굴·몸을 1px도 가리지 않도록 각자 책상 앞면·바닥의 빈 자리에 둡니다.
      곰뎅 위쪽 중앙 단상 · 뭉치 중간 왼쪽(바다 창 앞) · 채티 중간 오른쪽(계단 옆) · 꼬미 앞쪽 왼쪽 · 포로리 앞쪽 오른쪽 */
   const PINS = {
-    gomdeng: { x: 56.5, y: 39.2 },
+    /* 곰뎅은 정면 착석 v2 로 책상 전경 레이어가 42%까지 내려와(예전 36%), 이름표도 그만큼(39.2→43.5) 내려 책상 앞 단상 바닥에 놓았습니다 */
+    gomdeng: { x: 57.25, y: 43.5 },
     mungchi: { x: 30.6, y: 53.4 },
     chati:   { x: 77.5, y: 67.5 },
     kkoomi:  { x: 12.0, y: 73.5 },
@@ -1584,7 +1595,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   };
   /* 야간 소등·모니터 후광 좌표는 이름표가 아니라 캐릭터 몸통 중심 (Phase 2 빈 사무실 기준) */
   const SEAT_CENTER = {
-    gomdeng: { x: 56.3, y: 23 }, mungchi: { x: 41.5, y: 47 }, chati: { x: 73.2, y: 50 },
+    gomdeng: { x: 57.2, y: 25 }, mungchi: { x: 41.5, y: 47 }, chati: { x: 73.2, y: 50 },
     kkoomi: { x: 22.8, y: 64 }, porori: { x: 61.5, y: 63 }
   };
   /* 모니터 영역(%) — 실제 업무 중(working)일 때만 은은한 화면 빛이 돕니다.
@@ -1601,7 +1612,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      x: 이미지 중심 X(%), y: 이미지 아래쪽 Y(%), w: 이미지 폭(%), d: 겹침 순서(뒤→앞),
      fg: 이 자리 앞쪽 책상·의자를 잘라 덮을 영역(폴리곤 %), tag: 승인 말풍선 글자. */
   const ACTORS = {
-    gomdeng: { file: "assets/char/gomdeng.webp", x: 56.3, y: 32.6, w: 11.2, d: 1, animal: "곰", tag: "결재" },
+    /* 곰뎅은 2026-11-29 정면 착석 v2 로 교체 — 원본 좌표(left 50.25% · top 11.111% · width 14%, 1600×900)
+       를 이 좌표계(중심 x · 아래 y · 폭)로 환산: x 50.25+14/2=57.25 · y 100-11.111-(224/900*100)=36 · w 14 */
+    gomdeng: { file: "assets/char/gomdeng.webp", x: 57.25, y: 36, w: 14, d: 1, animal: "곰", tag: "결재" },
     mungchi: { file: "assets/char/mungchi.webp", x: 41.5, y: 61.0, w: 13.6, d: 2, animal: "토끼", tag: "검수" },
     chati:   { file: "assets/char/chatty.webp",  x: 73.2, y: 63.6, w: 13.2, d: 3, animal: "로봇", tag: "결재" },
     porori:  { file: "assets/char/porori.webp",  x: 62.0, y: 78.5, w: 15.4, d: 4, animal: "다람쥐", tag: "검수" },
@@ -1611,7 +1624,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      한 자리에 여러 조각을 둘 수 있습니다(포로리: 모니터 + 책상 앞턱).
      포로리는 모니터에 얼굴이 걸리지 않도록 x 62%로 옮기고, 책상 앞턱 라인을 따라 잘랐습니다. */
   const FG = {
-    gomdeng: [[[51, 30.9], [61.5, 30.4], [61.5, 36], [51, 36]]],
+    /* 곰뎅은 배경을 잘라 덮는 폴리곤 대신 전용 책상 전경 레이어(.gdesk, fg-gomdeng-desk-{tod}.webp)를 씁니다 */
     mungchi: [[[36.6, 57.6], [48.8, 57.6], [48.8, 62], [36.6, 62]]],
     chati: [[[68.6, 58.4], [79.2, 52.4], [79.8, 64.6], [68.2, 64.6]]],
     porori: [

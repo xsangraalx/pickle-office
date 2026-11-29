@@ -160,6 +160,7 @@ index.html                      현황판 (CSS·JS 포함, 외부 라이브러�
 assets/office-diorama.webp      바다 전망 3D 미니어처 (1600×900, 다섯 자리) — Phase 1 원본, 지금 화면은 쓰지 않음
 assets/scene/office-empty.webp  빈 사무실 배경 (1600×900) — 캐릭터 없는 기본 레이어
 assets/scene/sea-*.webp         시간대별 바다 전망 4종 (morning · day · sunset · night)
+assets/scene/fg-gomdeng-desk-*.webp  2층 곰뎅 책상 전경 레이어 (1600×900, 알파 · 기본+시간대 4종)
 assets/char/*.webp              캐릭터 스프라이트 — 타이핑 5종 + 동작 7종×5명 (320×320, 알파)
 assets/agents/*.webp            캐릭터 아바타 5종 (이름표·데스크 목록)
 scripts/push_rtdb.py            병합 결과를 RTDB /officeData 로 올리는 도우미(데이터 저장소에서 실행)
