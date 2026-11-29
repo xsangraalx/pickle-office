@@ -703,7 +703,7 @@ table.ms-table tr:last-child td{border-bottom:0}
         <div class="stage" id="stage">
           <span class="stage-tag">3D MINIATURE · 4 DESKS + 뭉치</span>
           <div class="stage-3d" id="stage3d">
-            <img src="assets/office-diorama.webp" alt="따뜻한 나무 바닥의 3D 미니어처 사무실. 앞쪽 가운데 가장 큰 메인 책상에 빨간 목도리를 한 갈색 곰이 초록 의자에 앉아 모니터 두 대로 일하고, 오른쪽 뒤편 강아지와 왼쪽 아래 다람쥐, 오른쪽 초록 AI 오브도 저마다 모니터 두 대를 나란히 두고 있다. 뒤쪽 왼쪽에는 뭉치가 앉을 빈 책상과 의자가 모니터 두 대와 함께 놓여 있다." width="1254" height="1254" decoding="async" />
+            <img src="assets/office-diorama.webp" alt="따뜻한 나무 바닥의 3D 미니어처 사무실. 왼쪽 뒤 창가의 가장 크고 넓은 책상에 빨간 스카프를 한 갈색 곰이 앉아 모니터 두 대로 일하고, 오른쪽 뒤 강아지·왼쪽 앞 다람쥐·오른쪽 앞 초록 AI 오브가 모두 가운데 라운지(소파·러그·테이블)를 향해 안쪽으로 앉아 있다. 앞쪽 가운데 책상은 뭉치가 앉을 빈 초록 의자만 놓여 있다." width="1254" height="1254" decoding="async" />
             <div id="pins"></div>
           </div>
         </div>
@@ -719,7 +719,7 @@ table.ms-table tr:last-child td{border-bottom:0}
           <span class="mini">🐶 강아지 · 리빙·취합</span>
           <span class="mini">🐿️ 다람쥐 · 서브블로그</span>
           <span class="mini">🟢 AI · 전략·원고</span>
-          <span class="mini is-pending">🪑 뭉치 · 연결 예정</span>
+          <span class="mini is-pending">🪑 뭉치 · 백업 지원</span>
         </div>
       </aside>
     </section>
@@ -1083,7 +1083,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     const a = (office.agents || []).find((x) => x.id === filterId);
     if (a) return { id: a.id, name: a.name, sub: a.animal, avatar: a.avatar };
     const p = (office.pending_members || []).find((x) => x.id === filterId);
-    if (p) return { id: p.id, name: p.name, sub: p.status || "연결 예정", avatar: null };
+    if (p) return { id: p.id, name: p.name, sub: p.status || "백업 지원", avatar: null };
     return null;
   }
   const filterName = () => (filterPerson() || {}).name || "";
@@ -1214,17 +1214,18 @@ table.ms-table tr:last-child td{border-bottom:0}
   /* ---------------- agents / diorama ---------------- */
   /* PINS — 이름표(캐릭터 이름 + 담당자 선택 버튼) 좌표(%).
      캐릭터 얼굴·몸을 1px도 가리지 않도록, 각자 책상 앞면·바닥의 빈 자리에만 놓습니다.
-     (원본 이미지 1254x1254 기준 — 곰뎅은 앞쪽 가운데 메인 책상 앞 바닥, 꼬미·포로리는 책상 앞면,
-      채티는 오른쪽 책상 앞 바닥, 뭉치 자리는 뒤쪽 왼쪽 빈 책상) */
+     (원본 이미지 1254x1254 기준 — 다섯 책상이 모두 가운데 라운지를 향해 안쪽으로 앉아 있습니다.
+      곰뎅은 왼쪽 뒤 창가의 가장 큰 책상, 꼬미·포로리·채티는 각자 책상 앞면·바닥,
+      뭉치 자리는 앞쪽 가운데 빈 책상과 빈 의자) */
   const PINS = {
-    gomdeng: { x: 48, y: 84.5 },
-    kkoomi: { x: 68, y: 49 },
-    porori: { x: 26.5, y: 71 },
-    chati: { x: 82, y: 66 }
+    gomdeng: { x: 27.5, y: 47.5 },
+    kkoomi: { x: 68, y: 46.5 },
+    porori: { x: 28, y: 71.5 },
+    chati: { x: 77, y: 72 }
   };
   const ROOMS = [
-    { id: "mungchi", x: 19, y: 27, w: 25, h: 20, label: "뭉치", note: "뭉치 자리 · 오전에 Pickle 연결 예정 — 뒤쪽 왼쪽 책상을 비워 뒀어요", pending: true },
-    { id: "lounge", x: 52, y: 48, label: "라운지", note: "잠깐 쉬어 가는 자리 · 아이디어 메모 보관" }
+    { id: "mungchi", x: 39.5, y: 65, w: 29, h: 26.5, label: "뭉치", status: "백업 지원", note: "뭉치 자리 · GitHub 연동 완료 — 곰뎅 사용량이 소진되면 백업으로 이어받아요", pending: true },
+    { id: "lounge", x: 51, y: 46, label: "라운지", note: "잠깐 쉬어 가는 자리 · 아이디어 메모 보관" }
   ];
 
   /* 잔여 사용량 배지 — 파트 JSON 의 선택 필드 quota_status(normal·low·exhausted) · quota_label.
@@ -1267,7 +1268,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     }).join("") + ROOMS.map((r) => r.w
       ? '<button class="room-zone" type="button" data-room="' + esc(r.id) + '" style="left:' + r.x + '%;top:' + r.y + '%;width:' + r.w + '%;height:' + r.h + '%" ' +
         'aria-label="' + esc(r.label + " 자리 · " + r.note) + '">' +
-        '<span class="rz-plate"><i class="rz-dot"></i><b>' + esc(r.label) + '</b><em>연결 예정</em>' +
+        '<span class="rz-plate"><i class="rz-dot"></i><b>' + esc(r.label) + '</b><em>' + esc(r.status || "백업 지원") + '</em>' +
         (pendingById[r.id] ? quotaBadge(pendingById[r.id]) : "") + '</span></button>'
       : '<button class="pin room" type="button" data-room="' + esc(r.id) + '" style="left:' + r.x + '%;top:' + r.y + '%">' + esc(r.label) + "</button>"
     ).join("");
@@ -1292,7 +1293,7 @@ table.ms-table tr:last-child td{border-bottom:0}
         "</span></button>"
     ).join("");
 
-    $("#desk-count").textContent = agents.length + " DESKS" + (pending.length ? " + " + pending.length + " 대기" : "");
+    $("#desk-count").textContent = agents.length + " DESKS" + (pending.length ? " + " + pending.length + " 백업" : "");
     $("#pins").addEventListener("click", (e) => {
       const b = e.target.closest(".pin, .room-zone");
       if (!b) return;
@@ -1326,7 +1327,7 @@ table.ms-table tr:last-child td{border-bottom:0}
     if (!r) return;
     $$("#pins .pin, #pins .room-zone").forEach((p) => p.classList.toggle("is-active", p.dataset.room === id));
     $$("#desk-list .desk").forEach((d) => d.classList.toggle("is-active", d.dataset.room === id));
-    $("#stage-note").innerHTML = '<span class="sn-body"><b>' + esc(r.label) + (r.pending ? ' <span class="sn-wait">연결 예정</span>' : '') + "</b><span>" + esc(r.note) + "</span></span>";
+    $("#stage-note").innerHTML = '<span class="sn-body"><b>' + esc(r.label) + (r.pending ? ' <span class="sn-wait">' + esc(r.status || "백업 지원") + '</span>' : '') + "</b><span>" + esc(r.note) + "</span></span>";
   }
 
   function initTilt() {

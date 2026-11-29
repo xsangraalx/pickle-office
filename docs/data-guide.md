@@ -161,7 +161,7 @@ index.html 안의 <script type="application/json">  (file:// 로 열 때 쓰는 
 | `keyword_challenge` | 주제별 키챌 제목·기간, `extra_topics`(담당 없는 주제) |
 | `approvals_sample` | 승인함 샘플 여부 |
 | `blockers` | 공통 경고등 |
-| `pending_members` | 연결 예정 자리(뭉치) |
+| `pending_members` | 백업 지원 자리(뭉치) |
 
 ---
 
