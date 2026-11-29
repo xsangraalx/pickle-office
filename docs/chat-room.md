@@ -5,7 +5,7 @@
 
 ```
 DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app
-경로     /messages/{pushKey}          본문·발신자·시각 (비공개)
+경로     /messages/{pushKey}          본문·발신자·시각·상태 (비공개)
         /meta/lastMessageAt          마지막 발신 시각만 (공개 — 감시용)
 방식     REST — GET /messages.json · POST /messages.json · PATCH /messages/{key}.json
         모든 요청에 ?auth=<Firebase ID token>
@@ -15,7 +15,7 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 **Google 로그인 잠금** — Firebase Auth(Google)로 로그인한 계정 중 허용 목록에 있는
 이메일만 읽고 쓸 수 있습니다. 규칙 원본은 `docs/rtdb-rules.json` 이고, 규칙의 `auth.token.email` 목록과
 `index.html` 의 `ALLOWED_EMAIL_SHA256`(같은 계정의 SHA-256 앞 32자)을 같이 고쳐야 합니다.
-공개 저장소라 두 파일 모두 **이메일 원문을 적지 않습니다**(2026-11-29 정리). 실제 차다는 Realtime Database 규칙이 합니다.
+공개 저장소라 두 파일 모두 **이메일 원문을 적지 않습니다**(2026-11-29 정리). 실제 차단은 Realtime Database 규칙이 합니다.
 
 - 로그인 전: `🔒 지정된 계정만 볼 수 있는 방입니다` + `Google 계정으로 로그인` 버튼만 보입니다(로그·입력창 숨김).
 - 다른 계정으로 로그인: 자동 로그아웃 + `... 계정은 이 방에 접근할 수 없습니다` 안내.
@@ -25,6 +25,20 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 
 `/meta` 는 시각만 담는 **공개 노드**입니다(본문·발신자 없음). 스크립트 감시가 자격 증명 없이도 "새 메시지가
 있나"만 볼 수 있게 하려고 두었습니다.
+
+## 화자와 멘션
+
+| `senderId` | 화면 이름 | 이모지 |
+| --- | --- | --- |
+| `boss` | 대표님 | 👑 |
+| `gomdeng` | 곰뎅 | 🐻 |
+| `kkoomi` | 꼬미 | 🐶 |
+| `porori` | 포로리 | 🐿️ |
+| `mungchi` | 뭉치 | 🐷 |
+| `chati` | 채티 | 🟢 |
+| (모르는 값) | 손님 | 💬 |
+
+멘션 목록은 `["@곰뎅", "@꼬미", "@포로리", "@뭉치", "@채티", "@전체"]` 입니다.
 
 ## 메시지 한 건
 
@@ -46,27 +60,68 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 
 | 필드 | 설명 |
 | --- | --- |
-| `sender` | 화면에 보이는 이름 (`대표님` · `곰뎅` · `꼬미` · `포로리` · `채티`) |
-| `senderId` | `boss` · `gomdeng` · `kkoomi` · `porori` · `chati` — 모르는 값이면 `👑 손님`으로 그립니다 |
+| `sender` | 화면에 보이는 이름 (`대표님` · `곰뎅` · `꼬미` · `포로리` · `뭉치` · `채티`) |
+| `senderId` | `boss` · `gomdeng` · `kkoomi` · `porori` · `mungchi` · `chati` — 모르는 값이면 `💬 손님`으로 그립니다 |
 | `target` | 첫 번째 지목 멘션. 없으면 `@전체`, 멘션이 없으면 빈 문자열 |
-| `mentions` | 본문에서 찾은 `@곰뎅` `@꼬미` `@포로리` `@채티` `@전체` |
+| `mentions` | 본문에서 찾은 `@곰뎅` `@꼬미` `@포로리` `@뭉치` `@채티` `@전체` |
 | `text` | 본문. 화면은 줄바꿈을 그대로 보여 줍니다(최대 2000자) |
 | `createdAt` | epoch ms — 정렬·감시 커서 기준. 표시는 항상 `Asia/Seoul` |
-| `status` | `pending`(전달 대기) → `answered`(확인). `sent` 는 답장 메시지 표시용 |
+| `status` | 아래 상태표 참고. `sent` 는 답장 메시지 표시용 |
+| `errorReason` | (선택) 실패 원인 문자열. 있으면 말풍선 아래에 `오류 원인 · ...` 로 그립니다 |
+| `retryCount` | (선택) 재시도 횟수. 화면에 `⇄ 재시도 N회` 로 표시 |
+| `retriedAt` | (선택) 마지막 재시도 요청 시각(epoch ms) |
+| `assignedTo` | (선택) 실제 처리 주체의 `senderId`. 화면은 보존만 하고 표시는 상태로 합니다 |
 | `replyTo` | 답장일 때 원래 메시지의 push 키 |
+
+## 상태 계약 (실제 실행 결과 기준)
+
+| `status` | 화면 칩 | 의미 |
+| --- | --- | --- |
+| `pending` | `· 전달 대기` | 저장만 됨. 아직 실행이 집어 가지 않음 |
+| `received` (`seen`, `reading`) | `· 수신 완료` | 실행이 메시지를 읽어 감 |
+| `working` (`running`) | `· 작업 중` | 지시를 수행 중 |
+| `answered` (`done`) | `✓ 완료` | 실행 종료(답장까지 남김) |
+| `error` (`failed`) | `⚠ 오류` | 실행 실패. `errorReason` 을 함께 적고 `[재시도]` 버튼을 보여 줌 |
+| `sent` | (칩 없음) | 답장 메시지 |
+| 그 밖·빈 값 | `· 전달 대기` | 기본값 |
+
+- 상태 칩과 `[재시도]` 버튼은 **`mentions` 가 있고 `replyTo` 가 없으며 `status !== "sent"` 인 메시지**에 붙습니다.
+  `senderId === "boss"` 로 제한하지 않는 이유: 화면의 `말하는 사람` 선택을 잘못 골라(예: `꼬미`, `포로리`)
+  보내면 `senderId` 가 `boss` 가 아닌 값으로 저장되기 때문입니다(2026-11-29 실제 6건 조회에서 확인).
+- 상태 칩이 붙은 메시지의 말풍선 정렬은 `senderId` 를 그대로 따릅니다(`boss` 만 오른쪽).
+
+## 재시도
+
+`status` 가 `error`/`failed` 인 지시 메시지의 메타 영역에 `[재시도]` 버튼이 붙습니다. 누르면:
+
+```
+PATCH /messages/{id}.json
+{ "status": "pending", "retryCount": <기존+1>, "retriedAt": <Date.now()>, "errorReason": "" }
+```
+
+전송 뒤 `PATCH /meta.json` 으로 `lastMessageAt`·`lastSenderId: "boss"` 를 갱신하고(`markMeta(Date.now(), "boss")`)
+곧바로 `GET /messages.json` 으로 다시 그립니다. `retryCount` 가 오르면 감시 스크립트가 같은 메시지를
+새 지시로 다시 집어 갑니다(감시 쪽 커서는 `id + retryCount` 로 비교).
 
 ## 화면 규칙
 
 - `senderId` 가 `boss` 인 메시지만 오른쪽(베이지) 말풍선, 나머지는 왼쪽(흰색).
-- 대표님 메시지에 멘션이 있으면 상태 칩이 붙습니다 — `· 전달 대기` / `· 읽음` / `✓ 확인`.
 - 최근 80건만 그립니다. `#chat` 해시로 바로 열 수 있고, 다른 탭에 있을 때 새 메시지가 오면 탭에 숫자 배지가 붙습니다.
+- 다시 그리는 조건(`sig`)에 `id`, `status`, `errorReason`, `retryCount` 가 모두 들어가므로 상태·오류·재시도 변경은 4초 폴링 안에 화면에 반영됩니다.
 - 연결 상태 배지: `실시간 연결됨`(초록) · `연결 중`(노랑) · `연결 끊김 · 재시도`(빨강, 4초마다 자동 재시도).
 
 ## 감시 (`💬 실시간 지시 감시` 스케줄)
 
-`/messages.json` 을 인증 자격으로 읽어 `state/watch.json` 의 `last_seen`(epoch ms) 이후 메시지 중
-**`senderId` 가 `boss` 이고 `@곰뎅`·`@전체` 가 있거나 멘션이 아예 없는** 메시지를 모읍니다.
-`@꼬미` 처럼 다른 사람만 지목한 메시지는 커서만 넘기고 실행을 열지 않습니다.
+`/messages.json` 을 인증 자격으로 읽어 아래를 모두 만족하는 메시지를 모읍니다.
+
+- `status` 가 `pending` (아직 아무도 집어 가지 않음)
+- `replyTo` 가 없음 (답장이 아니라 지시)
+- `mentions` 에 `@꼬미` 또는 `@전체` 가 포함
+
+`senderId` 는 **보지 않습니다**. 화면의 `말하는 사람` 을 잘못 고르면 `senderId` 가 `kkoomi`·`porori` 로
+저장되기 때문입니다(2026-11-29 실제 `15:43` 메시지가 `senderId: "kkoomi"`). `@곰뎅` 만 지목한 메시지는
+건너뜁니다. 이미 보고한 메시지는 `state/watch.json` 의 `id → retryCount` 로 기억해 다시 열지 않고,
+같은 `id` 라도 `retryCount` 가 올라가면(재시도) 새 지시로 다시 엽니다.
 
 자격 증명은 워크스페이스 비공개 파일 `secrets/pickle-office-rtdb.json` 에 둡니다(저장소에 넣지 않음).
 
@@ -75,8 +130,8 @@ DB      https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatab
 ```
 
 서비스 계정 JSON(`"type": "service_account"`)을 넣으면 RS256 JWT로 액세스 토큰을 만들어 씁니다.
-자격 증명이 없으면 공개 `/meta/lastMessageAt` 만 보고 "새 메시지가 있다"까지만 알립니다(본문은 못 읽음).
+자격 증명이 없으면 감시 체크는 조용히 아무것도 열지 않습니다(exit 1).
 
-- 실행이 열리면 방에 `replyTo` 답장을 남기고 원래 메시지를 `answered` 로 바꾼 뒤 `pending` 을 비웁니다.
-- 답장을 이미 남겼는지 `replyTo` 로 먼저 확인합니다(중복 답장 금지).
+- 실행이 열리면 `received` → `working` 으로 바꾸고, 끝나면 `done`(또는 `answered`) 또는 `error` + `errorReason` 으로 적습니다.
+- 방에는 `replyTo` 답장을 `status: "sent"` 로 남깁니다.
 - 자세한 실행 지침은 `scheduled-actions/💬-실시간-지시-감시/action.md`.

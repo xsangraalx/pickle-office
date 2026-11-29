@@ -569,11 +569,20 @@ table.ms-table tr:last-child td{border-bottom:0}
 .msg-meta{display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;color:var(--ink-3);padding:0 3px;font-variant-numeric:tabular-nums}
 .msg-tag{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:0}
 .msg-tag.pending{background:var(--amber-l);color:#7E5716;border:1px dashed #E3C795}
+.msg-tag.got{background:#EEF2FA;color:#41577F;border:1px solid #C8D4E8}
+.msg-tag.work{background:#EAF3FB;color:#2E5C84;border:1px solid #BFD8EC}
 .msg-tag.done{background:var(--sage-l);color:var(--sage-d);border:1px solid var(--sage-m)}
+.msg-tag.warn{background:var(--red-l);color:var(--red);border:1px solid #E7B8B3}
+.msg-err{font-size:10px;font-weight:700;line-height:1.5;color:var(--red);padding:0 3px;max-width:100%;overflow-wrap:anywhere}
+.msg-err b{font-weight:800}
+.msg-retry{font:inherit;font-size:9px;font-weight:800;line-height:1.5;padding:1px 7px;border-radius:999px;border:1px solid #E1B4AF;background:#fff;color:var(--red);cursor:pointer}
+.msg-retry:hover{background:var(--red-l)}
+.msg-retry:disabled{opacity:.5;cursor:default}
 .msg.me{flex-direction:row-reverse}
 .msg.me .msg-body{align-items:flex-end}
 .msg.me .msg-who{color:#8A6A44}
 .msg.me .bubble{background:linear-gradient(180deg,#F9EBD6,#F3E0C2);border-color:#E8CFA8;border-radius:15px 15px 5px 15px;color:#4A3120}
+.msg.me .msg-err{text-align:right}
 .chat-empty{margin:auto;padding:26px 14px;text-align:center;font-size:11.5px;font-weight:700;color:var(--ink-3);line-height:1.7}
 .chat-empty b{display:block;font-size:13px;color:var(--ink-2);margin-bottom:5px}
 .chat-quick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
@@ -937,6 +946,7 @@ table.ms-table tr:last-child td{border-bottom:0}
           <option value="gomdeng">🐻 곰뎅</option>
           <option value="kkoomi">🐶 꼬미</option>
           <option value="porori">🐿️ 포로리</option>
+          <option value="mungchi">🐷 뭉치</option>
           <option value="chati">🟢 채티</option>
         </select>
       </label>
@@ -957,6 +967,7 @@ table.ms-table tr:last-child td{border-bottom:0}
       <button type="button" data-mention="@곰뎅">@곰뎅</button>
       <button type="button" data-mention="@꼬미">@꼬미</button>
       <button type="button" data-mention="@포로리">@포로리</button>
+      <button type="button" data-mention="@뭉치">@뭉치</button>
       <button type="button" data-mention="@채티">@채티</button>
       <button type="button" data-mention="@전체">@전체</button>
     </div>
@@ -2043,10 +2054,11 @@ table.ms-table tr:last-child td{border-bottom:0}
     gomdeng: { name: "곰뎅",   emoji: "🐻" },
     kkoomi:  { name: "꼬미",   emoji: "🐶" },
     porori:  { name: "포로리", emoji: "🐿️" },
+    mungchi: { name: "뭉치",   emoji: "🐷" },
     chati:   { name: "채티",   emoji: "🟢" },
     guest:   { name: "손님",   emoji: "💬" }
   };
-  const MENTIONS = ["@곰뎅", "@꼬미", "@포로리", "@채티", "@전체"];
+  const MENTIONS = ["@곰뎅", "@꼬미", "@포로리", "@뭉치", "@채티", "@전체"];
 
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -2222,7 +2234,11 @@ table.ms-table tr:last-child td{border-bottom:0}
         text: m.text,
         mentions: mentions,
         target: typeof m.target === "string" ? m.target : "",
-        status: typeof m.status === "string" ? m.status : ""
+        status: typeof m.status === "string" ? m.status : "",
+        replyTo: typeof m.replyTo === "string" ? m.replyTo : "",
+        errorReason: typeof m.errorReason === "string" ? m.errorReason : "",
+        retryCount: Number.isFinite(Number(m.retryCount)) && Number(m.retryCount) > 0 ? Math.floor(Number(m.retryCount)) : 0,
+        assignedTo: typeof m.assignedTo === "string" ? m.assignedTo : ""
       });
     });
     list.sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
@@ -2251,9 +2267,22 @@ table.ms-table tr:last-child td{border-bottom:0}
   }
 
   /* ---------------- 말풍선 ---------------- */
+  /* 실제 실행 결과 5단계 — pending → received → working → done(answered) | error */
+  function statusChip(status) {
+    const s = String(status || "").toLowerCase();
+    if (s === "error" || s === "failed") return { cls: "warn", text: "⚠ 오류" };
+    if (s === "answered" || s === "done") return { cls: "done", text: "✓ 완료" };
+    if (s === "working" || s === "running") return { cls: "work", text: "· 작업 중" };
+    if (s === "received" || s === "seen" || s === "reading") return { cls: "got", text: "· 수신 완료" };
+    return { cls: "pending", text: "· 전달 대기" };
+  }
+
   function buildMessage(m) {
     const sp = SPEAKERS[m.senderId] || SPEAKERS.guest;
     const mine = m.senderId === "boss";
+    /* 상태 칩·재시도는 '답장이 아닌 지시 메시지'면 senderId와 상관없이 붙입니다.
+       말하는 사람을 꼬미·포로리로 잘못 골라 보내면 senderId가 boss가 아니게 되기 때문입니다. */
+    const directive = m.mentions.length > 0 && !m.replyTo && m.status !== "sent";
     const wrap = document.createElement("article");
     wrap.className = "msg" + (mine ? " me" : "");
     wrap.setAttribute("data-id", m.id);
@@ -2280,26 +2309,84 @@ table.ms-table tr:last-child td{border-bottom:0}
     t.textContent = fmtTime(m.ts);
     meta.appendChild(t);
 
-    if (mine && m.mentions.length) {
+    if (directive) {
+      const st = statusChip(m.status);
       const tag = document.createElement("span");
-      if (m.status === "answered" || m.status === "done") { tag.className = "msg-tag done"; tag.textContent = "✓ 확인"; }
-      else if (m.status === "seen" || m.status === "reading") { tag.className = "msg-tag pending"; tag.textContent = "· 읽음"; }
-      else { tag.className = "msg-tag pending"; tag.textContent = "· 전달 대기"; }
+      tag.className = "msg-tag " + st.cls;
+      tag.textContent = st.text;
       meta.appendChild(tag);
+
+      if (m.retryCount > 0) {
+        const rc = document.createElement("span");
+        rc.className = "msg-tag pending";
+        rc.textContent = "⇄ 재시도 " + m.retryCount + "회";
+        meta.appendChild(rc);
+      }
+
+      if (st.cls === "warn") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "msg-retry";
+        btn.textContent = "재시도";
+        btn.setAttribute("aria-label", "이 지시를 전달 대기로 되돌려 다시 실행을 요청합니다");
+        btn.addEventListener("click", () => retry(m, btn));
+        meta.appendChild(btn);
+      }
     }
 
     body.appendChild(who);
     body.appendChild(bubble);
+
+    if (m.errorReason) {
+      const err = document.createElement("div");
+      err.className = "msg-err";
+      const lab = document.createElement("b");
+      lab.textContent = "오류 원인 · ";
+      err.appendChild(lab);
+      err.appendChild(document.createTextNode(m.errorReason));
+      body.appendChild(err);
+    }
+
     body.appendChild(meta);
     wrap.appendChild(av);
     wrap.appendChild(body);
     return wrap;
   }
 
+  /* 실패한 지시를 pending으로 되돌려 감시 스크립트가 다시 집어 가게 합니다. */
+  function retry(m, btn) {
+    if (authCfg.enabled && !authCfg.user) { gateNote("로그인 후에 재시도할 수 있습니다."); return; }
+    if (btn) btn.disabled = true;
+    apiUrl("/messages/" + encodeURIComponent(m.id) + ".json")
+      .then((url) => fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "pending",
+          retryCount: (Number(m.retryCount) || 0) + 1,
+          retriedAt: Date.now(),
+          errorReason: ""
+        })
+      }))
+      .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(() => {
+        setLive("live");
+        note("재시도를 요청했어요");
+        markMeta(Date.now(), "boss");
+        state.sig = "";
+        refresh();
+      })
+      .catch(() => {
+        if (btn) btn.disabled = false;
+        setLive("offline");
+        note("재시도 요청 실패 — 연결을 확인하고 다시 눌러 주세요");
+      });
+  }
+
   function renderList() {
     const log = $("#chat-log");
     if (!log) return;
-    const sig = state.messages.map((m) => m.id + ":" + m.status).join("|");
+    const sig = state.messages.map((m) => m.id + ":" + m.status + ":" + (m.errorReason || "") + ":" + (m.retryCount || 0)).join("|");
     if (sig === state.sig) return;
     state.sig = sig;
 
