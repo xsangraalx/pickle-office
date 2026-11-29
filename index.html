@@ -660,6 +660,7 @@ table.week th,table.week td{padding:8px 6px;text-align:center;border-bottom:1px 
 table.week thead th{font-size:10px;font-weight:800;color:var(--ink-3);background:#FAF4E9;letter-spacing:.2px}
 table.week thead th .dt{display:block;font-size:9px;font-weight:700;color:#B3A695;letter-spacing:0}
 table.week td.acct{text-align:left;padding-left:9px;min-width:150px}
+table.week th .tot-s{display:none}   /* 좁은 화면에서만 '합' 짧은 머리글을 씁니다 */
 .acct-in{display:flex;align-items:center;gap:7px}
 .acct-in img{width:24px;height:24px;border-radius:8px;object-fit:cover;border:1px solid #fff;box-shadow:0 0 0 1px var(--line)}
 .acct-in b{font-size:11.5px;font-weight:800;display:block;line-height:1.2}
@@ -681,7 +682,9 @@ table.week td.acct{text-align:left;padding-left:9px;min-width:150px}
   .acct-in b{font-size:8.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .acct-in span span{display:block;font-size:8px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .acct-in .acct-h{display:none} /* 좁은 화면에서는 '비공개 ·'(핸들)를 빼고 담당 이름만 */
-  table.week thead th.tot{font-size:8.5px;line-height:1.15;letter-spacing:-.2px}
+  table.week thead th.tot{font-size:8.5px;line-height:1.15;letter-spacing:-.2px;padding:6px 0 5px}
+  table.week th .tot-l{display:none}
+  table.week th .tot-s{display:inline}
   table.week td.cnt{font-size:10.5px;font-weight:700}
   table.week td.tot{font-size:9.5px}
 }
@@ -3652,7 +3655,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const dates = w.dates || [];
     $("#week-head").innerHTML = "<tr><th class=\"acct\">채널</th>" + days.map((d, i) =>
       "<th>" + esc(d) + '<span class="dt">' + esc(dates[i] || "") + "</span></th>"
-    ).join("") + "<th class=\"tot\">7일 합</th><th class=\"tot\">목표</th></tr>";
+    ).join("") + "<th class=\"tot\"><span class=\"tot-l\">7일 합</span><span class=\"tot-s\">합</span></th><th class=\"tot\">목표</th></tr>";
 
     const WEEK_ORDER = ["beauty-main", "living-main", "health-main", "clip-short"];
     const weekRank = (c) => { const i = WEEK_ORDER.indexOf(c.id); return i < 0 ? 99 : i; };
