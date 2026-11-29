@@ -1764,12 +1764,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      바다 전망 원본 1600x900(16:9) 기준 — 캐릭터 얼굴·몸을 1px도 가리지 않도록 각자 책상 앞면·바닥의 빈 자리에 둡니다.
      곰뎅 위쪽 중앙 단상 · 뭉치 중간 왼쪽(바다 창 앞) · 채티 중간 오른쪽(계단 옆) · 꼬미 앞쪽 왼쪽 · 포로리 앞쪽 오른쪽 */
   const PINS = {
-    /* 곰뎅은 정면 착석 v2 로 책상 전경 레이어가 42%까지 내려와(예전 36%), 이름표도 그만큼(39.2→43.5) 내려 책상 앞 단상 바닥에 놓았습니다 */
-    gomdeng: { x: 57.25, y: 43.5 },
-    mungchi: { x: 30.6, y: 53.4 },
-    chati:   { x: 77.5, y: 67.5 },
-    kkoomi:  { x: 12.0, y: 73.5 },
-    porori:  { x: 71.2, y: 81.6 }
+    /* 2026-11-29 — 캐릭터 자리가 바닥 통로로 내려가면서, 이름표는 각자 발밑(3.5% 아래)으로 옮겼습니다.
+       이름표는 #pins(z 6)라 캐릭터보다 위에 그려지므로, 몸을 가리지 않게 반드시 발끝 아래에 둡니다. */
+    gomdeng: { x: 64.8, y: 38.4 },
+    mungchi: { x: 24.0, y: 50.8 },
+    chati:   { x: 81.6, y: 67.2 },
+    kkoomi:  { x: 13.0, y: 56.4 },
+    porori:  { x: 48.4, y: 95.4 }
   };
   /* 야간 소등 오버레이는 2026-11-29 지시로 폐지 — SEAT_CENTER 좌표도 함께 삭제했습니다.
      (야간에도 실내는 sea-night.webp 의 달·별·등대 불빛과 따뜻한 조명 그대로 밝게 유지) */
@@ -1787,13 +1788,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      x: 이미지 중심 X(%), y: 이미지 아래쪽 Y(%), w: 이미지 폭(%), d: 겹침 순서(뒤→앞),
      fg: 이 자리 앞쪽 책상·의자를 잘라 덮을 영역(폴리곤 %), tag: 승인 말풍선 글자. */
   const ACTORS = {
-    /* 곰뎅은 2026-11-29 정면 착석 v2 로 교체 — 원본 좌표(left 50.25% · top 11.111% · width 14%, 1600×900)
-       를 이 좌표계(중심 x · 아래 y · 폭)로 환산: x 50.25+14/2=57.25 · y 100-11.111-(224/900*100)=36 · w 14 */
-    gomdeng: { file: "assets/char/gomdeng.webp", x: 57.25, y: 36, w: 14, d: 1, animal: "곰", tag: "결재" },
-    mungchi: { file: "assets/char/mungchi.webp", x: 41.5, y: 61.0, w: 13.6, d: 2, animal: "토끼", tag: "검수" },
-    chati:   { file: "assets/char/chatty.webp",  x: 73.2, y: 63.6, w: 13.2, d: 3, animal: "로봇", tag: "결재" },
-    porori:  { file: "assets/char/porori.webp",  x: 62.0, y: 78.5, w: 15.4, d: 4, animal: "다람쥐", tag: "검수" },
-    kkoomi:  { file: "assets/char/kkoomi.webp",  x: 22.8, y: 79.5, w: 16.2, d: 5, animal: "푸들", tag: "결재" }
+    /* 2026-11-29 대표님 지시 — "얘네 책상 위를 다닌다 · 의자 위에도 있어": 기존 좌표는 책상 상판·의자 등받이 위에
+       발이 걸쳐 있었습니다. 그래서 x·y 를 '각자 책상 곁의 진짜 바닥(발 디딤 자리)'으로 내리고, 통로 폭에 맞게
+       크기(w)도 조금 줄였습니다(뒷모습 스프라이트는 발끝이 이미지 아래 97% 지점이라 y 가 곧 발끝 높이).
+       y 는 CSS bottom 과 1:1 (발끝 = y%), 배경 sea-*.webp 1600×900 픽셀을 직접 재서 고른 좌표입니다. */
+    gomdeng: { file: "assets/char/gomdeng.webp", x: 64.8, y: 34.8, w: 11.0, d: 1, animal: "곰", tag: "결재" },
+    mungchi: { file: "assets/char/mungchi.webp", x: 24.0, y: 47.5, w: 11.8, d: 2, animal: "토끼", tag: "검수" },
+    chati:   { file: "assets/char/chatty.webp",  x: 81.6, y: 63.4, w: 10.6, d: 4, animal: "로봇", tag: "결재" },
+    porori:  { file: "assets/char/porori.webp",  x: 48.4, y: 92.4, w: 12.6, d: 5, animal: "다람쥐", tag: "검수" },
+    kkoomi:  { file: "assets/char/kkoomi.webp",  x: 13.0, y: 52.8, w: 12.4, d: 3, animal: "푸들", tag: "결재" }
   };
   /* 앞쪽 가구 폴리곤 — 배경을 잘라 캐릭터 위에 덮는 영역(%).
      2026-11-29 대표님 지적 — 1층 캐릭터(뭉치·채티·꼬미·포로리)의 하반신이 직사각형 컷에
@@ -2080,13 +2083,22 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      일반 work)는 사무실 바닥·라운지 웨이포인트를 걷습니다. CSS transition + JS 타이머라 AI 토큰은 들지 않습니다.
      웨이포인트는 [x, y] % (바닥/라운지 실좌표)이고, 첫 좌표가 그 캐릭터의 자리입니다. */
   const ROAM_STOPS = {
-    gomdeng: [[57.25, 36], [61.5, 35.4], [65.5, 35], [68.6, 36.2], [64.8, 37.4]],
-    mungchi: [[41.5, 61], [38, 68], [33, 75], [29, 80], [34, 83], [41, 84], [46.5, 83.4]],
-    chati:   [[73.2, 63.6], [74.6, 71], [71, 76.5], [67, 80], [61, 83], [55, 83.4]],
-    porori:  [[62, 78.5], [56.5, 82], [50.5, 84], [44, 85.4], [38, 85], [34, 83.4], [40.5, 82]],
-    kkoomi:  [[22.8, 79.5], [16.5, 77.5], [12, 73], [10.5, 66], [12, 58], [14.5, 62], [17.4, 69]]
+    /* 2026-11-29 대표님 지시 — "책상 위를 다닌다 · 의자 위에도 있어": 배경 sea-*.webp(1600×900)의
+       바닥을 픽셀 단위로 재서, 책상 상판·의자·난간·화분을 밟지 않는 '진짜 발 디딤 자리'만 남겼습니다.
+       각 목록은 자기 책상 곁 바닥의 작은 **순환로**이고, roamStep 은 바로 옆 칸으로만 걷습니다
+       (먼 칸으로 직선 이동하면 그 사이 책상을 가로지르기 때문). 첫 좌표가 자리(쉬는 곳)입니다.
+       · 곰뎅 — 2층 난간 뒤·프린터 앞 단상 바닥
+       · 뭉치 — 왼쪽 창가 테라조 바닥(자기 책상 왼쪽 끝)
+       · 채티 — 오른쪽 계단 앞 러그·타일(자기 의자 오른쪽)
+       · 포로리 — 자기 책상 정면 맨 앞 바닥
+       · 꼬미 — 왼쪽 창가 라운지(화분·의자 사이 바닥) */
+    gomdeng: [[64.8, 34.8], [68.0, 33.6], [70.8, 32.8], [73.4, 32.8], [75.6, 34.2]],
+    mungchi: [[24.0, 47.5], [22.0, 44.0], [26.4, 42.4], [28.6, 42.6], [26.6, 45.2]],
+    chati:   [[81.6, 63.4], [83.8, 64.4], [84.8, 68.0], [83.6, 72.2], [81.4, 73.2], [80.4, 68.8]],
+    porori:  [[48.4, 92.4], [50.6, 93.2], [52.8, 92.2]],
+    kkoomi:  [[13.0, 52.8], [10.4, 53.2], [9.4, 50.0], [11.4, 48.6], [13.4, 49.8]]
   };
-  const ROAM_SPEED = 92;                 // 화면 px/초 (1600×900 기준)
+  const ROAM_SPEED = 92;                 // 화면 px/초 (1600×900 기준) 참고: 짧은 걸음은 최소 800ms
   const ROAM = {};                       // id -> { x, y, busy }
   function actorSeat(id) { return ACTORS[id] || { x: 50, y: 50 }; }
   function roamAt(id) {
@@ -2142,15 +2154,31 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }, ms + 80);
   }
 
-  /* 다음 웨이포인트 고르기 — 자리에 있으면 나서고, 바닥에 있으면 다른 곳으로 가거나(68%) 자리로 돌아옵니다(32%) */
+  /* 지금 위치에서 가장 가까운 순환로 칸(index). 칸에서 90px 넘게 떨어져 있으면 -1 */
+  function roamNode(id) {
+    const stops = ROAM_STOPS[id];
+    if (!stops) return -1;
+    const r = roamAt(id);
+    let best = -1, bestD = 1e9;
+    stops.forEach((st, i) => {
+      const d = Math.hypot((st[0] - r.x) * 16, (st[1] - r.y) * 9);   // 1600×900 기준 px
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return bestD <= 90 ? best : -1;
+  }
+
+  /* 다음 칸 고르기 — 순환로의 앞·뒤 칸 중 하나로만 걷습니다(책상 가로지르기 금지).
+     칸과 칸 사이에 있으면 가까운 칸으로 먼저 돌아갑니다. */
   function roamStep(id) {
     const stops = ROAM_STOPS[id];
     if (!stops || stops.length < 2) return;
-    const r = roamAt(id), seat = actorSeat(id);
-    let target = seat;
-    if (atSeat(id) || Math.random() > 0.32) {
-      const list = stops.filter((st) => Math.abs(st[0] - r.x) > 1.2 || Math.abs(st[1] - r.y) > 1.2);
-      if (list.length) target = list[Math.floor(Math.random() * list.length)];
+    const n = stops.length, i = roamNode(id);
+    let target;
+    if (i < 0) {
+      target = stops[0];
+    } else {
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      target = stops[(i + dir + n) % n];
     }
     walkTo(id, target[0], target[1]);
   }
