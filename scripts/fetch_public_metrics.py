@@ -167,6 +167,13 @@ def fetch_visitors(blog_id: str, week: dict) -> tuple[dict, str | None]:
         "visitor_days": len(filled),
         "visitor_window": window,
         "visitor_through_today": bool(arr[today.weekday()] is not None) if today.weekday() < 7 else False,
+        # 일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만으로 계산합니다.
+        "visitors_avg_done": (
+            round(sum(v for i, v in enumerate(arr) if v is not None and start + timedelta(days=i) < today)
+                  / max(1, len([v for i, v in enumerate(arr) if v is not None and start + timedelta(days=i) < today])))
+            if any(v is not None and start + timedelta(days=i) < today for i, v in enumerate(arr)) else None
+        ),
+        "visitor_done_days": len([v for i, v in enumerate(arr) if v is not None and start + timedelta(days=i) < today]),
     }, None
 
 
@@ -217,6 +224,8 @@ def main() -> int:
                 entry["visitors_total"] = prev.get("visitors_total")
                 entry["visitor_window"] = prev.get("visitor_window")
                 entry["visitor_days"] = prev.get("visitor_days")
+                entry["visitors_avg_done"] = prev.get("visitors_avg_done")
+                entry["visitor_done_days"] = prev.get("visitor_done_days")
                 entry["stale_visitors"] = True
             else:
                 entry["visitors_7d"] = [None] * 7

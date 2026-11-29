@@ -195,7 +195,7 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 | `radar` | `departure`(뷰티 Top3 이탈) · `living`(리빙 키챌 순위) · `new_campaigns`(48시간 신규) |
 | `blockers[]` | 막힌 루틴 경고등 — `tone`: `danger` · `warn` · `info`, `type: "policy"` 는 막힘 건수에서 제외 |
 | `deadlines[]` | 체험단 마감 — `due` 기준 D-DAY~D-5 만 표시 |
-| `manuscripts` | 자동화 원고 누적 — `series[].range` 시작 번호부터 `count` 개까지 번호 칩 생성 |
+| `manuscripts` | 자동화 원고 — `topics[]`(주제별 `ready` 보유 · `published` 발행완료 · `hold` 보류 · `need` 주당 필요량) 로 표를 그리고 상태(생성 필요/부족/충분)는 화면이 계산 |
 
 ### approvals.items[]
 
@@ -238,6 +238,8 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 
 - `publish_7d`: 요일별 발행 개수. 모르는 값은 `null` → 표에 `–`.
 - `visitors_7d`: 일별 방문자. `null` 이면 점선 막대.
+- `visitors_avg_done`: **전일까지 확정된 날만** 더해 나눈 일평균(오늘은 집계 중이라 제외). 화면도 `visitors_7d` 와 `week.start` 로 같은 값을 다시 계산합니다.
+- `visitor_done_days`: 그 일평균에 들어간 일수.
 - `index.score` 가 `null` 이면 "미동기화"로 표시되고 막대가 점선이 됩니다.
 - `sample: false` 인 채널은 표에서 연한 초록 배경으로 강조됩니다.
 

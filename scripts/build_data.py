@@ -160,14 +160,35 @@ def main() -> int:
     deadlines.sort(key=lambda d: (d.get("due") or "9999", d.get("campaign", "")))
 
     series: list[dict] = []
+    topics: list[dict] = []
+    ms_notes: list[str] = []
     for part in parts:
-        series += part.get("manuscripts", [])
-    manuscripts = {
-        "total": sum(int(s.get("count", 0)) for s in series),
-        "published": sum(int(s.get("published", 0)) for s in series),
-        "sample": any(s.get("sample") for s in series),
-        "series": series,
-    }
+        ms = part.get("manuscripts")
+        if isinstance(ms, dict):
+            series += ms.get("series", [])
+            topics += ms.get("topics", [])
+            if ms.get("note"):
+                ms_notes.append(ms["note"])
+        elif isinstance(ms, list):
+            series += ms
+    if topics:
+        manuscripts = {
+            "total": sum(int(t.get("ready", 0)) + int(t.get("published", 0)) + int(t.get("hold", 0)) for t in topics),
+            "published": sum(int(t.get("published", 0)) for t in topics),
+            "ready": sum(int(t.get("ready", 0)) for t in topics),
+            "hold": sum(int(t.get("hold", 0)) for t in topics),
+            "sample": any(t.get("sample") for t in topics),
+            "topics": topics,
+            "series": series,
+            "note": " · ".join(ms_notes),
+        }
+    else:
+        manuscripts = {
+            "total": sum(int(s.get("count", 0)) for s in series),
+            "published": sum(int(s.get("published", 0)) for s in series),
+            "sample": any(s.get("sample") for s in series),
+            "series": series,
+        }
 
     office_state = {
         "schema_version": common.get("schema_version", "1.0.0"),
@@ -207,7 +228,7 @@ def main() -> int:
         feed_key = src.get("feed_key")
         metrics = dict(feed_channels.get(feed_key, {})) if feed_key else {}
         if metrics:
-            for field in ("publish_7d", "publish_total", "visitors_7d", "visitors_total", "visitor_window", "visitor_days"):
+            for field in ("publish_7d", "publish_total", "visitors_7d", "visitors_total", "visitor_window", "visitor_days", "visitors_avg_done", "visitor_done_days", "visitor_through_today"):
                 if metrics.get(field) is not None:
                     ch[field] = metrics[field]
             bits = []

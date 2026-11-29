@@ -376,16 +376,29 @@ tr.tatu td{background:rgba(238,243,236,.35)}
 .pub-block{border-radius:var(--r-md);border:1px solid var(--line-soft);background:linear-gradient(180deg,#FFFDF9,#FAF5EA);padding:12px 13px}
 .pub-block h3{font-size:11.5px;font-weight:800;color:var(--ink-2);display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 .pub-block h3 .mini{margin-left:auto;font-weight:700}
-.pub-ms{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
-.pub-ms-a,.pub-ms-b{min-width:0}
-.pub-ms .series{margin-top:0}
-.pub-ms-cap{font-size:10px;font-weight:800;color:var(--ink-3);display:flex;align-items:baseline;gap:6px;margin-bottom:7px}
-.pub-ms-cap span{font-weight:700;color:#A99C8D}
-.pub-block .chips{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line-soft)}
-@media (max-width:860px){
-  .pub-ms{grid-template-columns:1fr;gap:12px}
-  .pub-block{padding:11px}
-  .pub-block h3 .mini{margin-left:0}
+.ms-table-wrap{margin-top:2px;border-top:1px solid var(--line-soft);padding-top:2px}
+table.ms-table{width:100%;border-collapse:collapse;font-size:11.5px}
+table.ms-table th{font-size:10px;font-weight:800;color:var(--ink-3);letter-spacing:.2px;text-align:left;padding:8px 8px 6px;border-bottom:1px solid var(--line-soft)}
+table.ms-table th.c,table.ms-table td.c{text-align:right;white-space:nowrap}
+table.ms-table td{padding:8px;border-bottom:1px dashed var(--line-soft);vertical-align:middle}
+table.ms-table tr:last-child td{border-bottom:0}
+.ms-row-t{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;vertical-align:middle}
+.ms-ch{font-size:9px;font-weight:800;letter-spacing:-.1px;padding:1px 5px;border-radius:5px;background:#F4EEE3;color:#7C6E5B;border:1px solid var(--line-soft)}
+.ms-name{font-size:12px;font-weight:800;letter-spacing:-.2px}
+.ms-hold{display:inline-block;margin-left:5px;font-size:9.5px;font-weight:800;color:#8B7F72;background:#F2ECE1;border-radius:5px;padding:1px 5px}
+.ms-v{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.ms-na{color:#C3B6A6;font-weight:700}
+.ms-st{display:inline-flex;align-items:baseline;gap:4px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.ms-st i{font-style:normal;font-weight:700;font-size:9.5px;opacity:.78}
+.ms-st.ok{background:var(--green-l);color:#2E6B46;border-color:#D3E7D7}
+.ms-st.short{background:var(--amber-l);color:#7E5716;border-color:#EBD4AC}
+.ms-st.need{background:var(--red-l);color:#9A3E36;border-color:#F0CEC9}
+@media (max-width:760px){
+  .ms-col-pub{display:none}
+  table.ms-table td,table.ms-table th{padding:8px 4px}
+  table.ms-table th{padding-bottom:6px}
+  .ms-name{font-size:11.5px}
+  .ms-st{padding:3px 7px}
 }
 
 /* keychallenge */
@@ -435,6 +448,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
 .idx-src{font-size:9px;font-weight:700;color:#A99C8D;letter-spacing:.1px;white-space:nowrap}
 .vis-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:9.5px;color:var(--ink-3);font-weight:700;margin-bottom:4px}
 .vis-top b{font-size:11.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.vis-sub{display:block;font-size:9.5px;font-weight:700;color:var(--ink-3);margin:-2px 0 5px;line-height:1.3}
 .spark{display:flex;align-items:flex-end;gap:3px;height:30px}
 .spark i{display:block;flex:1;min-height:3px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#C3D5BE,#7E9D7E)}
 .spark i.na{background:repeating-linear-gradient(180deg,#EDE5D7 0 3px,#F7F1E6 3px 6px)}
@@ -671,7 +685,7 @@ tr.tatu td{background:rgba(238,243,236,.35)}
           <div class="sect-tags"><span class="tag live">7일</span><span class="tag wood">블스피 비공식</span></div>
         </div>
         <div class="blogs" id="blog-list"></div>
-        <p class="foot-note">지수는 외부 블로그 지수 사이트 <b>블스피 2026-11-27 화면 기준(비공식 추정치)</b>입니다 — 네이버 공식 지표가 아닙니다. 추정 등급·점수와 실측 등급·점수를 나란히 두고 막대는 실측 점수로 그립니다. 세부 지표의 <b>–</b>는 그 사이트에서 값을 주지 않은 항목입니다. 방문자는 네이버 공개 방문자수로 자동 수집하며(뷰티·리빙 최근 5일), 생활건강은 방문자수를 공개하지 않아 비어 있습니다.</p>
+        <p class="foot-note">지수는 외부 블로그 지수 사이트 <b>블스피 2026-11-27 화면 기준(비공식 추정치)</b>입니다 — 네이버 공식 지표가 아닙니다. 추정 등급·점수와 실측 등급·점수를 나란히 두고 막대는 실측 점수로 그립니다. 세부 지표의 <b>–</b>는 그 사이트에서 값을 주지 않은 항목입니다. 방문자는 네이버 공개 방문자수로 자동 수집하며(뷰티·리빙 최근 5일), <b>일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만으로 계산</b>합니다. 생활건강은 방문자수를 공개하지 않아 비어 있습니다.</p>
       </section>
 
       <!-- 05 -->
@@ -724,18 +738,19 @@ tr.tatu td{background:rgba(238,243,236,.35)}
             </div>
           </div>
           <div class="pub-block" aria-labelledby="s6b">
-            <h3 id="s6b">자동화 원고 누적 수량<span class="mini">초안 완료 기준 · 발행 완료 별도 집계</span></h3>
-            <div class="pub-ms">
-              <div class="pub-ms-a">
-                <div class="ms-top" id="ms-top"></div>
-                <div class="ms-bar"><i id="ms-progress"></i></div>
-              </div>
-              <div class="pub-ms-b">
-                <p class="pub-ms-cap">원고 시리즈<span>담당별 누적 · 발행</span></p>
-                <div class="series" id="ms-series"></div>
-              </div>
+            <h3 id="s6b">자동화 원고 누적 수량<span class="mini">주제별 보유 · 생성 필요 여부</span></h3>
+            <div class="ms-top" id="ms-top"></div>
+            <div class="ms-bar"><i id="ms-progress"></i></div>
+            <div class="ms-table-wrap">
+              <table class="ms-table">
+                <caption class="skip">주제별 보유 원고와 생성 필요 상태</caption>
+                <thead>
+                  <tr><th scope="col">주제</th><th scope="col" class="c">보유</th><th scope="col" class="c ms-col-pub">발행 완료</th><th scope="col" class="c">상태</th></tr>
+                </thead>
+                <tbody id="ms-body"></tbody>
+              </table>
             </div>
-            <div class="chips" id="ms-chips"></div>
+            <p class="foot-note" id="ms-note"></p>
           </div>
         </div>
       </section>
@@ -1366,38 +1381,60 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       : '<p class="rb-note">48시간 안에 새로 뜬 체험단이 없습니다.</p>');
   }
 
-  /* ---------------- 06 발행 수량 (위) + 원고 누적 (아래) ---------------- */
+  /* ---------------- 06 자동화 원고 — 주제별 보유·상태 ---------------- */
+  const MS_STATE_RANK = { need: 0, short: 1, ok: 2 };
+  function msState(t) {
+    const ready = Number(t.ready) || 0;
+    const need = Number(t.need) || 0;
+    if (!ready) return { key: "need", label: "생성 필요", weeks: 0 };
+    if (!need) return { key: "ok", label: "충분", weeks: null };
+    const weeks = ready / need;
+    if (weeks < 1) return { key: "need", label: "생성 필요", weeks };
+    if (weeks < 3) return { key: "short", label: "부족", weeks };
+    return { key: "ok", label: "충분", weeks };
+  }
+  function msWeeksText(st) {
+    if (st.weeks == null) return "";
+    if (st.label === "생성 필요") return st.weeks > 0 ? "<i>1주 미만</i>" : "<i>보유 0</i>";
+    return "<i>약 " + Math.max(1, Math.round(st.weeks)) + "주치</i>";
+  }
   function renderManuscripts() {
     const m = office.manuscripts || {};
-    const series = (m.series || []).filter((x) => showOwner(x.owner));
-    const total = filterId ? series.reduce((a, x) => a + (x.count || 0), 0) : (m.total || 0);
-    const pub = filterId ? series.reduce((a, x) => a + (x.published || 0), 0) : (m.published || 0);
+    const topics = (m.topics || []).filter((t) => showOwner(t.owner));
+    const scoped = !!filterId && topics.length > 0;
+    const sumBy = (key) => topics.reduce((a, t) => a + (Number(t[key]) || 0), 0);
+    const total = scoped ? sumBy("ready") + sumBy("published") + sumBy("hold") : (m.total || 0);
+    const pub = scoped ? sumBy("published") : (m.published || 0);
+    const ready = scoped ? sumBy("ready") : (m.ready != null ? m.ready : Math.max(0, (m.total || 0) - (m.published || 0)));
     const rate = total ? Math.round((pub / total) * 100) : 0;
     $("#ms-top").innerHTML =
       '<div class="ms-num"><b>' + num(total) + "</b><span>누적 원고</span></div>" +
       '<div class="ms-num"><b>' + num(pub) + "</b><span>발행 완료</span></div>" +
-      '<div class="ms-num"><b>' + rate + "%</b><span>발행률</span></div>";
+      '<div class="ms-num"><b>' + num(ready) + "</b><span>보유 · 미발행</span></div>";
     $("#ms-progress").style.width = rate + "%";
     $("#ms-progress").parentNode.classList.toggle("is-zero", rate === 0);
-    const s = series[0];
-    const chips = [];
-    if (s && s.count) {
-      const start = parseInt((s.range || "001").slice(0, 3), 10) || 1;
-      for (let i = start; i < start + s.count; i++) chips.push(String(i).padStart(3, "0"));
+
+    const rows = topics.map((t) => Object.assign({}, t, { st: msState(t) }))
+      .sort((a, b) => (MS_STATE_RANK[a.st.key] - MS_STATE_RANK[b.st.key]) || ((Number(a.ready) || 0) - (Number(b.ready) || 0)));
+    $("#ms-body").innerHTML = rows.length ? rows.map((t) =>
+      '<tr><td><span class="ms-row-t"><span class="ms-ch">' + esc(t.channel || "") + "</span>" +
+        '<b class="ms-name">' + esc(t.topic) + "</b></span>" +
+        (Number(t.hold) ? '<span class="ms-hold">보류 ' + num(t.hold) + "</span>" : "") + "</td>" +
+      '<td class="c"><b class="ms-v">' + num(t.ready) + "</b>편</td>" +
+      '<td class="c ms-col-pub">' + (Number(t.published) ? '<b class="ms-v">' + num(t.published) + "</b>편" : '<span class="ms-na">—</span>') + "</td>" +
+      '<td class="c"><span class="ms-st ' + t.st.key + '">' + t.st.label + msWeeksText(t.st) + "</span></td></tr>"
+    ).join("") : '<tr><td colspan="4">' + emptyNote(filterName() + " 담당으로 잡힌 원고 주제가 없습니다") + "</td></tr>";
+
+    const needLabel = { "뷰티": "주제당 2편", "생활건강": "주제당 1편", "리빙": "6편" };
+    const rule = "상태 = 보유 원고 ÷ 주당 발행 필요량(" + Object.keys(needLabel).map((k) => k + " " + needLabel[k]).join(" · ") +
+      ") · 3주치 이상 충분 / 1~3주치 부족 / 1주치 미만·보유 0 생성 필요 · 보류 원고는 보유에서 제외";
+    $("#ms-note").textContent = (m.note ? m.note + " · " : "") + rule;
+    const tag = $("#ms-tag");
+    if (tag) {
+      const liveOnly = rows.length ? rows.every((x) => x.sample !== true) : (m.sample !== true);
+      tag.textContent = liveOnly ? "실데이터" : "일부 샘플";
+      tag.className = "tag " + (liveOnly ? "live" : "sample");
     }
-    $("#ms-chips").innerHTML = chips.map((c) => "<span>" + c + "</span>").join("") ||
-      '<span style="background:#F2ECE1;color:#8B7F72;border-color:#E7DCCB">초안 없음</span>';
-    $("#ms-series").innerHTML = series.length ? series.map((x) =>
-      '<div><span class="sn">' + esc(x.name) + "</span><span class=\"tag " + (x.sample === false ? "live" : "sample") + '">' +
-      (x.sample === false ? "실데이터" : "샘플") + '</span><span class="sv">' + num(x.count) + "편" +
-      (x.published ? "<small>발행 " + num(x.published) + "</small>" : "") + "</span></div>"
-    ).join("") + (filterId ? [] : (m.sample_series || [])).map((x) =>
-      '<div style="opacity:.85"><span class="sn">' + esc(x.name) + '</span><span class="tag sample">샘플</span>' +
-      '<span class="sv">' + num(x.count) + "편</span></div>"
-    ).join("") : emptyNote(filterName() + " 담당으로 잡힌 자동화 원고가 없습니다");
-    const liveOnly = series.length ? series.every((x) => x.sample === false) : true;
-    $("#ms-tag").textContent = liveOnly ? "실데이터" : "일부 샘플";
-    $("#ms-tag").className = "tag " + (liveOnly ? "live" : "sample");
   }
 
   /* ---------------- 06 weekly publish ---------------- */
@@ -1462,6 +1499,18 @@ tr.tatu td{background:rgba(238,243,236,.35)}
     }).join("") : emptyNote(filterName() + " 담당으로 잡힌 키챌 주제가 없습니다", "li");
   }
 
+  /* 주간 방문자 배열의 i번째 날짜(YYYY-MM-DD) — 주 시작일(sns.week.start) 기준 */
+  function weekDayYmd(i) {
+    const start = ((sns.week || {}).start || "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return null;
+    const d = new Date(start + "T00:00:00+09:00");
+    if (isNaN(d.getTime())) return null;
+    d.setDate(d.getDate() + i);
+    const m = ("0" + (d.getMonth() + 1)).slice(-2);
+    const dd = ("0" + d.getDate()).slice(-2);
+    return d.getFullYear() + "-" + m + "-" + dd;
+  }
+
   /* ---------------- 04 blog index & visitors ---------------- */
   /* 블스피(비공식) 추정·실측·세부 지표 한 줄 — 값이 없으면 아무것도 그리지 않습니다 */
   function idxDetail(idx) {
@@ -1499,6 +1548,10 @@ tr.tatu td{background:rgba(238,243,236,.35)}
       const known = vis.filter((v) => v != null);
       const max = known.length ? Math.max.apply(null, known) : 0;
       const min = known.length ? Math.min.apply(null, known) : 0;
+      /* 일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만으로 계산합니다. */
+      const todayYmd = kstNow().ymd;
+      const done = vis.filter((v, i) => v != null && weekDayYmd(i) && weekDayYmd(i) < todayYmd);
+      const avg = done.length ? Math.round(done.reduce((a, b) => a + b, 0) / done.length) : null;
       const bars = vis.map((v) => {
         if (v == null) return '<i class="na" title="미동기화"></i>';
         const h = max === min ? 60 : Math.max(12, Math.round(14 + ((v - min) / (max - min)) * 86));
@@ -1512,7 +1565,10 @@ tr.tatu td{background:rgba(238,243,236,.35)}
         '<div><div class="idx-top"><span>' + (idx.measured ? "지수 · 실측" : "블로그 지수") + "</span>" +
           '<b class="' + (hasIdx ? "" : "na") + '">' + (hasIdx ? idx.score + " / 100 · " + esc(idx.label) : "미동기화") + "</b></div>" +
           '<div class="idx-bar ' + (hasIdx ? "" : "na") + '"><i style="width:' + (hasIdx ? idx.score : 0) + '%"></i></div></div>' +
-        '<div><div class="vis-top"><span>방문자 7일</span><b>' + (sum != null ? num(sum) + "명" : esc(c.visitors_state || "미동기화")) + "</b></div>" +
+        '<div><div class="vis-top"><span>방문자 일평균</span><b>' + (avg != null ? num(avg) + "명" : esc(c.visitors_state || "미동기화")) + "</b></div>" +
+          '<div class="vis-sub">' + (avg != null
+            ? "전일까지 " + done.length + "일 기준" + (sum != null ? " · 최근 7일 합 " + num(sum) + "명" : "")
+            : "방문자수 비공개") + "</div>" +
           '<div class="spark" aria-hidden="true">' + bars + "</div></div>" +
         idxDetail(idx) +
       "</div>";
