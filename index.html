@@ -5123,6 +5123,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     const input = $("#chat-input");
     if (input) {
+      /* 좁은 화면(390px)에서는 안내문이 두 줄로 넘치지 않게 짧은 문구를 씁니다 */
+      try {
+        if (window.matchMedia && window.matchMedia("(max-width: 680px)").matches) input.placeholder = "메시지를 입력하세요";
+      } catch (e) { /* 무시 */ }
       input.addEventListener("input", () => { autoGrow(input); paintLen(); });
       paintLen();
       input.addEventListener("keydown", (e) => {
