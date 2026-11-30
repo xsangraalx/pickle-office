@@ -1571,6 +1571,35 @@ function shell(ctx, opt = {}) {
 }
 
 /* --- 지붕 --- */
+/* S0: 대표 건물은 지붕도 가시성 그룹으로 만든다 (내부 보기에서 숨김) */
+function roofGableDyn(ctx, group, ov = 0.85, pitch = 0.42) {
+  const { W, D, H, colL, trim, colD } = ctx;
+  const half = D / 2 + ov;
+  const ridgeH = half * Math.tan(pitch);
+  const slopeLen = half / Math.cos(pitch);
+  const y = B0 + H;
+  const add = (geo, mat, p) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(p.x || 0, p.y || 0, p.z || 0);
+    if (p.rx) m.rotation.x = p.rx;
+    m.castShadow = true; m.receiveShadow = true;
+    group.add(m);
+    return m;
+  };
+  add(new THREE.BoxGeometry(W + ov * 2, 0.22, slopeLen), colL, { y: y + ridgeH / 2, z: -half / 2, rx: -pitch });
+  add(new THREE.BoxGeometry(W + ov * 2 + 0.14, 0.2, 0.34), trim, { y: y + ridgeH + 0.02, z: 0.03 });
+  add(new THREE.BoxGeometry(W + ov * 2 + 0.14, 0.1, 0.14), colD, { y: y + ridgeH - 0.11, z: 0.08 });
+  [-W / 2, W / 2].forEach(x => {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0); sh.lineTo(-half, 0); sh.lineTo(0, ridgeH); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.18, bevelEnabled: false });
+    const m = new THREE.Mesh(g, colD);
+    m.position.set(x + (x < 0 ? -0.09 : 0.09), y, 0);
+    m.rotation.y = Math.PI / 2;
+    m.castShadow = true; m.receiveShadow = true;
+    group.add(m);
+  });
+}
 function addGableEndHalf(ctx, x, half, ridgeH, mat) {
   const s = new THREE.Shape();
   s.moveTo(0, 0); s.lineTo(-half, 0); s.lineTo(0, ridgeH); s.closePath();
