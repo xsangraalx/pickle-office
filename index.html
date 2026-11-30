@@ -6329,16 +6329,24 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const need = all.length - idx;
     state.shown = Math.min(all.length, Math.max(need, CHAT_PAGE, state.shown || 0));
     state.sig = "";
-    state.pinned = false;
     renderList();
-    setTimeout(() => {
-      const safe = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
+    /* renderList 가 '바닥 고정'을 다시 켜면 방금 맞춘 위치가 아래로 밀립니다.
+       바닥 고정을 끈 상태에서 두 번(바닥 고정 타이머가 끝난 뒤에도 한 번 더) 맞춰 줍니다. */
+    state.pinned = false;
+    const safe = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
+    const jumpTo = () => {
       const el = document.querySelector('#chat-log .msg[data-id="' + safe + '"]');
       if (!el) return;
+      state.pinned = false;
       try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* 무시 */ }
       el.classList.add("is-jump-flash");
-      setTimeout(() => el.classList.remove("is-jump-flash"), 2300);
-    }, 160);
+    };
+    setTimeout(jumpTo, 260);
+    setTimeout(jumpTo, 760);
+    setTimeout(() => {
+      const el = document.querySelector('#chat-log .msg[data-id="' + safe + '"]');
+      if (el) el.classList.remove("is-jump-flash");
+    }, 2800);
     return true;
   }
   window.OfficeChat = { focusMessage: focusMessage };
