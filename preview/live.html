@@ -1,0 +1,19 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>village-s0 · live preview</title>
+<style>html,body{margin:0;background:#F4EFE4;font-family:system-ui,sans-serif}#msg{padding:24px;font:700 13px/1.5 system-ui;color:#6B6157}</style>
+</head><body><div id="msg">village-s0.html 불러오는 중…</div>
+<script>
+(function () {
+  var BRANCH = 'feature/village-phase1-1-s0';
+  var RAW = 'https://raw.githubusercontent.com/xsangraalx/pickle-office/' + BRANCH + '/village-s0.html?t=' + Date.now();
+  var BASE = 'https://raw.githack.com/xsangraalx/pickle-office/' + BRANCH + '/';
+  fetch(RAW, { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function (html) {
+      html = html.replace('<head>', '<head><base href="' + BASE + '">');
+      document.open(); document.write(html); document.close();
+    })
+    .catch(function (e) {
+      document.getElementById('msg').textContent = '불러오기 실패: ' + e.message;
+    });
+})();
+</script></body></html>
