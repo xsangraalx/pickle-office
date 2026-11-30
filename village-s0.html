@@ -3796,6 +3796,14 @@ window.PAV_S0 = {
     if (!g) return null;
     const prev = camera.position.clone();
     const flips = { front: 0, back: 0, left: 0, right: 0 };
+    const f0 = hqFacade();
+    if (f0) {
+      ['front', 'back', 'left', 'right'].forEach(k => {
+        const g = k === 'front' ? f0.front : (f0.walls ? f0.walls[k] : null);
+        if (g) g.visible = true;
+        S0.facadeState[k] = true;
+      });
+    }
     const before = Object.assign({}, S0.facadeState);
     const r = Math.max(g.userData.def.w, g.userData.def.d) * 2.4;
     for (let i = 0; i < steps; i++) {
