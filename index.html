@@ -3220,11 +3220,20 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   const SHEET_OF_AGENT = { kkoomi: "living", gomdeng: "beauty", porori: "health" };
   let errItems = [];
   function sheetRegistry() { return ((office.links || {}).sheets) || {}; }
+  /* tabs 는 [{name, gid}] 목록입니다 — RTDB 키에는 '.' 을 쓸 수 없어 탭 이름을 키로 둘 수 없습니다. */
+  function sheetTabs(ent) {
+    const t = (ent || {}).tabs;
+    if (!t) return {};
+    if (!Array.isArray(t)) return t;
+    const map = {};
+    t.forEach((x) => { if (x && x.name) map[x.name] = x.gid; });
+    return map;
+  }
   function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   function sheetDeepLink(key, tab, cell) {
     const ent = sheetRegistry()[key];
     if (!ent || !ent.id) return "";
-    const tabs = ent.tabs || {};
+    const tabs = sheetTabs(ent);
     const hasGid = !!(tab && tabs[tab] != null);
     const gid = hasGid ? tabs[tab] : null;
     let url = "https://docs.google.com/spreadsheets/d/" + ent.id + "/edit";
@@ -3245,7 +3254,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const ordered = prefer && reg[prefer] ? [prefer].concat(keys.filter((k) => k !== prefer)) : keys;
     for (const key of ordered) {
       const ent = reg[key] || {};
-      const tabs = ent.tabs || {};
+      const tabs = sheetTabs(ent);
       for (const tab of Object.keys(tabs)) {
         if (!tab || t.indexOf(tab) < 0) continue;
         const m = new RegExp(escRe(tab) + "\\s*(?:탭|시트)?\\s*([A-Z]{1,2}\\d{1,4})(?![0-9])").exec(t);

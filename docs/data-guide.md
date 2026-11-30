@@ -205,14 +205,15 @@ Firebase RTDB /officeData                   화면은 로그인 후에만 읽음
 ```json
 "links": { "sheets": {
   "living": { "label": "리빙 블로그 자동화", "id": "<시트ID>",
-              "tabs": { "콘텐츠관리": 0, "운영 검수": 2000111801 } },
-  "beauty": { "label": "뷰티 블로그 자동화", "id": "<시트ID>", "tabs": { "콘텐츠관리": 0 } },
-  "health": { "label": "5. 생건_tatu1545 운영시트", "id": "<시트ID>", "tabs": {} }
+              "tabs": [{ "name": "콘텐츠관리", "gid": 0 }, { "name": "운영 검수", "gid": 2000111801 }] },
+  "beauty": { "label": "뷰티 블로그 자동화", "id": "<시트ID>", "tabs": [{ "name": "콘텐츠관리", "gid": 0 }] },
+  "health": { "label": "5. 생건_tatu1545 운영시트", "id": "<시트ID>", "tabs": [] }
 } }
 ```
 
 - `tabs` 값은 그 탭의 **gid**(주소의 `#gid=`)입니다. 두 자동화 시트의 `콘텐츠관리` 처럼 gid 가 **0** 인 탭은
   `0` 으로 적습니다(그 문서에서는 그 탭이 0번입니다).
+- **탭은 목록(`[{name, gid}]`)으로 적습니다** — RTDB 키에는 `.` 을 쓸 수 없어 `1. 제품` 같은 탭 이름을 키로 둘 수 없습니다.
 - 화면은 오류 문장에 탭 이름(+바로 뒤 셀 주소 `AG7` 같은 것)이 보이면
   `https://docs.google.com/spreadsheets/d/<id>/edit?gid=<gid>#gid=<gid>&range=<셀>` 을 만들어 새 탭으로 엽니다.
   담당자별 기본 시트는 `kkoomi→living`, `gomdeng→beauty`, `porori→health` 입니다.
