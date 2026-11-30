@@ -1422,8 +1422,8 @@ function buildDynamicWalls(ctx, opt = {}) {
   FB.add(new THREE.BoxGeometry(pierW, H0, 0.28), frontCol, { x: -W / 2 + pierW / 2, y: B0 + H0 / 2, z: zf });
   FB.add(new THREE.BoxGeometry(pierW, H0, 0.28), frontCol, { x: W / 2 - pierW / 2, y: B0 + H0 / 2, z: zf });
   FB.add(new THREE.BoxGeometry(W - pierW * 2, lintelH, 0.28), frontCol, { y: B0 + H0 - lintelH / 2, z: zf });
-  FB.add(new THREE.BoxGeometry(pierW - 0.02, H0 - 0.08, 0.06), liner, { x: -W / 2 + pierW / 2, y: B0 + H0 / 2, z: zf + 0.17 });
-  FB.add(new THREE.BoxGeometry(pierW - 0.02, H0 - 0.08, 0.06), liner, { x: W / 2 - pierW / 2, y: B0 + H0 / 2, z: zf + 0.17 });
+  FB.add(new THREE.BoxGeometry(pierW - 0.02, H0 - 0.08, 0.06), liner, { x: -W / 2 + pierW / 2, y: B0 + H0 / 2, z: zf - 0.17 });
+  FB.add(new THREE.BoxGeometry(pierW - 0.02, H0 - 0.08, 0.06), liner, { x: W / 2 - pierW / 2, y: B0 + H0 / 2, z: zf - 0.17 });
   // 출입문 개구부 프레임 (1.2 × 2.1) — 실제 개구부와 시각 단면을 구분한다
   const doorW = 1.2, doorH = 2.1, doorX = -W / 2 + 2.6;
   FB.add(new THREE.BoxGeometry(0.09, doorH + 0.12, 0.3), trim, { x: doorX - doorW / 2 - 0.045, y: B0 + (doorH + 0.12) / 2, z: zf });
@@ -1445,6 +1445,26 @@ function buildDynamicWalls(ctx, opt = {}) {
   pivot.add(handle);
   ctx.g.add(pivot);
   fac.door = pivot;
+
+  /* 정면 채움벽 — 외관·마을 보기에서 개구부를 닫는다 (내부 보기에서는 숨김) */
+  const infill = new THREE.Group();
+  infill.name = 'hq-front-infill';
+  ctx.g.add(infill);
+  const IB = new Batch();
+  IB.floors = [B0];
+  const leftEdge = -W / 2 + pierW, rightEdge = W / 2 - pierW;
+  const dL = doorX - doorW / 2 - 0.09, dR = doorX + doorW / 2 + 0.09;
+  const addPanel = (x0, x1, y0, y1) => {
+    if (x1 - x0 < 0.04 || y1 - y0 < 0.04) return;
+    IB.add(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.24), frontCol, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: zf });
+  };
+  addPanel(leftEdge, dL, B0, B0 + H0);
+  addPanel(dR, rightEdge, B0, B0 + H0);
+  addPanel(dL, dR, B0 + doorH + 0.2, B0 + H0);
+  // 채움벽 창 (오른쪽 패널)
+  windowInto(IB, (dR + rightEdge) / 2, B0 + 1.55, zf + 0.12, 0, 1.5, 1.15, trim, glass, 1);
+  flushBatchTo(IB, infill);
+  fac.infill = infill;
 }
 
 function makeCtx(def) {
@@ -1945,7 +1965,7 @@ function buildHq(def) {
     const fy = B0 + H;
     const grp = new THREE.Group();
     grp.name = 'hq-roof-front';
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(W + ov * 2, 0.22, slopeLen), MAT('WOOD', tint(def.color, 0.2), { rough: 0.55 }));
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(W + ov * 2, 0.22, slopeLen), ctx.colL);
     slab.position.set(0, fy + ridgeH / 2, half / 2);
     slab.rotation.x = pitch;
     slab.castShadow = true; slab.receiveShadow = true;
@@ -3414,6 +3434,7 @@ function updateFacade(camPos) {
   const st = S0.facadeState;
   // 지붕(앞 절반)과 문
   if (f.roofFront) f.roofFront.visible = mode !== 'INTERIOR';
+  if (f.infill) f.infill.visible = mode !== 'INTERIOR';
   if (f.door) f.door.rotation.y = mode === 'INTERIOR' ? -1.15 : 0;
   if (mode !== 'INTERIOR') {
     ['front', 'back', 'left', 'right'].forEach(side => {
