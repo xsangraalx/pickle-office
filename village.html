@@ -163,7 +163,7 @@ a{color:inherit}
   radial-gradient(80% 80% at 50% 45%,#F3F7EC 0%,#EAF0E1 70%,#E3EAD9 100%);
   border:1px solid #E4E9D9}
 .minimap svg{display:block;width:100%;height:auto;touch-action:manipulation}
-.mm-b{fill:#fff;stroke:#fff;stroke-width:.35;cursor:pointer;transition:opacity .15s ease}
+.mm-b{stroke:#fff;stroke-width:.35;cursor:pointer;transition:opacity .15s ease}
 .mm-b:hover{opacity:.85}
 .mm-b.is-on{stroke:#2C2318;stroke-width:.8}
 .mm-label{font-size:2.5px;font-weight:800;fill:#5C5044;pointer-events:none;font-family:inherit}
@@ -1058,19 +1058,6 @@ for (let i = 0; i < 4; i++) {
   g.dispose();
 })();
 
-/* 언덕 (배경 깊이) */
-(function hills() {
-  const mat = M(0xD3E0BD, { rough: 1, flat: true });
-  const mat2 = M(0xC6D7AE, { rough: 1, flat: true });
-  [[33, 31, 9, 4.2], [-32, 33, 10, 4.6], [-36, -30, 11, 5.2], [30, -34, 9.5, 4.4], [43, 4, 8, 3.4]].forEach(([x, z, r, h], i) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), i % 2 ? mat : mat2);
-    m.scale.set(r, h, r * 0.8);
-    m.position.set(x, GROUND_Y - 0.6, z);
-    m.receiveShadow = true;
-    world.add(m);
-  });
-})();
-
 /* 마을 표지판 */
 function makeSignTexture(title, sub, color, w = 512, h = 160) {
   const c = document.createElement('canvas');
@@ -1198,79 +1185,94 @@ function shell(ctx, opt = {}) {
 }
 
 /* --- 지붕 --- */
-function addGableEnd(ctx, x, ridgeH, half, mat) {
+function addGableEndHalf(ctx, x, half, ridgeH, mat) {
   const s = new THREE.Shape();
-  s.moveTo(-half, 0); s.lineTo(half, 0); s.lineTo(0, ridgeH); s.closePath();
+  s.moveTo(0, 0); s.lineTo(-half, 0); s.lineTo(0, ridgeH); s.closePath();
   const geo = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: false });
   ctx.B.add(geo, mat, { x: x + (x < 0 ? -0.09 : 0.09), y: B0 + ctx.H, ry: Math.PI / 2 });
 }
+/* 인형의 집 — 지붕은 뒤쪽 절반만 덮어 앞면 개구부로 내부가 보이게 한다 */
 function roofGable(ctx, ov = 0.85, pitch = 0.42) {
-  const { W, D, H, box, colL, trim } = ctx;
+  const { W, D, H, box, colL, trim, colD } = ctx;
   const half = D / 2 + ov;
   const ridgeH = half * Math.tan(pitch);
   const slopeLen = half / Math.cos(pitch);
   const y = B0 + H;
-  box(W + ov * 2, 0.22, slopeLen, colL, { y: y + ridgeH / 2, z: half / 2, rx: pitch });
   box(W + ov * 2, 0.22, slopeLen, colL, { y: y + ridgeH / 2, z: -half / 2, rx: -pitch });
-  box(W + ov * 2 + 0.12, 0.16, 0.34, trim, { y: y + ridgeH + 0.04 });
-  addGableEnd(ctx, -W / 2, ridgeH, half, ctx.colD);
-  addGableEnd(ctx, W / 2, ridgeH, half, ctx.colD);
+  box(W + ov * 2 + 0.14, 0.2, 0.34, trim, { y: y + ridgeH + 0.02, z: 0.03 });
+  box(W + ov * 2 + 0.14, 0.1, 0.14, colD, { y: y + ridgeH - 0.11, z: 0.08 });
+  addGableEndHalf(ctx, -W / 2, half, ridgeH, colD);
+  addGableEndHalf(ctx, W / 2, half, ridgeH, colD);
 }
 function roofHip(ctx, ov = 0.8, hFactor = 0.36) {
   const { W, D, colL, trim } = ctx;
   const ridgeH = Math.max(W, D) * hFactor;
+  const half = D / 2 + ov;
   const g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4);
-  ctx.B.add(g, colL, { y: B0 + ctx.H + ridgeH / 2, ry: Math.PI / 4, sx: W + ov * 2, sy: ridgeH, sz: D + ov * 2 });
+  ctx.B.add(g, colL, { y: B0 + ctx.H + ridgeH / 2, z: -half / 2, ry: Math.PI / 4, sx: (W + ov * 2) * 0.62, sy: ridgeH, sz: half });
   ctx.box(W + ov * 2, 0.18, D + ov * 2, trim, { y: B0 + ctx.H + 0.02 });
 }
 function roofFlat(ctx, ov = 0.6, parapet = true) {
   const { W, D, H, box, colD, trim } = ctx;
-  box(W + ov * 2, 0.26, D + ov * 2, trim, { y: B0 + H + 0.13 });
+  box(W + ov * 2, 0.24, D * 0.42, trim, { y: B0 + H + 0.12, z: -D * 0.28 });
   if (parapet) {
     box(W + ov * 2, 0.42, 0.16, colD, { y: B0 + H + 0.4, z: (D + ov * 2) / 2 - 0.08 });
     box(W + ov * 2, 0.42, 0.16, colD, { y: B0 + H + 0.4, z: -(D + ov * 2) / 2 + 0.08 });
     box(0.16, 0.42, D + ov * 2, colD, { x: (W + ov * 2) / 2 - 0.08, y: B0 + H + 0.4 });
     box(0.16, 0.42, D + ov * 2, colD, { x: -(W + ov * 2) / 2 + 0.08, y: B0 + H + 0.4 });
+    box(0.16, 0.5, 0.16, trim, { x: (W + ov * 2) / 2 - 0.08, y: B0 + H + 0.72, z: (D + ov * 2) / 2 - 0.08 });
+    box(0.16, 0.5, 0.16, trim, { x: -(W + ov * 2) / 2 + 0.08, y: B0 + H + 0.72, z: (D + ov * 2) / 2 - 0.08 });
   }
 }
 function roofSawtooth(ctx) {
   const { W, D, H, box, colL, trim } = ctx;
   const y = B0 + H;
   const n = 3, tw = W / n;
+  const depth = D * 0.58, cz = -D * 0.26;
   for (let i = 0; i < n; i++) {
     const x = -W / 2 + tw * (i + 0.5);
-    box(tw + 0.1, 0.16, D + 1.2, colL, { x, y: y + 0.62, z: 0, rx: 0.34 });
-    box(tw + 0.1, 0.85, 0.14, trim, { x: x - tw / 2 + 0.06, y: y + 0.3, z: D / 2 + 0.55 });
+    box(tw + 0.1, 0.16, depth, colL, { x, y: y + 0.5, z: cz, rx: 0.32 });
+    box(tw + 0.1, 0.7, 0.14, trim, { x: x - tw / 2 + 0.06, y: y + 0.35, z: cz + depth / 2 });
   }
-  box(W + 1.2, 0.16, 0.4, trim, { y: y + 0.9, z: -D / 2 - 0.5 });
+  box(W + 1.2, 0.16, 0.4, trim, { y: y + 0.78, z: cz - depth / 2 });
 }
 function roofDome(ctx) {
-  const { W, D, H, colL, trim } = ctx;
-  const g = new THREE.SphereGeometry(1, 30, 14, 0, Math.PI * 2, 0, Math.PI / 2);
-  ctx.B.add(g, colL, { y: B0 + H, sx: W * 0.55, sy: Math.max(W, D) * 0.2, sz: D * 0.55 });
-  const ring = new THREE.TorusGeometry(1, 0.05, 6, 40);
-  ctx.B.add(ring, trim, { y: B0 + H + 0.06, rx: Math.PI / 2, sx: W * 0.53, sz: D * 0.53 });
+  const { W, D, H, trim } = ctx;
+  const R = Math.max(W, D) * 0.55;
+  const dh = Math.max(W, D) * 0.2;
+  const glass = new THREE.MeshStandardMaterial({ color: 0xCFE9EC, transparent: true, opacity: 0.26, roughness: 0.08, metalness: 0.12, side: THREE.DoubleSide, depthWrite: false });
+  const g = new THREE.SphereGeometry(1, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+  ctx.B.add(g, glass, { y: B0 + H, sx: R, sy: dh, sz: R * (D / Math.max(W, D)) });
+  const ring = new THREE.TorusGeometry(1, 0.05, 6, 48);
+  ctx.B.add(ring, trim, { y: B0 + H + 0.06, rx: Math.PI / 2, sx: R * 0.99, sz: R * (D / Math.max(W, D)) * 0.99 });
+  for (let i = 0; i < 8; i++) {
+    const arc = new THREE.TorusGeometry(R * 0.99, 0.045, 5, 20, Math.PI / 2);
+    ctx.B.add(arc, trim, { y: B0 + H, ry: (i / 8) * Math.PI * 2, sy: dh / R });
+  }
+  ctx.cyl(0.16, 0.16, 0.3, trim, { y: B0 + H + dh + 0.12 }, 10);
+  ctx.sph(0.19, M(0xE8C377, { metal: 0.5, rough: 0.35 }), { y: B0 + H + dh + 0.32 }, 10);
 }
 function roofShed(ctx, pitch = 0.3) {
-  const { W, D, H, box, colL } = ctx;
+  const { W, D, H, box, colL, trim } = ctx;
   const y = B0 + H;
-  const half = D / 2 + 0.9;
-  const rise = half * Math.tan(pitch);
-  box(W + 1.8, 0.22, half / Math.cos(pitch), colL, { y: y + rise * 0.55, z: 0, rx: pitch });
-  box(W + 1.8, 0.18, 0.26, ctx.trim, { y: y + 0.02, z: -D / 2 });
-  addGableEnd(ctx, -W / 2, rise, half, ctx.colD);
-  addGableEnd(ctx, W / 2, rise, half, ctx.colD);
+  const front = D * 0.12;
+  const depth = D / 2 + 0.9 - front;
+  const rise = depth * Math.tan(pitch);
+  const cz = front - depth / 2;
+  box(W + 1.8, 0.22, depth / Math.cos(pitch), colL, { y: y + rise / 2, z: cz, rx: -pitch });
+  box(W + 1.8, 0.18, 0.24, trim, { y: y + rise + 0.02, z: front });
+  addGableEndHalf(ctx, -W / 2, depth, rise, ctx.colD);
+  addGableEndHalf(ctx, W / 2, depth, rise, ctx.colD);
 }
 function roofButterfly(ctx, pitch = 0.3) {
   const { W, D, H, box, colL, trim } = ctx;
   const y = B0 + H;
-  const half = D / 2 + 0.9;
+  const half = D / 2 + 0.6;
   const rise = half * Math.tan(pitch);
-  box(W + 1.8, 0.22, half / Math.cos(pitch), colL, { y: y + rise * 0.55, z: -half / 2, rx: pitch });
-  box(W + 1.8, 0.22, half / Math.cos(pitch), colL, { y: y + rise * 0.55, z: half / 2, rx: -pitch });
-  box(W + 1.8, 0.2, 0.32, trim, { y: y + 0.04 });
-  addGableEnd(ctx, -W / 2, rise, half, ctx.colD);
-  addGableEnd(ctx, W / 2, rise, half, ctx.colD);
+  box(W + 1.8, 0.22, half / Math.cos(pitch), colL, { y: y + rise * 0.55, z: -half / 2, rx: -pitch });
+  box(W + 1.8, 0.2, 0.32, trim, { y: y + 0.04, z: 0.05 });
+  addGableEndHalf(ctx, -W / 2, half, rise, ctx.colD);
+  addGableEndHalf(ctx, W / 2, half, rise, ctx.colD);
 }
 function roofPergola(ctx) {
   const { W, D, H, box, colD, trim } = ctx;
@@ -1566,10 +1568,14 @@ function buildMeeting(def) {
   B.add(new THREE.TorusGeometry(R + 0.04, 0.1, 6, 56), ctx.trim, { y: B0 + H, rx: Math.PI / 2 });
   B.add(new THREE.TorusGeometry(R + 0.04, 0.13, 6, 56), ctx.trim, { y: B0 + H - 1.16, rx: Math.PI / 2 });
   B.add(new THREE.TorusGeometry(R + 0.04, 0.16, 6, 56), ctx.trim, { y: B0 + 0.08, rx: Math.PI / 2 });
-  // 돔
-  B.add(new THREE.SphereGeometry(1, 34, 16, 0, Math.PI * 2, 0, Math.PI / 2), ctx.colL, { y: B0 + H + 0.05, sx: R + 0.7, sy: 1.95, sz: R + 0.7 });
-  B.add(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 10), ctx.trim, { y: B0 + H + 2.2 });
-  B.add(new THREE.SphereGeometry(0.22, 12, 10), M(0xE8C377, { metal: 0.5, rough: 0.35 }), { y: B0 + H + 2.5 });
+  // 유리 돔 (내부가 보이도록 반투명)
+  const domeGlass = new THREE.MeshStandardMaterial({ color: 0xCFE9EC, transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.12, side: THREE.DoubleSide, depthWrite: false });
+  B.add(new THREE.SphereGeometry(1, 34, 16, 0, Math.PI * 2, 0, Math.PI / 2), domeGlass, { y: B0 + H + 0.02, sx: R + 0.55, sy: 1.85, sz: R + 0.55 });
+  for (let i = 0; i < 8; i++) {
+    B.add(new THREE.TorusGeometry(R + 0.53, 0.05, 5, 20, Math.PI / 2), ctx.trim, { y: B0 + H + 0.02, ry: (i / 8) * Math.PI * 2, sy: 1.85 / (R + 0.55) });
+  }
+  B.add(new THREE.CylinderGeometry(0.13, 0.13, 0.25, 10), ctx.trim, { y: B0 + H + 1.98 });
+  B.add(new THREE.SphereGeometry(0.2, 12, 10), M(0xE8C377, { metal: 0.5, rough: 0.35 }), { y: B0 + H + 2.16 });
   // 원형 테이블
   B.add(new THREE.CylinderGeometry(1.65, 1.65, 0.09, 36), M(0xF8F0E1, { rough: 0.7 }), { y: B0 + 0.76 });
   B.add(new THREE.CylinderGeometry(0.18, 0.24, 0.72, 16), ctx.woodD, { y: B0 + 0.4 });
@@ -1755,9 +1761,11 @@ function buildInvestment(def) {
   B.add(new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.85, 8, 1, true, Math.PI / 3, Math.PI * 4 / 3), glassMat, { y: B0 + H - 0.6, ry: Math.PI / 8 });
   B.add(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.16, 8), ctx.trim, { y: B0 + H - 0.02, ry: Math.PI / 8 });
   B.add(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.14, 8), ctx.trim, { y: B0 + 0.2, ry: Math.PI / 8 });
-  // 평지붕 + 난간
-  B.add(new THREE.CylinderGeometry(R + 0.35, R + 0.35, 0.28, 8), ctx.trim, { y: B0 + H + 0.14, ry: Math.PI / 8 });
-  B.add(new THREE.TorusGeometry(R + 0.3, 0.07, 6, 8), ctx.colD, { y: B0 + H + 0.4, rx: Math.PI / 2, ry: Math.PI / 8 });
+  // 링 지붕 + 난간 (가운데를 열어 내부가 보이게)
+  const ringRoof = new THREE.RingGeometry(R - 0.95, R + 0.4, 8, 1, Math.PI / 8);
+  B.add(ringRoof, ctx.trim, { y: B0 + H + 0.16, rx: -Math.PI / 2 });
+  B.add(new THREE.BoxGeometry(R * 1.2, 0.22, R * 0.9), ctx.trim, { y: B0 + H + 0.14, z: -R * 0.45 });
+  B.add(new THREE.TorusGeometry(R + 0.32, 0.07, 6, 8), ctx.colD, { y: B0 + H + 0.42, rx: Math.PI / 2, ry: Math.PI / 8 });
   // 옥상 안테나 · 관측 돔
   B.add(new THREE.SphereGeometry(0.85, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), ctx.colL, { x: 1.1, y: B0 + H + 0.3, z: -1.2, sy: 0.8 });
   B.add(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), METAL(), { x: -1.6, y: B0 + H + 1.1, z: -1.4 });
@@ -1966,13 +1974,13 @@ function cancelFlight() {
 }
 function focusPoint(b, close = 1) {
   const size = Math.max(b.w, b.d);
-  const dist = size * 0.92 + 5.0;
+  const dist = (size * 0.8 + 4.4) * close;
   const pos = new THREE.Vector3(
-    b.x + b.front.x * dist * 0.9 * close,
-    GROUND_Y + b.H * 0.5 + dist * 0.66,
-    b.z + b.front.z * dist * 0.9 * close
+    b.x + b.front.x * dist * 0.86,
+    GROUND_Y + b.H * 0.5 + dist * 0.5,
+    b.z + b.front.z * dist * 0.86
   );
-  const tgt = new THREE.Vector3(b.x, GROUND_Y + b.H * 0.44, b.z);
+  const tgt = new THREE.Vector3(b.x, GROUND_Y + b.H * 0.5, b.z);
   return { pos, tgt };
 }
 function focusBuilding(id, dur = 1.0) {
@@ -2034,10 +2042,10 @@ function updateLabels() {
     const node = labelEls[b.id];
     _v.set(b.x, GROUND_Y + b.H + 3.5, b.z);
     const d = camera.position.distanceTo(_v);
+    const inFront = _v.clone().applyMatrix4(camera.matrixWorldInverse).z < -1.5;
     _v.project(camera);
     const x = (_v.x * 0.5 + 0.5) * w;
     const y = (-_v.y * 0.5 + 0.5) * h;
-    const inFront = _v.z < 0.98 && _v.z > -1;
     const edge = x > 30 && x < w - 30 && y > 70 && y < h - 90;
     if (!inFront || !edge || d > 150) { node.style.opacity = '0'; node.style.pointerEvents = 'none'; return; }
     const near = d < 26;
@@ -2199,12 +2207,14 @@ function renderZones() {
       </button>
       <div class="zone-body">
         ${list.map(b => {
-          const n = (b.rooms || []).length;
-          const guests = (b.rooms || []).filter(([sid]) => STAFF[sid].home !== b.id).length;
+          const rooms = b.rooms || [];
+          const hosts = rooms.filter(([sid]) => STAFF[sid].home === b.id).length;
+          const guests = rooms.length - hosts;
+          const sub = !rooms.length ? '상주 없음 · 공용 공간' : hosts ? `상주 ${hosts}${guests ? ` · 방문 ${guests}` : ''}` : `방문 ${guests}`;
           return `<button class="brow" type="button" data-b="${b.id}" style="--bc:#${new THREE.Color(b.color).getHexString()}">
             <span class="sw"></span>
-            <span class="bt"><b>${b.name}</b><small>${n ? `상주·방문 ${n}명${guests ? ` · 방문 ${guests}` : ''}` : '상주 없음 · 공용 공간'}</small></span>
-            <span class="bn">${n || '–'}</span>
+            <span class="bt"><b>${b.name}</b><small>${sub}</small></span>
+            <span class="bn">${rooms.length || '–'}</span>
           </button>`;
         }).join('')}
       </div>
@@ -2831,7 +2841,13 @@ function tick(now) {
 requestAnimationFrame(tick);
 loadWeather();
 
-window.PICKLE_VILLAGE = { version: 'phase1', buildings: BUILDINGS.length, zones: ZONES.length, staff: Object.keys(STAFF).length };
+window.PICKLE_VILLAGE = {
+  version: 'phase1', buildings: BUILDINGS.length, zones: ZONES.length, staff: Object.keys(STAFF).length,
+  get camera() { return { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) }; },
+  get target() { return { x: +controls.target.x.toFixed(2), y: +controls.target.y.toFixed(2), z: +controls.target.z.toFixed(2) }; },
+  get selected() { return selectedId; },
+  select: selectBuilding, overview
+};
 </script>
 </body>
 </html>
