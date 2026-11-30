@@ -3755,6 +3755,7 @@ window.PAV_S0 = {
     camera.lookAt(controls.target); controls.update();
     updateFacade(camera.position);
   },
+  _scene: scene,
   measureStart: (s) => perfStart(s),
   measureResult: () => perf.result,
   measureState: () => ({ measuring: perf.measuring, samples: perf.frames.length, result: perf.result }),
