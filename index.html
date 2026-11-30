@@ -4129,15 +4129,18 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const min = known.length ? Math.min.apply(null, known) : 0;
       /* 일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만으로 계산합니다. */
       const done = vis.filter((v, i) => v != null && weekDayYmd(i) && weekDayYmd(i) < todayYmd);
-      const agg = done.length
-        ? { avg: Math.round(done.reduce((a, b) => a + b, 0) / done.length), days: done.length }
-        : (c.visitors_avg_done != null && c.visitor_done_days ? { avg: c.visitors_avg_done, days: c.visitor_done_days } : null);
+      /* 수집 스크립트가 요일 위치를 알고 계산한 일평균(visitors_avg_done)을 먼저 씁니다.
+         RTDB 는 배열의 빈 칸(null)을 지워 오므로 화면에서 다시 세면 요일이 밀릴 수 있습니다. */
+      const agg = (c.visitors_avg_done != null && c.visitor_done_days)
+        ? { avg: c.visitors_avg_done, days: c.visitor_done_days }
+        : (done.length ? { avg: Math.round(done.reduce((a, b) => a + b, 0) / done.length), days: done.length } : null);
       const sum = c.visitors_total != null ? c.visitors_total : null;
-      const bars = vis.length ? vis.map((v) => {
+      const slots = vis.concat([null, null, null, null, null, null, null]).slice(0, 7);   /* 요일 7칸 고정 */
+      const bars = slots.map((v) => {
         if (v == null) return '<i class="na" title="미동기화"></i>';
         const h = max === min ? 60 : Math.max(12, Math.round(14 + ((v - min) / (max - min)) * 86));
         return '<i style="height:' + h + '%" title="' + num(v) + '명"></i>';
-      }).join("") : '<i class="na"></i><i class="na"></i><i class="na"></i><i class="na"></i><i class="na"></i><i class="na"></i><i class="na"></i>';
+      }).join("");
       const status = String(c.status || "");
       const badge = status && status !== "운영중" ? '<span class="bc-st">' + esc(status) + "</span>" : "";
       const avatar = c.avatar
