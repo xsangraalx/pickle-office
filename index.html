@@ -67,7 +67,7 @@ ul,ol{list-style:none}
 /* ---------- quick nav ---------- */
 .quicknav{margin:14px 0 0}
 .qnav-in{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 1px 4px}
-.qlink{display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:999px;background:rgba(255,253,249,.86);border:1px solid var(--line);color:var(--ink-2);text-decoration:none;font-size:11.5px;font-weight:700;letter-spacing:-.1px;transition:.16s ease;box-shadow:0 1px 0 #fff inset}
+.qlink{display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:999px;font-family:inherit;cursor:pointer;background:rgba(255,253,249,.86);border:1px solid var(--line);color:var(--ink-2);text-decoration:none;font-size:11.5px;font-weight:700;letter-spacing:-.1px;transition:.16s ease;box-shadow:0 1px 0 #fff inset}
 .qlink b{font-size:9.5px;font-weight:800;color:var(--sage);background:var(--sage-l);border-radius:6px;padding:2px 4px;letter-spacing:.3px}
 .qlink:hover{border-color:#DCCDB6;transform:translateY(-1px)}
 .qlink.is-cur{background:var(--wood);border-color:var(--wood-d);color:#FFF8EC;box-shadow:0 6px 16px -10px rgba(74,49,32,.9)}
@@ -484,7 +484,7 @@ button.sn-st.is-err:hover{border-color:#DBA79E}
 .col-8{grid-column:span 8}
 .col-12{grid-column:span 12}
 
-.sect-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.sect-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;margin-bottom:14px}
 .sect-num{flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.3px;color:var(--sage-d);background:linear-gradient(180deg,#F1F6EF,#E7EFE4);box-shadow:inset 0 0 0 1px #DDE8D8,0 1px 0 #fff}
 .sect-title{font-size:14.5px;font-weight:800;letter-spacing:-.25px;line-height:1.25}
 .sect-sub{font-size:11px;color:var(--ink-3);font-weight:600;margin-top:3px}
@@ -875,6 +875,32 @@ table.ms-table tr[hidden]{display:none!important}
 .spark i{display:block;flex:1;min-height:3px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#C3D5BE,#7E9D7E)}
 .spark i.na{background:repeating-linear-gradient(180deg,#EDE5D7 0 3px,#F7F1E6 3px 6px)}
 .spark i.z{background:#E7DECF}
+
+/* ---------- 04 네이버 블로그 8개 카드 · SNS 현황 섹션 (2026-11-30 비서현황 → SNS 이동) ---------- */
+.sns-sec{margin:0 0 13px;padding:0 0 12px;border-bottom:1px dashed var(--line)}
+.sns-sec .foot-note{margin-top:9px}
+.sns-board{margin-top:2px}
+.sns-bhead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 8px}
+.sns-bhead h3{font-size:13px;font-weight:800;color:var(--wood-d);letter-spacing:-.2px}
+.sns-bhead .sns-bsub{font-size:10px;font-weight:700;color:var(--ink-3)}
+.sns-bhead .sl-badge{font-size:9px;font-weight:800;color:#FBF4E6;background:var(--wood);border-radius:999px;padding:2px 7px;letter-spacing:.2px}
+.blogcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.blogcards .empty-note{grid-column:1/-1}
+.blogcard{display:flex;flex-direction:column;gap:9px;min-width:0;padding:11px 11px 10px;border-radius:14px;background:rgba(252,248,240,.72);border:1px solid var(--line-soft);transition:box-shadow .16s ease}
+.blogcard.is-hit{box-shadow:0 0 0 2px var(--sage-m),0 10px 20px -18px rgba(74,49,32,.9)}
+.bc-top{display:flex;align-items:center;gap:9px;min-width:0}
+.bc-av{flex:none;width:34px;height:34px;border-radius:11px;overflow:hidden;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--sage-d);background:#F4EEE3;box-shadow:0 0 0 1px var(--line)}
+.bc-av img{width:100%;height:100%;object-fit:cover}
+.bc-av.txt{background:linear-gradient(180deg,#F1F6EF,#E7EFE4);box-shadow:inset 0 0 0 1px #DDE8D8,0 0 0 1px var(--line)}
+.bc-id{flex:1 1 auto;min-width:0}
+.bc-id b{display:block;font-size:12px;font-weight:800;line-height:1.25;letter-spacing:-.2px;overflow-wrap:anywhere}
+.bc-id span{display:block;font-size:10px;font-weight:700;color:var(--ink-3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-st{flex:none;align-self:flex-start;font-size:9px;font-weight:800;letter-spacing:-.1px;padding:3px 7px;border-radius:999px;background:#F7F1E6;border:1px dashed #E7DCC9;color:#9C8F7D;white-space:nowrap}
+.bc-bars{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+.blogcard .vis-top b.na{color:#B3A695;font-size:11px}
+.blogcard .idx-detail{grid-column:auto;margin-top:2px;padding-top:8px}
+.blogcard .idx-mets{margin-left:0}
+@media (max-width:900px){.blogcards{grid-template-columns:1fr}}
 
 /* footer */
 /* 2026-11-29 대표님 지시 — 하단 '데이터 기준 · 실데이터' 가 너무 많이 보여서 아예 숨깁니다.
@@ -1486,7 +1512,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 .sync-btn[data-state="success"]{background:var(--green-l);border-color:#D3E7D7;color:#2E6B46}
 .sync-btn .sp{display:inline-block;width:9px;height:9px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:syncspin .8s linear infinite}
 @keyframes syncspin{to{transform:rotate(360deg)}}
-.sync-line{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:6px;padding:5px 8px;border-radius:10px;background:#FBF7EF;border:1px dashed var(--line-soft);font-size:10.5px;font-weight:700;color:var(--ink-3);line-height:1.5}
+.sync-line{flex:1 0 100%;display:flex;align-items:center;gap:6px;margin-top:6px;padding:5px 8px;border-radius:10px;background:#FBF7EF;border:1px dashed var(--line-soft);font-size:10.5px;font-weight:700;color:var(--ink-3);line-height:1.5}
 .sync-line[data-state="running"]{background:var(--amber-l);border-color:#EBD4AC;color:#7E5716}
 .sync-line[data-state="error"]{background:var(--red-l);border-color:#F0CEC9;color:#9A3E36}
 .sync-line[data-state="success"]{background:var(--green-l);border-color:#D3E7D7;color:#2E6B46}
@@ -1539,8 +1565,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       <a class="qlink" href="#s1"><b>01</b>대표 필수 확인</a>
       <a class="qlink" href="#s2"><b>02</b>루틴</a>
       <a class="qlink" href="#s3"><b>03</b>체험단</a>
-      <a class="qlink" href="#s4"><b>04</b>지수·방문자</a>
-      <a class="qlink" href="#s5"><b>05</b>키챌·레이더</a>
+      <button class="qlink" type="button" data-jump="04" title="SNS 현황 탭의 04 카드로 이동"><b>04</b>지수·방문자</button>
+      <button class="qlink" type="button" data-jump="05" title="SNS 현황 탭의 05 레이더로 이동"><b>05</b>키챌·레이더</button>
       <a class="qlink" href="#s6"><b>06</b>발행·원고</a>
     </div>
   </nav>
@@ -1724,44 +1750,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         </div>
       </section>
 
-      <!-- 04 -->
-      <section class="card col-12" id="s4" aria-labelledby="s4t">
-        <div class="sect-head">
-          <span class="sect-num">04</span>
-          <div>
-            <h2 class="sect-title" id="s4t">블로그별 블로그 지수 + 방문자수</h2>
-            <p class="sect-sub">뷰티 &gt; 리빙 &gt; 생활건강 순 · 블로그 지수 + 방문자 일평균(전일까지)</p>
-          </div>
-          <div class="sect-tags"><span class="tag live">7일</span><span class="tag src">블스피 비공식</span></div>
-        </div>
-        <div class="blogs" id="blog-list"></div>
-        <p class="foot-note">지수는 외부 블로그 지수 사이트 <b>블스피 2026-11-27 화면 기준(비공식 추정치)</b>입니다 — 네이버 공식 지표가 아닙니다. 추정 등급·점수와 실측 등급·점수를 나란히 두고 막대는 실측 점수로 그립니다. 세부 지표의 <b>–</b>는 그 사이트에서 값을 주지 않은 항목입니다. 방문자는 네이버 공개 방문자수로 자동 수집하며(뷰티·리빙 최근 5일), <b>일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만으로 계산</b>합니다. 생활건강은 방문자수를 공개하지 않아 비어 있습니다.</p>
-      </section>
-
-      <!-- 05 -->
-      <section class="card col-12" id="s5" aria-labelledby="s5t">
-        <div class="sect-head">
-          <span class="sect-num">05</span>
-          <div>
-            <h2 class="sect-title" id="s5t">키워드 챌린지 · 키챌 레이더</h2>
-            <p class="sect-sub">주제별 키챌 참여 수량 · Top3 이탈 키워드 · 채널별 순위</p>
-          </div>
-          <div class="sect-tags"><span class="tag sample" id="ket-tag">샘플</span><span class="tag live" id="radar-tag">실데이터</span></div>
-        </div>
-        <div class="merge-grid">
-          <div class="panel" aria-labelledby="s5a">
-            <h3 id="s5a">주제별 키워드 챌린지 참여<span class="tag wood" id="ket-window">이번 주</span></h3>
-            <div class="ket-total"><b id="ket-total">—</b><span id="ket-target"></span></div>
-            <ul class="ket" id="ket-list"></ul>
-          </div>
-          <div class="panel" aria-labelledby="s5b">
-            <h3 id="s5b">키챌 레이더<span class="tag live" id="dep-tag">실데이터</span></h3>
-            <div class="rboards" id="radar-boards"></div>
-          </div>
-        </div>
-        <p class="foot-note">주제별 참여 수량은 주간 집계 · 레이더는 채널별 담당(뷰티 · 곰뎅 / 리빙 · 꼬미)으로 나뉩니다. 캐릭터를 누르면 두 칸 모두 그 담당자 항목만 남습니다.</p>
-      </section>
-
       <!-- 06 발행 수량 + 원고 누적 — 한 메뉴 안에서 위: 발행, 아래: 원고 -->
       <section class="card col-12" id="s6" aria-labelledby="s6t">
         <div class="sect-head">
@@ -1824,8 +1812,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   </main>
   </div><!-- /view-board -->
 
-  <!-- 📣 SNS 통합 성과관리 — 27개 채널 현황판 (RTDB /officeData/sns · Google 로그인 잠금) -->
-  <section class="card sns-card view" id="view-sns" aria-labelledby="sns-title" hidden>
+  <!-- 📣 SNS 통합 성과관리 — 네이버 블로그 8개 카드 + 27개 채널 현황판 (RTDB /officeData/sns · Google 로그인 잠금) -->
+  <div class="view" id="view-sns" hidden>
+  <section class="card sns-card" aria-labelledby="sns-title">
     <div class="learn-head">
       <span class="chat-live" id="sns-live" data-state="locked"><i aria-hidden="true"></i><span id="sns-live-text">로그인 필요</span></span>
       <h2 class="learn-title" id="sns-title">📣 SNS 통합 성과관리</h2>
@@ -1835,20 +1824,66 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     <div class="chat-gate learn-gate sns-gate" id="sns-gate">
       <span class="chat-gate-ico" aria-hidden="true">🔒</span>
       <b>지정된 계정만 볼 수 있는 채널 현황판입니다</b>
-      <p>Google 계정으로 로그인하면 27개 채널의 플랫폼별 현황과 연동 상태가 열립니다. 실시간 지시 방과 같은 로그인을 씁니다.</p>
+      <p>Google 계정으로 로그인하면 네이버 블로그 8개 카드와 27개 채널의 플랫폼별 현황·연동 상태가 열립니다. 실시간 지시 방과 같은 로그인을 씁니다.</p>
       <button class="chat-google" id="sns-signin" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
       <p class="chat-gate-note" id="sns-gate-note" hidden></p>
       <p class="chat-gate-sub">채널 ID·핸들은 공개 저장소·공개 JSON에 두지 않고, 로그인 뒤 Firebase 에서만 읽습니다.</p>
     </div>
 
     <div class="sns-body" id="sns-body" hidden>
-      <div class="sns-lead"><span class="sl-badge">27 CHANNELS</span><b>플랫폼 6개 그룹</b>으로 나눠 봅니다. 플랫폼마다 지표 성격이 달라 <b>그룹 사이 수치를 합산하지 않습니다.</b> 자동 수집이 없는 채널은 숫자를 만들지 않고 수집 상태만 표시합니다.</div>
-      <div class="sns-sum" id="sns-sum" aria-label="채널 연동 현황 요약"></div>
-      <div class="sns-chips" id="sns-chips" role="group" aria-label="플랫폼 필터"></div>
-      <div class="sns-groups" id="sns-groups"></div>
-      <p class="sns-foot" id="sns-foot">채널·핸들·수치는 인증 경로(RTDB <b>/officeData/sns</b>)에서만 읽습니다. <b>운영중</b>은 공개 RSS·방문자수를 자동 수집한 채널, <b>부분 연동</b>은 일부 지표만, <b>수동 관리</b>는 관리자 화면에서 손으로 확인, <b>연동 대기</b>는 수집 대상 미연결, <b>공식 API 필요</b>는 플랫폼 공식 API 연결이 있어야 자동화되는 채널입니다.</p>
+      <!-- 04 네이버 블로그 8개 — 지수 · 방문자 카드 (2026-11-30 대표님 지시로 비서현황 → SNS 현황 이동) -->
+      <section class="sns-sec" id="s4" aria-labelledby="s4t">
+        <div class="sect-head">
+          <span class="sect-num">04</span>
+          <div>
+            <h2 class="sect-title" id="s4t">블로그별 블로그 지수 + 방문자수</h2>
+            <p class="sect-sub" id="blog-sub">네이버 블로그 8개 · 블로그 지수 + 방문자 일평균(전일까지)</p>
+          </div>
+          <div class="sect-tags"><span class="tag live" id="blog-tag">7일</span><span class="tag src">블스피 비공식</span></div>
+        </div>
+        <div class="blogcards" id="blog-list"></div>
+        <p class="foot-note">지수가 수집된 블로그는 외부 블로그 지수 사이트 <b>블스피(비공식 추정치)</b>의 추정·실측을 나란히 두고 막대는 실측 점수로 그립니다. 세부 지표의 <b>–</b>는 그 사이트가 값을 주지 않은 항목입니다. 방문자는 네이버 공개 방문자수로 자동 수집하며 <b>일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만</b>으로 계산합니다. 아직 수집 전인 블로그는 숫자를 만들지 않고 <b>미동기화</b>로 표시합니다.</p>
+      </section>
+
+      <!-- 05 키워드 챌린지 · 레이더 (2026-11-30 대표님 지시로 비서현황 → SNS 현황 이동) -->
+      <section class="sns-sec" id="s5" aria-labelledby="s5t">
+        <div class="sect-head">
+          <span class="sect-num">05</span>
+          <div>
+            <h2 class="sect-title" id="s5t">키워드 챌린지 · 키챌 레이더</h2>
+            <p class="sect-sub">주제별 키챌 참여 수량 · Top3 이탈 키워드 · 채널별 순위</p>
+          </div>
+          <div class="sect-tags"><span class="tag sample" id="ket-tag">샘플</span><span class="tag live" id="radar-tag">실데이터</span></div>
+        </div>
+        <div class="merge-grid">
+          <div class="panel" aria-labelledby="s5a">
+            <h3 id="s5a">주제별 키워드 챌린지 참여<span class="tag wood" id="ket-window">이번 주</span></h3>
+            <div class="ket-total"><b id="ket-total">—</b><span id="ket-target"></span></div>
+            <ul class="ket" id="ket-list"></ul>
+          </div>
+          <div class="panel" aria-labelledby="s5b">
+            <h3 id="s5b">키챌 레이더<span class="tag live" id="dep-tag">실데이터</span></h3>
+            <div class="rboards" id="radar-boards"></div>
+          </div>
+        </div>
+        <p class="foot-note">주제별 참여 수량은 주간 집계 · 레이더는 채널별 담당(뷰티 · 곰뎅 / 리빙 · 꼬미)으로 나뉩니다. 캐릭터 상세에서 <b>05</b> 를 누르면 이 섹션으로 바로 옵니다.</p>
+      </section>
+
+      <section class="sns-board" aria-labelledby="sns-board-t">
+        <div class="sns-bhead">
+          <span class="sl-badge">27 CHANNELS</span>
+          <h3 id="sns-board-t">플랫폼별 채널 현황판</h3>
+          <span class="sns-bsub">네이버 블로그 8개는 위 04 카드에서 자세히 봅니다</span>
+        </div>
+        <div class="sns-lead"><b>플랫폼 6개 그룹</b>으로 나눠 봅니다. 플랫폼마다 지표 성격이 달라 <b>그룹 사이 수치를 합산하지 않습니다.</b> 자동 수집이 없는 채널은 숫자를 만들지 않고 수집 상태만 표시합니다.</div>
+        <div class="sns-sum" id="sns-sum" aria-label="채널 연동 현황 요약"></div>
+        <div class="sns-chips" id="sns-chips" role="group" aria-label="플랫폼 필터"></div>
+        <div class="sns-groups" id="sns-groups"></div>
+        <p class="sns-foot" id="sns-foot">채널·핸들·수치는 인증 경로(RTDB <b>/officeData/sns</b>)에서만 읽습니다. <b>운영중</b>은 공개 RSS·방문자수를 자동 수집한 채널, <b>부분 연동</b>은 일부 지표만, <b>수동 관리</b>는 관리자 화면에서 손으로 확인, <b>연동 대기</b>는 수집 대상 미연결, <b>공식 API 필요</b>는 플랫폼 공식 API 연결이 있어야 자동화되는 채널입니다. 네이버 블로그는 04 카드에서 지수·방문자·세부 지표까지 봅니다.</p>
+      </section>
     </div>
   </section>
+  </div><!-- /view-sns -->
 
   <!-- 실시간 지시 — Firebase Realtime Database 채팅방 -->
   <section class="card chat-card view" id="view-chat" aria-labelledby="chat-title" hidden>
@@ -3159,7 +3194,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       return { n: tot, txt: tot ? tot + "건" : "없음" };
     }
     if (no === "04") {
-      const n = (sns.channels || []).filter((c) => c.kind === "blog" && mine(c.owner)).length;
+      const g = snsBlogGroup(sns.channel_board || {});
+      const list = g ? (g.channels || []) : (sns.channels || []).filter((c) => c.kind === "blog");
+      const n = list.filter((c) => mine(c.owner)).length;
       return { n: n, txt: n ? n + "개" : "없음" };
     }
     if (no === "05") {
@@ -3197,9 +3234,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       (office.pending_members || []).filter((x) => x.id === agentId)[0] || {};
     sheetFocus = null;   /* 패널을 닫을 때 캐릭터로 초점이 돌아가 화면이 위로 튀지 않게 합니다 */
     closeSheet();
-    const tab = document.querySelector('.modetab[data-view="board"]');
+    /* 04·05 는 SNS 현황 탭으로 옮겼습니다 — 그 탭을 먼저 열고 섹션으로 스크롤합니다.
+       SNS 화면에는 담당자 필터 막대가 없으므로 필터를 걸지 않고, 그 담당 카드만 잠깐 표시합니다. */
+    const toSns = no === "04" || no === "05";
+    const tab = document.querySelector('.modetab[data-view="' + (toSns ? "sns" : "board") + '"]');
     if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
-    if (agentId) setFilter(agentId);
+    if (toSns) markSnsHits(agentId);
+    else if (agentId) setFilter(agentId);
     sec.setAttribute("tabindex", "-1");
     const go = () => {
       sec.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -3210,7 +3251,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       try { sec.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
     };
     if (window.requestAnimationFrame) requestAnimationFrame(go); else go();
-    showToast("📊 " + no + " " + j.title + (a.name ? " · " + a.name + " 담당만 보기" : ""));
+    showToast("📊 " + no + " " + j.title + (a.name ? " · " + a.name + (toSns ? " 담당 표시" : " 담당만 보기") : ""));
   }
 
   /* ---------------- 캐릭터 상세 — 오류 항목 바로가기 --------------
@@ -3523,7 +3564,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         window: liv.window || "", real: liv.sample === false, linked: liv.linked !== false, items: liv.items || [],
         note: liv.note || "리빙 키챌 순위가 아직 연결되지 않았습니다"
       }
-    ].filter((b) => showOwner(b.owner));
+    ];
 
     $("#radar-boards").innerHTML = boards.length ? boards.map((b) => {
       const max = Math.max(1, ...b.items.map((i) => i.keywords || 0));
@@ -3539,7 +3580,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         '<span class="tag ' + (b.linked === false ? "sample" : b.real ? "live" : "sample") + '">' +
         (b.linked === false ? "미연동" : b.real ? "실데이터" : "샘플") + "</span></div>" +
         '<div class="rb-sub">' + esc(b.label) + (b.window ? " · " + esc(b.window) : "") + "</div>" + list + "</div>";
-    }).join("") : emptyNote(filterName() + " 담당 채널 레이더가 없습니다");
+    }).join("") : emptyNote("채널 레이더가 아직 올라오지 않았습니다");
 
     const depReal = dep.sample === false;
     const livReal = liv.sample === false;
@@ -3974,15 +4015,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const kc = sns.keyword_challenge || {};
     const KET_ORDER = ["뷰티", "리빙", "생활건강", "육아"];
     const ketRank = (t) => { const i = KET_ORDER.indexOf(t.topic); return i < 0 ? 99 : i; };
-    const topics = (kc.topics || []).filter((t) => showOwner(t.owner)).sort((a, b) => ketRank(a) - ketRank(b));
+    const topics = (kc.topics || []).slice().sort((a, b) => ketRank(a) - ketRank(b));
     /* 주제별 상태: 실데이터 · 미수집 · 샘플 — 값이 없는 주제를 0으로 보이지 않게 합니다. */
     const ketState = (t) => t.state || (t.sample === true ? "샘플" : "실데이터");
     const sumOf = (key) => topics.reduce((a, t) => a + (t[key] == null ? 0 : Number(t[key])), 0);
     const missing = topics.filter((t) => ketState(t) === "미수집" || ketState(t) === "조회 실패").length;
     const noTarget = topics.filter((t) => t.target == null).length;
     const sampleCount = topics.filter((t) => ketState(t) === "샘플").length;
-    const joined = filterId ? sumOf("joined") : (kc.total_joined != null ? kc.total_joined : sumOf("joined"));
-    const target = filterId ? sumOf("target") : (kc.total_target != null ? kc.total_target : sumOf("target"));
+    const joined = kc.total_joined != null ? kc.total_joined : sumOf("joined");
+    const target = kc.total_target != null ? kc.total_target : sumOf("target");
     $("#ket-total").textContent = num(joined);
     const ketTag = $("#ket-tag");
     if (ketTag) {
@@ -4005,7 +4046,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         '</span><span class="kb"><i style="width:' + pct + '%"></i></span>' +
         '<span class="kv' + (na ? " kv-na" : "") + '">' + (na ? "—" : num(t.joined)) +
         ' <small>/ ' + (t.target == null ? "—" : num(t.target)) + "</small></span></li>";
-    }).join("") : emptyNote(filterName() + " 담당으로 잡힌 키챌 주제가 없습니다", "li");
+    }).join("") : emptyNote("이번 주 키챌 주제가 아직 올라오지 않았습니다", "li");
   }
 
   /* 주간 방문자 배열의 i번째 날짜(YYYY-MM-DD) — 주 시작일(sns.week.start) 기준 */
@@ -4045,42 +4086,111 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '<span class="idx-src">기준 ' + esc(src) + "</span></div>";
   }
 
+  /* 2026-11-30 대표님 지시 — 비서현황의 04(지수·방문자)·05(키챌 레이더)를 SNS 현황 탭으로 옮기고,
+     SNS 안에서는 네이버 블로그 8개를 캡처와 같은 카드(지수·방문자 막대 + 추정/실측 + 세부 지표)로 봅니다.
+     실측이 없는 블로그는 숫자를 만들지 않고 '미동기화'·'–' 로 표시합니다. */
+  const BLOG_IDX_KEYS = ["정확매칭 색인", "색인지연", "체인", "통합검색 노출", "주제 일관성"];
+
+  /* 네이버 블로그 그룹 — 채널 현황판(channel_board)의 플랫폼 그룹에서 찾습니다(없으면 이전 형식으로 대체). */
+  function snsBlogGroup(board) {
+    const groups = (board && board.groups) || [];
+    return groups.filter((g) => g.id === "naver-blog")[0] ||
+      groups.filter((g) => /블로그/.test(String(g.label || "")))[0] || null;
+  }
+
+  /* 카드 두 번째 줄 — 블로그 주소(핸들)와 담당. 핸들은 로그인 뒤에만 내려오는 값입니다. */
+  function blogHandleText(c) {
+    const h = String(c.handle || "").replace(/^https?:\/\//, "").replace(/^blog\.naver\.com\//, "");
+    const owner = c.owner || (c.owner_note ? "미지정" : "");
+    return [h, owner].filter(Boolean).join(" · ");
+  }
+
+  /* 실측이 없는 카드의 세부 지표 자리 — 같은 다섯 항목을 값 없이 '–' 로만 둡니다. */
+  function idxEmpty() {
+    return '<div class="idx-detail"><div class="idx-cmp"><span class="est"><em>추정</em>–</span>' +
+      '<span class="sep" aria-hidden="true">·</span><span class="mea"><em>실측</em>–</span></div>' +
+      '<ul class="idx-mets">' + BLOG_IDX_KEYS.map((k) => '<li class="na">' + esc(k) + "<b>–</b></li>").join("") +
+      "</ul></div>";
+  }
+
   function renderBlogs() {
-    const BLOG_ORDER = ["beauty-main", "living-main", "health-main"];
-    const blogRank = (c) => { const i = BLOG_ORDER.indexOf(c.id); return i < 0 ? 99 : i; };
-    const blogs = (sns.channels || []).filter((c) => c.kind === "blog" && showOwner(c.owner))
-      .sort((a, b) => blogRank(a) - blogRank(b));
-    $("#blog-list").innerHTML = blogs.length ? blogs.map((c) => {
+    const list = $("#blog-list");
+    if (!list) return;
+    const board = sns.channel_board || {};
+    const g = snsBlogGroup(board);
+    const channels = g ? (g.channels || []) : (sns.channels || []).filter((c) => c.kind === "blog");
+    const todayYmd = kstNow().ymd;
+    list.innerHTML = channels.length ? channels.map((c) => {
       const idx = c.index || {};
       const hasIdx = idx.score != null;
-      const vis = c.visitors_7d || [];
+      const vis = Array.isArray(c.visitors_7d) ? c.visitors_7d : [];
       const known = vis.filter((v) => v != null);
       const max = known.length ? Math.max.apply(null, known) : 0;
       const min = known.length ? Math.min.apply(null, known) : 0;
       /* 일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만으로 계산합니다. */
-      const todayYmd = kstNow().ymd;
       const done = vis.filter((v, i) => v != null && weekDayYmd(i) && weekDayYmd(i) < todayYmd);
-      const avg = done.length ? Math.round(done.reduce((a, b) => a + b, 0) / done.length) : null;
-      const bars = vis.map((v) => {
+      const agg = done.length
+        ? { avg: Math.round(done.reduce((a, b) => a + b, 0) / done.length), days: done.length }
+        : (c.visitors_avg_done != null && c.visitor_done_days ? { avg: c.visitors_avg_done, days: c.visitor_done_days } : null);
+      const sum = c.visitors_total != null ? c.visitors_total : null;
+      const bars = vis.length ? vis.map((v) => {
         if (v == null) return '<i class="na" title="미동기화"></i>';
         const h = max === min ? 60 : Math.max(12, Math.round(14 + ((v - min) / (max - min)) * 86));
         return '<i style="height:' + h + '%" title="' + num(v) + '명"></i>';
-      }).join("");
-      const sum = c.visitors_total != null ? c.visitors_total : (known.length === vis.length && known.length ? known.reduce((a, b) => a + b, 0) : null);
-      return '<div class="blog">' +
-        '<div class="blog-id"><img src="' + esc(c.avatar) + '" alt="" width="34" height="34" loading="lazy" />' +
-          "<span><b>" + esc(c.name) + "</b><span>" + esc(c.handle) + " · " + esc(c.owner) + "</span></span></div>" +
-        '<div><div class="idx-top"><span>' + (idx.measured ? "지수 · 실측" : "블로그 지수") + "</span>" +
-          '<b class="' + (hasIdx ? "" : "na") + '">' + (hasIdx ? idx.score + " / 100 · " + esc(idx.label) : "미동기화") + "</b></div>" +
-          '<div class="idx-bar ' + (hasIdx ? "" : "na") + '"><i style="width:' + (hasIdx ? idx.score : 0) + '%"></i></div></div>' +
-        '<div><div class="vis-top"><span>방문자 일평균</span><b>' + (avg != null ? num(avg) + "명" : esc(c.visitors_state || "미동기화")) + "</b></div>" +
-          '<div class="vis-sub">' + (avg != null
-            ? "전일까지 " + done.length + "일 기준" + (sum != null ? " · 구간 합 " + num(sum) + "명(" + (c.visitor_days || done.length) + "일)" : "")
-            : "방문자수 비공개") + "</div>" +
-          '<div class="spark" aria-hidden="true">' + bars + "</div></div>" +
-        idxDetail(idx) +
-      "</div>";
-    }).join("") : emptyNote(filterName() + " 담당으로 잡힌 블로그 채널이 없습니다");
+      }).join("") : '<i class="na"></i><i class="na"></i><i class="na"></i><i class="na"></i><i class="na"></i><i class="na"></i><i class="na"></i>';
+      const status = String(c.status || "");
+      const badge = status && status !== "운영중" ? '<span class="bc-st">' + esc(status) + "</span>" : "";
+      const avatar = c.avatar
+        ? '<img src="' + esc(c.avatar) + '" alt="" width="34" height="34" loading="lazy" />'
+        : esc(String(c.name || c.topic || "블로그").slice(0, 1));
+      const idxVal = hasIdx ? (idx.score + " / 100" + (idx.label ? " · " + idx.label : "")) : "미동기화";
+      const visVal = agg ? num(agg.avg) + "명" : "미동기화";
+      const visSub = agg
+        ? "전일까지 " + agg.days + "일 기준" + (sum != null ? " · 구간 합 " + num(sum) + "명(" + (c.visitor_days || known.length) + "일)" : "")
+        : (c.visitors_state === "비공개" ? "방문자수 비공개"
+          : (vis.some((v) => v != null) ? "오늘 집계 중 · 전일 확정값 없음" : "아직 수집 전"));
+      return '<article class="blogcard" data-owner-id="' + esc(c.owner_id || ownerId(c.owner) || "") + '">' +
+        '<div class="bc-top">' +
+          '<span class="bc-av' + (c.avatar ? "" : " txt") + '" aria-hidden="true">' + avatar + "</span>" +
+          '<span class="bc-id"><b>' + esc(c.name || "블로그") + "</b><span>" + esc(blogHandleText(c)) + "</span></span>" +
+          badge +
+        "</div>" +
+        '<div class="bc-bars">' +
+          "<div><div class=\"idx-top\"><span>" + (idx.measured ? "지수 · 실측" : "블로그 지수") + "</span>" +
+            '<b class="' + (hasIdx ? "" : "na") + '">' + esc(idxVal) + "</b></div>" +
+            '<div class="idx-bar' + (hasIdx ? "" : " na") + '"><i style="width:' + (hasIdx ? idx.score : 0) + '%"></i></div></div>' +
+          "<div><div class=\"vis-top\"><span>방문자 일평균</span>" +
+            '<b class="' + (agg ? "" : "na") + '">' + esc(visVal) + "</b></div>" +
+            '<div class="vis-sub">' + esc(visSub) + "</div>" +
+            '<div class="spark" aria-hidden="true">' + bars + "</div></div>" +
+        "</div>" +
+        (idxDetail(idx) || idxEmpty()) +
+      "</article>";
+    }).join("") : emptyNote("네이버 블로그 채널 목록이 아직 올라오지 않았습니다 — RTDB /officeData/sns/channel_board 를 확인해 주세요");
+
+    const synced = channels.filter((c) => c.index && c.index.score != null).length;
+    const tag = $("#blog-tag");
+    if (tag) {
+      tag.textContent = "실측 " + synced + " / " + channels.length;
+      tag.className = "tag " + (synced ? "live" : "sample");
+    }
+    const sub = $("#blog-sub");
+    if (sub) {
+      sub.textContent = "네이버 블로그 " + channels.length + "개 · 지수 실측 " + synced +
+        " · 미동기화 " + Math.max(0, channels.length - synced) + " · 방문자 일평균(전일까지)";
+    }
+  }
+
+  /* 캐릭터 상세에서 04·05 로 올 때 — 8개 카드 중 그 담당 카드만 잠깐 표시합니다(필터는 건드리지 않음). */
+  function markSnsHits(agentId) {
+    const cards = $$("#blog-list .blogcard");
+    cards.forEach((el) => el.classList.remove("is-hit"));
+    if (!agentId) return;
+    let n = 0;
+    cards.forEach((el) => {
+      if (el.getAttribute("data-owner-id") === agentId) { el.classList.add("is-hit"); n++; }
+    });
+    if (n) setTimeout(() => cards.forEach((el) => el.classList.remove("is-hit")), 3200);
   }
 
   /* ---------------- 📣 SNS 통합 성과관리 — 27개 채널 현황판 ---------------- */
@@ -4150,7 +4260,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           esc(g.short || g.label) + " <i>" + num(g.count) + "</i></button>")).join("");
     }
     if (groupsEl) {
-      groupsEl.innerHTML = groups.map((g) => {
+      const blogG = snsBlogGroup(board);
+      const rest = groups.filter((g) => !blogG || g.id !== blogG.id);
+      groupsEl.innerHTML = (rest.length ? rest : groups).map((g) => {
         const hidden = cur && cur !== g.id;
         return '<section class="sns-group"' + (hidden ? " hidden" : "") + ' data-group="' + esc(g.id) + '" aria-label="' + esc(g.label) + '">' +
           '<div class="sns-ghead"><b>' + esc(g.label) + "</b><span>" + num(g.count) + "개</span>" +
@@ -4185,6 +4297,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const b = e.target && e.target.closest ? e.target.closest("button[data-group]") : null;
       if (!b) return;
       const id = b.getAttribute("data-group");
+      const blogG = snsBlogGroup(sns.channel_board || {});
+      if (blogG && id === blogG.id) {   /* 네이버 블로그 8개는 위 04 카드에서 자세히 봅니다 */
+        snsGroup = null;
+        renderSns();
+        jumpToSection("04");
+        return;
+      }
       snsGroup = id === "all" || id === snsGroup ? null : id;
       renderSns();
     });
@@ -4207,7 +4326,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   /* ---------------- nav scroll spy ---------------- */
   function initSpy() {
-    const links = $$("#qnav .qlink");
+    const links = $$("#qnav .qlink").filter((l) => /^#s\d+$/.test(String(l.getAttribute("href") || "")));
     const map = new Map(links.map((l) => [l.getAttribute("href").slice(1), l]));
     if (!("IntersectionObserver" in window)) return;
     const io = new IntersectionObserver((entries) => {

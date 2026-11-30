@@ -70,8 +70,23 @@
 - 그룹 `id` 6개: `naver-blog` · `naver-etc` · `instagram` · `tistory` · `facebook` · `video`.
 - 채널 카드 필드: `name` · `handle` · `topic` · `owner`(+`owner_id`) · `status` · `collect` ·
   `metrics[]`(없으면 빈 배열 → 화면은 `수치 미연동 · <collect>`) · `note` · `need` · `owner_note` · `latest_post_at`.
+- `feed_key` 가 있는 채널에는 04 카드용 상세 값이 함께 옵니다 — `index`(블스피 추정/실측·세부 지표),
+  `visitors_7d`(주간 Visit 배열) · `visitors_total` · `visitor_window` · `visitors_avg_done` ·
+  `publish_7d` · `publish_total`· `avatar` · `agent_id`. 화면은 이 값이 없으면 숫자를 만들지 않고
+  `미동기화` · `–` 로 그립니다.
 - `metrics[].sub` 는 기준(기간·조회 시각)이고, `직전값` 이면 자동 수집이 실패해 이전 값이 남아 있다는 뜻입니다.
 - `sns.channels`(기존 04·05·06 이 쓰는 운영 채널 4건)와 `sns.keyword_challenge` 는 그대로 두고, 현황판은 `channel_board` 만 더합니다.
+
+## 04 · 05 섹션 (2026-11-30 이동)
+
+- `📣 SNS 현황` 탭은 위에서부터 **04 블로그별 블로그 지수 + 방문자수**(네이버 블로그 8개 카드) →
+  **05 키워드 챌린지 · 키챌 레이더** → **27개 채널 현황판** 순서입니다. 비서현황 탭에서 두 섹션은 빠졌습니다.
+- 04 카드는 `channel_board.groups[naver-blog].channels` 8건을 그대로 그립니다. 그룹 `id` 가 `naver-blog` 인
+  그룹을 우선 찾고, 없으면 이름에 `블로그` 가 든 그룹을 씁니다. 실측이 없는 채널은 `미동기화`(지수·방문자)와
+  세부 지표 `–` 로만 표시합니다.
+- 27개 채널 현황판에서는 **네이버 블로그 그룹을 다시 그리지 않습니다**(04 카드와 중복). 플랫폼 필터 칩의
+  `네이버 블로그` 를 누르면 04 카드로 스크롤합니다. 요약 타일의 27개·상태별 채널 수에는 그대로 포함됩니다.
+- 두 섹션의 동기화 버튼과 `/syncState/04`·`/syncState/05` 상태 배너는 그대로 SNS 탭 안에서 동작합니다.
 
 ## 등록·확인 절차
 
