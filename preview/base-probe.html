@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>village.html (기준) 계측 사본</title>
+<style>html,body{margin:0;background:#F4EFE4;font-family:system-ui,sans-serif}#msg{padding:24px;font:700 13px/1.5 system-ui;color:#6B6157}</style>
+</head><body><div id="msg">기준 페이지 불러오는 중…</div>
+<script>
+(function () {
+  var API = 'https://api.github.com/repos/xsangraalx/pickle-office/contents/village.html?ref=main&t=' + Date.now();
+  function decode(b64) {
+    var bin = atob(b64.replace(/\s/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+  fetch(API, { cache: 'no-store', headers: { 'Accept': 'application/vnd.github+json' } })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (j) {
+      var html = decode(j.content);
+      /* 계측 전용 1줄 주입 — 렌더링 결과는 기준 커밋과 동일하다 */
+      html = html.replace('window.__pavReady = true;',
+        'window.__pavReady = true; window.__BASE = { renderer: renderer, scene: scene, camera: camera, stats: function(){ return { textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs ? renderer.info.programs.length : null, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; } };');
+      html = html.replace('<head>', '<head><base href="https://rawcdn.githack.com/xsangraalx/pickle-office/' + (j.sha || 'main') + '/">');
+      document.open(); document.write(html); document.close();
+    })
+    .catch(function (e) { document.getElementById('msg').textContent = '불러오기 실패: ' + e.message; });
+})();
+</script></body></html>
