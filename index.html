@@ -4613,6 +4613,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     query: "",
     shown: 20,
     jump: false,
+    pinned: true,      /* 맨 아래(최신 글) 고정 — 사용자가 위로 올려 읽는 동안만 해제 */
     atts: [],          /* 전송 전에 붙여 둔 파일·사진 */
     sending: false,
     editing: null,     /* 수정 중인 지시 { id, text, focus } — 폴링으로 다시 그려도 입력 내용을 잃지 않게 보존 */
@@ -4966,6 +4967,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       img.alt = a.name || "첨부 사진";
       img.loading = "lazy";
       img.addEventListener("click", () => openLightbox(a.dataUrl, a.name));
+      /* 사진이 늦게 디코딩돼 말풍선 높이가 커지면, 바닥 고정 상태에서 다시 최신 글로 내려갑니다. */
+      img.addEventListener("load", () => { if (state.pinned) pinChatBottom(); }, { once: true });
       return img;
     }
     const link = document.createElement("a");
@@ -5488,10 +5491,26 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       }
     }
   }
+  /* 입력창 바로 위가 보이면 '바닥'으로 봅니다 — 여유 70px. */
+  const BOTTOM_GAP = 70;
+  function chatAtBottom(log) {
+    return log.scrollHeight - log.scrollTop - log.clientHeight < BOTTOM_GAP;
+  }
   function syncJump() {
     const log = $("#chat-log"), j = $("#chat-jump");
     if (!log || !j) return;
-    j.hidden = log.scrollHeight - log.scrollTop - log.clientHeight < 70;
+    j.hidden = chatAtBottom(log);
+  }
+  /* 바닥 고정 — 탭에 들어올 때, 새 메시지가 올 때, 사진·폰트가 늦게 그려져 높이가 커질 때도
+     최신 글이 계속 보이게 합니다. 사용자가 위로 올려 읽는 중(pinned=false)이면 건드리지 않습니다.
+     display:none 이었던 동안에는 scrollTop 설정이 먹지 않으므로, 보이는 상태에서 몇 번 더 맞춥니다. */
+  function pinChatBottom() {
+    const log = $("#chat-log");
+    if (!log) return;
+    const apply = () => { log.scrollTop = log.scrollHeight; syncJump(); };
+    apply();
+    requestAnimationFrame(() => { if (state.pinned) apply(); });
+    [80, 240, 600].forEach((ms) => setTimeout(() => { if (state.pinned) apply(); }, ms));
   }
   function chatRefilter() {
     state.shown = CHAT_PAGE;
@@ -5544,9 +5563,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
     log.appendChild(frag);
 
-    if (state.jump) { log.scrollTop = log.scrollHeight; state.jump = false; }
-    else if (anchor || !atBottom) log.scrollTop = Math.max(0, log.scrollHeight - prevHeight + prevTop);
-    else log.scrollTop = log.scrollHeight;
+    if (state.jump) { state.jump = false; state.pinned = true; pinChatBottom(); }
+    else if (anchor) log.scrollTop = Math.max(0, log.scrollHeight - prevHeight + prevTop);
+    else if (state.pinned || atBottom) { state.pinned = true; pinChatBottom(); }
+    else log.scrollTop = Math.max(0, log.scrollHeight - prevHeight + prevTop);
     state.lastLen = all.length;
     renderChatMeta(all, shown);
     syncJump();
@@ -5817,6 +5837,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         clearAtts();
         setLive("live");
         note("보냈어요");
+        state.jump = true;   /* 내가 보낸 글은 바로 보이게 맨 아래로 */
         markMeta(now, state.speaker);
         refresh();
       })
@@ -5843,6 +5864,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (state.view === "chat") {
       state.unread = 0;
       paintUnread();
+      /* 탭에 들어오면 언제나 맨 아래(최신 글)부터 — 들어온 뒤에 위로 올려 읽을 때만 위치를 지킵니다. */
+      state.pinned = true;
+      pinChatBottom();
       if (authCfg.enabled && !authCfg.user) setLive("locked");
       else { refresh(); startPoll(); }
       const input = $("#chat-input");
@@ -5930,7 +5954,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       if (e.key === "Escape") { e.preventDefault(); cancelClearConfirm(); }
     });
     const chatLog = $("#chat-log");
-    if (chatLog) chatLog.addEventListener("scroll", syncJump, { passive: true });
+    if (chatLog) chatLog.addEventListener("scroll", () => {
+      /* 사용자가 직접 움직였을 때만 고정을 풉니다(맨 아래로 내리면 다시 고정). */
+      state.pinned = chatAtBottom(chatLog);
+      syncJump();
+    }, { passive: true });
 
     /* ---- 파일·사진 첨부: 📎 선택 버튼 · 드래그 앤 드롭 · 클립보드 붙여넣기 ---- */
     const fileInput = $("#chat-file");

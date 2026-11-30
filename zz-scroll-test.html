@@ -4530,18 +4530,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<!-- 임시 검증 페이지(확인 후 삭제) — 스크롤 위치 확인용 가짜 메시지 스텁 -->
+<!-- 임시 검증 페이지(확인 후 삭제) — 실시간 지시 진입 스크롤 위치 확인용 가짜 메시지 스텁 -->
 <script>
 (function () {
   "use strict";
   var DB = "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
+  var IMG_A = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAjAAAAGkCAIAAACgjIjwAAAGSUlEQVR4nO3VMQHAMAzAsKz8kQzHMAxPYcSHhMCfn/97BwC2ne0AAJgxJAAiDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmABEMCIMGQAEgwJAASDAmAhAs8JgWMUlc8LwAAAABJRU5ErkJggg==";
+  var IMG_B = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAAIwCAIAAABGMYiqAAAHP0lEQVR4nO3UQRHAIADAsDH/YhCBBvTgYrujiYK+OubaD8Dt3r8DAL5gdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCWYHJJgdkGB2QILZAQlmBySYHZBgdkCC2QEJZgckmB2QYHZAgtkBCQfnXQaqqRgHGQAAAABJRU5ErkJggg==";
   var now = Date.now();
   var people = [["boss", "대표님"], ["mungchi", "뭉치"], ["kkoomi", "꼬미"], ["porori", "포로리"], ["gomdeng", "곰뎅"]];
   var longText = "대표님, 요청하신 내용 확인해서 반영했습니다. 06 원고 누적표의 보류 열을 분리하고, 발행일 공란 3건을 채웠습니다. 추가로 확인이 필요한 항목은 아래와 같습니다. 하나, 12/1 공구 원고 촬영컷 점검 일정. 둘, 쇼핑커넥트 뷰티·리빙 시트의 CRM 연결 상태. 셋, 테무 데이터센터 지표 반영 여부입니다. 확인되는 대로 다시 정리해 올리겠습니다.";
-  function img(w, h, hue) {
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><rect width="100%" height="100%" fill="hsl(' + hue + ',45%,82%)"/><rect x="18" y="18" width="' + (w - 36) + '" height="' + (h - 36) + '" fill="none" stroke="hsl(' + hue + ',40%,55%)" stroke-width="4"/><text x="50%" y="52%" font-size="18" text-anchor="middle" fill="hsl(' + hue + ',40%,35%)">사진 ' + w + 'x' + h + '</text></svg>';
-    return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
-  }
   var data = {};
   for (var i = 0; i < 60; i += 1) {
     var ts = now - (60 - i) * 600000;
@@ -4553,16 +4551,17 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       status: sp[0] === "boss" ? (i % 3 === 0 ? "pending" : "answered") : "sent",
       text: (i % 4 === 0 ? longText : "미리보기 메시지 " + (i + 1) + " — 스크롤 위치 확인용 짧은 글입니다.")
     };
-    if (i >= 50 && i % 2 === 0) {
+    if (i >= 48 && i % 2 === 0) {
       m.attachments = [
-        { name: "사진1.png", type: "image/png", size: 120000, dataUrl: img(560, 420, (i * 37) % 360) },
-        { name: "사진2.png", type: "image/png", size: 90000, dataUrl: img(420, 560, (i * 53) % 360) }
+        { name: "사진1.png", type: "image/png", size: 120000, dataUrl: IMG_A },
+        { name: "사진2.png", type: "image/png", size: 90000, dataUrl: IMG_B }
       ];
       m.text = longText.slice(0, 80);
     }
     data["stubMsg" + (100 + i)] = m;
   }
   window.__stubData = data;
+  window.__stubSeq = 1000;
   window.__stubCalls = [];
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
   window.fetch = function (input, init) {
@@ -4578,6 +4577,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }
     if (path === "/messages.json" && method === "GET") return res(data);
     return res(null, 204);
+  };
+  /* 새 메시지 도착 흉내 — 콘솔에서 window.__stubPush("대표님") 호출 */
+  window.__stubPush = function (who) {
+    var ts = Date.now();
+    data["stubMsg" + (window.__stubSeq += 1)] = {
+      sender: who || "곰뎅", senderId: who === "대표님" ? "boss" : "gomdeng", target: "", mentions: [],
+      room: "pickle-office", v: 1, createdAt: ts, createdAtISO: new Date(ts).toISOString(),
+      status: "sent", text: "새로 도착한 메시지 " + new Date(ts).toLocaleTimeString("ko-KR") + " — 아래로 자동 이동하는지 확인"
+    };
   };
 })();
 </script>
@@ -4665,6 +4673,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     query: "",
     shown: 20,
     jump: false,
+    pinned: true,      /* 맨 아래(최신 글) 고정 — 사용자가 위로 올려 읽는 동안만 해제 */
     atts: [],          /* 전송 전에 붙여 둔 파일·사진 */
     sending: false,
     editing: null,     /* 수정 중인 지시 { id, text, focus } — 폴링으로 다시 그려도 입력 내용을 잃지 않게 보존 */
@@ -5018,6 +5027,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       img.alt = a.name || "첨부 사진";
       img.loading = "lazy";
       img.addEventListener("click", () => openLightbox(a.dataUrl, a.name));
+      /* 사진이 늦게 디코딩돼 말풍선 높이가 커지면, 바닥 고정 상태에서 다시 최신 글로 내려갑니다. */
+      img.addEventListener("load", () => { if (state.pinned) pinChatBottom(); }, { once: true });
       return img;
     }
     const link = document.createElement("a");
@@ -5540,10 +5551,26 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       }
     }
   }
+  /* 입력창 바로 위가 보이면 '바닥'으로 봅니다 — 여유 70px. */
+  const BOTTOM_GAP = 70;
+  function chatAtBottom(log) {
+    return log.scrollHeight - log.scrollTop - log.clientHeight < BOTTOM_GAP;
+  }
   function syncJump() {
     const log = $("#chat-log"), j = $("#chat-jump");
     if (!log || !j) return;
-    j.hidden = log.scrollHeight - log.scrollTop - log.clientHeight < 70;
+    j.hidden = chatAtBottom(log);
+  }
+  /* 바닥 고정 — 탭에 들어올 때, 새 메시지가 올 때, 사진·폰트가 늦게 그려져 높이가 커질 때도
+     최신 글이 계속 보이게 합니다. 사용자가 위로 올려 읽는 중(pinned=false)이면 건드리지 않습니다.
+     display:none 이었던 동안에는 scrollTop 설정이 먹지 않으므로, 보이는 상태에서 몇 번 더 맞춥니다. */
+  function pinChatBottom() {
+    const log = $("#chat-log");
+    if (!log) return;
+    const apply = () => { log.scrollTop = log.scrollHeight; syncJump(); };
+    apply();
+    requestAnimationFrame(() => { if (state.pinned) apply(); });
+    [80, 240, 600].forEach((ms) => setTimeout(() => { if (state.pinned) apply(); }, ms));
   }
   function chatRefilter() {
     state.shown = CHAT_PAGE;
@@ -5596,9 +5623,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
     log.appendChild(frag);
 
-    if (state.jump) { log.scrollTop = log.scrollHeight; state.jump = false; }
-    else if (anchor || !atBottom) log.scrollTop = Math.max(0, log.scrollHeight - prevHeight + prevTop);
-    else log.scrollTop = log.scrollHeight;
+    if (state.jump) { state.jump = false; state.pinned = true; pinChatBottom(); }
+    else if (anchor) log.scrollTop = Math.max(0, log.scrollHeight - prevHeight + prevTop);
+    else if (state.pinned || atBottom) { state.pinned = true; pinChatBottom(); }
+    else log.scrollTop = Math.max(0, log.scrollHeight - prevHeight + prevTop);
     state.lastLen = all.length;
     renderChatMeta(all, shown);
     syncJump();
@@ -5869,6 +5897,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         clearAtts();
         setLive("live");
         note("보냈어요");
+        state.jump = true;   /* 내가 보낸 글은 바로 보이게 맨 아래로 */
         markMeta(now, state.speaker);
         refresh();
       })
@@ -5895,6 +5924,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (state.view === "chat") {
       state.unread = 0;
       paintUnread();
+      /* 탭에 들어오면 언제나 맨 아래(최신 글)부터 — 들어온 뒤에 위로 올려 읽을 때만 위치를 지킵니다. */
+      state.pinned = true;
+      pinChatBottom();
       if (authCfg.enabled && !authCfg.user) setLive("locked");
       else { refresh(); startPoll(); }
       const input = $("#chat-input");
@@ -5982,7 +6014,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       if (e.key === "Escape") { e.preventDefault(); cancelClearConfirm(); }
     });
     const chatLog = $("#chat-log");
-    if (chatLog) chatLog.addEventListener("scroll", syncJump, { passive: true });
+    if (chatLog) chatLog.addEventListener("scroll", () => {
+      /* 사용자가 직접 움직였을 때만 고정을 풉니다(맨 아래로 내리면 다시 고정). */
+      state.pinned = chatAtBottom(chatLog);
+      syncJump();
+    }, { passive: true });
 
     /* ---- 파일·사진 첨부: 📎 선택 버튼 · 드래그 앤 드롭 · 클립보드 붙여넣기 ---- */
     const fileInput = $("#chat-file");
