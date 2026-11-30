@@ -1208,7 +1208,6 @@ function roofGable(ctx, ov = 0.85, pitch = 0.42) {
   box(W + ov * 2 + 0.14, 0.1, 0.14, colD, { y: y + ridgeH - 0.11, z: 0.08 });
   addGableEndHalf(ctx, -W / 2, half, ridgeH, colD);
   addGableEndHalf(ctx, W / 2, half, ridgeH, colD);
-  box(W + ov * 2 - 0.5, 0.07, half - 0.25, ctx.ivory, { y: y + 0.03, z: -half / 2 });
 }
 function roofHip(ctx, ov = 0.8, hFactor = 0.36) {
   const { W, D, colL, trim } = ctx;
@@ -1269,7 +1268,6 @@ function roofShed(ctx, pitch = 0.3) {
   box(W + 1.8, 0.18, 0.24, trim, { y: y + rise + 0.02, z: front });
   addGableEndHalf(ctx, -W / 2, depth, rise, ctx.colD);
   addGableEndHalf(ctx, W / 2, depth, rise, ctx.colD);
-  box(W + 1.8 - 0.5, 0.07, depth - 0.2, ctx.ivory, { y: y + 0.03, z: cz });
 }
 function roofButterfly(ctx, pitch = 0.3) {
   const { W, D, H, box, colL, trim } = ctx;
@@ -1280,7 +1278,6 @@ function roofButterfly(ctx, pitch = 0.3) {
   box(W + 1.8, 0.2, 0.32, trim, { y: y + 0.04, z: 0.05 });
   addGableEndHalf(ctx, -W / 2, half, rise, ctx.colD);
   addGableEndHalf(ctx, W / 2, half, rise, ctx.colD);
-  box(W + 1.8 - 0.5, 0.07, half - 0.2, ctx.ivory, { y: y + 0.03, z: -half / 2 });
 }
 function roofPergola(ctx) {
   const { W, D, H, box, colD, trim } = ctx;
