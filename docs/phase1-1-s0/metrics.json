@@ -1,0 +1,58 @@
+{
+  "report": "Phase 1.1 S0 렌더링 계측",
+  "measuredAt": "2026-12-01T08:30:00+09:00",
+  "environment": {
+    "browser": "Chrome (원격 세션, Windows)",
+    "gpuString": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gpuAccelerated": "불명확 — 실측 프레임 시간이 비정상적으로 길어 가속 없이 동작하는 것으로 판단",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "viewport": "1920 × 993 CSS px",
+    "devicePixelRatio": 1,
+    "os": "Linux 실행 환경 + 원격 Chrome",
+    "note": "실기기(GPU 가속 모바일·PC) 성능 검증이 아니다. FPS·프레임 시간은 환경 참고치(INVALID)로만 기록한다."
+  },
+  "baseline": {
+    "commit": "6e9bf5e",
+    "file": "village.html",
+    "md5": "aa67f816530101263bb7f2cf2654352a",
+    "liveUrl": "https://xsangraalx.github.io/pickle-office/village.html",
+    "views": {
+      "hq-ceo": { "calls": 74, "triangles": 38236, "textures": 20, "geometries": 273, "programs": 15,
+        "camera": [-2.82, 12.71, -6.03], "target": [-10.5, 2.39, -22.5] },
+      "overview": { "calls": 267, "triangles": 51820, "camera": [0, 77.3, 82.34], "target": [0, 1.4, 0] }
+    },
+    "frameTime": { "windowSec": 12, "samples": 67, "medianMs": 119.9, "avgMs": 264.44, "p95Ms": 880, "unit": "INVALID(원격 환경)" },
+    "consoleErrors": 0
+  },
+  "s0": {
+    "branch": "feature/village-phase1-1-s0",
+    "file": "village-s0.html",
+    "views": {
+      "hq-interior-day-medium": { "calls": 93, "triangles": 57000, "textures": 29, "geometries": 292, "programs": 21,
+        "camera": [-2.82, 12.71, -6.03], "target": [-10.5, 2.39, -22.5] },
+      "world-day-medium": { "calls": 299, "triangles": 95608, "textures": 29, "geometries": 305, "programs": 36,
+        "camera": [0, 77.3, 82.34], "target": [0, 1.4, 0] },
+      "cafe-day-medium": { "calls": 116, "triangles": 63000 },
+      "poniq-day-medium": { "calls": 92, "triangles": 61300 },
+      "hq-zoomed": { "calls": 82, "triangles": 48300 }
+    },
+    "frameTime": { "windowSec": 10, "samples": 18, "medianMs": 520, "avgMs": 644.44, "p95Ms": 2160, "unit": "INVALID(원격 환경)" },
+    "loadMs": 3788,
+    "quality": {
+      "low": { "dprCap": 1.0, "shadowMap": 1024, "frustum": 22, "contactShadow": 0.55, "interiorLights": 1 },
+      "medium": { "dprCap": 1.5, "shadowMap": 1536, "frustum": 20, "contactShadow": 1.0, "interiorLights": 2 },
+      "high": { "dprCap": 1.7, "shadowMap": 2048, "frustum": 18, "contactShadow": 1.0, "interiorLights": 2 }
+    },
+    "lighting": { "hemisphere": 0.58, "ambient": 0.09, "sun": 2.6, "fill": 0.22, "shadowBias": -0.0004, "shadowNormalBias": 0.02, "shadowType": "PCFSoftShadowMap" },
+    "toneMapping": { "engineDefault": "ACESFilmicToneMapping", "exposure": 1.0, "compared": ["ACES 0.85", "ACES 1.0", "ACES 1.15", "AgX 1.0"], "neutralAvailableInR161": false },
+    "facade": { "sweepSteps": 180, "transitions": { "front": 3, "back": 2, "left": 3, "right": 2 }, "jitterSamples": 120, "jitterFlips": 0 },
+    "resources": { "viewSwitches": 8, "texturesBefore": 29, "texturesAfter": 29, "geometriesBefore": 305, "geometriesAfter": 305, "programsBefore": 36, "programsAfter": 36 },
+    "assets": { "requested": 6, "loaded": 6, "failed": [], "mergedMeshes": 1 },
+    "phase2": { "anchors": 13, "colliders": 10, "navEdges": 4, "designItems": 12 },
+    "consoleErrors": 0
+  },
+  "budget": {
+    "triangles": { "provisional": "150,000 ~ 250,000", "baselineWorld": 51820, "s0World": 95608, "verdict": "PASS(예산 내)" },
+    "drawCalls": { "provisional": "120 ~ 180", "baselineWorld": 267, "s0World": 299, "baselineFocused": 74, "s0Focused": 93, "verdict": "CONDITIONAL — 전체 보기 기준 기준선도 이미 초과, 증가분 +32" }
+  }
+}

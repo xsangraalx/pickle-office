@@ -1,0 +1,210 @@
+{
+  "version": "phase2-draft-1",
+  "units": "1 unit = 1 m",
+  "note": "S0에서는 데이터 구조·설계만 확정한다. 캐릭터 이동·NavMesh·애니메이션은 Phase 2 범위.",
+  "actionTypes": [
+    "SIT",
+    "TYPE",
+    "READ",
+    "DRINK",
+    "SLEEP",
+    "STAND",
+    "MEET",
+    "ENTER",
+    "EXIT"
+  ],
+  "anchorFields": [
+    "anchorId",
+    "buildingId",
+    "floorId",
+    "objectId",
+    "actionType",
+    "localPosition",
+    "localRotation",
+    "approachPosition",
+    "occupiedBy",
+    "reservationState"
+  ],
+  "designItems": [
+    {
+      "id": "P2-01",
+      "name": "실제 출입문 개구부",
+      "decision": "W 1.2 × H 2.1, 본사 정면 좌측(-W/2+2.6). 벽 두께 0.28.",
+      "status": "S0 반영(HQ)",
+      "where": "village-s0.html buildDynamicWalls"
+    },
+    {
+      "id": "P2-02",
+      "name": "계단 폭",
+      "decision": "1.2 m (기존 1.05 → 1.2). 경사 28.8° 유지(30° 이하)",
+      "status": "S0 반영(HQ)"
+    },
+    {
+      "id": "P2-03",
+      "name": "건물 간 이동 여유",
+      "decision": "최소 2.5 m 필요. 현재 최소 1.83 m(수익관리센터↔Life House) → 배치 조정 과제",
+      "status": "과제(S3)"
+    },
+    {
+      "id": "P2-04",
+      "name": "착석 앵커",
+      "decision": "ANCHORS 13개(본사), 안정 ID, 건물 로컬 좌표",
+      "status": "S0 데이터"
+    },
+    {
+      "id": "P2-05",
+      "name": "캐릭터 표준 규격·충돌 반경",
+      "decision": "키 1.7 m / 반경 0.28 m (초안)",
+      "status": "설계"
+    },
+    {
+      "id": "P2-06",
+      "name": "이동 가능 영역",
+      "decision": "NAV 노드 5 · 엣지 4(폭 m). COLLIDERS 10동과 분리",
+      "status": "S0 데이터"
+    },
+    {
+      "id": "P2-07",
+      "name": "상호작용 앵커",
+      "decision": "actionType 9종 + approachPosition",
+      "status": "S0 데이터"
+    },
+    {
+      "id": "P2-08",
+      "name": "가구 점유·예약 상태",
+      "decision": "occupiedBy / reservationState(FREE|RESERVED|OCCUPIED)",
+      "status": "설계"
+    },
+    {
+      "id": "P2-09",
+      "name": "동적 오브젝트 분리",
+      "decision": "문·외벽·지붕은 정적 병합 제외(그룹). 캐릭터·의자는 dynamicRoot 예정",
+      "status": "S0 반영(HQ)"
+    },
+    {
+      "id": "P2-10",
+      "name": "건물별 좌표 체계",
+      "decision": "모든 앵커·충돌체는 건물 로컬 좌표(+바닥 y). 월드 변환은 building.ry",
+      "status": "S0 데이터"
+    },
+    {
+      "id": "P2-11",
+      "name": "실내외 이동 전환 지점",
+      "decision": "hq.door.enter / hq.door.exit 쌍",
+      "status": "S0 데이터"
+    },
+    {
+      "id": "P2-12",
+      "name": "층간 이동 연결점",
+      "decision": "hq.stair.bottom / hq.stair.top (L1 → L2)",
+      "status": "S0 데이터"
+    }
+  ],
+  "anchorsSample": [
+    {
+      "anchorId": "hq.ceo.desk.1",
+      "buildingId": "hq",
+      "floorId": "L2",
+      "objectId": "desk-ceo",
+      "actionType": "SIT",
+      "localPosition": {
+        "x": -1.8,
+        "y": 0.44,
+        "z": -2.05
+      },
+      "localRotation": {
+        "x": 0,
+        "y": 3.1416,
+        "z": 0
+      },
+      "approachPosition": {
+        "x": -1.8,
+        "y": 2.35,
+        "z": -1.2
+      },
+      "occupiedBy": null,
+      "reservationState": "FREE"
+    },
+    {
+      "anchorId": "hq.door.enter",
+      "buildingId": "hq",
+      "floorId": "L1",
+      "objectId": "door-front",
+      "actionType": "ENTER",
+      "localPosition": {
+        "x": -2.7,
+        "y": 0,
+        "z": 4.3
+      },
+      "localRotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "approachPosition": {
+        "x": -2.7,
+        "y": 0,
+        "z": 5.9
+      },
+      "occupiedBy": null,
+      "reservationState": "FREE"
+    }
+  ],
+  "colliders": {
+    "schema": {
+      "colliderId": "col.<buildingId>",
+      "type": "box",
+      "localCenter": {
+        "x": 0,
+        "z": 0
+      },
+      "size": {
+        "w": "building.w",
+        "d": "building.d"
+      },
+      "wallThickness": 0.28,
+      "doorOpenings": [
+        {
+          "id": "hq.door",
+          "width": 1.2,
+          "height": 2.1,
+          "localX": -2.7,
+          "localZ": 4.3
+        }
+      ]
+    },
+    "note": "가시성(외벽 자동 숨김)과 완전히 분리. 숨긴 벽도 충돌체는 유지한다."
+  },
+  "nav": {
+    "nodes": [
+      "plaza",
+      "hq.door",
+      "hq.lobby",
+      "hq.stair.bottom",
+      "hq.stair.top"
+    ],
+    "edges": [
+      {
+        "from": "plaza",
+        "to": "hq.door",
+        "width": 2.5
+      },
+      {
+        "from": "hq.door",
+        "to": "hq.lobby",
+        "width": 1.4
+      },
+      {
+        "from": "hq.lobby",
+        "to": "hq.stair.bottom",
+        "width": 1.2
+      },
+      {
+        "from": "hq.stair.bottom",
+        "to": "hq.stair.top",
+        "width": 1.2,
+        "slopeDeg": 28.8
+      }
+    ]
+  }
+}
