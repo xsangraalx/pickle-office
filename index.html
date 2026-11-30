@@ -995,6 +995,16 @@ table.ms-table tr[hidden]{display:none!important}
 .chat-clear-go:disabled{opacity:.55;cursor:default}
 .chat-log{height:clamp(300px,56vh,560px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 10px 10px;border-radius:16px;border:1px solid var(--line-soft);background:radial-gradient(120% 70% at 50% 0%,#FFFDF8,#FBF6EC 72%);display:flex;flex-direction:column;gap:12px}
 .chat-log > :first-child{margin-top:auto}
+/* 화면 높이에 맞춘 지시방 레이아웃 — 페이지 전체가 아니라 대화 목록(.chat-log)만 스크롤되어,
+   위쪽 필터 바(전체 / 미답변·진행중 / 완료 / 오늘만 / 전체 기간 + 검색)가 늘 보입니다. */
+#view-chat{--chat-chrome:calc(var(--hdr-h,62px) + var(--tabbar-h,66px));height:calc(100vh - var(--chat-chrome) - 26px);height:calc(100dvh - var(--chat-chrome) - 26px);min-height:430px;margin-bottom:14px;display:flex;flex-direction:column}
+#view-chat.is-locked{height:auto;min-height:0}
+#chat-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#view-chat .chat-log-wrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#view-chat .chat-log{flex:1 1 auto;height:auto;min-height:0;max-height:none}
+/* 아주 낮은 화면(최소 높이에 걸리는 경우)에는 페이지가 조금 스크롤될 수 있어,
+   필터 바는 상단 틀(헤더·탭 줄) 바로 아래에 붙여 둡니다. */
+#view-chat .chat-tools{position:sticky;top:var(--chat-chrome);z-index:6;margin:-2px 0 6px;padding:2px 0 6px;background:linear-gradient(180deg,#FFFDF9 76%,rgba(255,253,249,.94))}
 .msg{display:flex;align-items:flex-end;gap:8px;min-width:0}
 .msg-av{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(74,49,32,.08)}
 .msg-body{min-width:0;max-width:min(84%,600px);display:flex;flex-direction:column;align-items:flex-start;gap:3px}
@@ -4798,6 +4808,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     if (gate) gate.hidden = !locked;
     if (body) body.hidden = locked;
+    /* 로그인 벽이 떠 있을 때는 화면 높이 고정 레이아웃을 풀어 빈 공간이 남지 않게 합니다. */
+    const chatSec = $("#view-chat");
+    if (chatSec) chatSec.classList.toggle("is-locked", locked);
     if (chip) {
       chip.hidden = !authCfg.user;
       chip.textContent = authCfg.user ? "🔓 " + authCfg.user.email : "";
