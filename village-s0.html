@@ -3474,7 +3474,7 @@ function updateFacade(camPos) {
   if (f.roofFront) f.roofFront.visible = mode !== 'INTERIOR';
   if (f.roofRear) f.roofRear.visible = mode !== 'INTERIOR';
   if (f.infill) f.infill.visible = mode !== 'INTERIOR';
-  if (f.door) f.door.rotation.y = mode === 'INTERIOR' ? -1.15 : 0;
+  if (f.door) f.door.rotation.y = mode === 'INTERIOR' ? -1.45 : 0;
   if (mode !== 'INTERIOR') {
     ['front', 'back', 'left', 'right'].forEach(side => {
       const grp = side === 'front' ? f.front : (f.walls ? f.walls[side] : null);
@@ -3746,7 +3746,7 @@ function setView(v, opts = {}) {
 }
 
 /* ---------- 문 열림/닫힘 애니메이션 값 유지용 ---------- */
-function doorTarget() { return S0.view === 'INTERIOR' ? -1.15 : 0; }
+function doorTarget() { return S0.view === 'INTERIOR' ? -1.45 : 0; }
 
 /* ---------- 초기화 ---------- */
 function initS0() {
