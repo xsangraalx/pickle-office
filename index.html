@@ -3222,7 +3222,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const note = $("#as-jump-note");
     if (note) {
       note.textContent = rows.some((r) => r.c.n > 0)
-        ? "누르면 이 캐릭터 담당 항목만 남긴 채 그 섹션으로 이동합니다."
+        ? "누르면 그 섹션으로 이동합니다 — 01·02·03·06 은 이 담당 항목만 남기고, 04·05 는 SNS 현황 탭에서 담당 카드를 잠깐 표시합니다."
         : "이 캐릭터에 연결된 담당 항목이 아직 없습니다 — 섹션으로 가면 비어 있습니다.";
     }
   }
@@ -4824,7 +4824,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     <p class="as-jump-note" id="as-err-note"></p>
   </section>
   <section class="as-sec">
-    <h3>담당 업무 바로가기 <em>📊 비서현황</em></h3>
+    <h3>담당 업무 바로가기 <em>📊 비서현황 · 📣 SNS</em></h3>
     <div class="as-jumps" id="as-jumps"></div>
     <p class="as-jump-note" id="as-jump-note"></p>
   </section>
