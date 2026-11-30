@@ -3249,18 +3249,17 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const t = String(text || "");
     if (!t) return null;
     const reg = sheetRegistry();
-    const prefer = SHEET_OF_AGENT[agentId];
-    const keys = Object.keys(reg);
-    const ordered = prefer && reg[prefer] ? [prefer].concat(keys.filter((k) => k !== prefer)) : keys;
-    for (const key of ordered) {
-      const ent = reg[key] || {};
-      const tabs = sheetTabs(ent);
-      for (const tab of Object.keys(tabs)) {
-        if (!tab || t.indexOf(tab) < 0) continue;
-        const m = new RegExp(escRe(tab) + "\\s*(?:탭|시트)?\\s*([A-Z]{1,2}\\d{1,4})(?![0-9])").exec(t);
-        return { key: key, tab: tab, cell: m ? m[1] : "",
-                 label: (ent.label || "시트") + " · " + tab + (m ? " " + m[1] : "") };
-      }
+    /* 담당자별 기본 시트 안에서만 찾습니다 — 다른 시트 탭 이름이 본문에 우연히 나와
+       엉뚱한 시트로 가는 것을 막기 위해서입니다. */
+    const key = SHEET_OF_AGENT[agentId];
+    const ent = (key && reg[key]) || null;
+    if (!ent) return null;
+    const tabs = sheetTabs(ent);
+    for (const tab of Object.keys(tabs)) {
+      if (!tab || tab.length < 2 || /^\d+$/.test(tab) || t.indexOf(tab) < 0) continue;
+      const m = new RegExp(escRe(tab) + "\\s*(?:탭|시트)?\\s*([A-Z]{1,2}\\d{1,4})(?![0-9])").exec(t);
+      return { key: key, tab: tab, cell: m ? m[1] : "",
+               label: (ent.label || "시트") + " · " + tab + (m ? " " + m[1] : "") };
     }
     return null;
   }
