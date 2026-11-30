@@ -700,15 +700,15 @@ const easeInOut = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) /
    MAT_WALL / PAINT / WOOD / METAL / GLASS / FABRIC / FLOOR / PLASTIC / WATER / EMISSIVE
    ------------------------------------------------------------ */
 const MAT_LAYERS = {
-  WALL:     { rough: 0.90, metal: 0.00, env: 0.55, tex: 'plaster' },
-  PAINT:    { rough: 0.64, metal: 0.00, env: 0.70, tex: 'plaster' },
-  WOOD:     { rough: 0.58, metal: 0.00, env: 0.50, tex: 'wood' },
-  METAL:    { rough: 0.30, metal: 0.92, env: 1.00, tex: null },
-  FABRIC:   { rough: 0.96, metal: 0.00, env: 0.32, tex: 'fabric' },
-  FLOOR:    { rough: 0.48, metal: 0.02, env: 0.62, tex: 'floor' },
-  PLASTIC:  { rough: 0.42, metal: 0.02, env: 0.80, tex: null },
-  WATER:    { rough: 0.12, metal: 0.20, env: 1.00, tex: null },
-  EMISSIVE: { rough: 0.50, metal: 0.00, env: 0.30, tex: null }
+  WALL:     { rough: 0.90, metal: 0.00, env: 0.26, tex: 'plaster' },
+  PAINT:    { rough: 0.64, metal: 0.00, env: 0.30, tex: 'plaster' },
+  WOOD:     { rough: 0.58, metal: 0.00, env: 0.24, tex: 'wood' },
+  METAL:    { rough: 0.30, metal: 0.92, env: 1.05, tex: null },
+  FABRIC:   { rough: 0.96, metal: 0.00, env: 0.18, tex: 'fabric' },
+  FLOOR:    { rough: 0.48, metal: 0.02, env: 0.34, tex: 'floor' },
+  PLASTIC:  { rough: 0.42, metal: 0.02, env: 0.40, tex: null },
+  WATER:    { rough: 0.12, metal: 0.20, env: 1.10, tex: null },
+  EMISSIVE: { rough: 0.50, metal: 0.00, env: 0.20, tex: null }
 };
 const TEXSETS = new Map();
 function _canvas(w, h) {
@@ -808,7 +808,7 @@ function M(color, opts = {}) {
       flatShading: !!opts.flat,
       side: opts.side ?? THREE.FrontSide,
       depthWrite: opts.depthWrite ?? true,
-      envMapIntensity: opts.env ?? (L ? L.env : 0.5),
+      envMapIntensity: opts.env ?? (L ? L.env : 0.28),
       map: opts.map ?? (set ? set.map : null),
       roughnessMap: opts.roughMap ?? (set ? set.rough : null)
     });
@@ -991,11 +991,11 @@ let SKY_U = null;
 
 /* lights */
 /* S0-04 조명 균형 — IBL 병용 기준. 태양광이 주광원, 실시간 그림자 광원 1개 */
-const hemi = new THREE.HemisphereLight(0xDCEAF6, 0x9DB18C, 0.55);
+const hemi = new THREE.HemisphereLight(0xDCEAF6, 0x9DB18C, 0.46);
 scene.add(hemi);
-const amb = new THREE.AmbientLight(0xFFF6E6, 0.08);
+const amb = new THREE.AmbientLight(0xFFF6E6, 0.05);
 scene.add(amb);
-const sun = new THREE.DirectionalLight(0xFFF0D2, 2.7);
+const sun = new THREE.DirectionalLight(0xFFF0D2, 2.45);
 sun.position.set(26, 46, 24);
 sun.castShadow = true;
 const SHADOW_START = window.innerWidth < 900 ? 1024 : 1536;
@@ -1007,7 +1007,7 @@ sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.02;
 scene.add(sun);
 scene.add(sun.target);
-const fill = new THREE.DirectionalLight(0xD9E9FF, 0.22);
+const fill = new THREE.DirectionalLight(0xD9E9FF, 0.18);
 fill.position.set(-30, 22, -26);
 scene.add(fill);
 
@@ -1958,20 +1958,20 @@ function buildHq(def) {
   roofGable(ctx, 0.95, 0.4);
   // 정면 지붕(앞 절반) — 내부 보기에서 숨긴다
   (function frontRoof() {
-    const ov = 0.95, pitch = 0.4;
+    const ov = 0.62, pitch = 0.4;
     const half = D / 2 + ov;
     const ridgeH = half * Math.tan(pitch);
     const slopeLen = half / Math.cos(pitch);
     const fy = B0 + H;
     const grp = new THREE.Group();
     grp.name = 'hq-roof-front';
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(W + ov * 2, 0.22, slopeLen), ctx.colL);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(W + ov * 2, 0.22, slopeLen), MAT('WALL', dark(def.color, 0.06), { rough: 0.82 }));
     slab.position.set(0, fy + ridgeH / 2, half / 2);
     slab.rotation.x = pitch;
     slab.castShadow = true; slab.receiveShadow = true;
     grp.add(slab);
-    const eave = new THREE.Mesh(new THREE.BoxGeometry(W + ov * 2 + 0.14, 0.16, 0.3), ctx.trim);
-    eave.position.set(0, fy + 0.05, half + 0.02);
+    const eave = new THREE.Mesh(new THREE.BoxGeometry(W + ov * 2 + 0.1, 0.14, 0.26), ctx.trim);
+    eave.position.set(0, fy + 0.03, half - 0.02);
     eave.castShadow = true;
     grp.add(eave);
     ctx.g.add(grp);
@@ -3240,10 +3240,10 @@ const S0 = {
 const TIME_PRESETS = {
   DAY: {
     label: '낮',
-    sun: { color: 0xFFF0D2, intensity: 2.7, dir: [0.42, 0.82, 0.38] },
-    hemi: { sky: 0xDCEAF6, ground: 0x9DB18C, intensity: 0.55 },
-    amb: 0.08,
-    fill: { color: 0xD9E9FF, intensity: 0.22 },
+    sun: { color: 0xFFF0D2, intensity: 2.45, dir: [0.42, 0.82, 0.38] },
+    hemi: { sky: 0xDCEAF6, ground: 0x9DB18C, intensity: 0.46 },
+    amb: 0.05,
+    fill: { color: 0xD9E9FF, intensity: 0.18 },
     sky: { top: 0xE4EFE0, mid: 0xFCF8EE, bot: 0xF4EBD8 },
     fog: { color: 0xEFF0E4, near: 120, far: 300 },
     exposure: 1.0,
