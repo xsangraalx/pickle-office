@@ -1169,6 +1169,11 @@ function shell(ctx, opt = {}) {
   box(W - 0.5, 0.16, 0.22, trim, { y: B0 + 0.14, z: D / 2 - 0.14 });
   // 벽 하단 띠
   box(W + 0.04, 0.26, 0.3, M(tint(b.color, 0.55), { rough: 0.85 }), { y: B0 + 0.05, z: -D / 2 + 0.14 });
+  // 실내 라이닝 — 안쪽은 아이보리
+  const liner = M(0xFBF3E5, { rough: 0.9 });
+  box(W - 0.34, H0 - 0.08, 0.06, liner, { y: B0 + H0 / 2, z: -D / 2 + 0.31 });
+  box(0.06, H0 - 0.08, D - 0.34, liner, { y: B0 + H0 / 2, x: -W / 2 + 0.31 });
+  box(0.06, H0 - 0.08, D - 0.34, liner, { y: B0 + H0 / 2, x: W / 2 - 0.31 });
   // 뒷벽 창
   const n = Math.max(2, Math.round(W / 3.4));
   for (let i = 0; i < n; i++) {
@@ -1974,11 +1979,11 @@ function cancelFlight() {
 }
 function focusPoint(b, close = 1) {
   const size = Math.max(b.w, b.d);
-  const dist = (size * 0.8 + 4.4) * close;
+  const dist = (size * 1.0 + 6.0) * close;
   const pos = new THREE.Vector3(
-    b.x + b.front.x * dist * 0.86,
-    GROUND_Y + b.H * 0.5 + dist * 0.5,
-    b.z + b.front.z * dist * 0.86
+    b.x + b.front.x * dist * 0.9,
+    GROUND_Y + b.H * 0.5 + dist * 0.47,
+    b.z + b.front.z * dist * 0.9
   );
   const tgt = new THREE.Vector3(b.x, GROUND_Y + b.H * 0.5, b.z);
   return { pos, tgt };
