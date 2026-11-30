@@ -1988,7 +1988,9 @@ function cancelFlight() {
 }
 function focusPoint(b, close = 1) {
   const size = Math.max(b.w, b.d);
-  const dist = (size * 1.15 + 8.0) * close;
+  const hHalf = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.max(0.3, camera.aspect));
+  const widthFit = (size * 1.15) / (2 * Math.tan(hHalf)) + size * 0.45;
+  const dist = Math.max(size * 1.15 + 8.0, widthFit * 0.92) * close;
   const pos = new THREE.Vector3(
     b.x + b.front.x * dist * 0.9,
     GROUND_Y + b.H * 0.55 + dist * 0.5,
@@ -2199,6 +2201,8 @@ function paintClock() {
   const mc = el('mClock'); if (mc) mc.textContent = `${p.hh}:${p.mm}`;
   if (weatherState.loading) paintWeather();
   else if (!weatherState.ok) paintWeather();
+  const mS = el('mSeason');
+  if (mS) mS.textContent = weatherState.ok ? `${weatherState.season} ${Math.round(weatherState.temp)}°` : weatherState.season;
   // 날짜가 바뀌면 브리핑 갱신
   if (paintClock.day !== p.d) {
     paintClock.day = p.d;
