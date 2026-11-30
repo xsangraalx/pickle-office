@@ -762,7 +762,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth 
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
@@ -827,10 +827,10 @@ scene.add(fill);
 const batchEnvironment = new Batch();
 const stoneMat = M(0xF4EAD7, { rough: 0.95 });
 const stoneMat2 = M(0xEBDCC2, { rough: 0.95 });
-const pathMat = M(0xF1E3CA, { rough: 0.98 });
+const pathMat = M(0xEFDDBC, { rough: 0.98 });
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x8FD2D8, roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.93 });
-const grassMat = M(0xC3D7AB, { rough: 0.98 });
-const grass2 = M(0xCFE0B7, { rough: 0.98 });
+const grassMat = M(0xB9CE9E, { rough: 0.98 });
+const grass2 = M(0xC6DAAB, { rough: 0.98 });
 const soilMat = M(0xE3D2B2, { rough: 1 });
 
 function disc(r, mat, y, seg = 48) {
@@ -1208,6 +1208,7 @@ function roofGable(ctx, ov = 0.85, pitch = 0.42) {
   box(W + ov * 2 + 0.14, 0.1, 0.14, colD, { y: y + ridgeH - 0.11, z: 0.08 });
   addGableEndHalf(ctx, -W / 2, half, ridgeH, colD);
   addGableEndHalf(ctx, W / 2, half, ridgeH, colD);
+  box(W + ov * 2 - 0.5, 0.07, half - 0.25, ctx.ivory, { y: y + 0.03, z: -half / 2 });
 }
 function roofHip(ctx, ov = 0.8, hFactor = 0.36) {
   const { W, D, colL, trim } = ctx;
@@ -1268,6 +1269,7 @@ function roofShed(ctx, pitch = 0.3) {
   box(W + 1.8, 0.18, 0.24, trim, { y: y + rise + 0.02, z: front });
   addGableEndHalf(ctx, -W / 2, depth, rise, ctx.colD);
   addGableEndHalf(ctx, W / 2, depth, rise, ctx.colD);
+  box(W + 1.8 - 0.5, 0.07, depth - 0.2, ctx.ivory, { y: y + 0.03, z: cz });
 }
 function roofButterfly(ctx, pitch = 0.3) {
   const { W, D, H, box, colL, trim } = ctx;
@@ -1278,6 +1280,7 @@ function roofButterfly(ctx, pitch = 0.3) {
   box(W + 1.8, 0.2, 0.32, trim, { y: y + 0.04, z: 0.05 });
   addGableEndHalf(ctx, -W / 2, half, rise, ctx.colD);
   addGableEndHalf(ctx, W / 2, half, rise, ctx.colD);
+  box(W + 1.8 - 0.5, 0.07, half - 0.2, ctx.ivory, { y: y + 0.03, z: -half / 2 });
 }
 function roofPergola(ctx) {
   const { W, D, H, box, colD, trim } = ctx;
@@ -1426,10 +1429,10 @@ function buildingSign(ctx) {
   const tex = makeSignTexture(b.name, b.en.toUpperCase(), hex, 640, 200);
   const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.78), mat);
-  sign.position.set(-b.w * 0.28, 1.14, b.d / 2 + 1.45);
+  sign.position.set(-b.w * 0.28, 1.14, b.d / 2 + 1.56);
   ctx.g.add(sign);
   const back = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.88, 0.1), M(0xFFFDF8, { rough: 0.9 }));
-  back.position.set(-b.w * 0.28, 1.14, b.d / 2 + 1.51);
+  back.position.set(-b.w * 0.28, 1.14, b.d / 2 + 1.49);
   back.castShadow = true;
   ctx.g.add(back);
   [-1.14, 1.14].forEach(o => {
