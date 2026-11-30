@@ -727,6 +727,7 @@ const LEAF3 = () => M(0x5C8F50, { rough: 0.92, flat: true });
 const tint = (hex, t) => new THREE.Color(hex).lerp(new THREE.Color(0xffffff), t).getHex();
 const dark = (hex, t) => new THREE.Color(hex).lerp(new THREE.Color(0x2A2018), t).getHex();
 
+const GLOBAL_BATCH = new Map();
 class Batch {
   constructor() { this.buckets = new Map(); }
   add(geo, mat, p = {}) {
@@ -739,19 +740,31 @@ class Batch {
     geo.dispose();
   }
   build(parent, cast = true) {
+    parent.updateMatrix();
+    const m = parent.matrix.clone();
     for (const [mat, list] of this.buckets) {
       if (!list.length) continue;
-      const merged = mergeGeometries(list, false);
-      if (merged) {
-        const mesh = new THREE.Mesh(merged, mat);
-        mesh.castShadow = cast;
-        mesh.receiveShadow = true;
-        parent.add(mesh);
-      }
-      list.forEach(g => g.dispose());
+      let rec = GLOBAL_BATCH.get(mat);
+      if (!rec) { rec = { list: [], cast }; GLOBAL_BATCH.set(mat, rec); }
+      for (const g of list) rec.list.push(g.applyMatrix4(m));
     }
     this.buckets.clear();
   }
+}
+/* 모든 건물의 정적 지오메트리를 재질별로 한 번에 합쳐 draw call을 줄인다 */
+function flushStaticBatches(parent) {
+  for (const [mat, rec] of GLOBAL_BATCH) {
+    if (!rec.list.length) continue;
+    const merged = mergeGeometries(rec.list, false);
+    if (merged) {
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.castShadow = rec.cast;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+    }
+    rec.list.forEach(g => g.dispose());
+  }
+  GLOBAL_BATCH.clear();
 }
 
 /* ------------------------------------------------------------
@@ -1950,6 +1963,7 @@ BUILDINGS.forEach(def => {
   world.add(pick);
   pickables.push(pick);
 });
+flushStaticBatches(world);
 
 /* 선택 링 */
 const selRing = new THREE.Mesh(
