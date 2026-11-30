@@ -758,7 +758,7 @@ scene.fog = new THREE.Fog(0xF0EFE2, 120, 300);
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 420);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.6 : 1.9));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : window.innerWidth >= 1600 ? 1.4 : 1.7));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -810,7 +810,7 @@ scene.add(amb);
 const sun = new THREE.DirectionalLight(0xFFF1D6, 2.35);
 sun.position.set(26, 46, 24);
 sun.castShadow = true;
-sun.shadow.mapSize.set(window.innerWidth < 900 ? 1024 : 2048, window.innerWidth < 900 ? 1024 : 2048);
+sun.shadow.mapSize.set(window.innerWidth < 900 ? 1024 : 1536, window.innerWidth < 900 ? 1024 : 1536);
 sun.shadow.camera.left = -52; sun.shadow.camera.right = 52;
 sun.shadow.camera.top = 52; sun.shadow.camera.bottom = -52;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 150;
@@ -2768,7 +2768,7 @@ function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 900 ? 1.6 : 1.9));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 900 ? 1.5 : w >= 1600 ? 1.4 : 1.7));
   renderer.setSize(w, h);
 }
 window.addEventListener('resize', onResize);
@@ -2811,12 +2811,13 @@ let lastT = performance.now();
 let frame = 0;
 let clockSec = -1;
 function tick(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000);
+  const rawDt = Math.min(0.4, Math.max(0.001, (now - lastT) / 1000));
+  const dt = Math.min(0.05, rawDt);
   lastT = now;
   frame++;
 
   if (flight.active) {
-    flight.t += dt / flight.dur;
+    flight.t += rawDt / flight.dur;
     const t = clamp(flight.t, 0, 1);
     const e = easeInOut(t);
     camera.position.lerpVectors(flight.fromP, flight.toP, e);
@@ -2846,6 +2847,9 @@ window.PICKLE_VILLAGE = {
   get camera() { return { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) }; },
   get target() { return { x: +controls.target.x.toFixed(2), y: +controls.target.y.toFixed(2), z: +controls.target.z.toFixed(2) }; },
   get selected() { return selectedId; },
+  get calls() { return renderer.info.render.calls; },
+  get tris() { return renderer.info.render.triangles; },
+  get flying() { return flight.active; },
   select: selectBuilding, overview
 };
 </script>
