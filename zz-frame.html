@@ -5,6 +5,10 @@
 var p = new URLSearchParams(location.search);
 var w = +(p.get('w') || 390), h = +(p.get('h') || 844), src = p.get('src') || 'zz-after.html';
 var f = document.getElementById('f');
-f.width = w; f.height = h; f.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=' + (p.get('v') || Date.now());
+var hashAt = src.indexOf('#');
+var base = hashAt >= 0 ? src.slice(0, hashAt) : src;
+var hash = hashAt >= 0 ? src.slice(hashAt) : '';
+f.width = w; f.height = h;
+f.src = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'v=' + (p.get('v') || Date.now()) + hash;
 document.getElementById('lbl').textContent = w + ' × ' + h + ' · ' + src;
 </script></body></html>
