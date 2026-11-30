@@ -3757,10 +3757,28 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   }
 
   /* ---------------- 06 weekly publish ---------------- */
+  function currentKstWeek() {
+    const todayYmd = kstNow().ymd;
+    const base = new Date(todayYmd + "T12:00:00+09:00");
+    const dow = (base.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+    const mon = new Date(base.getTime() - dow * 86400000);
+    const sun = new Date(mon.getTime() + 6 * 86400000);
+    const fmtIso = (d) => d.toISOString().slice(0, 10);
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const di = new Date(mon.getTime() + i * 86400000);
+      dates.push(String(di.getUTCMonth() + 1) + "." + String(di.getUTCDate()).padStart(2, "0"));
+    }
+    return { todayYmd, start: fmtIso(mon), end: fmtIso(sun), dates };
+  }
   function renderWeek() {
     const w = sns.week || {};
+    const cur = currentKstWeek();
+    const staleWeek = !!(w.end && w.end < cur.todayYmd);
     const days = w.days || ["월", "화", "수", "목", "금", "토", "일"];
-    const dates = w.dates || [];
+    const dates = staleWeek ? cur.dates : (w.dates || cur.dates);
+    const startIso = staleWeek ? cur.start : (w.start || cur.start);
+    const endIso = staleWeek ? cur.end : (w.end || cur.end);
     $("#week-head").innerHTML = "<tr><th class=\"acct\">채널</th>" + days.map((d, i) =>
       "<th>" + esc(d) + '<span class="dt">' + esc(dates[i] || "") + "</span></th>"
     ).join("") + "<th class=\"tot\"><span class=\"tot-l\">7일 합</span><span class=\"tot-s\">합</span></th><th class=\"tot\">목표</th></tr>";
@@ -3770,7 +3788,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const cols = (sns.channels || []).filter((c) => showOwner(c.owner))
       .sort((a, b) => weekRank(a) - weekRank(b));
     $("#week-body").innerHTML = cols.length ? cols.map((c) => {
-      const arr = c.publish_7d || [];
+      const arr = staleWeek ? [] : (c.publish_7d || []);
       const cells = days.map((_, i) => {
         const v = arr[i];
         if (v == null) return '<td class="cnt na">–</td>';
@@ -3781,12 +3799,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         '<td class="acct"><span class="acct-in"><img src="' + esc(c.avatar) + '" alt="" width="24" height="24" loading="lazy" />' +
           "<span><b>" + esc(c.name) + "</b><span><span class=\"acct-h\">" + esc(c.handle) + " · </span>" + esc(c.owner) + "</span></span></span></td>" +
         cells +
-        '<td class="tot">' + sum + "</td>" +
+        '<td class="tot">' + (staleWeek ? "–" : sum) + "</td>" +
         '<td class="tot">' + (c.publish_target != null ? c.publish_target : "—") + "</td></tr>";
     }).join("") : '<tr class="wk-empty"><td colspan="' + (days.length + 3) + '">' +
       esc(filterName() + " 담당으로 잡힌 발행 채널이 없습니다") + "</td></tr>";
 
-    const w2 = w.label ? w.label + " (" + (w.start || "").slice(5).replace("-", "/") + "~" + (w.end || "").slice(5).replace("-", "/") + ")" : "최근 7일";
+    const label = w.label || "이번 주";
+    const w2 = label + " (" + startIso.slice(5).replace("-", "/") + "~" + endIso.slice(5).replace("-", "/") + ")" + (staleWeek ? " · 집계 대기" : "");
     $("#week-tag").textContent = w2;
   }
 
