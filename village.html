@@ -1979,10 +1979,10 @@ function cancelFlight() {
 }
 function focusPoint(b, close = 1) {
   const size = Math.max(b.w, b.d);
-  const dist = (size * 1.0 + 6.0) * close;
+  const dist = (size * 1.15 + 8.0) * close;
   const pos = new THREE.Vector3(
     b.x + b.front.x * dist * 0.9,
-    GROUND_Y + b.H * 0.5 + dist * 0.47,
+    GROUND_Y + b.H * 0.55 + dist * 0.5,
     b.z + b.front.z * dist * 0.9
   );
   const tgt = new THREE.Vector3(b.x, GROUND_Y + b.H * 0.5, b.z);
