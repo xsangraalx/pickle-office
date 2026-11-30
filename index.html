@@ -800,6 +800,11 @@ table.ms-table tr[hidden]{display:none!important}
 .ws-head h2{font-size:13px;font-weight:800;letter-spacing:-.2px;display:inline-flex;align-items:center;gap:6px}
 .ws-range{font-size:10.5px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .ws-count{margin-left:auto;font-size:10px;font-weight:800;color:var(--sage-d);background:var(--sage-l);border:1px solid #DDE8D8;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.ws-restore{font-family:inherit;font-size:10px;font-weight:800;color:#8A5A2B;background:#FFF6E8;border:1px solid #F0DFC4;border-radius:999px;padding:2px 8px;white-space:nowrap;cursor:pointer;line-height:1.4}
+.ws-restore:hover{background:#FDEFD8;border-color:#E7D2AF}
+.ws-restore:active{transform:scale(.97)}
+.ws-restore:focus-visible{outline:2px solid #9DBBA6;outline-offset:1px}
+.ws-restore b{font-weight:900;font-variant-numeric:tabular-nums}
 .ws-list{list-style:none;display:flex;flex-direction:column;gap:2px;margin:0;padding:0}
 .ws-row{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px;padding:4px 6px;border-radius:9px;min-height:27px}
 .ws-row+.ws-row{border-top:1px solid rgba(224,213,196,.45)}
@@ -811,10 +816,15 @@ table.ms-table tr[hidden]{display:none!important}
 .ws-row[data-wk="6"] .ws-day small{color:#41739C}
 .ws-row.is-today .ws-day small{color:#2E6B46}
 .ws-in{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
-.ws-chip{display:inline-flex;align-items:baseline;gap:4px;max-width:100%;font-size:11px;font-weight:700;color:var(--ink);background:#FFFDF9;border:1px solid var(--line-soft);border-radius:7px;padding:2px 6px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-chip{display:inline-flex;align-items:baseline;gap:4px;max-width:100%;font-size:11px;font-weight:700;color:var(--ink);background:#FFFDF9;border:1px solid var(--line-soft);border-radius:7px;padding:2px 6px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit;text-align:left;cursor:pointer;appearance:none;-webkit-appearance:none;transition:background .12s ease,border-color .12s ease,transform .12s ease}
+.ws-chip:hover{background:#F6F0E4;border-color:#DCCFB6}
+.ws-chip:active{background:#EFE7D7;transform:scale(.96)}
+.ws-chip:focus-visible,.ws-due:focus-visible{outline:2px solid #9DBBA6;outline-offset:1px}
 .ws-chip b{font-size:10px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums;flex:none}
 .ws-chip b.ws-allday{color:var(--ink-3);font-weight:700}
-.ws-due{font-size:9.5px;font-weight:800;color:#9A3E36;background:var(--red-l);border:1px solid #F0CEC9;border-radius:7px;padding:2px 6px;white-space:nowrap;line-height:1.3}
+.ws-due{font-family:inherit;font-size:9.5px;font-weight:800;color:#9A3E36;background:var(--red-l);border:1px solid #F0CEC9;border-radius:7px;padding:2px 6px;white-space:nowrap;line-height:1.3;cursor:pointer;appearance:none;-webkit-appearance:none;transition:background .12s ease,border-color .12s ease,transform .12s ease}
+.ws-due:hover{background:#FBE2DE;border-color:#E7BDB6}
+.ws-due:active{transform:scale(.96)}
 .ws-none{font-size:10.5px;font-weight:700;color:#C3B6A6}
 @media (max-width:760px){
   .ws-card{padding:11px 12px 10px}
@@ -1638,6 +1648,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         <div class="ws-head">
           <h2 id="wst"><span aria-hidden="true">📅</span> 이번 주 일정 <span class="ws-range" id="ws-range">7일</span></h2>
           <span class="ws-count" id="ws-count">일정 —</span>
+          <button class="ws-restore" id="ws-restore" type="button" hidden title="숨긴 일정을 모두 다시 보이게 합니다">숨김 <b id="ws-restore-n">0</b>건 · 복원</button>
         </div>
         <ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
       </section>
@@ -1831,6 +1842,20 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     </div>
 
     <div class="sns-body" id="sns-body" hidden>
+      <!-- 플랫폼별 채널 현황판 — 2026-12-01 대표님 지시로 04·05 위(최상단)로 올렸습니다 (블로그 카드만 자리 고정, 나머지는 할당이 없어 먼저 보이는 편이 읽기 좋음) -->
+      <section class="sns-board" aria-labelledby="sns-board-t">
+        <div class="sns-bhead">
+          <span class="sl-badge">27 CHANNELS</span>
+          <h3 id="sns-board-t">플랫폼별 채널 현황판</h3>
+          <span class="sns-bsub">네이버 블로그 8개는 아래 04 카드에서 자세히 봅니다</span>
+        </div>
+        <div class="sns-lead"><b>플랫폼 6개 그룹</b>으로 나눠 봅니다. 플랫폼마다 지표 성격이 달라 <b>그룹 사이 수치를 합산하지 않습니다.</b> 자동 수집이 없는 채널은 숫자를 만들지 않고 수집 상태만 표시합니다.</div>
+        <div class="sns-sum" id="sns-sum" aria-label="채널 연동 현황 요약"></div>
+        <div class="sns-chips" id="sns-chips" role="group" aria-label="플랫폼 필터"></div>
+        <div class="sns-groups" id="sns-groups"></div>
+        <p class="sns-foot" id="sns-foot">채널·핸들·수치는 인증 경로(RTDB <b>/officeData/sns</b>)에서만 읽습니다. <b>운영중</b>은 공개 RSS·방문자수를 자동 수집한 채널, <b>부분 연동</b>은 일부 지표만, <b>수동 관리</b>는 관리자 화면에서 손으로 확인, <b>연동 대기</b>는 수집 대상 미연결, <b>공식 API 필요</b>는 플랫폼 공식 API 연결이 있어야 자동화되는 채널입니다. 네이버 블로그는 아래 04 카드에서 지수·방문자·세부 지표까지 봅니다.</p>
+      </section>
+
       <!-- 04 네이버 블로그 8개 — 지수 · 방문자 카드 (2026-11-30 대표님 지시로 비서현황 → SNS 현황 이동) -->
       <section class="sns-sec" id="s4" aria-labelledby="s4t">
         <div class="sect-head">
@@ -1869,18 +1894,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         <p class="foot-note">주제별 참여 수량은 주간 집계 · 레이더는 채널별 담당(뷰티 · 곰뎅 / 리빙 · 꼬미)으로 나뉩니다. 캐릭터 상세에서 <b>05</b> 를 누르면 이 섹션으로 바로 옵니다.</p>
       </section>
 
-      <section class="sns-board" aria-labelledby="sns-board-t">
-        <div class="sns-bhead">
-          <span class="sl-badge">27 CHANNELS</span>
-          <h3 id="sns-board-t">플랫폼별 채널 현황판</h3>
-          <span class="sns-bsub">네이버 블로그 8개는 위 04 카드에서 자세히 봅니다</span>
-        </div>
-        <div class="sns-lead"><b>플랫폼 6개 그룹</b>으로 나눠 봅니다. 플랫폼마다 지표 성격이 달라 <b>그룹 사이 수치를 합산하지 않습니다.</b> 자동 수집이 없는 채널은 숫자를 만들지 않고 수집 상태만 표시합니다.</div>
-        <div class="sns-sum" id="sns-sum" aria-label="채널 연동 현황 요약"></div>
-        <div class="sns-chips" id="sns-chips" role="group" aria-label="플랫폼 필터"></div>
-        <div class="sns-groups" id="sns-groups"></div>
-        <p class="sns-foot" id="sns-foot">채널·핸들·수치는 인증 경로(RTDB <b>/officeData/sns</b>)에서만 읽습니다. <b>운영중</b>은 공개 RSS·방문자수를 자동 수집한 채널, <b>부분 연동</b>은 일부 지표만, <b>수동 관리</b>는 관리자 화면에서 손으로 확인, <b>연동 대기</b>는 수집 대상 미연결, <b>공식 API 필요</b>는 플랫폼 공식 API 연결이 있어야 자동화되는 채널입니다. 네이버 블로그는 04 카드에서 지수·방문자·세부 지표까지 봅니다.</p>
-      </section>
     </div>
   </section>
   </div><!-- /view-sns -->
@@ -2071,6 +2084,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   let office = {};
   let sns = {};
   let weekPlan = null;        // /officeData/weeklySchedule — 구글 캘린더 7일 일정(로그인 후에만)
+  /* 이번 주 일정에서 완료로 눌러 숨긴 칩 — /officeData/weeklyScheduleHidden (오프라인·로그인 전엔 localStorage) */
+  const WS_HIDDEN_LS = "pickle.wsHidden.v1";
+  let wsHidden = {};
   let officeLoaded = false;   // 승인 계정으로 실데이터를 받아 둔 상태인가
 
   /* ---------------- 01 승인 상태 (localStorage) ---------------- */
@@ -3908,14 +3924,147 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
     return out;
   }
+  /* ---------------- 이번 주 일정 — 완료한 칩 클릭으로 숨기기 ----------------
+     2026-12-01 대표님 지시(@뭉치 “일정 현황판에서 내가 완료한걸 클릭하면 안보이게 해줘”).
+     · 한 번 누르면 확인 창 없이 그 자리에서 사라집니다.
+     · 숨김 상태는 RTDB /officeData/weeklyScheduleHidden/{key} 에 남겨 새로고침·다른 기기에서도 유지하고,
+       로그인 전·오프라인처럼 RTDB 를 못 쓰면 localStorage 에 같은 모양으로 남깁니다.
+     · 키는 날짜 + 구글 일정 ID 라서 일정 이름이 바뀌어도 같은 항목을 가리킵니다. (ID 가 없으면 날짜·시간·제목)
+     · 실수 대비: 헤더 오른쪽 ‘숨김 N건 · 복원’ 버튼으로 한 번에 되돌립니다. */
+  function wsSafeKey(s) {
+    return String(s == null ? "" : s).replace(/[.#$\[\]\/]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  }
+  function wsEventKey(date, ev) {
+    const id = ev && ev.id ? String(ev.id) : "";
+    const base = id
+      ? date + "|" + id
+      : date + "|" + String((ev && (ev.time || (ev.allDay ? "종일" : ""))) || "") + "|" + String((ev && (ev.summary || ev.short)) || "");
+    return wsSafeKey("ev|" + base);
+  }
+  function wsDueKey(date) { return wsSafeKey("due|" + date); }
+  function wsKeyDate(key) {
+    const m = String(key || "").match(/(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : "";
+  }
+  function wsLoadLocal() {
+    try {
+      const raw = window.localStorage.getItem(WS_HIDDEN_LS);
+      const v = raw ? JSON.parse(raw) : null;
+      return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch (e) { return {}; }
+  }
+  function wsSaveLocal() {
+    try { window.localStorage.setItem(WS_HIDDEN_LS, JSON.stringify(wsHidden)); } catch (e) { /* 무시 */ }
+  }
+  /* RTDB·localStorage 어느 쪽이든 {key:{label,at,off}} 모양으로 맞춥니다. */
+  function wsNormalize(h) {
+    const out = {};
+    if (!h || typeof h !== "object") return out;
+    Object.keys(h).forEach((k) => {
+      const v = h[k];
+      if (v === true) { out[k] = { label: "", at: "", off: false }; return; }
+      if (!v || typeof v !== "object") return;
+      out[k] = { label: String(v.label || ""), at: String(v.at || ""), off: v.off === true };
+    });
+    return out;
+  }
+  /* 오늘 이전 날짜의 숨김은 다시 화면에 나올 수 없으니 버립니다 — 지난 주 기록이 쌓이지 않게. */
+  function wsActiveOnly(h) {
+    const today = kstTodayISO();
+    const out = {};
+    Object.keys(h || {}).forEach((k) => {
+      const d = wsKeyDate(k);
+      if (!d || d >= today) out[k] = h[k];
+    });
+    return out;
+  }
+  function wsPush(patch) {
+    const auth = window.OfficeAuth;
+    if (!auth || typeof auth.token !== "function") return Promise.resolve(false);
+    return auth.token().then((token) =>
+      fetch(RTDB_BASE + "/officeData/weeklyScheduleHidden.json?auth=" + encodeURIComponent(token), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+        cache: "no-store"
+      })
+    ).then((res) => !!(res && res.ok)).catch(() => false);
+  }
+  /* 로그인 뒤 내려온 서버 값 + 이 기기에서만 남은(아직 못 올린) 숨김을 합칩니다. */
+  function wsApplyRemote(remote) {
+    const serverAll = wsNormalize(remote);
+    const server = wsActiveOnly(serverAll);
+    const local = wsActiveOnly(wsNormalize(wsLoadLocal()));
+    const merged = {};
+    Object.keys(server).forEach((k) => { merged[k] = server[k]; });
+    Object.keys(local).forEach((k) => { if (local[k] && local[k].off) merged[k] = local[k]; });
+    wsHidden = merged;
+    wsSaveLocal();
+    const stale = Object.keys(serverAll).filter((k) => !server[k]);
+    if (stale.length) {   /* 지난 날짜 키는 서버에서도 조용히 정리 */
+      const patch = {};
+      stale.forEach((k) => { patch[k] = null; });
+      wsPush(patch);
+    }
+  }
+  function wsSyncHead() {
+    const btn = $("#ws-restore"), n = $("#ws-restore-n");
+    const cnt = Object.keys(wsActiveOnly(wsHidden)).length;
+    if (n) n.textContent = String(cnt);
+    if (btn) btn.hidden = cnt === 0;
+  }
+  function wsHideItem(key, label) {
+    if (!key || wsHidden[key]) return;
+    const at = new Date().toISOString();
+    const name = String(label || "").trim();
+    wsHidden[key] = { label: name, at: at, off: true };
+    wsSaveLocal();
+    renderWeeklySchedule();
+    wsPush({ [key]: { label: name, at: at } }).then((ok) => {
+      if (!ok || !wsHidden[key]) return;
+      delete wsHidden[key].off;
+      wsSaveLocal();
+    });
+    showToast("숨김 — " + (name ? name + " · " : "") + "헤더의 ‘숨김 N건 · 복원’으로 되돌릴 수 있어요");
+  }
+  function wsRestoreAll() {
+    const keys = Object.keys(wsHidden);
+    if (!keys.length) return;
+    const patch = {};
+    keys.forEach((k) => { patch[k] = null; });
+    wsHidden = {};
+    wsSaveLocal();
+    renderWeeklySchedule();
+    wsPush(patch);
+    showToast("숨긴 일정 " + keys.length + "건을 다시 보이게 했습니다");
+  }
+  /* 한 번만 이벤트를 걸어 둡니다 — 다시 그려도 살아 있습니다. */
+  function wsBind() {
+    const list = $("#ws-body"), btn = $("#ws-restore");
+    if (list && list.dataset.wsBound !== "1") {
+      list.dataset.wsBound = "1";
+      list.addEventListener("click", (e) => {
+        const el = e.target && e.target.closest ? e.target.closest("[data-ws-hide]") : null;
+        if (!el) return;
+        e.preventDefault();
+        wsHideItem(el.getAttribute("data-ws-hide"), el.getAttribute("data-ws-label") || el.textContent);
+      });
+    }
+    if (btn && btn.dataset.wsBound !== "1") {
+      btn.dataset.wsBound = "1";
+      btn.addEventListener("click", (e) => { e.preventDefault(); wsRestoreAll(); });
+    }
+  }
   function renderWeeklySchedule() {
     const sec = $("#ws"), list = $("#ws-body");
     if (!sec || !list) return;
+    wsBind();
     const plan = weekPlan && Array.isArray(weekPlan.days) ? weekPlan : null;
     /* 로그인 전·일정 데이터 없음 — 카드 자체를 감춥니다(개인 일정은 인증 전에는 내려오지 않습니다) */
     if (!officeLoaded || !plan || !plan.days.length) {
       sec.hidden = true;
       list.innerHTML = "";
+      wsSyncHead();
       return;
     }
     const today = kstTodayISO();
@@ -3927,19 +4076,29 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       /* 자정을 넘긴 직후 서버 푸시(00:05) 전이라도 지난 날짜는 화면에 남기지 않습니다 — 표시 범위·일수도 남은 날 기준으로 계산됩니다. */
       .filter((d) => !todayOk || d.date >= today)
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    if (!days.length) { sec.hidden = true; list.innerHTML = ""; return; }
+    if (!days.length) { sec.hidden = true; list.innerHTML = ""; wsSyncHead(); return; }
+    let shownDays = 0;
     list.innerHTML = days.map((d) => {
       const wk = dowOf(d.date);
       const isToday = d.date === today;
-      const chips = d.events.map((ev) => {
+      const chips = [];
+      d.events.forEach((ev) => {
+        const key = wsEventKey(d.date, ev);
+        if (wsHidden[key]) return;   /* 완료로 눌러 숨긴 일정 — 다시 그릴 때도 나오지 않습니다 */
         const full = String((ev && (ev.summary || ev.short)) || "");
         const short = String((ev && (ev.short || ev.summary)) || full);
         const time = ev && ev.time ? '<b>' + esc(ev.time) + "</b>"
           : (ev && ev.allDay ? '<b class="ws-allday">종일</b>' : "");
-        return '<span class="ws-chip" title="' + esc(full) + '">' + esc(short) + (time ? " " + time : "") + "</span>";
+        chips.push('<button type="button" class="ws-chip" data-ws-hide="' + esc(key) + '" data-ws-label="' + esc(short) +
+          '" title="' + esc(full) + ' · 클릭하면 완료 숨김">' + esc(short) + (time ? " " + time : "") + "</button>");
       });
+      const dueKey = wsDueKey(d.date);
       const due = dueByDate[d.date] || 0;
-      if (due) chips.push('<span class="ws-due">리뷰 마감 ' + due + "건</span>");
+      if (due && !wsHidden[dueKey]) {
+        chips.push('<button type="button" class="ws-due" data-ws-hide="' + esc(dueKey) + '" data-ws-label="리뷰 마감 ' + due +
+          '건" title="클릭하면 완료 숨김">리뷰 마감 ' + due + "건</button>");
+      }
+      if (chips.length) shownDays++;
       return '<li class="ws-row' + (isToday ? " is-today" : "") + '"' + (wk == null ? "" : ' data-wk="' + wk + '"') + '>' +
         '<span class="ws-day">' + (isToday ? "<b>오늘</b>" : "") +
           "<small>" + esc(mmdd(d.date)) + " " + esc(wk == null ? "" : KO_DOW[wk]) + "</small></span>" +
@@ -3953,7 +4112,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         mmdd(last.date) + (w1 == null ? "" : "(" + KO_DOW[w1] + ")") + " · " + days.length + "일";
     }
     const count = $("#ws-count");
-    if (count) count.textContent = "일정 " + days.filter((d) => d.events.length).length + "일";
+    if (count) count.textContent = "일정 " + shownDays + "일";
+    wsSyncHead();
     sec.hidden = false;
   }
 
@@ -4404,6 +4564,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }).then((data) => {
       if (!data || !data.office) throw new Error("empty");
       weekPlan = (data && data.weeklySchedule) || null;
+      wsApplyRemote(data && data.weeklyScheduleHidden);
       return data;
     });
   }
