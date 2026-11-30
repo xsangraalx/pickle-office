@@ -3679,7 +3679,7 @@ function buildS0UI() {
   .s0stats{font:700 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8C8073;white-space:nowrap;padding-left:4px}
   .s0badge{position:absolute;right:12px;bottom:74px;z-index:27;font:800 9.5px/1 Pretendard,system-ui,sans-serif;color:#8C8073;
     background:rgba(255,253,248,.9);border:1px solid #E7DAC6;border-radius:9px;padding:6px 8px}
-  @media (max-width:900px){.s0bar{bottom:96px;max-width:96vw;padding:5px 6px}.s0stats{display:none}.s0badge{display:none}}
+  @media (max-width:900px){.s0bar{top:126px;bottom:auto;left:8px;right:8px;transform:none;max-width:none;padding:4px 5px;gap:4px}.s0g{padding-right:4px}.s0bar button{font-size:9.5px;padding:5px 6px}.s0bar select{font-size:9.5px;padding:4px 4px}.s0g>span{font-size:8px;margin:0 2px}.s0stats{display:none}.s0badge{display:none}}
   `;
   document.head.appendChild(css);
   const bar = document.createElement('div');
