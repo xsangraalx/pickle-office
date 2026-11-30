@@ -314,6 +314,24 @@ ul,ol{list-style:none}
 .as-jump i{font-style:normal;font-size:9.5px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .as-jump[data-empty="1"] i{color:#B3A695;font-weight:700}
 .as-jump-note{margin-top:6px;font-size:10px;line-height:1.5;color:var(--ink-3);font-weight:600;overflow-wrap:anywhere}
+.as-errs{display:flex;flex-direction:column;gap:5px}
+.as-err{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;padding:7px 9px;border-radius:11px;border:1px solid #EFC6BF;background:linear-gradient(180deg,#FFF8F6,#FBEDE9);text-align:left;font:inherit;cursor:pointer;min-width:0;text-decoration:none;transition:.15s ease}
+.as-err:hover{border-color:#DBA79E;transform:translateY(-1px);box-shadow:0 8px 16px -14px rgba(154,62,54,.9)}
+.as-err:active{transform:none}
+.as-err:focus-visible{outline:2px solid #DBA79E;outline-offset:2px}
+.as-err>i{font-style:normal;font-size:11px;font-weight:800;color:#9A3E36}
+.as-err .ae-t{display:block;min-width:0}
+.as-err .ae-t b{display:block;font-size:11.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-err .ae-t span{display:-webkit-box;font-size:10px;line-height:1.45;color:var(--ink-2);overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.as-err>em{font-style:normal;font-size:9.5px;font-weight:800;color:#9A3E36;background:#FBE3DE;border-radius:999px;padding:1px 6px;white-space:nowrap}
+.as-err[data-kind="chat"]{border-color:#BFD8EC;background:linear-gradient(180deg,#F7FBFF,#EAF3FB)}
+.as-err[data-kind="chat"]>i,.as-err[data-kind="chat"]>em{color:#20587F;background:#DCEBF8}
+.as-err[data-kind="section"]{border-color:#E5D8C0;background:linear-gradient(180deg,#FFFDF9,#F8F2E7)}
+.as-err[data-kind="section"]>i,.as-err[data-kind="section"]>em{color:#7A5B2E;background:#F3E7CE}
+button.sn-st.is-err{font:inherit;cursor:pointer;border-color:#EFC6BF;background:#FBEAE7;color:#9A3E36}
+button.sn-st.is-err:hover{border-color:#DBA79E}
+.msg.is-jump-flash .bubble{animation:msgFlash 2.1s ease}
+@keyframes msgFlash{0%,100%{box-shadow:0 0 0 0 rgba(154,62,54,0)}16%{box-shadow:0 0 0 3px rgba(154,62,54,.38)}62%{box-shadow:0 0 0 3px rgba(154,62,54,.18)}}
 .board > section.as-jump-flash{animation:asJumpFlash 1.6s ease}
 .board > section:focus{outline:none}
 @keyframes asJumpFlash{0%,100%{box-shadow:0 0 0 0 rgba(94,124,96,0)}18%{box-shadow:0 0 0 3px rgba(94,124,96,.42)}70%{box-shadow:0 0 0 3px rgba(94,124,96,.18)}}
@@ -3013,7 +3031,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   }
 
   /* ---------------- 선택 · 이름표 아래 설명 ---------------- */
-  function statusChipInline(st) {
+  function statusChipInline(st, errN, agentId) {
+    /* 하단 카드 — 잡힌 오류가 있으면 상태 칩 자체가 상세 패널의 '오류 항목'으로 들어가는 문이 됩니다. */
+    if (errN && agentId) {
+      return '<button class="sn-st is-err" type="button" data-err-open="' + esc(agentId) + '" title="지금 잡힌 오류 ' + errN + '건 — 눌러서 시트·지시방·현황판 위치로 이동">' +
+        esc(st.label) + " · 오류 " + errN + "건 ↗</button>";
+    }
     return '<span class="sn-st" data-state="' + esc(st.key) + '">' + esc(st.label) + "</span>";
   }
   function selectAgent(id, silent) {
@@ -3026,7 +3049,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (!note) return;
     const st = seatState(s);
     note.innerHTML = (s.avatar ? '<img class="sn-av" src="' + esc(s.avatar) + '" alt="" width="30" height="30" />' : '') +
-      '<span class="sn-body"><b>' + esc(s.name) + " · " + esc(seatTitle(s)) + " · " + esc(seatDept(s)) + quotaChip(s) + statusChipInline(st) + "</b>" +
+      '<span class="sn-body"><b>' + esc(s.name) + " · " + esc(seatTitle(s)) + " · " + esc(seatDept(s)) + quotaChip(s) + statusChipInline(st, officeLoaded ? errorItemsOf(s).length : 0, s.id) + "</b>" +
       "<span>" + esc(s.task || seatNote(s) || "확인된 진행 업무 없음 · 대기 중") + "</span></span>" +
       '<button class="sn-more" type="button" data-sheet="' + esc(s.id) + '">상세 보기</button>';
   }
@@ -3094,6 +3117,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       }).join("")
       : '<p class="lane-empty">확인된 결재 대기 없음 — 승인함에 이 담당자 항목이 없습니다.</p>';
 
+    renderErrors(s);
     renderJumpList(s);
 
     $("#as-foot").textContent = "표시는 data/office-state.json (생성 " +
@@ -3103,7 +3127,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   /* ---------------- 캐릭터 상세 — 담당 업무 바로가기 ---------------- */
   /* 상세 패널에서 바로 비서현황의 담당 섹션으로 건너뜁니다.
-     개인 시트 URL은 공개 저장소·officeData 어디에도 없으므로 화면 안 섹션(#s1~#s6)만 잇습니다. */
+     개인 시트 URL은 공개 저장소에 두지 않고 로그인한 허용 계정에만 내려주는 /officeData/office/links 로만 씁니다.
+     이 목록은 화면 안 섹션(#s1~#s6)으로 가는 길입니다. */
   const JUMP_SECTIONS = [
     { no: "01", label: "대표 확인", title: "대표 필수 확인" },
     { no: "02", label: "루틴", title: "오전 9시 전 정기 루틴 신호등" },
@@ -3187,7 +3212,122 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (window.requestAnimationFrame) requestAnimationFrame(go); else go();
     showToast("📊 " + no + " " + j.title + (a.name ? " · " + a.name + " 담당만 보기" : ""));
   }
-  function openSheet(id) {
+
+  /* ---------------- 캐릭터 상세 — 오류 항목 바로가기 --------------
+     오류의 근거는 data/office-state(막힌 루틴·경고 블로커) + 실시간 지시 상태 + /syncState 뿐입니다.
+     시트 딥링크에 쓰는 시트 ID·탭 gid 는 로그인한 허용 계정에만 내려오는 /officeData/office/links 에서 읽으므로
+     공개 저장소(index.html)·GitHub Pages 본문에는 남지 않습니다. 로그인 전에는 패널·카드가 열리지 않습니다. */
+  const SHEET_OF_AGENT = { kkoomi: "living", gomdeng: "beauty", porori: "health" };
+  let errItems = [];
+  function sheetRegistry() { return ((office.links || {}).sheets) || {}; }
+  function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function sheetDeepLink(key, tab, cell) {
+    const ent = sheetRegistry()[key];
+    if (!ent || !ent.id) return "";
+    const tabs = ent.tabs || {};
+    const hasGid = !!(tab && tabs[tab] != null);
+    const gid = hasGid ? tabs[tab] : null;
+    let url = "https://docs.google.com/spreadsheets/d/" + ent.id + "/edit";
+    if (hasGid) url += "?gid=" + gid;
+    const frag = [];
+    if (hasGid) frag.push("gid=" + gid);
+    if (cell) frag.push("range=" + encodeURIComponent(cell));
+    return frag.length ? url + "#" + frag.join("&") : url;
+  }
+  /* 오류 문장에 시트 탭 이름(그리고 바로 뒤 셀 주소)이 있으면 그 위치를 링크로 씁니다.
+     예: "콘텐츠관리 AG7 배열 #REF!" → 뷰티 시트·콘텐츠관리 탭·AG7 */
+  function sheetTargetOf(agentId, text) {
+    const t = String(text || "");
+    if (!t) return null;
+    const reg = sheetRegistry();
+    const prefer = SHEET_OF_AGENT[agentId];
+    const keys = Object.keys(reg);
+    const ordered = prefer && reg[prefer] ? [prefer].concat(keys.filter((k) => k !== prefer)) : keys;
+    for (const key of ordered) {
+      const ent = reg[key] || {};
+      const tabs = ent.tabs || {};
+      for (const tab of Object.keys(tabs)) {
+        if (!tab || t.indexOf(tab) < 0) continue;
+        const m = new RegExp(escRe(tab) + "\\s*(?:탭|시트)?\\s*([A-Z]{1,2}\\d{1,4})(?![0-9])").exec(t);
+        return { key: key, tab: tab, cell: m ? m[1] : "",
+                 label: (ent.label || "시트") + " · " + tab + (m ? " " + m[1] : "") };
+      }
+    }
+    return null;
+  }
+  function errorItemsOf(s) {
+    const out = [];
+    if (!s || !officeLoaded) return out;
+    const name = s.name || "";
+    const lv = liveAgent(s.id);
+    if (lv && (lv.status === "error" || lv.status === "failed")) {
+      out.push({ kind: "chat", title: "실시간 지시 오류", note: lv.reason || lv.text || "",
+                 tag: "지시방", msgId: lv.msgId || "" });
+    }
+    (office.blockers || []).filter((b) => b.owner === name && b.type !== "policy" &&
+      (b.tone === "danger" || b.tone === "fail" || b.tone === "late")).forEach((b) => {
+        out.push({ kind: "section", no: "01", title: b.title || "확인 필요", note: b.detail || "", tag: "01 확인" });
+      });
+    (office.routines || []).filter((r) => r.retired !== true && r.owner === name && routineSignal(r).late)
+      .forEach((r) => {
+        out.push({ kind: "section", no: "02", title: r.name + " · " + routineSignal(r).text,
+                   note: r.detail || "", tag: "02 루틴" });
+      });
+    Object.keys(SYNC_DEFS).forEach((id) => {
+      const st = syncStatusOf(id);
+      if (!st || st.status !== "error") return;
+      if (st.owner !== s.id && SYNC_OWNER[id] !== s.id) return;
+      out.push({ kind: "section", no: id, title: (SYNC_DEFS[id].label || id) + " 동기화 실패",
+                 note: String(st.message || ""), tag: id + " 동기화" });
+    });
+    out.forEach((it) => {
+      const sh = sheetTargetOf(s.id, it.title + " " + it.note);
+      if (!sh) return;
+      it.sheet = sh;
+      it.sheetUrl = sheetDeepLink(sh.key, sh.tab, sh.cell);
+    });
+    return out;
+  }
+  function renderErrors(s) {
+    const box = $("#as-errors");
+    if (!box) return;
+    const items = errorItemsOf(s);
+    errItems = items.map((it) => Object.assign({ agentId: s.id }, it));
+    if (!items.length) {
+      box.innerHTML = '<p class="lane-empty">지금 잡힌 오류가 없습니다 — 막힌 루틴·지시 오류·동기화 실패만 이 자리에 모읍니다.</p>';
+      const n0 = $("#as-err-note");
+      if (n0) n0.textContent = "오류가 생기면 여기서 시트 탭·셀, 지시방 메시지, 현황판 섹션으로 바로 갑니다.";
+      return;
+    }
+    box.innerHTML = errItems.map((it, i) => {
+      const inner = '<i aria-hidden="true">⚠</i><span class="ae-t"><b>' + esc(it.title) + '</b>' +
+        (it.note ? '<span>' + esc(String(it.note).slice(0, 160)) + '</span>' : '') + '</span>' +
+        '<em>' + esc(it.sheet ? "시트 " + (it.sheet.cell || it.sheet.tab) + " ↗" : (it.kind === "chat" ? "지시방 ↗" : it.tag + " ↗")) + '</em>';
+      if (it.sheetUrl) {
+        return '<a class="as-err" data-kind="' + esc(it.kind) + '" data-err-idx="' + i + '" href="' + esc(it.sheetUrl) +
+          '" target="_blank" rel="noopener" title="' + esc(it.sheet.label + " 열기 — 새 탭") + '">' + inner + '</a>';
+      }
+      return '<button class="as-err" type="button" data-kind="' + esc(it.kind) + '" data-err-idx="' + i +
+        '" title="' + esc(it.kind === "chat" ? "실시간 지시방의 그 지시로 이동" : "현황판 " + it.tag + "으로 이동") + '">' + inner + '</button>';
+    }).join("");
+    const note = $("#as-err-note");
+    if (note) note.textContent = "시트 탭·셀은 새 탭으로, 지시 오류는 그 지시 메시지로, 현황 오류는 해당 섹션으로 이동합니다.";
+  }
+  function jumpToChatMessage(msgId) {
+    closeSheet();
+    const tab = document.querySelector('.modetab[data-view="chat"]');
+    if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
+    if (window.OfficeChat && msgId) setTimeout(() => window.OfficeChat.focusMessage(msgId), 240);
+    else showToast("💬 실시간 지시 탭으로 이동했습니다");
+  }
+  function jumpToError(idx) {
+    const it = errItems[idx];
+    if (!it) return;
+    if (it.sheetUrl) { window.open(it.sheetUrl, "_blank", "noopener"); return; }
+    if (it.kind === "chat") { jumpToChatMessage(it.msgId || ""); return; }
+    jumpToSection(it.no, it.agentId);
+  }
+  function openSheet(id, opts) {
     if (!officeLoaded) return;   // 로그인 전에는 상세 패널을 열지 않습니다
     const s = seatById(id);
     if (!s) return;
@@ -3199,6 +3339,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     sh.hidden = false; bk.hidden = false;
     requestAnimationFrame(() => { sh.classList.add("show"); bk.classList.add("show"); });
     const x = $("#as-close"); if (x) x.focus();
+    if (opts && opts.errors) {
+      const sec = $("#as-err-sec");
+      if (sec) setTimeout(() => { try { sec.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { /* 무시 */ } }, 80);
+    }
   }
   function closeSheet() {
     sheetId = null;
@@ -3219,6 +3363,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const t = e.target;
       if (!t || typeof t.closest !== "function") return;
       if (t.closest("#as-close") || t.closest("#sheet-back")) { closeSheet(); return; }
+      const ec = t.closest("[data-err-open]");
+      if (ec) { openSheet(ec.getAttribute("data-err-open"), { errors: true }); return; }
+      const ee = t.closest("[data-err-idx]");
+      if (ee) {
+        if (ee.getAttribute("href")) return;     /* 시트 딥링크는 새 탭으로 열립니다(<a> 기본 동작) */
+        jumpToError(Number(ee.getAttribute("data-err-idx")));
+        return;
+      }
       const j = t.closest("[data-jump]");
       if (j) jumpToSection(j.getAttribute("data-jump"), j.getAttribute("data-agent"));
     });
@@ -4539,6 +4691,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     <p class="as-task" id="as-task"></p>
     <div class="as-state" id="as-state"></div>
   </section>
+  <section class="as-sec" id="as-err-sec">
+    <h3>오류 항목 · 바로가기 <em>눌러서 이동</em></h3>
+    <div class="as-errs" id="as-errors"></div>
+    <p class="as-jump-note" id="as-err-note"></p>
+  </section>
   <section class="as-sec">
     <h3>담당 업무 바로가기 <em>📊 비서현황</em></h3>
     <div class="as-jumps" id="as-jumps"></div>
@@ -5637,7 +5794,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       m.mentions.forEach((tag) => {
         const id = MENTION_IDS[tag];
         if (!id) return;
-        if (!by[id] || at > by[id].at) by[id] = { status: m.status || "pending", at: at, text: String(m.text || "").slice(0, 90) };
+        if (!by[id] || at > by[id].at) by[id] = { status: m.status || "pending", at: at, text: String(m.text || "").slice(0, 90),
+                                                  msgId: m.id || "", reason: String(m.errorReason || "").slice(0, 160) };
       });
     });
     window.__officeLive = by;
@@ -6137,6 +6295,45 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     enabled: () => !!authCfg.enabled,
     token: () => (authCfg.user && authCfg.user.raw ? authCfg.user.raw.getIdToken() : Promise.reject(new Error("signed-out")))
   };
+
+  /* 보드의 '오류 항목'이 지시방의 그 메시지로 데려갈 수 있게 열어 두는 최소 인터페이스.
+     메시지 데이터는 로그인한 허용 계정에서만 읽으므로 로그인 전에는 아무 것도 없습니다. */
+  function focusMessage(id) {
+    if (!id) return false;
+    const all = state.messages || [];
+    const idx = all.map((m) => m.id).indexOf(id);
+    if (idx < 0) { note("이 지시는 지금 읽어 둔 목록(최근 " + all.length + "건)에 없습니다 — 잠시 뒤 다시 시도해 주세요"); return false; }
+    state.filter = "all";
+    state.scope = "all";
+    state.query = "";
+    $$("[data-cfilter]").forEach((x) => {
+      const on = x.getAttribute("data-cfilter") === "all";
+      x.classList.toggle("on", on);
+      x.setAttribute("aria-pressed", String(on));
+    });
+    $$("[data-cscope]").forEach((x) => {
+      const on = x.getAttribute("data-cscope") === "all";
+      x.classList.toggle("on", on);
+      x.setAttribute("aria-pressed", String(on));
+    });
+    const search = $("#chat-search");
+    if (search) search.value = "";
+    const need = all.length - idx;
+    state.shown = Math.min(all.length, Math.max(need, CHAT_PAGE, state.shown || 0));
+    state.sig = "";
+    state.pinned = false;
+    renderList();
+    setTimeout(() => {
+      const safe = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
+      const el = document.querySelector('#chat-log .msg[data-id="' + safe + '"]');
+      if (!el) return;
+      try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* 무시 */ }
+      el.classList.add("is-jump-flash");
+      setTimeout(() => el.classList.remove("is-jump-flash"), 2300);
+    }, 160);
+    return true;
+  }
+  window.OfficeChat = { focusMessage: focusMessage };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

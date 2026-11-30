@@ -198,6 +198,28 @@ Firebase RTDB /officeData                   화면은 로그인 후에만 읽음
 | `approvals_sample` | 승인함 샘플 여부 |
 | `blockers` | 공통 경고등 |
 | `pending_members` | 비어 있음 (2026-11-29 조직 개편 — 뭉치는 `parts/mungchi.json` 의 `agent`) |
+| `links` | 화면의 **오류 항목 바로가기**가 쓰는 개인 시트 목록 (아래) |
+
+### `links.sheets` — 오류 항목의 시트 딥링크 (2026-11-30)
+
+```json
+"links": { "sheets": {
+  "living": { "label": "리빙 블로그 자동화", "id": "<시트ID>",
+              "tabs": { "콘텐츠관리": 0, "운영 검수": 2000111801 } },
+  "beauty": { "label": "뷰티 블로그 자동화", "id": "<시트ID>", "tabs": { "콘텐츠관리": 0 } },
+  "health": { "label": "5. 생건_tatu1545 운영시트", "id": "<시트ID>", "tabs": {} }
+} }
+```
+
+- `tabs` 값은 그 탭의 **gid**(주소의 `#gid=`)입니다. 두 자동화 시트의 `콘텐츠관리` 처럼 gid 가 **0** 인 탭은
+  `0` 으로 적습니다(그 문서에서는 그 탭이 0번입니다).
+- 화면은 오류 문장에 탭 이름(+바로 뒤 셀 주소 `AG7` 같은 것)이 보이면
+  `https://docs.google.com/spreadsheets/d/<id>/edit?gid=<gid>#gid=<gid>&range=<셀>` 을 만들어 새 탭으로 엽니다.
+  담당자별 기본 시트는 `kkoomi→living`, `gomdeng→beauty`, `porori→health` 입니다.
+- gid 가 **0** 인 탭은 Google Sheets 가 주소의 `range` 를 무시합니다 — 탭은 그대로 열리지만 셀까지는 잡히지 않습니다
+  (2026-11-30 실제 확인). 그런 탭은 탭 단위 이동으로 동작합니다.
+- 이 노드는 **로그인한 허용 계정에만** 내려가는 `/officeData/office/links` 에만 싣습니다(공개 저장소·GitHub Pages 금지).
+  시트 ID·gid 를 바꿔야 할 때는 여기만 고치고 `scripts/build_data.py` → `scripts/push_rtdb.py` 를 돌립니다.
 
 ---
 
@@ -342,6 +364,7 @@ GitHub Actions(`.github/workflows/update-metrics.yml`)가 KST 06:00 · 12:00 · 
 | 대상 | 쓰는 법 |
 | --- | --- |
 | 블로그 ID·핸들 | `handle` 은 `비공개`. 실제 ID 는 Actions Secrets 에만 |
+| 개인 시트 ID·탭 gid | 공개 저장소 금지 — 로그인한 허용 계정에만 내려가는 `/officeData/office/links` 에만 (`links.sheets`) |
 | 실제 업체·캠페인명 | 가운데를 `*` 로 — `아**셀 1차`, `천*재`, `다*`, `통****상` |
 | 금액·정산 | 쓰지 않음 |
 | 가족·건강·인증·고객 정보 | 쓰지 않음 |
