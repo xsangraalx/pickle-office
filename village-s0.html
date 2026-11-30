@@ -865,7 +865,7 @@ class Batch {
         let best = -1e9;
         for (let f = 0; f < floors.length; f++) if (y >= floors[f] - 0.02 && floors[f] > best) best = floors[f];
         let a = 1;
-        if (best > -1e8) a = 0.66 + 0.34 * Math.min(1, Math.max(0, (y - best) / 0.62));
+        if (best > -1e8) a = 0.58 + 0.42 * Math.min(1, Math.max(0, (y - best) / 0.7));
         col[i * 3] = a; col[i * 3 + 1] = a; col[i * 3 + 2] = a;
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -995,7 +995,7 @@ const hemi = new THREE.HemisphereLight(0xDCEAF6, 0x9DB18C, 0.46);
 scene.add(hemi);
 const amb = new THREE.AmbientLight(0xFFF6E6, 0.05);
 scene.add(amb);
-const sun = new THREE.DirectionalLight(0xFFF0D2, 2.45);
+const sun = new THREE.DirectionalLight(0xFFF0D2, 2.3);
 sun.position.set(26, 46, 24);
 sun.castShadow = true;
 const SHADOW_START = window.innerWidth < 900 ? 1024 : 1536;
@@ -1335,7 +1335,7 @@ function flushContactShadows(parent) {
   const merged = mergeGeometries(geos, false);
   geos.forEach(g => g.dispose());
   CS_MAT = new THREE.MeshBasicMaterial({
-    map: csTexture(), color: 0x2E2418, transparent: true, opacity: 0.5,
+    map: csTexture(), color: 0x2E2418, transparent: true, opacity: 0.55,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.FrontSide
   });
   const mesh = new THREE.Mesh(merged, CS_MAT);
@@ -1955,7 +1955,14 @@ function buildHq(def) {
   box(0.06, 2.2, 0.06, METAL(), { x: W / 2 - 0.5, y: B0 + H + 1.4, z: -D / 2 + 0.4 });
   box(0.9, 0.55, 0.04, ctx.col, { x: W / 2 - 0.05, y: B0 + H + 2.25, z: -D / 2 + 0.4 });
 
-  roofGable(ctx, 0.95, 0.4);
+  // 뒷지붕 — 내부 보기에서 숨긴다
+  (function rearRoof() {
+    const grp = new THREE.Group();
+    grp.name = 'hq-roof-rear';
+    roofGableDyn(ctx, grp, 0.95, 0.4);
+    ctx.g.add(grp);
+    ctx.g.userData.facade.roofRear = grp;
+  })();
   // 정면 지붕(앞 절반) — 내부 보기에서 숨긴다
   (function frontRoof() {
     const ov = 0.62, pitch = 0.4;
@@ -3240,8 +3247,8 @@ const S0 = {
 const TIME_PRESETS = {
   DAY: {
     label: '낮',
-    sun: { color: 0xFFF0D2, intensity: 2.45, dir: [0.42, 0.82, 0.38] },
-    hemi: { sky: 0xDCEAF6, ground: 0x9DB18C, intensity: 0.46 },
+    sun: { color: 0xFFF0D2, intensity: 2.3, dir: [0.42, 0.82, 0.38] },
+    hemi: { sky: 0xDCEAF6, ground: 0x9DB18C, intensity: 0.42 },
     amb: 0.05,
     fill: { color: 0xD9E9FF, intensity: 0.18 },
     sky: { top: 0xE4EFE0, mid: 0xFCF8EE, bot: 0xF4EBD8 },
@@ -3434,6 +3441,7 @@ function updateFacade(camPos) {
   const st = S0.facadeState;
   // 지붕(앞 절반)과 문
   if (f.roofFront) f.roofFront.visible = mode !== 'INTERIOR';
+  if (f.roofRear) f.roofRear.visible = mode !== 'INTERIOR';
   if (f.infill) f.infill.visible = mode !== 'INTERIOR';
   if (f.door) f.door.rotation.y = mode === 'INTERIOR' ? -1.15 : 0;
   if (mode !== 'INTERIOR') {
@@ -3776,8 +3784,8 @@ window.PAV_S0 = {
 /* ---------- S0-14 CC0 가구(GLTF) 소수 적용·병합 ---------- */
 const KAYKIT_BASE = 'assets/3d/kaykit-furniture/';
 const FURNITURE = [
-  { file: 'chair_A_wood.gltf', building: 'hq', x: 1.05, z: -2.75, ry: Math.PI * 0.92, h: 0.95, kind: 'chair' },
-  { file: 'lamp_table.gltf', building: 'hq', x: 1.25, z: -1.15, ry: 0, h: 0.62, kind: 'lamp' },
+  { file: 'chair_A_wood.gltf', building: 'hq', x: 1.05, z: -2.75, y: 2.35, ry: Math.PI * 0.92, h: 0.95, kind: 'chair' },
+  { file: 'lamp_table.gltf', building: 'hq', x: 1.25, z: -1.15, y: 2.35, ry: 0, h: 0.62, kind: 'lamp' },
   { file: 'cactus_medium_A.gltf', building: 'hq', x: 1.2, z: 2.75, ry: 0.4, h: 0.98, kind: 'plant' },
   { file: 'shelf_B_small_decorated.gltf', building: 'hq', x: 4.5, z: -1.35, ry: -Math.PI / 2, h: 1.25, kind: 'shelf' },
   { file: 'rug_rectangle_A.gltf', building: 'cafe', x: 2.6, z: 1.5, ry: 0, h: 0.02, kind: 'rug' },
@@ -3805,7 +3813,7 @@ function loadFurniture() {
           : targetH / Math.max(0.0001, size.y);
         const g = S0_GROUPS[item.building];
         const m = new THREE.Matrix4();
-        const t = new THREE.Matrix4().makeTranslation(item.x, GROUND_Y + B0 + 0.02, item.z);
+        const t = new THREE.Matrix4().makeTranslation(item.x, GROUND_Y + B0 + 0.02 + (item.y || 0), item.z);
         const r = new THREE.Matrix4().makeRotationY(item.ry);
         const sc = new THREE.Matrix4().makeScale(s, s, s);
         const off = new THREE.Matrix4().makeTranslation(-center.x, -box.min.y, -center.z);
