@@ -1000,6 +1000,7 @@ table.ms-table tr[hidden]{display:none!important}
 #view-chat{--chat-chrome:calc(var(--hdr-h,62px) + var(--tabbar-h,66px));height:calc(100vh - var(--chat-chrome) - 26px);height:calc(100dvh - var(--chat-chrome) - 26px);min-height:640px;margin-bottom:14px;display:flex;flex-direction:column}
 #view-chat.is-locked{height:auto;min-height:0}
 #chat-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#chat-body[hidden]{display:none!important}
 #view-chat .chat-log-wrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #view-chat .chat-log{flex:1 1 auto;height:auto;min-height:0;max-height:none}
 /* 아주 낮은 화면(최소 높이에 걸리는 경우)에는 페이지가 조금 스크롤될 수 있어,
