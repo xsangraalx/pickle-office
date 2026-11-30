@@ -58,6 +58,10 @@ ul,ol{list-style:none}
 .brand h1{font-size:16px;font-weight:800;letter-spacing:-.3px;line-height:1.2}
 .brand p{font-size:11.5px;color:var(--ink-3);font-weight:600}
 .top-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.village-link{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--saged);text-decoration:none;padding:6px 11px 6px 9px;border-radius:999px;border:1px solid #D9E3D3;background:rgba(255,255,255,.78);white-space:nowrap;transition:.16s ease;box-shadow:0 1px 0 #fff inset}
+.village-link svg{width:15px;height:15px;flex:none}
+.village-link:hover{background:var(--sage-l,#EEF3EC);border-color:#BBCDB4;transform:translateY(-1px)}
+@media(max-width:700px){.village-link span{display:none}.village-link{padding:6px 8px}}
 .clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;letter-spacing:.3px}
 .clock small{font-weight:700;font-size:11px;color:var(--ink-3);margin-left:4px;letter-spacing:0}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,253,249,.8);color:var(--ink-2)}
@@ -1551,6 +1555,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       </div>
     </div>
     <div class="top-right">
+      <a class="village-link" href="village.html" title="Pickle AI Village — 3D 마을 열기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l7.5 8H16v8H8v-8H4.5z"/><path d="M10 19.5v-4h4v4"/></svg><span>AI Village</span>
+      </a>
       <span class="pill" id="sync-pill"><span class="led"></span><span id="sync-text">동기화 확인 중</span></span>
       <button class="sync-all" id="sync-all" type="button" hidden>🔄 전체 동기화</button>
       <span class="clock" id="clock">--:--<small id="clock-date"></small></span>
