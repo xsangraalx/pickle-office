@@ -10,6 +10,10 @@
 </style>
 </head>
 <body>
-<div class="wrap"><iframe src="./village.html?w=390" title="village 390"></iframe></div>
+<div class="wrap"><iframe id="vf" src="./village.html?w=390" title="village 390"></iframe></div>
+<script>
+  var q = location.search.replace(/^\?/, '');
+  document.getElementById('vf').src = './village.html?w=390' + (q ? '&' + q : '');
+</script>
 </body>
 </html>
