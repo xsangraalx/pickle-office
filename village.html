@@ -564,6 +564,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+/* 콘솔 에러 0건 확인용 수집기 */
+window.__pavErrors = window.__pavErrors || [];
+window.addEventListener('error', (e) => { try { window.__pavErrors.push(String(e.message || e.error)); } catch (_) { } });
+window.addEventListener('unhandledrejection', (e) => { try { window.__pavErrors.push('promise: ' + String(e.reason)); } catch (_) { } });
+
 /* ------------------------------------------------------------
    0. 데이터 — 공개 가능한 조직 정보만 담는다.
       (건강·가족·자산·보유수량·매입단가·API 키 등 민감정보 없음)
@@ -2861,6 +2866,7 @@ function tick(now) {
 requestAnimationFrame(tick);
 loadWeather();
 
+window.__pavReady = true;
 window.PICKLE_VILLAGE = {
   version: 'phase1', buildings: BUILDINGS.length, zones: ZONES.length, staff: Object.keys(STAFF).length,
   get camera() { return { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) }; },
