@@ -1282,16 +1282,20 @@ function roofButterfly(ctx, pitch = 0.3) {
 function roofPergola(ctx) {
   const { W, D, H, box, colD, trim } = ctx;
   const y = B0 + H;
-  for (let i = 0; i < 7; i++) {
-    const z = -D / 2 + 0.6 + (i / 6) * (D - 1.2);
+  const front = D * 0.16;
+  const depth = D / 2 + 0.9 - front;
+  const cz = front - depth / 2;
+  for (let i = 0; i < 5; i++) {
+    const z = cz - depth / 2 + 0.7 + (i / 4) * (depth - 1.4);
     box(W + 1.5, 0.1, 0.18, colD, { y: y + 0.34, z });
   }
-  box(W + 1.6, 0.14, 0.22, trim, { y: y + 0.48, z: -D / 2 + 0.2 });
-  box(W + 1.6, 0.14, 0.22, trim, { y: y + 0.48, z: D / 2 - 0.2 });
+  box(W + 1.6, 0.14, 0.22, trim, { y: y + 0.48, z: cz - depth / 2 + 0.15 });
+  box(W + 1.6, 0.14, 0.22, trim, { y: y + 0.48, z: cz + depth / 2 - 0.15 });
   [-W / 2 - 0.3, W / 2 + 0.3].forEach(x => {
-    box(0.22, 0.5, 0.22, trim, { x, y: y + 0.22, z: D / 2 - 0.3 });
-    box(0.22, 0.5, 0.22, trim, { x, y: y + 0.22, z: -D / 2 + 0.3 });
+    box(0.22, 0.5, 0.22, trim, { x, y: y + 0.22, z: cz - depth / 2 + 0.25 });
+    box(0.22, 0.44, 0.22, trim, { x, y: y + 1.0, z: front });
   });
+  box(W + 1.6, 0.12, 0.18, trim, { y: y + 1.22, z: front });
 }
 
 /* --- 가구 --- */
@@ -1569,6 +1573,8 @@ function buildMeeting(def) {
   B.add(new THREE.BoxGeometry(2.4, 0.16, 0.6), M(0xEFE1C9, { rough: 0.95 }), { y: 0.18, z: R + 1.15 });
   // 벽 (앞면 열림 120°)
   B.add(new THREE.CylinderGeometry(R, R, H, 44, 1, true, Math.PI / 3, Math.PI * 4 / 3), wallMat, { y: B0 + H / 2 });
+  const linerMat = new THREE.MeshStandardMaterial({ color: 0xFBF3E5, roughness: 0.92, side: THREE.DoubleSide });
+  B.add(new THREE.CylinderGeometry(R - 0.07, R - 0.07, H - 0.12, 44, 1, true, Math.PI / 3, Math.PI * 4 / 3), linerMat, { y: B0 + H / 2 });
   B.add(new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.95, 44, 1, true, Math.PI / 3, Math.PI * 4 / 3), glassMat, { y: B0 + H - 0.62 });
   B.add(new THREE.TorusGeometry(R + 0.04, 0.1, 6, 56), ctx.trim, { y: B0 + H, rx: Math.PI / 2 });
   B.add(new THREE.TorusGeometry(R + 0.04, 0.13, 6, 56), ctx.trim, { y: B0 + H - 1.16, rx: Math.PI / 2 });
@@ -1763,13 +1769,14 @@ function buildInvestment(def) {
   B.add(new THREE.CylinderGeometry(R + 0.1, R + 0.1, 0.2, 8), ctx.floor, { y: B0 + 0.05, ry: Math.PI / 8 });
   // 8각 벽 (앞 120° 열림)
   B.add(new THREE.CylinderGeometry(R, R, H, 8, 1, true, Math.PI / 3, Math.PI * 4 / 3), wallMat, { y: B0 + H / 2, ry: Math.PI / 8 });
+  const linerMat = new THREE.MeshStandardMaterial({ color: 0xFBF3E5, roughness: 0.92, side: THREE.DoubleSide });
+  B.add(new THREE.CylinderGeometry(R - 0.07, R - 0.07, H - 0.12, 8, 1, true, Math.PI / 3, Math.PI * 4 / 3), linerMat, { y: B0 + H / 2, ry: Math.PI / 8 });
   B.add(new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.85, 8, 1, true, Math.PI / 3, Math.PI * 4 / 3), glassMat, { y: B0 + H - 0.6, ry: Math.PI / 8 });
   B.add(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.16, 8), ctx.trim, { y: B0 + H - 0.02, ry: Math.PI / 8 });
   B.add(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.14, 8), ctx.trim, { y: B0 + 0.2, ry: Math.PI / 8 });
   // 링 지붕 + 난간 (가운데를 열어 내부가 보이게)
-  const ringRoof = new THREE.RingGeometry(R - 0.95, R + 0.4, 8, 1, Math.PI / 8);
+  const ringRoof = new THREE.RingGeometry(R - 0.5, R + 0.36, 8, 1, Math.PI / 8);
   B.add(ringRoof, ctx.trim, { y: B0 + H + 0.16, rx: -Math.PI / 2 });
-  B.add(new THREE.BoxGeometry(R * 1.2, 0.22, R * 0.9), ctx.trim, { y: B0 + H + 0.14, z: -R * 0.45 });
   B.add(new THREE.TorusGeometry(R + 0.32, 0.07, 6, 8), ctx.colD, { y: B0 + H + 0.42, rx: Math.PI / 2, ry: Math.PI / 8 });
   // 옥상 안테나 · 관측 돔
   B.add(new THREE.SphereGeometry(0.85, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), ctx.colL, { x: 1.1, y: B0 + H + 0.3, z: -1.2, sy: 0.8 });
@@ -1877,7 +1884,9 @@ function buildLifeHouse(def) {
   shell(ctx);
   // 큰 창 (앞 양쪽 유리)
   box(1.9, 2.2, 0.09, GLASS(), { x: -W / 2 + 1.4, y: B0 + 1.35, z: D / 2 - 0.2 });
-  box(2.1, 2.35, 0.14, ctx.trim, { x: -W / 2 + 1.4, y: B0 + 1.35, z: D / 2 - 0.13 });
+  box(0.11, 2.35, 0.14, ctx.trim, { x: -W / 2 + 0.42, y: B0 + 1.35, z: D / 2 - 0.16 });
+  box(0.11, 2.35, 0.14, ctx.trim, { x: -W / 2 + 2.38, y: B0 + 1.35, z: D / 2 - 0.16 });
+  box(2.05, 0.12, 0.14, ctx.trim, { x: -W / 2 + 1.4, y: B0 + 2.5, z: D / 2 - 0.16 });
   box(1.6, 0.06, 0.1, ctx.trim, { x: -W / 2 + 1.4, y: B0 + 1.35, z: D / 2 - 0.24 });
   // 벽난로
   box(1.7, 1.5, 0.45, M(0xE9DCC8, { rough: 0.9 }), { x: 1.6, y: B0 + 0.75, z: -D / 2 + 0.5 });
