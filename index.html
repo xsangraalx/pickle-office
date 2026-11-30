@@ -1339,11 +1339,11 @@ table.ms-table tr[hidden]{display:none!important}
   .lm-panel{width:100%;max-height:90dvh;border-radius:20px 20px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .lm-form{grid-template-columns:1fr}
 }
-@media (max-width:430px){
-  /* 390px — 탭 이름이 잘리거나 두 줄로 깨지지 않게: 글자를 화면 폭에 맞춰 줄이고(최소 9.5px),
+@media (max-width:560px){
+  /* 390~560px — 탭 이름이 잘리거나 두 줄로 깨지지 않게: 글자를 화면 폭에 맞춰 줄이고,
      미확인 배지는 탭 폭을 먹지 않도록 모서리에 띄워 이름이 온전히 보이게 합니다. */
   .modetabs{gap:4px;padding:4px;border-radius:14px}
-  .modetab{position:relative;font-size:clamp(9.5px,2.75vw,11px);gap:4px;padding:9px 3px;letter-spacing:-.4px;line-height:1.2;white-space:nowrap}
+  .modetab{position:relative;font-size:clamp(9px,2.6vw,12px);gap:4px;padding:8px 3px;letter-spacing:-.4px;line-height:1.2;white-space:nowrap}
   .modetab .mt-ico{flex:none;line-height:1;font-size:1em}
   .modetab .mt-t{white-space:nowrap}
   .modetab .mt-badge{position:absolute;top:-2px;right:0;min-width:15px;height:15px;font-size:9px;box-shadow:0 0 0 2px #FFFDF9}
