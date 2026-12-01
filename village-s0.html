@@ -705,13 +705,10 @@ a{color:inherit}
       <button class="iconbtn" id="btnSearch" aria-label="검색 열기" title="검색">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
       </button>
-      <button class="iconbtn" id="btnBell" aria-label="알림센터" title="알림센터">
+      <button class="iconbtn" id="btnBell" aria-label="통합 알림센터" title="통합 알림센터 — 알림 · 승인">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4 1.3 5.4 1.8 6.1.3.4 0 .9-.5.9H5.2c-.5 0-.8-.5-.5-.9.5-.7 1.8-2.1 1.8-6.1z"/><path d="M10 19.5a2.1 2.1 0 0 0 4 0"/></svg>
         <span class="dot" id="bellDot"></span>
-      </button>
-      <button class="iconbtn approval" id="btnApproval" aria-label="승인 요청" title="승인 요청 — 연동 대기">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h9.5L19 9v10.5H5z"/><path d="M8 13.5l2.4 2.4L16 10.5"/></svg>
-        <span class="abadge" id="approvalBadge">—</span>
+        <span class="abadge" id="bellBadge" hidden>—</span>
       </button>
       <button class="iconbtn" id="btnSettings" aria-label="설정" title="설정">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.6a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>
@@ -4029,6 +4026,42 @@ function sysAuthLine() {
         : '승인 전 · 세션 없음';
   return `<p class="sysline">비공개 연결: ${label}</p>`;
 }
+function badgeCounts() {
+  const snap = sysApi() ? sysApi().officeSnapshot() : null;
+  const demoSnap = Boolean(snap && snap.status === 'demo');
+  const view = ceoApi() ? ceoApi().officeData() : null;
+  if (!demoSnap && !view) return null;
+  const approvals = view ? view.approvals.length
+    : (demoSnap ? snap.approvals.filter(a => a.status === 'pending').length : 0);
+  /* 승인 요청 알림은 승인 건으로 이미 세므로 중복해서 더하지 않는다 */
+  const notifications = demoSnap
+    ? snap.notifications.filter(n => !n.readAt && !n.resolvedAt && n.type !== 'approval_request').length
+    : 0;
+  return { approvals, notifications, total: approvals + notifications };
+}
+function allRowsHtml() {
+  const snap = sysApi() ? sysApi().officeSnapshot() : null;
+  const demoSnap = Boolean(snap && snap.status === 'demo');
+  const view = ceoApi() ? ceoApi().officeData() : null;
+  if (!demoSnap && !view) {
+    return `<div class="block"><div class="bt">통합 알림센터 <span class="pending">연동 대기</span></div><p>알림과 승인은 인증 후에만 연결됩니다. 확인할 수 없는 숫자는 표시하지 않습니다.</p></div>`;
+  }
+  const approvals = view ? view.approvals : (demoSnap ? snap.approvals.filter(a => a.status === 'pending') : []);
+  const notifs = demoSnap ? snap.notifications.filter(n => n.type !== 'approval_request') : [];
+  const unread = notifs.filter(n => !n.readAt && !n.resolvedAt);
+  const read = notifs.filter(n => n.readAt || n.resolvedAt);
+  const items = [
+    ...approvals.map(a => ({ tag: '승인', urgent: true, title: a.title || '승인 요청', from: a.owner || '', detail: `${a.kind || ''}${a.due ? ' · 마감 ' + a.due : ''}${a.ask ? ' · ' + a.ask : ''}` })),
+    ...unread.map(n => ({ tag: '알림', urgent: n.priority === 'high' || n.priority === 'urgent' || n.type === 'task_overdue', title: n.title, from: '', detail: n.message || '', at: n.createdAt })),
+    ...read.map(n => ({ tag: '알림', urgent: false, title: n.title, from: '', detail: n.message || '', at: n.createdAt, done: true }))
+  ];
+  if (!items.length) return '<div class="block"><div class="bt">처리할 항목 없음 <span class="pending">0건</span></div><p>미확인 알림과 미처리 승인이 없습니다.</p></div>';
+  return `<div class="block" style="margin-bottom:8px"><div class="bt">통합 알림센터 ${items.length}건 <span class="pending">알림 + 승인</span></div><p>승인은 실행이 아니라 확인·문구 복사입니다. 실행 권한은 대표님에게 있습니다.</p></div>` +
+    items.map(i => `<div class="note-item"><span class="ni">${i.tag === '승인' ? '◻' : i.done ? '✓' : '·'}</span>
+      <div class="nt"><b>${i.title} <span class="mini">${i.tag}${i.from ? ' · ' + i.from : ''}${i.urgent ? ' · 긴급' : ''}${i.done ? ' · 확인함' : ''}</span></b>
+      <p>${i.detail || ''}</p></div></div>`).join('');
+}
+
 function dataSection(b) {
   const head = '<div class="sec-h">데이터 연동 <span class="num">Data</span></div>';
   const api = sysApi();
@@ -4107,13 +4140,23 @@ function refreshSystemUI() {
   const snap = api ? api.officeSnapshot() : null;
   const demoSnap = Boolean(snap && snap.status === 'demo');
   const pending = demoSnap ? snap.approvals.filter(a => a.status === 'pending').length : null;
+  /* 통합 알림센터 — 미확인 알림 + 미처리 승인을 중복 없이 합산한다(승인 알림은 승인 건으로만 센다). */
+  const counts = badgeCounts();
+  const bellBadgeEl = el('bellBadge');
+  if (bellBadgeEl) {
+    if (counts === null) { bellBadgeEl.hidden = true; bellBadgeEl.textContent = ''; }
+    else { bellBadgeEl.hidden = counts.total === 0; bellBadgeEl.textContent = String(counts.total); }
+  }
+  const bellBtn = el('btnBell');
+  if (bellBtn) {
+    bellBtn.title = counts === null
+      ? '통합 알림센터 — 연동 대기(숫자 표시 안 함)'
+      : `통합 알림센터 — 알림 ${counts.notifications} · 승인 ${counts.approvals}`;
+  }
   const ab = el('approvalBadge');
   if (ab) ab.textContent = pending === null ? '—' : String(pending);
-  const btn = el('btnApproval');
-  if (btn) btn.title = pending === null ? '승인 요청 — Office 연동 대기' : `승인 요청 — 대기 ${pending}건 (합성 데모)`;
-  const unread = demoSnap ? snap.notifications.filter(n => !n.readAt && !n.resolvedAt).length : 0;
   const dot = el('bellDot');
-  if (dot) dot.classList.toggle('has-dot', demoSnap && unread > 0);
+  if (dot) dot.classList.toggle('has-dot', Boolean(counts && counts.total > 0));
   const infoPane = el('tab-info');
   if (infoPane) renderInfo(selectedId || 'hq');
   const briefPane = el('tab-brief');
@@ -4219,7 +4262,7 @@ function showTab(name, silent) {
 const FEATURES = [
   { label: 'CEO 모닝 브리핑', short: '브리핑', hint: '패널', run: () => { showTab('brief'); openSheet('right'); } },
   { label: '통합 업무 지시', short: '지시', hint: '지시', run: () => focusCmd() },
-  { label: '알림센터', hint: '알림', run: () => openDrawer('notes') },
+  { label: '알림센터', hint: '알림 · 승인', run: () => openDrawer('all') },
   { label: '활동 기록', short: '기록', hint: 'Office', run: openActivityModal },
   { label: '승인 요청', hint: '승인', run: () => openDrawer('approve') },
   { label: '통합 일정', short: '일정', hint: '바로가기', run: () => openInfoModal('schedule') },
@@ -4927,15 +4970,16 @@ function openDrawer(kind) {
     <div class="note-item"><span class="ni">→</span><div class="nt"><b>기존 승인 대기함</b><p>현재 승인 항목은 index.html의 ‘01 대표 필수 확인’에서 확인할 수 있습니다.</p></div></div>
     <div style="margin-top:12px"><button class="btn primary" id="goBoard" type="button">기존 현황판 열기</button></div>`;
   root.innerHTML = `
-    <div class="dr-head"><div><h2>${kind === 'settings' ? '설정' : kind === 'approve' ? '승인 요청' : kind === 'deadlines' ? '마감 센터' : kind === 'inbox' ? '통합 수신함' : '알림센터'}</h2><p class="sub">${kind === 'settings' ? '화면 · 성능 · 초기화' : kind === 'deadlines' ? '마감 · 유형 · 담당' : kind === 'inbox' ? '질문 · 승인 · 오류 · 제안' : 'Phase 1 · 연동 상태'}</p></div>
+    <div class="dr-head"><div><h2>${kind === 'settings' ? '설정' : kind === 'approve' ? '승인 요청' : kind === 'deadlines' ? '마감 센터' : kind === 'inbox' ? '통합 수신함' : '통합 알림센터'}</h2><p class="sub">${kind === 'settings' ? '화면 · 성능 · 초기화' : kind === 'deadlines' ? '마감 · 유형 · 담당' : kind === 'inbox' ? '질문 · 승인 · 오류 · 제안' : '알림 · 승인 통합'}</p></div>
       <button class="dr-close" id="drClose" type="button" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     ${kind !== 'settings' ? `<div class="dr-tabs">
-      <button class="drtab ${kind === 'notes' ? 'is-on' : ''}" data-dt="notes" type="button">알림</button>
+      <button class="drtab ${kind === 'all' || kind === 'notes' ? 'is-on' : ''}" data-dt="all" type="button">전체</button>
+      <button class="drtab ${kind === 'notifications' ? 'is-on' : ''}" data-dt="notifications" type="button">알림</button>
       <button class="drtab ${kind === 'approve' ? 'is-on' : ''}" data-dt="approve" type="button">승인</button>
       <button class="drtab ${kind === 'deadlines' ? 'is-on' : ''}" data-dt="deadlines" type="button">마감</button>
       <button class="drtab ${kind === 'inbox' ? 'is-on' : ''}" data-dt="inbox" type="button">수신함</button>
     </div>` : ''}
-    <div class="dr-body" id="drBody">${kind === 'settings' ? settings : kind === 'approve' ? approve : kind === 'deadlines' ? deadlineRowsHtml() : kind === 'inbox' ? inboxRowsHtml() : noteItems}</div>`;
+    <div class="dr-body" id="drBody">${kind === 'settings' ? settings : kind === 'approve' ? approvalBlock + '<div class="note-item"><span class="ni">→</span><div class="nt"><b>기존 승인 대기함</b><p>승인 실행은 index.html의 ‘01 대표 필수 확인’에서 문구를 복사해 진행합니다.</p></div></div>' : kind === 'deadlines' ? deadlineRowsHtml() : kind === 'inbox' ? inboxRowsHtml() : kind === 'notifications' ? noteItems : allRowsHtml()}</div>`;
   root.hidden = false;
   drawerOpen = true;
   scrimOn('drawer');
@@ -5014,7 +5058,7 @@ function renderZones2() { /* 목록은 초기 렌더 그대로 사용 */ }
 const DOCK = [
   { id: 'brief', label: 'CEO 모닝 브리핑', icon: 'sun', run: () => { showTab('brief'); openSheet('right'); } },
   { id: 'cmd', label: '통합 업무 지시', icon: 'prompt', run: focusCmd },
-  { id: 'bell', label: '알림센터', short: '알림', icon: 'bell', run: () => openDrawer('notes') },
+  { id: 'bell', label: '알림센터', short: '알림', icon: 'bell', run: () => openDrawer('all') },
   { id: 'log', label: '활동 기록', icon: 'log', run: openActivityModal },
   { sep: true },
   { id: 'cal', label: '통합 일정', icon: 'calendar', run: () => openInfoModal('schedule') },
@@ -5053,8 +5097,7 @@ el('btnSearch').addEventListener('click', () => {
   if (window.innerWidth <= 900) openSearchModal();
   else { searchInput.focus(); searchInput.select(); }
 });
-el('btnBell').addEventListener('click', () => openDrawer('notes'));
-el('btnApproval').addEventListener('click', () => openDrawer('approve'));
+el('btnBell').addEventListener('click', () => openDrawer('all'));
 const socChipEl = el('socChip');
 if (socChipEl) socChipEl.addEventListener('click', openScheduleModal);
 const mSocEl = el('mSoc');
@@ -5099,13 +5142,14 @@ function hideHint() {
   clearTimeout(hintTimer);
 }
 
-/* 상단 버튼 점 */
+/* 상단 버튼 점 — 배지는 refreshSystemUI 가 실제 값으로 채운다 */
 el('bellDot').classList.add('has-dot');
-el('btnBell').classList.add('has-dot');
 
-/* 승인 배지 — 확인 불가 값은 숫자로 만들지 않는다 */
-el('approvalBadge').textContent = '—';
-el('btnApproval').title = '승인 요청 — 데이터 연동 대기';
+/* 통합 알림센터 — 승인 배지는 벨 배지로 합쳤다(미연결이면 숫자를 만들지 않는다) */
+(() => {
+  const badge = el('bellBadge');
+  if (badge) badge.hidden = true;
+})();
 
 /* ============================================================
    Phase 1.1 S0 — 프리셋 · 단면 전환 · 계측 · Phase 2 데이터
@@ -6402,7 +6446,7 @@ const s1Desktop = matchMedia('(min-width:901px)');
 let s1PinnedTab = null;
 for(const button of document.querySelectorAll('[data-s1]')){
   const kind=button.dataset.s1, side=kind==='left'?'left':'right';
-  if(kind==='notes'){button.addEventListener('click',()=>openDrawer('notes'));continue;}
+  if(kind==='notes'){button.addEventListener('click',()=>openDrawer('all'));continue;}
   const panel=el('panel-'+side);
   let leaveTimer;
   const clear=()=>clearTimeout(leaveTimer);
