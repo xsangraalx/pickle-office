@@ -412,7 +412,9 @@ a{color:inherit}
   .dbtn svg{width:16px;height:16px}
   .dock-in .dbtn .t-full{display:none}
   .dock-in .dbtn .t-short{display:inline;font-size:8.5px;font-weight:800;letter-spacing:-.2px}
-  .s0bar{bottom:calc(var(--dock) + 6px) !important;max-width:calc(100% - 12px)}
+  .s0bar{bottom:calc(var(--dock) + 6px) !important;max-width:calc(100% - 12px);flex-wrap:nowrap;overflow-x:auto;padding:4px 6px;gap:4px;border-radius:11px}
+  .s0bar>span,.s0bar label,.s0bar button,.s0bar select{font-size:9px;flex:none;white-space:nowrap}
+  .s0bar .s0stat{display:none}
   .stage-tools{bottom:calc(var(--dock) + 52px + env(safe-area-inset-bottom)) !important}
   .hint{bottom:calc(var(--dock) + 56px + env(safe-area-inset-bottom)) !important}
   .toast{bottom:calc(var(--dock) + 56px + env(safe-area-inset-bottom)) !important}
@@ -4926,10 +4928,9 @@ function updateDistanceFog() {
   if (!scene.fog) return;
   const preset = TIME_PRESETS[S0.timePreset] || TIME_PRESETS.DAY;
   const dist = camera.position.distanceTo(controls.target);
-  /* 카메라가 멀어지면 안개도 같은 비율로 밀어 낸다(모바일 세로 화면에서 마을이 뿌옇게 지지 않도록) */
-  const k = Math.max(1, dist / FOG_REFERENCE_DISTANCE);
-  scene.fog.near = preset.fog.near * k;
-  scene.fog.far = preset.fog.far * k;
+  const offset = Math.max(0, dist - FOG_REFERENCE_DISTANCE);
+  scene.fog.near = preset.fog.near + offset;
+  scene.fog.far = preset.fog.far + offset;
 }
 
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
