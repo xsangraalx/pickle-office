@@ -4245,11 +4245,19 @@ function plDataset() {
       }, meta));
     }
   });
+  /* 데모에서만 연도별 단계·요약을 '합성'으로 채워 로드맵 카드가 데이터로 채워지는 경로를 보여 준다. */
+  const roadmap = {};
+  if (demo) {
+    for (let i = 0; i < PL_PLAN_SPAN; i++) {
+      const yy2 = PL_BASE_YEAR + i;
+      roadmap[String(yy2)] = { stage: `합성 ${i + 1}단계`, summary: `합성 단계 요약 ${plPad2(i + 1)}`, quarters: [1, 2, 3, 4] };
+    }
+  }
   const ds = {
     version: '3.0', year: PL_STATE.year, vision: null, timezone: 'Asia/Seoul', approval: null,
     areas, goals,
     buckets: PL_BUCKET_IDS.map((id, i) => ({ id, title: demo ? `합성 버킷 ${plPad2(i + 1)}` : null, goal_ids: [] })),
-    roadmap: {}, sources: [], rules: { roles: {} }, years: []
+    roadmap, sources: [], rules: { roles: {} }, years: []
   };
   ds.years = plYearList(ds);
   PL_STATE.years = ds.years;
