@@ -30,6 +30,17 @@
 두 수정 뒤 실제 브라우저에서 게이트가 `signed_out` 잠금 화면까지 정상 부팅한다(`downloads/village-rc1-screenshots/01·02`).
 접근제어 테스트 12파일·어댑터 테스트는 수정 전후 모두 통과한다.
 
+### 패키지 원본과 다른 파일 (3개, 의도된 것)
+
+| 파일 | 차이 | 이유 |
+| --- | --- | --- |
+| `integration/access-control/hash.mjs` | node:crypto 제거·순수 JS SHA-256 | 브라우저 부팅 버그 수정(위 2절) |
+| `integration/access-control/village-adapter.mjs` | private-gate Node 전용 동적 import | 같은 버그 수정 |
+| `modules/office/village-view.mjs` | f7d8f5f 판 유지(패키지본 아님) | 패키지본이 `buildingMappingStatus` 를 `"pending"` 하드코딩한 **구버전**이라 계약 값(`BUILDING_MAPPING_STATUS`=confirmed)을 읽는 현재 판을 덮지 않음 |
+
+`integration/preview/*.html` 2개는 테스트(`tests/functional-upgrade/preview.test.mjs`)가 빌드 시각 주석만 다시 쓰므로
+테스트를 돌리면 작업 트리에 시각 차이만 남는다(내용 동일). 커밋은 패키지 원본 바이트로 되돌려 둔다.
+
 ## 3. 화면 연결 (village-s0.html)
 
 - 상단: 잠금 게이트(Firebase compat → `js/village-access-boot.js`) → 기존 3D 모듈.
