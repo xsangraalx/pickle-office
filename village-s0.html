@@ -239,6 +239,9 @@ a{color:inherit}
   background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow-s);backdrop-filter:blur(8px);transition:.14s ease}
 .tool:hover{background:#fff;color:var(--ink);border-color:var(--line3)}
 .tool.is-on{background:var(--saged);border-color:var(--saged);color:#fff}
+.tool.view-tool{font-size:11px;font-weight:800;letter-spacing:-0.04em;white-space:nowrap}
+.tool[aria-pressed="true"]{background:var(--saged);border-color:var(--saged);color:#fff}
+@media (max-width:900px){.tool.view-tool{font-size:10px}}
 .tool svg{width:16px;height:16px}
 #labels{position:absolute;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .blabel{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;
@@ -502,9 +505,11 @@ a{color:inherit}
     <button class="tool" id="btnRotate" type="button" title="자동 회전" aria-label="자동 회전">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg>
     </button>
-    <button class="tool" id="btnOverview2" type="button" title="마일 전체 보기" aria-label="마을 전체 보기">
+    <button class="tool" id="btnOverview2" type="button" title="마을 전체 보기" aria-label="마을 전체 보기">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg>
     </button>
+    <button class="tool view-tool" id="btnViewInterior" type="button" title="선택 건물 내부 보기" aria-label="선택 건물 내부 보기" aria-pressed="false">내부</button>
+    <button class="tool view-tool" id="btnViewExterior" type="button" title="선택 건물 외관 보기" aria-label="선택 건물 외관 보기" aria-pressed="false">외관</button>
   </div>
 
   <div class="hint" id="hint">
@@ -3218,8 +3223,10 @@ el('btnSearch').addEventListener('click', () => {
 el('btnBell').addEventListener('click', () => openDrawer('notes'));
 el('btnApproval').addEventListener('click', () => openDrawer('approve'));
 el('btnSettings').addEventListener('click', () => openDrawer('settings'));
-el('btnOverview').addEventListener('click', () => overview());
-el('btnOverview2').addEventListener('click', () => overview());
+el('btnOverview').addEventListener('click', () => setView('WORLD'));
+el('btnOverview2').addEventListener('click', () => setView('WORLD'));
+el('btnViewInterior').addEventListener('click', () => setView('INTERIOR'));
+el('btnViewExterior').addEventListener('click', () => setView('EXTERIOR'));
 el('btnRotate').addEventListener('click', () => {
   prefs.autoRotate = !prefs.autoRotate;
   localStorage.setItem('pav.prefs', JSON.stringify(prefs));
@@ -3328,6 +3335,16 @@ const TIME_PRESETS = {
   }
 };
 
+const FOG_REFERENCE_DISTANCE = 139;
+function updateDistanceFog() {
+  if (!scene.fog) return;
+  const preset = TIME_PRESETS[S0.timePreset] || TIME_PRESETS.DAY;
+  const dist = camera.position.distanceTo(controls.target);
+  const offset = Math.max(0, dist - FOG_REFERENCE_DISTANCE);
+  scene.fog.near = preset.fog.near + offset;
+  scene.fog.far = preset.fog.far + offset;
+}
+
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 function applyTimePreset(name, opts = {}) {
   const T = TIME_PRESETS[name] || TIME_PRESETS.DAY;
@@ -3348,8 +3365,7 @@ function applyTimePreset(name, opts = {}) {
   }
   if (scene.fog) {
     scene.fog.color.set(T.fog.color);
-    scene.fog.near = T.fog.near;
-    scene.fog.far = T.fog.far;
+    updateDistanceFog();
   }
   renderer.toneMappingExposure = S0.exposure * T.exposure;
   LAMP().emissiveIntensity = T.lamp;
@@ -3654,7 +3670,23 @@ const LIGHTING = {
 
 /* ---------- UI (S0 컨트롤 바) ---------- */
 function savePrefs() { try { localStorage.setItem('pav.prefs', JSON.stringify(prefs)); } catch (e) { } }
+function updateUserViewUI() {
+  const mode = S0.view;
+  const buttons = [
+    ['btnOverview2', 'WORLD'],
+    ['btnViewInterior', 'INTERIOR'],
+    ['btnViewExterior', 'EXTERIOR']
+  ];
+  for (const [id, view] of buttons) {
+    const btn = el(id);
+    if (!btn) continue;
+    const active = mode === view;
+    btn.classList.toggle('is-on', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+}
 function updateS0UI() {
+  updateUserViewUI();
   const bar = el('s0bar');
   if (!bar) return;
   bar.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('is-on', b.dataset.view === S0.view));
@@ -4006,6 +4038,7 @@ function tick(now) {
   if (selRing) selRing.scale.setScalar(selRing.userData.base ? selRing.userData.base * k : selRing.scale.x);
 
   s0Tick(now);
+  updateDistanceFog();
   renderer.render(scene, camera);
   if (_s0Frame % 20 === 0) { updateS0UI(); updateS0Stats(); }
 
