@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { createVillageDataBridge } from '../../modules/data/village-bridge.mjs';
 import { createSyntheticDataset } from '../../modules/data/validation.mjs';
 import { createDataBridgeAdapter } from '../../modules/office/data-bridge.mjs';
-import { guardedPush, assertNoUnregisteredCodes, safeMessage } from '../../integration/link/office-push-guard.mjs';
+import { guardedPush, assertNoUnregisteredCodes, safeMessage, finalizeGuardResult, validateGuardResult, GUARD_RESULT_KEYS } from '../../integration/link/office-push-guard.mjs';
 import { isRegisteredErrorCode } from '../../contracts/shared-contract.mjs';
 
 const NOW = Date.UTC(2027, 5, 15, 3, 0, 0);
@@ -117,6 +117,48 @@ test('GAP4-09 공개 경로에서는 개인 지표가 어댑터 뷰로 가지 �
   const view = adapter.getViewModel({ includePrivate: true });
   const personal = (view.metrics ?? []).filter(metric => metric.scope === 'personal');
   assert.equal(personal.length, 0, '공개 스냅샷에는 personal 행이 없음');
+});
+
+test('GAP4-10 SEC-01 반환 필드는 명시적 스키마만 쓴다', () => {
+  const hostile = finalizeGuardResult({
+    accepted: false,
+    code: 'SHEET_PRIVATE_ABC',
+    codeSource: 'raw_passthrough',
+    stage: 'adapter',
+    compatibility: 'contract',
+    attempts: 99,
+    form: { period: 'marker', connection: 'contract', value: 'money', secret: 'PRIVATE_1A2B' },
+    downgradeReasons: ['PERIOD_NOT_CONFIRMED', 'lowercase secret', 'SPREADSHEET_ID_ABC', 'X'.repeat(200), 'NEGATIVE_VALUE_NOT_ACCEPTED'],
+    reportedCodeRejected: 'yes',
+    privateNote: 'PRIVATE_SENTINEL',
+    spreadsheetId: '1A2B3C4D5E6F7G8H9I0J'
+  });
+  assert.deepEqual(Object.keys(hostile).sort(), [...GUARD_RESULT_KEYS].sort());
+  assert.equal(hostile.code, 'INTERNAL_ERROR');
+  assert.equal(hostile.codeSource, 'fallback');
+  assert.equal(hostile.attempts, null, '범위 밖 시도 횟수는 버린다');
+  assert.deepEqual(Object.keys(hostile.form).sort(), ['connection', 'period', 'value']);
+  assert.deepEqual(hostile.downgradeReasons, ['PERIOD_NOT_CONFIRMED', 'NEGATIVE_VALUE_NOT_ACCEPTED'], '등록 사유만 남기고 나머지 제거');
+  assert.equal(hostile.reportedCodeRejected, false, '문자열 true 는 인정하지 않음');
+  const serialized = JSON.stringify(hostile);
+  for (const secret of ['PRIVATE_SENTINEL', '1A2B3C4D5E6F', 'spreadsheetId', 'privateNote', 'raw_passthrough']) {
+    assert.ok(!serialized.includes(secret), secret);
+  }
+  assert.equal(validateGuardResult(hostile).ok, true);
+});
+
+test('GAP4-11 모든 경로의 반환 객체가 스키마 검사를 통과한다', () => {
+  const cases = [
+    guardedPush(createDataBridgeAdapter({ clock: () => NOW }), bridge(), { clock: () => NOW }),
+    guardedPush({ applySnapshot: () => ({ accepted: false, code: 'SHEET_123' }) }, bridge(), { clock: () => NOW }),
+    guardedPush({ applySnapshot: () => 'oops' }, bridge(), { clock: () => NOW }),
+    guardedPush({ applySnapshot: () => { throw new Error('PRIVATE_RAW'); } }, bridge(), { clock: () => NOW })
+  ];
+  for (const result of cases) {
+    const validation = validateGuardResult(result);
+    assert.equal(validation.ok, true, JSON.stringify(validation));
+    assert.deepEqual(Object.keys(result).sort(), [...GUARD_RESULT_KEYS].sort());
+  }
 });
 
 for (const [name, fn] of queued) {

@@ -10,21 +10,22 @@
 | 1. SHARED-CONTRACT 최종 확정 | [`docs/SHARED-CONTRACT-FINAL.md`](docs/SHARED-CONTRACT-FINAL.md) · `contracts/shared-contract.mjs` | 확정(V1.0.0 FINAL). 잔여 2건은 소유자 대기(KNOWN) |
 | 2. 건물·직원·목표 ID 매핑 | [`contract/mapping.mjs`](contract/mapping.mjs) · `contract/scene-scan.mjs` | 10 건물 · 6 직원(4+1+1) · 64 목표 · 40 버킷, 화면 원문과 1:1 |
 | 3. Office·Data 통합 인터페이스 | [`conformance.mjs`](conformance.mjs) · [`link/office-push-guard.mjs`](link/office-push-guard.mjs) | 실제 두 모듈로 PASS 19 / KNOWN 2 / FAIL 0 |
-| 4. 비공개 인증·전송 설계 | [`docs/PRIVATE-AUTH-SPEC.md`](docs/PRIVATE-AUTH-SPEC.md) · [`auth/`](auth/) | 설계·검증 코드 완료, 배포는 승인 대기 |
+| 4. 비공개 인증·전송 설계 | [`docs/PRIVATE-AUTH-SPEC.md`](docs/PRIVATE-AUTH-SPEC.md) · [`auth/`](auth/) · [`docs/DEPLOYMENT-CHECKS.md`](docs/DEPLOYMENT-CHECKS.md) | 설계·검증 코드 완료(채티 AUTH-01~05 반영), 배포는 승인 대기 |
 | 5. 기존 로그인·RTDB 인증 재사용 검증 | `docs/PRIVATE-AUTH-SPEC.md` §1 | 재사용 가능(실측 401/200). 클라이언트 검사는 보안 통제 아님을 명시 |
 | 6. 구글시트·만다라트 v3.0 비공개 연결 | [`docs/DATA-CONNECTION.md`](docs/DATA-CONNECTION.md) · [`auth/appsscript/Code.gs`](auth/appsscript/Code.gs) | 읽기 전용 경로·규칙 제안 완료, 실제 연결은 승인 대기 |
 | 7. AI 직원 지시·실행·결과 수신 | [`docs/EXECUTION-LINK.md`](docs/EXECUTION-LINK.md) · [`execution/task-flow.mjs`](execution/task-flow.mjs) | 운영 중인 흐름 확인(처리 30건·실행 24회) + 계약 고정 |
-| 8. 포로리 적용 패키지 | [`docs/INTEGRATION-GUIDE.md`](docs/INTEGRATION-GUIDE.md) · `pickle-integration-package-v1.0.0.zip` | 29항목 · 테스트 40파일 exit 0 |
+| 8. 포로리 적용 패키지 | [`docs/INTEGRATION-GUIDE.md`](docs/INTEGRATION-GUIDE.md) · `pickle-integration-public-v1.0.0.zip`(공개·합성) · `pickle-integration-package-v1.0.0.zip`(전체) | 공개 4파일 · 전체 41파일 exit 0 (압축본만으로 재현) |
 
 ## 실행
 
 ```bash
-node integration/scripts/run-tests.mjs          # 통합 6파일
-node integration/scripts/run-tests.mjs --all    # 전체 40파일(Data 16 · 계약 1 · Office 17 회귀 포함)
+node integration/scripts/run-tests.mjs          # 통합 7파일
+node integration/scripts/run-tests.mjs --all    # 전체 41파일(Data 16 · 계약 1 · Office 17 회귀 포함)
 node integration/scripts/sync-schema.mjs --check
 node integration/scripts/verify-patch.mjs
 node integration/scripts/check-gs.mjs
-node integration/scripts/build-package.mjs
+node integration/scripts/build-package.mjs            # 전체
+node integration/scripts/build-package.mjs --profile public  # 공개·합성 데모용(인증 제외)
 ```
 
 ## 원칙 준수
@@ -47,4 +48,5 @@ node integration/scripts/build-package.mjs
 - [`docs/DATA-CONNECTION.md`](docs/DATA-CONNECTION.md) — 시트 읽기 전용·비공개 JSON 분리, 무료 인프라 비교
 - [`docs/EXECUTION-LINK.md`](docs/EXECUTION-LINK.md) — 지시→실행→결과, 상태 기계·감사
 - [`docs/INTEGRATION-GUIDE.md`](docs/INTEGRATION-GUIDE.md) — 포로리 적용 5단계·되돌리기
-- [`docs/SECURITY-VERIFICATION.md`](docs/SECURITY-VERIFICATION.md) — 검증 22항목·실측·미검증 목록
+- [`docs/SECURITY-VERIFICATION.md`](docs/SECURITY-VERIFICATION.md) — 검증 29항목·채티 교차검증·실측·미검증 목록
+- [`docs/DEPLOYMENT-CHECKS.md`](docs/DEPLOYMENT-CHECKS.md) — CORS·무료 한도·로그인 재사용·로그아웃 정리

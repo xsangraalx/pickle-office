@@ -7,7 +7,7 @@
 
 | 규칙 | 내용 |
 | --- | --- |
-| **전제** | 이 패키지는 **Office 모듈(`modules/office/`)과 Data 모듈(`modules/data/`)이 있는 트리** 위에 놓습니다. 기준은 이 브랜치(`feature/master-integration`) 또는 이 브랜치를 merge 한 브랜치입니다. |
+| **전제** | 패키지는 **자체 완결**입니다(계약·통합·Office/Data 모듈·테스트·`village.html`·`index.html` 포함). 기준 커밋 `bfab72b` 의 트리에 그대로 풀면 됩니다. 다른 기반에 풀 때는 덮어쓰는 파일이 많은지 먼저 확인하세요. |
 | main 수정 금지 | 이 패키지는 `feature/master-integration` 기준입니다. main 병합·운영 배포는 사용자 승인 후 |
 | Data 동결 | `modules/data/**` 는 `12608d3` 그대로. **고치지 마세요.** |
 | 3D ID 고정 | `village.html` 의 건물 `life`·직원 `chati`/`kkoomi` ID 는 그대로. 경계에서 변환만 |
@@ -16,6 +16,10 @@
 | 추가 비용 | 0원. 새 패키지·유료 API 없음(`package.json` 없음) |
 
 ## 1. 패키지 구성
+
+> 포로리에게는 **공개·합성 데모 패키지**(`pickle-integration-public-v1.0.0.zip`)를 먼저 전달합니다.
+> 인증 폴더(`integration/auth/**`)를 뺀 것으로, 공개 구조·합성 데이터 연결을 승인 없이 바로 진행할 수 있습니다.
+> 비공개 인증·시트 연결은 **전체 패키지**(`pickle-integration-package-v1.0.0.zip`)와 사용자 승인 후 단계입니다.
 
 ```
 contracts/
@@ -34,7 +38,7 @@ integration/
   patches/0001-office-mapping-flag.patch
   scripts/ …                     ← sync-schema · verify-patch · check-gs · run-tests
   docs/ …                        ← 계약·인증·데이터·실행·보안 문서
-tests/integration/               ← 6파일, 전부 exit 0
+tests/integration/               ← 7파일, 전부 exit 0
 ```
 
 ## 2. 적용 순서 (5단계)
@@ -57,10 +61,10 @@ ls modules/office/integration.mjs modules/data/village-bridge.mjs
 
 ```bash
 node --version          # v20.18.1 기준
-node integration/scripts/run-tests.mjs
+node integration/scripts/run-tests.mjs --all
 ```
 
-기대 결과: 6개 파일 전부 `ALL n TEST GROUPS PASSED`, `exit 0`, 마지막 줄 `MASTER-INTEGRATION TESTS: OK`.
+기대 결과: `--all` 로 41개 파일 전부 `exit 0`, 마지막 줄 `MASTER-INTEGRATION TESTS: OK`.
 
 ### 2-3. Office 패치(선택, Office 소유자 확인 후)
 

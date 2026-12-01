@@ -2,6 +2,10 @@
 
 기준: Office `8dc3ce1` · Data `12608d3` · 2026-12-01 · 꼬미 피클
 
+> 개정 v2 (2026-12-01 밤): 채티 교차검증 수정 AUTH-01~05 반영 — GET 토큰 금지(§6), 발급자·대상·만료 직접 확인,
+> FIELD_MAP 필수화, `/private` 는 본인 UID 기준(§7), `fetchedAt`/`dataAsOf` 분리. 배포 전 확인 항목은
+> [`DEPLOYMENT-CHECKS.md`](DEPLOYMENT-CHECKS.md).
+
 ## 0. 한 줄 결론
 
 **이미 쓰고 있는 Firebase Auth(Google) + Realtime Database 규칙을 그대로 재사용**하고, 서버 측 검증은
@@ -106,21 +110,25 @@ const result = verifyIdToken({
 
 ## 6. Apps Script 경로 (시트 읽기 전용)
 
-`integration/auth/appsscript/Code.gs` + `appsscript.json`
+`integration/auth/appsscript/Code.gs` + `appsscript.json` — 채티 수정 반영(v2)
 
+- **POST 전용**(AUTH-01). `doGet` 은 토큰도 데이터도 받지 않고 `TOKEN_MISSING` 만 돌려줍니다. 토큰은 본문(JSON 또는 form)으로만 받고 URL 파라미터는 보지 않습니다(로그·리퍼러 잔류 방지).
+- 토큰 검증 2단계(AUTH-02): ① `accounts:lookup`(Google 이 서명·만료 검사) → ② 클레임 직접 확인 `iss = https://securetoken.google.com/<projectId>`, `aud = <projectId>`, `exp > 지금`, `sub`·`email` 이 계정 정보와 일치. **프로젝트 ID 가 비어 있으면 아무 데이터도 주지 않습니다.**
+- **`FIELD_MAP` 필수**(AUTH-03). 없거나 형식이 틀리면 `TRANSPORT_NOT_VERIFIED` 로 닫습니다. 시트의 나머지 열은 응답에 포함되지 않습니다(테스트 `APPS-06`·`APPS-07`).
+- **`fetchedAt`(읽은 시각)과 `dataAsOf`(원본 기준 시각) 분리**(AUTH-05). 시트가 기준 시각을 밝히지 않으면 `dataAsOf: null` 이며 조회 시각으로 대체하지 않습니다.
 - 권한은 **`spreadsheets.readonly` 하나**(+ 외부 요청). 쓰기 권한을 요청하지 않습니다.
-- 토큰 검증은 `accounts:lookup`(Google 이 서명·만료 검사) → `emailVerified` → 해시 허용 목록.
-- `SHEET_ID`·`FIELD_MAP`·`ALLOWED_EMAIL_SHA256` 는 **스크립트 속성**에만. 응답·로그에 시트 ID·이메일 원문을 남기지 않습니다.
-- 배포 설정: 실행 계정 "나", 액세스 "모든 사용자"(인증은 코드가 함). 주소는 비밀이 아니지만 값은 토큰 없이 나가지 않습니다.
-- **아직 배포하지 않았습니다.** 배포는 사용자 승인 항목입니다(§8).
+- 오류는 고정 코드만(`TOKEN_INVALID`·`ISSUER_MISMATCH`·`AUDIENCE_MISMATCH`·`TOKEN_EXPIRED`·`EMAIL_NOT_ALLOWED`·`TRANSPORT_NOT_VERIFIED`·`INTERNAL_ERROR`). 시트 ID·이메일·값을 로그·응답에 남기지 않습니다.
+- 로직 검증: `node tests/integration/appsscript.test.mjs` — Node vm 스텁으로 AUTH-01~05 를 **실행 검증**(10그룹). 실제 배포·Google 호출 검증은 아닙니다.
+- **아직 배포하지 않았습니다.** 배포는 사용자 승인 항목입니다(§8). CORS·무료 한도는 [`DEPLOYMENT-CHECKS.md`](DEPLOYMENT-CHECKS.md).
 
 ## 7. RTDB 규칙 — 변경 제안(미적용)
 
 `integration/auth/rules.proposal.json`
 
 - 기존 노드는 그대로 두고 `/private`(`mandalart`, `metrics`, `meta`)를 추가합니다.
-- `/private` 는 허용 계정만 **읽기**, **쓰기는 `false`**(브라우저는 못 씀; 워커는 관리자 권한으로 씀).
-- 이메일 원문은 `<ALLOWED_EMAIL_n>` 자리표시자만. 실제 값은 콘솔에서만 입력.
+- `/private` 는 **본인 UID**(`auth.uid === '<OWNER_UID>'`)만 읽기, **쓰기는 `false`**(AUTH-04). 이메일 목록을 쓰지 않습니다.
+- 기존 6개 노드(`messages`·`meta`·`learningHub`·`officeData`·`syncRequests`·`syncState`)는 `docs/rtdb-rules.json` 과 **완전히 같아야** 하며, 테스트 `SEC-04` 가 비교합니다.
+- 이메일·UID 원문은 자리표시자만. 실제 값은 콘솔에서만 입력.
 - **반영하지 않았습니다.** 승인 후 콘솔에서 붙여 넣고 §8 의 확인 절차를 밟습니다.
 
 ## 8. 사용자 승인이 필요한 것 (실행하지 않음)
@@ -139,8 +147,7 @@ const result = verifyIdToken({
 
 | 병목 | 내용 | 우회하지 않은 이유 |
 | --- | --- | --- |
-| Apps Script 헤더 전달 | 일부 배포에서 `Authorization` 헤더가 `e.headers` 에 오지 않을 수 있음 → 본문 `idToken` 파라미터 허용 | 토큰을 URL 쿼리에 넣으면 로그·리퍼러에 남음. 본문만 허용 |
-| Apps Script RSA 검증 불가 | `crypto.verify` 가 없어 `accounts:lookup` 호출에 의존(프로젝트 웹 API 키 필요) | 키는 공개 식별자지만 "프로젝트에 API 사용 설정"이라는 계정 변경이 필요 → 승인 항목 |
+| Apps Script RSA 검증 불가 | `crypto.verify` 가 없어 `accounts:lookup` 호출에 의존(프로젝트 웹 API 키 필요). 클레임(`iss`·`aud`·`exp`·`sub`·`email`)은 그 뒤에 직접 확인 | 키는 공개 식별자지만 "프로젝트에 API 사용 설정"이라는 계정 변경이 필요 → 승인 항목 |
 | Office 뷰 플래그 하드코딩 | `village-view.mjs` 가 `"pending"` 고정 | 타 담당 파일이라 패치만 제공(`0001`), 적용은 소유자 |
 | Data 미러 동결 | `SHARED_CONTRACT` 가 1.0.0·pending | 동결 지시(12608d3). 해제 시 함께 갱신 |
 | `period` 미확인 전달 | 어댑터가 문자열 필수 → `unknown` 표식 | 어댑터 확장은 Office 소유자 |
@@ -149,9 +156,12 @@ const result = verifyIdToken({
 ## 10. 검증 (실행 결과)
 
 ```bash
-node tests/integration/auth.test.mjs        # 12그룹 (자체 생성 RSA 키·합성 토큰)
-node tests/integration/security.test.mjs    # 11그룹 (비공개 값 0건·규칙 자리표시자·쓰기 없음)
+node tests/integration/auth.test.mjs        # 12그룹 (자체 생성 RSA 키·합성 토큰 — Node 검증기)
+node tests/integration/appsscript.test.mjs  # 10그룹 (Code.gs 를 Node vm 에서 실행 — 배포 검증 아님)
+node tests/integration/security.test.mjs    # 11그룹 (비공개 값 0건·규칙 자리표시자·기존 노드 불변)
 ```
+
+- Node 검증기 테스트는 **Apps Script 실제 검증의 증거가 아닙니다.** Apps Script 쪽은 `accounts:lookup` + 클레임 확인을 스텁으로 실행해 확인했고(APPS-01~10), 실제 동작은 배포 후 [`DEPLOYMENT-CHECKS.md`](DEPLOYMENT-CHECKS.md) 로 확인합니다.
 
 - 정상 토큰 통과, `alg none`·HS256·모르는 kid·서명 변조·만료·미래 발급·발급자/대상 불일치·이메일 미검증·비허용 계정 전부 거부.
 - 게이트: 인증 전 `AUTH_REQUIRED` + `snapshot: null`, 인증 후 비공개 스냅샷, 만료 후 다시 닫힘.

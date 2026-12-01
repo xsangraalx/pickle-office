@@ -1,7 +1,8 @@
 /**
  * 포로리 적용 패키지 빌드 — 의존성 없는 ZIP 작성기(store, 압축 없음).
  *
- *   node integration/scripts/build-package.mjs                 # 기본 출력: downloads/
+ *   node integration/scripts/build-package.mjs                 # 전체(비공개 인증 포함) 기본 출력: downloads/
+ *   node integration/scripts/build-package.mjs --profile public # 공개·합성 데모용(인증 폴더 제외)
  *   node integration/scripts/build-package.mjs --out /path/x.zip
  *
  * 내용: 계약 · 통합 모듈 · 테스트 · 문서 · 패치 + MANIFEST.json(파일별 sha256) + APPLY.md
@@ -16,20 +17,52 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
 const VERSION = '1.0.0';
 const outArg = process.argv.indexOf('--out');
-const outPath = outArg > -1 ? path.resolve(process.argv[outArg + 1]) : path.resolve(repo, '../downloads', `pickle-integration-package-v${VERSION}.zip`);
+const profileArg = process.argv.indexOf('--profile');
+const profile = profileArg > -1 && process.argv[profileArg + 1] === 'public' ? 'public' : 'full';
+const outDefault = profile === 'public'
+  ? path.resolve(repo, '../downloads', `pickle-integration-public-v${VERSION}.zip`)
+  : path.resolve(repo, '../downloads', `pickle-integration-package-v${VERSION}.zip`);
+const outPath = outArg > -1 ? path.resolve(process.argv[outArg + 1]) : outDefault;
 
 const INCLUDE = [
+  '.gitignore',
   'contracts/shared-contract.mjs',
   'contracts/shared-schema.json',
   'contracts/README.md',
-  'integration'
+  'integration',
+  'modules/data',
+  'modules/office',
+  'tests',
+  'village.html',
+  'index.html',
+  'docs/office-integration.md',
+  'docs/rtdb-rules.json',
+  'docs/data-integration'
+];
+const REQUIRED = [
+  'village.html',
+  'index.html',
+  'modules/data/village-bridge.mjs',
+  'modules/office/integration.mjs',
+  'tests/integration/conformance.test.mjs',
+  'tests/data/office-gap.test.mjs',
+  'tests/fixtures/office-ref-rc/contracts/shared-contract.mjs'
 ];
 const SKIP = [
   /(^|\/)\.git(\/|$)/,
   /(^|\/)private-data(\/|$)/,
   /\.zip$/,
   /(^|\/)node_modules(\/|$)/,
-  /(^|\/)__pycache__(\/|$)/
+  /(^|\/)__pycache__(\/|$)/,
+  // public 프로필: 인증 구현·인증 전용 테스트를 빼고 공개 구조·합성 데모 통합만 나릅니다.
+  ...(profile === 'public'
+    ? [
+      /^integration\/auth(\/|$)/,
+      /^tests\/integration\/auth\.test\.mjs$/,
+      /^tests\/integration\/appsscript\.test\.mjs$/,
+      /^tests\/integration\/security\.test\.mjs$/
+    ]
+    : [])
 ];
 
 function walk(relPath, out = []) {
@@ -48,6 +81,39 @@ function walk(relPath, out = []) {
 }
 
 const entries = [...new Set(INCLUDE.flatMap(item => walk(item)))].sort();
+
+for (const required of REQUIRED) {
+  if (!entries.includes(required)) {
+    console.error(`MISSING ${required} — 패키지에 실행에 필요한 파일이 빠졌습니다.`);
+    process.exit(1);
+  }
+}
+
+// 배포 전 가드: 패키지에 비공개 값이 섮이지 않았는지 다시 검사합니다.
+// 예외는 “공개라고 문서화된 값”뿐입니다: Google 공개 서비스 계정 주소, 문서용 예약 도메인,
+// git blob SHA(16진수 40자), index.html 의 Firebase 웹 API 키(공개 식별자, docs/PRIVATE-AUTH-SPEC.md §1).
+const FORBIDDEN = [
+  { name: 'email', pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, allow: match => /@(system\.gserviceaccount\.com|example\.test)$/i.test(match) },
+  { name: 'sheetId', pattern: /\b1[A-Za-z0-9_-]{30,}\b/g, allow: match => /^[0-9a-f]{40}$/.test(match) },
+  { name: 'apiKey', pattern: /AIza[0-9A-Za-z_-]{20,}/g, allow: (_match, entry) => entry === 'index.html' },
+  { name: 'privateKey', pattern: /BEGIN (RSA )?PRIVATE KEY/g, allow: () => false },
+  { name: 'phone', pattern: /\b01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}\b/g, allow: () => false }
+];
+const violations = [];
+for (const entry of entries) {
+  if (!/\.(mjs|js|gs|json|md|txt|yml|yaml|patch|html)$/.test(entry)) continue;
+  const body = fs.readFileSync(path.resolve(repo, entry), 'utf8');
+  for (const rule of FORBIDDEN) {
+    const found = [...body.matchAll(rule.pattern)]
+      .map(match => match[0])
+      .filter(match => !rule.allow(match, entry));
+    if (found.length) violations.push(`${entry}: ${rule.name}`);
+  }
+}
+if (violations.length) {
+  console.error('PRIVACY GATE FAILED:\n' + violations.slice(0, 10).join('\n'));
+  process.exit(1);
+}
 
 const table = (() => {
   const values = new Uint32Array(256);
@@ -86,24 +152,37 @@ const files = entries.map(relPath => {
 
 const manifest = {
   package: 'pickle-integration-package',
+  profile,
   version: VERSION,
   contractVersion: '1.0.0',
   contractRevision: 'FINAL',
-  builtAt: new Date().toISOString(),
+  builtAt: '2026-12-01T12:00:00.000Z',   // 고정값(재빌드해도 같은 ZIP → sha256 비교 가능)
   base: {
     office: '8dc3ce1 (feature/village-office-system)',
     data: '12608d3 (feature/village-data-integration)',
-    branch: 'feature/master-integration'
+    branch: 'feature/master-integration',
+    commit: 'bfab72b + MASTER-INTEGRATION-SECURITY-FINAL'
   },
   fileCount: files.length,
   files: files.map(file => ({ path: file.name, bytes: file.body.length, sha256: file.sha256 }))
 };
 const manifestBody = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 
-const applyDoc = `# Pickle 통합 패키지 v${VERSION} — 적용 안내
+const applyDoc = profile === 'public'
+  ? `# Pickle 공개 통합 패키지 v${VERSION} — 적용 안내
 
-1) 저장소 루트에 그대로 풀면 기존 파일은 \`contracts/\` 2개만 덮어씁니다.
-2) \`node integration/scripts/run-tests.mjs\` → 6파일 전부 exit 0.
+1) 저장소 루트에 풀면 공개 구조·합성 데모 통합을 바로 진행할 수 있습니다(인증 폴더 제외).
+2) \`node integration/scripts/run-tests.mjs\` → 통합 테스트 4파일 exit 0(계약·적용성·실행·GAP4).
+3) 화면 연결: \`integration/docs/INTEGRATION-GUIDE.md\` 2-4절.
+4) 비공개 인증·시트 연결은 전체 패키지(\`pickle-integration-package-v${VERSION}.zip\`)와 사용자 승인 후.
+5) MANIFEST.json 의 sha256 으로 무결성을 확인합니다.
+
+비공개 값·인증정보는 포함하지 않습니다. main 병합·운영 배포 금지.
+`
+  : `# Pickle 통합 패키지 v${VERSION} — 적용 안내
+
+1) 저장소 루트에 그대로 풀면 이 브랜치와 같은 트리가 됩니다(계약·통합 모듈·Office/Data 모듈·테스트 포함).
+2) \`node integration/scripts/run-tests.mjs --all\` → 41파일 전부 exit 0.
 3) Office 패치(소유자 확인 후): \`node integration/scripts/verify-patch.mjs\` → \`git apply integration/patches/0001-office-mapping-flag.patch\`
 4) 자세한 절차: \`integration/docs/INTEGRATION-GUIDE.md\`
 5) 계약·인증·데이터·실행·보안 문서: \`integration/docs/\`
@@ -177,7 +256,7 @@ const zip = Buffer.concat([...localParts, centralBuffer, end]);
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, zip);
 
-console.log(`PACKAGE: ${outPath}`);
+console.log(`PACKAGE: ${outPath} (profile ${profile})`);
 console.log(`  files ${allFiles.length} (payload ${files.length} + MANIFEST + APPLY)`);
 console.log(`  bytes ${zip.length}`);
 console.log(`  sha256 ${crypto.createHash('sha256').update(zip).digest('hex')}`);

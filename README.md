@@ -260,7 +260,7 @@ Office(`8dc3ce1`)·Data(`12608d3`, 동결)와 3D 화면(`village.html`)을 하�
 | 포로리 적용 가이드·패키지 | `integration/docs/INTEGRATION-GUIDE.md` · `integration/PACKAGE.md` |
 
 ```bash
-node integration/scripts/run-tests.mjs --all    # 전체 40파일 회귀 (Node v20.18.1)
+node integration/scripts/run-tests.mjs --all    # 전체 41파일 회귀 (Node v20.18.1)
 ```
 
 - **비공개 인증은 아직 배포 전입니다.** 규칙 변경·Apps Script 배포·실제 시트 접근은 사용자 승인 후에만 합니다
@@ -288,7 +288,7 @@ contracts/                      공통 계약 정본(V1.0 FINAL) — 건물·직
 modules/office/                 Office 모듈(곰뎅) — 업무·직원·승인·알림·브리핑·인수인계·3D 뷰·Data 어댑터
 modules/data/                   Data 모듈(꼬미·동결 12608d3) — 만다라트·KPI·CRM·브리지·Office 연결
 integration/                    MASTER-INTEGRATION — 적합성 검사·GAP4 가드·인증·실행 계약·패치·문서
-tests/integration/              통합 테스트 6파일 (계약·GAP4·인증·보안·적합성·실행)
+tests/integration/              통합 테스트 7파일 (계약·GAP4·인증·Apps Script·보안·적합성·실행)
 ```
 
 업무 데이터·파트 JSON·공개 지표·병합 스크립트는 **비공개 저장소** `xsangraalx/pickle-ops` 의 `office-data/`
