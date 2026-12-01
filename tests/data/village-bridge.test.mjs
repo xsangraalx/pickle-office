@@ -322,6 +322,85 @@ test('investment is read only and cafe has no performance link', () => {
   assert.equal(unknown.status, 'UNKNOWN_BUILDING');
 });
 
+test('a building is only as fresh as its least fresh source (F15)', () => {
+  const data = bridge({
+    connections: { blog: 'connected' },
+    blogReport: { published: 1 },
+    blogSourceObservedAt: NOW - 30 * 24 * HOUR
+  });
+  const automation = data.buildingData(BUILDING.AUTOMATION, { audience: AUDIENCE.PRIVATE });
+  assert.equal(automation.connection.freshness, FRESHNESS.STALE);
+  assert.notEqual(automation.connection.confidence, CONFIDENCE.CONFIRMED);
+  assert.ok(automation.connection.sources.some(source => source.id === 'blog' &&
+    source.freshness === FRESHNESS.STALE));
+
+  const fresh = bridge({ connections: { blog: 'connected' }, blogReport: { published: 1 },
+    blogSourceObservedAt: NOW - 1 * HOUR });
+  assert.equal(
+    fresh.buildingData(BUILDING.AUTOMATION, { audience: AUDIENCE.PRIVATE }).connection.freshness,
+    FRESHNESS.FRESH
+  );
+
+  const mixed = bridge({
+    connections: { crm: 'connected', revenue: 'connected' },
+    revenueInput: { ledgerRows: null },
+    revenueSourceObservedAt: NOW - 1 * HOUR,
+    crmReport: { channelCount: 2 },
+    crmSourceObservedAt: NOW - 40 * 24 * HOUR
+  });
+  const revenueBuilding = mixed.buildingData(BUILDING.REVENUE, { audience: AUDIENCE.PRIVATE });
+  assert.equal(revenueBuilding.connection.freshness, FRESHNESS.STALE);
+  assert.equal(revenueBuilding.connection.confidence, CONFIDENCE.STALE);
+});
+
+test('unauthenticated source status is fixed public metadata (F16)', () => {
+  const data = createVillageDataBridge({
+    dataset: createSyntheticDataset(2027),
+    now: NOW,
+    connections: { blog: 'connected' },
+    blogReport: { published: 1 },
+    blogSourceObservedAt: NOW - 3 * HOUR
+  });
+  const status = data.sourceStatus();
+  assert.ok(status.length > 0);
+  for (const source of status) {
+    assert.deepEqual(Object.keys(source).sort(), ['freshness', 'id', 'status']);
+  }
+  const refreshed = data.refresh();
+  assert.deepEqual(Object.keys(refreshed[0]).sort(), ['freshness', 'id', 'status']);
+});
+
+test('dispose closes every data interface (F17)', () => {
+  const data = bridge();
+  data.dispose();
+  assert.deepEqual(data.events(), []);
+  assert.deepEqual(data.sourceStatus(), []);
+  assert.equal(data.dataStatus(), 'DISPOSED');
+  assert.equal(data.businessMetrics().status, 'DISPOSED');
+  assert.equal(data.personalMetrics().status, 'DISPOSED');
+  assert.deepEqual(data.goalReferences(), []);
+  assert.equal(data.isDisposed(), true);
+});
+
+test('demo values are sanitized to fixed scalars (F18)', () => {
+  const data = bridge({
+    demoData: {
+      automation: {
+        published: 3,
+        label: 'demo',
+        nested: { secret: 'PRIVATE' },
+        list: [1, 2, 3],
+        longText: 'x'.repeat(200)
+      }
+    }
+  });
+  const automation = data.buildingData(BUILDING.AUTOMATION);
+  assert.deepEqual(automation.demo.values, { published: 3, label: 'demo' });
+  const text = JSON.stringify(data.snapshot());
+  assert.ok(!text.includes('PRIVATE'));
+  assert.ok(!text.includes('x'.repeat(50)));
+});
+
 test('pending office event types are declared', () => {
   assert.deepEqual(bridge().pendingEventTypes(), [...PENDING_EVENT_TYPES]);
 });

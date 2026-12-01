@@ -380,16 +380,30 @@ export function createVillageDataBridge(options = {}) {
   const sourceMap = () => new Map(sources.map(source => [source.id, source]));
 
   function sourceStatus() {
-    return sources.map(source => ({
-      id: source.id,
-      module: source.module,
-      status: source.status,
-      freshness: source.freshness,
-      confidence: source.confidence,
-      collectedAt: source.collectedAt,
-      sourceObservedAt: source.sourceObservedAt,
-      errorCode: ERROR_CODE_SET.has(source.errorCode) ? source.errorCode : null
-    }));
+    if (disposed) {
+      return [];
+    }
+    const visible = canReadPrivate();
+    return sources.map(source => {
+      const base = {
+        id: source.id,
+        status: source.status,
+        freshness: source.freshness
+      };
+      if (!visible) {
+        // Public callers get fixed connection metadata only: no observation
+        // timestamps and no error detail.
+        return base;
+      }
+      return {
+        ...base,
+        module: source.module,
+        confidence: source.confidence,
+        collectedAt: source.collectedAt,
+        sourceObservedAt: source.sourceObservedAt,
+        errorCode: ERROR_CODE_SET.has(source.errorCode) ? source.errorCode : null
+      };
+    });
   }
 
   function refresh(at) {
@@ -401,6 +415,9 @@ export function createVillageDataBridge(options = {}) {
   }
 
   function dataStatus() {
+    if (disposed) {
+      return "DISPOSED";
+    }
     const dataSources = sources.filter(source => DATA_SOURCE_IDS.includes(source.id));
     const connected = dataSources.filter(
       source => source.status === SOURCE_STATUS.CONNECTED
@@ -530,6 +547,9 @@ export function createVillageDataBridge(options = {}) {
    * on an authorized call.
    */
   function events(request = {}) {
+    if (disposed) {
+      return [];
+    }
     const visible = request.includePrivate === true && canReadPrivate();
     const seen = new Map();
     const pool = visible
@@ -560,27 +580,56 @@ export function createVillageDataBridge(options = {}) {
     const map = sourceMap();
     const records = modules.map(id => map.get(id)).filter(Boolean);
     if (!records.length) {
-      return { state: SOURCE_STATUS.NOT_CONNECTED, freshness: FRESHNESS.NOT_CONNECTED, confidence: CONFIDENCE.NOT_CONNECTED };
+      return {
+        state: SOURCE_STATUS.NOT_CONNECTED,
+        freshness: FRESHNESS.NOT_CONNECTED,
+        confidence: CONFIDENCE.NOT_CONNECTED,
+        sources: []
+      };
     }
     if (records.some(record => record.status === SOURCE_STATUS.ERROR)) {
-      return { state: SOURCE_STATUS.ERROR, freshness: FRESHNESS.UNKNOWN, confidence: CONFIDENCE.UNKNOWN };
+      return {
+        state: SOURCE_STATUS.ERROR,
+        freshness: FRESHNESS.UNKNOWN,
+        confidence: CONFIDENCE.UNKNOWN,
+        sources: records.map(record => ({
+          id: record.id,
+          status: record.status,
+          freshness: record.freshness
+        }))
+      };
     }
     if (records.every(record => record.status === SOURCE_STATUS.NOT_CONNECTED)) {
-      return { state: SOURCE_STATUS.NOT_CONNECTED, freshness: FRESHNESS.NOT_CONNECTED, confidence: CONFIDENCE.NOT_CONNECTED };
+      return {
+        state: SOURCE_STATUS.NOT_CONNECTED,
+        freshness: FRESHNESS.NOT_CONNECTED,
+        confidence: CONFIDENCE.NOT_CONNECTED,
+        sources: records.map(record => ({
+          id: record.id,
+          status: record.status,
+          freshness: record.freshness
+        }))
+      };
     }
     const state = records.some(record => record.status !== SOURCE_STATUS.CONNECTED)
       ? "partial"
       : SOURCE_STATUS.CONNECTED;
-    const freshest = records
+    // A building is only as fresh as its least fresh source.
+    const worst = records
       .map(record => record.freshness)
-      .sort((a, b) => freshnessRank(a) - freshnessRank(b))[0];
+      .sort((a, b) => freshnessRank(b) - freshnessRank(a))[0];
     return {
       state,
-      freshness: freshest,
+      freshness: worst,
       confidence: confidenceOf(
         state === "partial" ? SOURCE_STATUS.MANUAL : SOURCE_STATUS.CONNECTED,
-        freshest
-      )
+        worst
+      ),
+      sources: records.map(record => ({
+        id: record.id,
+        status: record.status,
+        freshness: record.freshness
+      }))
     };
   }
 
@@ -589,20 +638,51 @@ export function createVillageDataBridge(options = {}) {
       .indexOf(value);
   }
 
+  /** Demo values are fixed scalars only: no nesting, no long text. */
+  function sanitizeDemo(value) {
+    if (!isObject(value)) {
+      return null;
+    }
+    const output = {};
+    let accepted = 0;
+    for (const [key, item] of Object.entries(value)) {
+      if (accepted >= 10) {
+        break;
+      }
+      if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(key)) {
+        continue;
+      }
+      if (typeof item === "number" && Number.isFinite(item)) {
+        output[key] = item;
+        accepted++;
+      } else if (typeof item === "boolean") {
+        output[key] = item;
+        accepted++;
+      } else if (typeof item === "string" && item.length <= 40) {
+        output[key] = item;
+        accepted++;
+      }
+    }
+    return accepted ? output : null;
+  }
+
   /** Public side: state only. No real value, no external object, ever. */
   function publicBuilding(buildingId) {
     const connection = buildingConnection(buildingId);
-    const demo = demoData && isObject(demoData[buildingId]) ? demoData[buildingId] : null;
+    const demo = demoData ? sanitizeDemo(demoData[buildingId]) : null;
     return {
       buildingId,
       audience: AUDIENCE.PUBLIC,
       connection,
       data: null,
-      demo: demo ? { synthetic: true, values: copy(demo) } : null
+      demo: demo ? { synthetic: true, values: demo } : null
     };
   }
 
   function businessMetrics() {
+    if (disposed) {
+      return { status: "DISPOSED" };
+    }
     if (!canReadPrivate()) {
       return { status: "AUTH_REQUIRED" };
     }
@@ -628,6 +708,9 @@ export function createVillageDataBridge(options = {}) {
   }
 
   function personalMetrics() {
+    if (disposed) {
+      return { status: "DISPOSED" };
+    }
     if (!canReadPrivate()) {
       return { status: "AUTH_REQUIRED" };
     }
