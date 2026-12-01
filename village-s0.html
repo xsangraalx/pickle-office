@@ -156,6 +156,7 @@ a{color:inherit}
 .staffboard .p-head{border-bottom:1px solid var(--line2);padding:14px 15px 10px}
 .sb-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 15px 20px}
 .sb-sec{margin-bottom:10px}
+.sb-dept .sk{width:auto;min-width:92px;white-space:nowrap}
 .sb-label{font-size:9.5px;font-weight:800;letter-spacing:.5px;color:var(--ink4);margin:2px 0 5px}
 .sb-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
 .sb-chip{font-size:10px;font-weight:800;color:var(--ink3);border:1px solid var(--line2);background:#fff;border-radius:999px;padding:4px 8px}
@@ -812,7 +813,7 @@ a{color:inherit}
   <aside id="staffBoard" class="staffboard" hidden aria-label="AI 직원 관리">
     <div class="p-head">
       <div class="pt">
-        <p class="eyebrow">AI Staff</p>
+        <p class="eyebrow">Staff</p>
         <h2>AI 직원 관리</h2>
       </div>
       <button class="xbtn" id="staffClose" type="button" aria-label="AI 직원 관리 닫기" title="닫기">
@@ -4225,7 +4226,7 @@ function showTab(name) {
   const eye = el('rightEyebrow');
   if (brief) {
     if (title) title.textContent = 'CEO 브리핑';
-    if (eye) eye.textContent = 'CEO';
+    if (eye) eye.textContent = 'Briefing';
     renderBrief();
   } else {
     const b = buildingById[selectedId || 'hq'];
@@ -4279,7 +4280,7 @@ function renderBrief() {
     const label = board
       ? (labels.length === 1 ? `${labels[0]} · ${states.length}명` : `진행 ${busy} · 막힘 ${blocked} · ${states.length}명`)
       : '업무 상태 미연결';
-    return `<div class="sysrow"><span class="sk">${plX(d)}</span><span class="sv">${plX(label)}</span><span class="sn">${members.map(m => m.name).join(' · ')}</span></div>`;
+    return `<div class="sysrow sb-dept"><span class="sk">${plX(d)}</span><span class="sv">${plX(label)}</span><span class="sn">${members.map(m => m.name).join(' · ')}</span></div>`;
   }).join('');
 
   el('tab-brief').innerHTML = `
