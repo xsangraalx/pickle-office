@@ -962,7 +962,7 @@ function v2EyeTexture(spec) {
   g.addColorStop(0.78, spec.irisBottom ?? '#7FA8C4');
   g.addColorStop(1, spec.irisTop ?? '#2E4A60');
   ctx.beginPath();
-  ctx.arc(c, c, R * 0.90, 0, Math.PI * 2);
+  ctx.arc(c, c, R * 0.935, 0, Math.PI * 2);
   ctx.fillStyle = g;
   ctx.fill();
 
@@ -971,7 +971,7 @@ function v2EyeTexture(spec) {
   gl.addColorStop(0, 'rgba(226,244,255,0.55)');
   gl.addColorStop(1, 'rgba(226,244,255,0)');
   ctx.beginPath();
-  ctx.arc(c, c, R * 0.90, 0, Math.PI * 2);
+  ctx.arc(c, c, R * 0.935, 0, Math.PI * 2);
   ctx.fillStyle = gl;
   ctx.fill();
 
@@ -1861,9 +1861,9 @@ function buildFaceV2(def, head) {
       holder.add(inner);
       const browMesh = new THREE.Mesh(
         v2Tube([
-          [-eyeR * 0.42, -eyeR * 0.10 * (side < 0 ? 1 : -1), 0.008],
-          [-eyeR * 0.05, eyeR * 0.06, 0.01],
-          [eyeR * 0.34, -eyeR * 0.04 * (side < 0 ? 1 : -1), 0.008]
+          [-eyeR * 0.40, -eyeR * 0.03, 0.006],
+          [0, eyeR * 0.07, 0.010],
+          [eyeR * 0.40, -eyeR * 0.03, 0.006]
         ], f.brow, 10, 5),
         lineMat
       );
@@ -1958,7 +1958,7 @@ function buildFaceV2(def, head) {
     const yBot = 0.006;
     if (yTop > yBot) {
       const ph = new THREE.Mesh(
-        v2Tube([[0, yTop, 0.004], [0, (yTop + yBot) / 2, 0.006], [0, yBot, 0.008]], mr * 0.85, 10, 5),
+        v2Tube([[0, yTop, 0.008], [0, (yTop + yBot) / 2, 0.014], [0, yBot, 0.011]], mr * 0.85, 10, 5),
         lineMat
       );
       ph.castShadow = false;

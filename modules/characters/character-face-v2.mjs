@@ -142,9 +142,9 @@ export function buildFaceV2(def, head) {
       holder.add(inner);
       const browMesh = new THREE.Mesh(
         v2Tube([
-          [-eyeR * 0.42, -eyeR * 0.10 * (side < 0 ? 1 : -1), 0.008],
-          [-eyeR * 0.05, eyeR * 0.06, 0.01],
-          [eyeR * 0.34, -eyeR * 0.04 * (side < 0 ? 1 : -1), 0.008]
+          [-eyeR * 0.40, -eyeR * 0.03, 0.006],
+          [0, eyeR * 0.07, 0.010],
+          [eyeR * 0.40, -eyeR * 0.03, 0.006]
         ], f.brow, 10, 5),
         lineMat
       );
@@ -239,7 +239,7 @@ export function buildFaceV2(def, head) {
     const yBot = 0.006;
     if (yTop > yBot) {
       const ph = new THREE.Mesh(
-        v2Tube([[0, yTop, 0.004], [0, (yTop + yBot) / 2, 0.006], [0, yBot, 0.008]], mr * 0.85, 10, 5),
+        v2Tube([[0, yTop, 0.008], [0, (yTop + yBot) / 2, 0.014], [0, yBot, 0.011]], mr * 0.85, 10, 5),
         lineMat
       );
       ph.castShadow = false;

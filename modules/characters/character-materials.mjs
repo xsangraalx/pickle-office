@@ -396,7 +396,7 @@ export function v2EyeTexture(spec) {
   g.addColorStop(0.78, spec.irisBottom ?? '#7FA8C4');
   g.addColorStop(1, spec.irisTop ?? '#2E4A60');
   ctx.beginPath();
-  ctx.arc(c, c, R * 0.90, 0, Math.PI * 2);
+  ctx.arc(c, c, R * 0.935, 0, Math.PI * 2);
   ctx.fillStyle = g;
   ctx.fill();
 
@@ -405,7 +405,7 @@ export function v2EyeTexture(spec) {
   gl.addColorStop(0, 'rgba(226,244,255,0.55)');
   gl.addColorStop(1, 'rgba(226,244,255,0)');
   ctx.beginPath();
-  ctx.arc(c, c, R * 0.90, 0, Math.PI * 2);
+  ctx.arc(c, c, R * 0.935, 0, Math.PI * 2);
   ctx.fillStyle = gl;
   ctx.fill();
 
