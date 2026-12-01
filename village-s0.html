@@ -308,6 +308,77 @@ a{color:inherit}
 .switch.is-on{background:var(--sage);border-color:var(--sage)}
 .switch.is-on::after{left:18px}
 .set-foot{padding-top:12px;font-size:9.5px;font-weight:600;color:var(--ink4);line-height:1.6}
+/* ---------- Life Planner · 2027 만다라트 v3.0 (구조 화면) ---------- */
+.planner{position:absolute;inset:0;z-index:54;display:grid;place-items:center;padding:18px;background:rgba(44,35,24,.26);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.planner-card{width:min(1080px,96vw);max-height:min(92vh,880px);display:flex;flex-direction:column;background:linear-gradient(180deg,#FFFDF9,#FAF4E8);border:1px solid var(--line);border-radius:22px;box-shadow:0 40px 80px -40px rgba(46,32,18,.75);overflow:hidden}
+.pl-head{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line2);flex:none}
+.pl-head .pi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--sagel);color:var(--sage);border:1px solid #D9E4D4;flex:none}
+.pl-head .pi svg{width:17px;height:17px}
+.pl-head h2{font-size:15px;font-weight:800;letter-spacing:-.3px}
+.pl-head p{font-size:10px;font-weight:700;color:var(--ink4);margin-top:2px}
+.pl-x{margin-left:auto;flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink3);display:grid;place-items:center;font-size:13px;font-weight:800}
+.pl-x:hover{border-color:var(--line3);color:var(--ink2)}
+.pl-tabs{display:flex;gap:6px;padding:9px 15px 0;flex-wrap:wrap;flex:none}
+.pl-tab{font-size:11px;font-weight:800;color:var(--ink3);padding:7px 11px;border-radius:10px;border:1px solid transparent;background:none}
+.pl-tab:hover{color:var(--ink2)}
+.pl-tab.is-on{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:var(--shadow-s)}
+.pl-body{padding:12px 15px 18px;overflow:auto;flex:1}
+.pl-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.pl-chip{font-size:9.5px;font-weight:800;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#FFF8EA;color:var(--ink3);white-space:nowrap}
+.pl-chip.on{background:var(--sagel);border-color:#D9E4D4;color:var(--saged)}
+.pl-chip.warn{background:#FBF1E4;border-color:#EEDCC4;color:#8A6A3E}
+.mgrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;width:100%;max-width:620px;margin:0 auto}
+.mcell{position:relative;aspect-ratio:1;border-radius:6px;border:1px solid var(--line2);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-size:clamp(6px,1.05vw,8.5px);font-weight:700;color:var(--ink4);padding:1px;overflow:hidden;line-height:1.1}
+.mcell.blank{border-color:transparent;background:transparent;pointer-events:none}
+.mcell.area{background:var(--ivory);color:var(--ink2);font-weight:800}
+.mcell.goal{cursor:pointer;color:var(--ink3)}
+.mcell.goal:hover{border-color:var(--line3);box-shadow:var(--shadow-s)}
+.mcell.center{background:var(--sagel);color:var(--saged);border-color:#D9E4D4;font-weight:800}
+.mcell .dot{width:4px;height:4px;border-radius:50%;background:var(--line3);flex:none}
+.mcell.goal .dot{background:var(--sagem)}
+.pl-legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0 0;font-size:9.5px;font-weight:700;color:var(--ink4)}
+.pl-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line2);background:#fff}
+.pl-sums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.pl-sum{padding:10px 11px;border-radius:12px;border:1px solid var(--line2);background:#fff}
+.pl-sum b{display:block;font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.2px}
+.pl-sum span{display:block;font-size:9.5px;font-weight:700;color:var(--ink4);margin-top:3px}
+.pl-h{display:flex;align-items:center;gap:7px;margin:14px 0 8px;font-size:11px;font-weight:800;color:var(--ink2)}
+.pl-h .num{font-size:9px;font-weight:800;color:var(--ink4);border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:#fff}
+.pl-seg{display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:#F4EDE0;border:1px solid var(--line2)}
+.pl-seg button{font-size:10px;font-weight:800;color:var(--ink3);padding:5px 9px;border-radius:8px;border:none;background:none}
+.pl-seg button.is-on{background:#fff;color:var(--ink);box-shadow:var(--shadow-s)}
+.pl-select{font-size:10.5px;font-weight:800;color:var(--ink2);padding:6px 9px;border-radius:9px;border:1px solid var(--line2);background:#fff}
+.pl-periods{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.pl-period{font-size:10px;font-weight:800;color:var(--ink3);padding:6px 9px;border-radius:9px;border:1px solid var(--line2);background:#fff}
+.pl-period.is-on{border-color:var(--sagem);background:var(--sagel);color:var(--saged)}
+.pl-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pl-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line2);background:#fff;font-size:10.5px;font-weight:700;color:var(--ink2);min-width:0}
+.pl-row>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-row .id{font-size:9px;font-weight:800;color:var(--ink4);border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:#FAF6EC;flex:none}
+.pl-row .st{margin-left:auto;font-size:9px;font-weight:800;color:var(--ink4);white-space:nowrap;flex:none}
+.pl-buckets{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px}
+.pl-bucket{font-size:9.5px;font-weight:800;color:var(--ink3);padding:7px 4px;text-align:center;border-radius:8px;border:1px dashed var(--line3);background:#FFFDF7}
+.pl-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pl-month{padding:9px 8px;border-radius:10px;border:1px solid var(--line2);background:#fff}
+.pl-month b{font-size:10.5px;font-weight:800;color:var(--ink2)}
+.pl-month span{display:block;font-size:9px;font-weight:700;color:var(--ink4);margin-top:3px}
+.pl-empty{padding:14px;border-radius:12px;border:1px dashed var(--line3);background:#FFFDF7;font-size:10.5px;font-weight:700;color:var(--ink4);line-height:1.6}
+.pl-note{margin-top:10px;font-size:9.5px;font-weight:600;color:var(--ink4);line-height:1.6}
+.pl-links{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.staff[data-staff]{cursor:pointer}
+.staff[data-staff]:hover{background:#FFFDF7}
+@media (max-width:900px){
+  .planner{padding:8px}
+  .planner-card{width:100%;max-height:94vh;border-radius:16px}
+  .pl-body{padding:10px 11px 14px}
+  .pl-sums{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pl-rows{grid-template-columns:minmax(0,1fr)}
+  .pl-months{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pl-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .pl-tab{white-space:nowrap}
+  .mcell{font-size:clamp(5px,2.1vw,7px)}
+}
+
 [hidden]{display:none !important}
 .modal{position:absolute;inset:0;z-index:55;display:grid;place-items:center;padding:20px}
 .modal-card{width:min(430px,94vw);background:linear-gradient(180deg,#FFFDF9,#FAF4E8);border:1px solid var(--line);
@@ -569,6 +640,7 @@ a{color:inherit}
   <div id="scrim" class="scrim" hidden></div>
   <aside id="drawer" class="drawer" hidden aria-label="알림과 설정"></aside>
   <div id="modal" class="modal" hidden role="dialog" aria-modal="true"></div>
+  <div id="planner" class="planner" hidden role="dialog" aria-modal="true" aria-label="Life Planner · 2027 만다라트"></div>
   <div id="toast" class="toast" hidden></div>
 
   <div id="loading" class="loading">
@@ -3382,7 +3454,7 @@ function renderInfo(id) {
     <div class="sec-h">이 건물의 직원 <span class="num">${list.length}</span></div>
     ${list.length ? list.map(s => {
       const visit = s.home !== b.id;
-      return `<div class="staff" style="--sc:${s.color}">
+      return `<div class="staff" style="--sc:${s.color}" data-staff="${s.id}" title="${s.name} 프로필">
         <span class="savatar">${s.initial}</span>
         <div class="si"><b>${s.name}</b><span class="role">${s.role}</span>
           <small>${s.dept} · ${s.room}${visit ? ' · 방문' : ''}</small>
@@ -3392,11 +3464,13 @@ function renderInfo(id) {
     }).join('') : `<div class="block"><div class="bt">상주 직원 없음 <span class="pending">공용 공간</span></div><p>이 건물은 상주 없이 필요할 때 방문하는 공간입니다. 빈 건물을 직원으로 채우지 않습니다.</p></div>`}
     ${officeSection(b)}
     ${dataSection(b)}
+    ${plannerLinksSection(b)}
     <p class="fine">직책은 AI 비서 내부 역할 구분 명칭이며, 최종 의사결정권과 승인 권한은 대표님에게 있습니다. 이 페이지는 공개 정보만 담고, 건강·가족·자산·보유수량·매입단가·API 키는 넣지 않습니다.</p>`;
   el('tab-info').innerHTML = html;
   el('tab-info').querySelectorAll('.sgo').forEach(btn => {
     btn.addEventListener('click', () => selectBuilding(btn.dataset.home, { fly: true }));
   });
+  bindPlannerLinks();
 }
 
 /* 오른쪽 패널 — CEO 모닝 브리핑 */
@@ -3461,8 +3535,10 @@ const FEATURES = [
   { label: '활동 기록', hint: 'Office', run: openActivityModal },
   { label: '승인 요청', hint: '승인', run: () => openDrawer('approve') },
   { label: '통합 일정', hint: '바로가기', run: () => openInfoModal('schedule') },
-  { label: '만다라트', hint: '바로가기', run: () => openInfoModal('mandalart') },
-  { label: '성취 기록', hint: '바로가기', run: () => openInfoModal('achievements') },
+  { label: 'Life Planner', hint: '2027 만다라트', run: () => openPlanner('life') },
+  { label: '만다라트', hint: '9×9 격자', run: () => openPlanner('mandalart') },
+  { label: '성취 기록', hint: '성장·성취', run: () => openPlanner('growth') },
+  { label: '버킷리스트 · 로드맵', hint: 'Life Planner', run: () => openPlanner('bucket') },
   { label: '기존 대시보드', hint: 'index.html', run: () => { location.href = 'index.html'; } }
 ];
 function searchIndex() {
@@ -3613,6 +3689,10 @@ function closeModal() {
   scrimOff('modal');
 }
 function openInfoModal(kind) {
+  if (kind === 'mandalart' || kind === 'achievements' || kind === 'life' || kind === 'bucket' || kind === 'growth') {
+    openPlanner(kind === 'achievements' ? 'growth' : kind);
+    return;
+  }
   const map = {
     schedule: {
       title: '통합 일정', sub: 'Calendar · Phase 3',
@@ -3655,6 +3735,352 @@ function openSearchModal() {
     }]
   });
 }
+
+/* ------------------------------------------------------------
+   Life Planner · 2027 만다라트 v3.0 구조 화면 (VILLAGE-LIFE-PLANNER-UI)
+   - 공개 모드: 목표 제목·목표값·실적을 넣지 않고 구조·연결 상태만 보여 준다.
+   - ?demo=1: 고정 합성 데이터를 '합성' 표기와 함께 보여 준다.
+   - 데이터 계층(modules/data/mandalart.mjs)이 로드되면 계산을 위임하고,
+     로드되지 않아도 같은 구조(8영역 × 8슬롯 · 40버킷)를 화면에서 조립한다.
+     곰뎅·꼬미 모듈은 건드리지 않는다.
+   ------------------------------------------------------------ */
+const PL_TABS = [
+  { id: 'mandalart', label: '만다라트' },
+  { id: 'life', label: 'Life Planner' },
+  { id: 'bucket', label: '버킷 · 로드맵' },
+  { id: 'growth', label: '성장 · 성취' }
+];
+const PL_AREA_IDS = ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08'];
+const PL_SLOT_POS = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]];
+const PL_YEARS = [2027, 2028, 2029, 2030, 2031];
+const PL_BUCKET_IDS = Array.from({ length: 40 }, (_, i) => 'B' + String(i + 1).padStart(2, '0'));
+const PL_STATE = { open: false, tab: 'mandalart', year: 2027, periodType: 'quarter', periodKey: null, module: null, loading: null };
+const PL_GRID_ICON = '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>';
+
+function plX(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function plDemo() { return Boolean(SYSTEM.ready && SYSTEM.demo); }
+
+/* 2027 만다라트 v3.0 골격 — 연도만 바꾸면 같은 구조로 확장된다. */
+function plDataset() {
+  const demo = plDemo();
+  const yy = String(PL_STATE.year).slice(2);
+  const areas = PL_AREA_IDS.map((id, i) => ({ id, title: demo ? `합성 영역 ${String(i + 1).padStart(2, '0')}` : null }));
+  const goals = [];
+  areas.forEach((area, i) => {
+    for (let s = 1; s <= 8; s++) {
+      goals.push({
+        id: `M${yy}-0${i + 1}-0${s}`, area: i + 1, slot: s,
+        title: demo ? `합성 목표 ${String(i + 1).padStart(2, '0')}-${String(s).padStart(2, '0')}` : null,
+        target: null, unit: 'count', method: 'sum', owner: '사용자', executor: '피클',
+        due: null, privacy: 'private', weight: 1, bucket_ids: []
+      });
+    }
+  });
+  return {
+    version: '3.0', year: PL_STATE.year, vision: null, timezone: 'Asia/Seoul', approval: null,
+    areas, goals,
+    buckets: PL_BUCKET_IDS.map((id, i) => ({ id, title: demo ? `합성 버킷 ${String(i + 1).padStart(2, '0')}` : null, goal_ids: [] })),
+    roadmap: {}, sources: [], rules: { roles: {} }
+  };
+}
+
+/* 9×9 격자 — 가운데 3×3은 8영역 라벨 + 중심 목표, 나머지 블록은 영역별 8목표 */
+function plGrid(ds) {
+  const rows = Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => ({ kind: 'blank' })));
+  const byArea = new Map();
+  ds.goals.forEach(g => {
+    if (!byArea.has(g.area)) byArea.set(g.area, []);
+    byArea.get(g.area).push(g);
+  });
+  ds.areas.forEach((area, i) => {
+    const [br, bc] = PL_SLOT_POS[i];
+    rows[br * 3 + 1][bc * 3 + 1] = { kind: 'area', areaId: area.id, text: area.title };
+    PL_SLOT_POS.forEach(([r, c], si) => {
+      const goal = (byArea.get(i + 1) || [])[si];
+      rows[br * 3 + r][bc * 3 + c] = goal
+        ? { kind: 'goal', goal }
+        : { kind: 'empty', areaId: area.id, slot: si + 1 };
+    });
+  });
+  PL_SLOT_POS.forEach(([r, c], i) => {
+    const area = ds.areas[i];
+    rows[3 + r][3 + c] = area ? { kind: 'area', areaId: area.id, text: area.title } : { kind: 'blank' };
+  });
+  rows[4][4] = { kind: 'center', text: ds.vision };
+  return rows;
+}
+
+function plLoadModule() {
+  if (PL_STATE.module) return Promise.resolve(PL_STATE.module);
+  if (PL_STATE.loading) return PL_STATE.loading;
+  PL_STATE.loading = import('./modules/data/mandalart.mjs')
+    .then(mod => { PL_STATE.module = mod; return mod; })
+    .catch(() => null)
+    .then(mod => { PL_STATE.loading = null; return mod; });
+  return PL_STATE.loading;
+}
+
+function plView(ds) {
+  const mod = PL_STATE.module;
+  let computed = null;
+  if (mod && typeof mod.buildLifePlannerView === 'function') {
+    try { computed = mod.buildLifePlannerView(ds, { now: Date.now(), year: PL_STATE.year }); } catch (e) { computed = null; }
+  }
+  let growth = null;
+  if (computed && mod && typeof mod.createPublicView === 'function') {
+    try { growth = mod.createPublicView(computed).growth; } catch (e) { growth = null; }
+  }
+  const areas = computed && Array.isArray(computed.areas)
+    ? computed.areas.map(a => ({
+      id: a.id,
+      title: a.title || null,
+      goalCount: Array.isArray(a.goals) ? a.goals.length : 8,
+      progress: a.score == null ? null : a.score
+    }))
+    : ds.areas.map(a => ({ id: a.id, title: a.title, goalCount: 8, progress: null }));
+  return {
+    computed,
+    demo: plDemo(),
+    dataIntegration: computed ? computed.dataIntegration : 'NOT_CONNECTED',
+    growth: growth || { level: 1, basis: 'structure_only', proposed: true, verified: false },
+    overall: (computed && computed.overall) || { score: null, coverage: null, measuredGoals: 0, eligibleGoals: 64, provisional: true, complete: false },
+    areas
+  };
+}
+
+function plPeriods() {
+  const y = PL_STATE.year;
+  if (PL_STATE.periodType === 'month') {
+    return Array.from({ length: 12 }, (_, i) => ({ key: `${y}-${String(i + 1).padStart(2, '0')}`, label: `${i + 1}월` }));
+  }
+  if (PL_STATE.periodType === 'week') {
+    return Array.from({ length: 52 }, (_, i) => ({ key: `${y}-W${String(i + 1).padStart(2, '0')}`, label: `W${i + 1}` }));
+  }
+  return ['Q1', 'Q2', 'Q3', 'Q4'].map((q, i) => ({ key: `${y}-Q${i + 1}`, label: q }));
+}
+
+function plCellHTML(cell) {
+  if (!cell || cell.kind === 'blank') return '<div class="mcell blank"></div>';
+  if (cell.kind === 'area') return `<div class="mcell area" title="${plX(cell.areaId)}">${plX(cell.text || cell.areaId)}</div>`;
+  if (cell.kind === 'center') return `<div class="mcell center">${cell.text ? plX(cell.text) : '중심 목표<br>미연결'}</div>`;
+  if (cell.kind === 'goal') {
+    const g = cell.goal;
+    return `<button class="mcell goal" type="button" data-goal="${plX(g.id)}" title="${plX(g.id)} · 상세 보기">${g.title ? plX(g.title) : g.id.slice(-2)}<span class="dot"></span></button>`;
+  }
+  return `<div class="mcell">${String(cell.slot).padStart(2, '0')}<span class="dot"></span></div>`;
+}
+
+function plMandalartHTML(ds, vm) {
+  const cells = plGrid(ds).map(r => r.map(plCellHTML).join('')).join('');
+  return `
+    <div class="pl-bar">
+      <span class="pl-chip on">${PL_STATE.year} 만다라트 v3.0</span>
+      <span class="pl-chip">영역 ${ds.areas.length} · 목표 ${ds.goals.length}</span>
+      <span class="pl-chip ${vm.demo ? 'warn' : ''}">${vm.demo ? '합성 데모' : '실데이터 미연결'}</span>
+      <span class="pl-chip">비공개 값 미표시</span>
+    </div>
+    <div class="mgrid">${cells}</div>
+    <div class="pl-legend">
+      <span><i style="background:var(--ivory)"></i>영역</span>
+      <span><i></i>목표 슬롯</span>
+      <span><i style="background:var(--sagel)"></i>중심 목표</span>
+      <span><i style="background:var(--sagem);border-color:var(--sagem)"></i>연결 시 상태 점</span>
+    </div>
+    <p class="pl-note">목표를 누르면 상세가 열립니다. 지금은 모두 <b>미측정</b>이고 목표 제목·목표값·실적은 승인된 비공개 데이터가 연결된 뒤에만 표시합니다. 연도를 바꾸면 같은 구조에 데이터만 추가하면 됩니다.</p>`;
+}
+
+function plLifeHTML(ds, vm) {
+  const o = vm.overall || {};
+  const g = vm.growth || {};
+  const periods = plPeriods();
+  const rows = vm.areas.map(a => `<div class="pl-row"><span class="id">${plX(a.id)}</span><span>${plX(a.title || '영역 제목 미연결')}</span><span class="st">목표 ${a.goalCount} · 미측정</span></div>`).join('');
+  return `
+    <div class="pl-sums">
+      <div class="pl-sum"><b>${o.score == null ? '—' : o.score + '%'}</b><span>${PL_STATE.year} 종합 달성률</span></div>
+      <div class="pl-sum"><b>${o.coverage == null ? '—' : o.coverage + '%'}</b><span>측정률</span></div>
+      <div class="pl-sum"><b>Lv ${g.level || 1}</b><span>성장 단계 · ${g.verified ? '검증' : '제안값'}</span></div>
+      <div class="pl-sum"><b>${vm.demo ? '합성' : '미연결'}</b><span>데이터 상태</span></div>
+    </div>
+    <div class="pl-h">기간 선택 <span class="num">연도 · 분기 · 월 · 주</span></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select id="plYear" class="pl-select" aria-label="연도">${PL_YEARS.map(y => `<option value="${y}"${y === PL_STATE.year ? ' selected' : ''}>${y}년</option>`).join('')}</select>
+      <span class="pl-seg">${[['quarter', '분기'], ['month', '월'], ['week', '주']].map(([k, l]) => `<button type="button" data-plperiod="${k}" class="${PL_STATE.periodType === k ? 'is-on' : ''}">${l}</button>`).join('')}</span>
+      <span class="pl-chip">${plX(PL_STATE.periodKey || '기간 미선택')}</span>
+    </div>
+    <div class="pl-periods">${periods.map(p => `<button type="button" class="pl-period${p.key === PL_STATE.periodKey ? ' is-on' : ''}" data-plkey="${plX(p.key)}">${plX(p.label)}</button>`).join('')}</div>
+    <p class="pl-note">고른 기간의 계획·실적은 KPI 계층이 연결된 뒤 표시합니다. 지금은 기간만 고를 수 있고 값은 비워 둡니다.</p>
+    <div class="pl-h">8개 영역 <span class="num">${vm.areas.length}</span></div>
+    <div class="pl-rows">${rows}</div>
+    <p class="pl-note">영역 제목은 승인 데이터 연결 전까지 표시하지 않습니다. 공개 화면에는 ID와 개수만 남깁니다.</p>`;
+}
+
+function plBucketHTML(ds, vm) {
+  const buckets = ds.buckets.map(b => `<div class="pl-bucket" title="${plX(b.id)}">${plX(b.id)}</div>`).join('');
+  const months = Array.from({ length: 12 }, (_, i) => `<div class="pl-month"><b>${i + 1}월</b><span>계획 미연결</span></div>`).join('');
+  return `
+    <div class="pl-bar"><span class="pl-chip on">${PL_STATE.year}</span><span class="pl-chip">버킷 ${ds.buckets.length}</span><span class="pl-chip ${vm.demo ? 'warn' : ''}">${vm.demo ? '합성 데모' : '미연결'}</span></div>
+    <div class="pl-h">버킷리스트 <span class="num">B01–B40</span></div>
+    <div class="pl-buckets">${buckets}</div>
+    <p class="pl-note">버킷 제목과 목표 연결은 승인 데이터가 들어오면 같은 자리에 표시됩니다.</p>
+    <div class="pl-h">장기 로드맵 <span class="num">12개월</span></div>
+    <div class="pl-months">${months}</div>
+    <p class="pl-note">로드맵 승인 전에는 월별 카드만 두고 값은 만들지 않습니다.</p>`;
+}
+
+function plGrowthHTML(ds, vm) {
+  const g = vm.growth || {};
+  const api = sysApi();
+  const snap = api ? api.officeSnapshot() : null;
+  const demo = Boolean(snap && snap.status === 'demo');
+  const items = demo && snap.activity.length
+    ? snap.activity.slice(0, 6).map(a => `<div class="pl-row"><span class="id">기록</span><span>${plX(a.label)}</span><span class="st">${plX(a.occurredAt)}</span></div>`).join('')
+    : '<div class="pl-empty">성취 기록은 Office 활동 로그가 연결된 뒤 표시됩니다. 3D 캐릭터 연출 행동은 실적으로 기록하지 않습니다.</div>';
+  return `
+    <div class="pl-sums">
+      <div class="pl-sum"><b>Lv ${g.level || 1}</b><span>성장 단계</span></div>
+      <div class="pl-sum"><b>${g.basis === 'structure_only' ? '구조만' : plX(g.basis || '—')}</b><span>산정 근거</span></div>
+      <div class="pl-sum"><b>${g.verified ? '검증' : '미검증'}</b><span>성장 레벨 상태</span></div>
+      <div class="pl-sum"><b>${vm.overall && vm.overall.complete ? '완료' : '진행 중'}</b><span>${PL_STATE.year} 목표</span></div>
+    </div>
+    <div class="pl-h">성취 기록 <span class="num">최근</span></div>
+    <div class="pl-rows">${items}</div>
+    <p class="pl-note">검증된 업무·발행·목표 기록만 성취로 셉니다. 미연결 상태에서는 빈 화면 대신 연결 상태를 안내합니다.</p>`;
+}
+
+function renderPlanner() {
+  const root = el('planner');
+  if (!root || root.hidden) return;
+  const ds = plDataset();
+  const vm = plView(ds);
+  const tab = PL_STATE.tab;
+  const body = tab === 'life' ? plLifeHTML(ds, vm)
+    : tab === 'bucket' ? plBucketHTML(ds, vm)
+      : tab === 'growth' ? plGrowthHTML(ds, vm)
+        : plMandalartHTML(ds, vm);
+  root.innerHTML = `
+    <div class="planner-card" role="document">
+      <div class="pl-head">
+        <span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${PL_GRID_ICON}</svg></span>
+        <div><h2>Life Planner · ${PL_STATE.year} 만다라트</h2><p>8영역 64목표 구조 · ${plDemo() ? '합성 데모 · 실제 실적 아님' : '공개 모드 · 실제 값 미연결'}</p></div>
+        <button class="pl-x" type="button" id="plClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="pl-tabs">${PL_TABS.map(t => `<button class="pl-tab ${t.id === tab ? 'is-on' : ''}" type="button" data-pltab="${t.id}">${t.label}</button>`).join('')}</div>
+      <div class="pl-body">${body}</div>
+    </div>`;
+  bindPlanner();
+}
+
+function bindPlanner() {
+  const root = el('planner');
+  const close = root.querySelector('#plClose');
+  if (close) close.addEventListener('click', closePlanner);
+  root.querySelectorAll('[data-pltab]').forEach(b => b.addEventListener('click', () => {
+    PL_STATE.tab = b.dataset.pltab;
+    renderPlanner();
+  }));
+  root.querySelectorAll('[data-goal]').forEach(b => b.addEventListener('click', () => openGoalDetail(b.dataset.goal)));
+  root.querySelectorAll('[data-plperiod]').forEach(b => b.addEventListener('click', () => {
+    PL_STATE.periodType = b.dataset.plperiod;
+    PL_STATE.periodKey = null;
+    renderPlanner();
+  }));
+  root.querySelectorAll('[data-plkey]').forEach(b => b.addEventListener('click', () => {
+    PL_STATE.periodKey = b.dataset.plkey;
+    renderPlanner();
+  }));
+  const year = root.querySelector('#plYear');
+  if (year) year.addEventListener('change', () => {
+    PL_STATE.year = Number(year.value) || 2027;
+    PL_STATE.periodKey = null;
+    renderPlanner();
+  });
+}
+
+function openPlanner(tab) {
+  const root = el('planner');
+  if (!root) return;
+  PL_STATE.tab = tab && PL_TABS.some(t => t.id === tab) ? tab : 'mandalart';
+  PL_STATE.open = true;
+  root.hidden = false;
+  renderPlanner();
+  plLoadModule().then(() => { if (PL_STATE.open) renderPlanner(); });
+}
+function closePlanner() {
+  const root = el('planner');
+  if (!root) return;
+  PL_STATE.open = false;
+  root.hidden = true;
+  root.innerHTML = '';
+}
+function openGoalDetail(goalId) {
+  const ds = plDataset();
+  const goal = ds.goals.find(g => g.id === goalId);
+  if (!goal) return;
+  const area = ds.areas[goal.area - 1];
+  const demo = plDemo();
+  openModal({
+    title: `목표 ${goal.id}`,
+    sub: `${PL_STATE.year} 만다라트 · ${area ? (area.title || area.id) : '영역'} · 슬롯 ${String(goal.slot).padStart(2, '0')}`,
+    body: goal.title
+      ? `목표명: <b>${plX(goal.title)}</b><br>상태: 미측정 · 목표값 — · 실적 —`
+      : '목표명: <b>비공개</b> · 상태: 미측정 · 목표값 — · 실적 —<br>승인된 비공개 데이터가 연결되면 제목과 수치가 이 자리에 표시됩니다.',
+    note: `방법 ${plX(goal.method)} · 담당 ${plX(goal.owner)} · 실행 ${plX(goal.executor)} · 단위 ${plX(goal.unit)}${demo ? ' · 합성 데모 값(실적 아님)' : ''}`,
+    actions: [{ label: '닫기', kind: 'primary' }]
+  });
+}
+
+/* 직원 프로필 — 3D 연출과 Office 상태를 분리해서 보여 준다 */
+function openStaffModal(staffId) {
+  const s = STAFF[staffId];
+  if (!s) return;
+  const api = sysApi();
+  const st = api ? api.staffView(staffId) : null;
+  const linked = Boolean(st && st.linkState === 'linked');
+  const home = (buildingById[s.home] || {}).name || s.home;
+  const stateLabel = linked ? (plDemo() ? st.statusLabel : '상태 미확인') : '미연결';
+  openModal({
+    title: `${s.name} · ${s.role}`,
+    sub: `${s.dept} · ${s.id}`,
+    body: `상주 건물: ${plX(home)}<br>담당: ${plX(s.note)}<br>Office 연결: ${linked ? `계약 ${plX(st.contractId)}` : '계약 미등록'} · 상태 <b>${plX(stateLabel)}</b><br>화면 연출: ${plX(actorStatusText(staffId))}`,
+    note: '직원 상태는 비서 보고 기반이며 3D 캐릭터 연출과 별개입니다. 실제 업무·목표 연결은 비공개 전송 확정 후 표시됩니다.',
+    actions: [{ label: '닫기' }, { label: 'Life Planner', kind: 'primary', run: () => openPlanner('life') }]
+  });
+}
+
+function plannerLinksSection(b) {
+  const map = {
+    hq: [['Life Planner', 'life'], ['만다라트', 'mandalart'], ['CEO 모닝 브리핑', 'brief'], ['승인 요청', 'approve']],
+    life: [['Life Planner', 'life'], ['만다라트', 'mandalart'], ['성장 · 성취', 'growth']],
+    learning: [['성장 · 성취', 'growth'], ['Life Planner', 'life']],
+    meeting: [['통합 일정', 'schedule']]
+  };
+  const list = map[b.id];
+  if (!list) return '';
+  return `<div class="sec-h">이 건물에서 여는 화면 <span class="num">Life</span></div>
+    <div class="pl-links">${list.map(([label, kind]) => `<button class="btn" type="button" data-plink="${kind}">${label}</button>`).join('')}</div>`;
+}
+function bindPlannerLinks() {
+  el('tab-info').querySelectorAll('[data-plink]').forEach(btn => btn.addEventListener('click', () => {
+    const kind = btn.dataset.plink;
+    if (kind === 'brief') { showTab('brief'); openSheet('right'); return; }
+    if (kind === 'approve') { openDrawer('approve'); return; }
+    if (kind === 'schedule') { openInfoModal('schedule'); return; }
+    openPlanner(kind);
+  }));
+  el('tab-info').querySelectorAll('[data-staff]').forEach(row => row.addEventListener('click', () => openStaffModal(row.dataset.staff)));
+}
+
+/* 열기 단축: Esc · 백드롭 · 도크/검색/건물 패널 */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && PL_STATE.open) {
+    e.stopPropagation();
+    closePlanner();
+  }
+}, true);
+const plannerRoot = el('planner');
+if (plannerRoot) plannerRoot.addEventListener('click', (e) => { if (e.target === plannerRoot) closePlanner(); });
 
 /* 드로어 */
 let drawerOpen = false;
@@ -3787,8 +4213,9 @@ const DOCK = [
   { id: 'log', label: '활동 기록', icon: 'log', run: openActivityModal },
   { sep: true },
   { id: 'cal', label: '통합 일정', icon: 'calendar', run: () => openInfoModal('schedule') },
-  { id: 'mandalart', label: '만다라트', icon: 'grid', run: () => openInfoModal('mandalart') },
-  { id: 'achieve', label: '성취 기록', icon: 'star', run: () => openInfoModal('achievements') },
+  { id: 'planner', label: 'Life Planner', icon: 'grid', run: () => openPlanner('life') },
+  { id: 'mandalart', label: '만다라트', icon: 'grid', run: () => openPlanner('mandalart') },
+  { id: 'achieve', label: '성취 기록', icon: 'star', run: () => openPlanner('growth') },
   { sep: true },
   { id: 'dashboard', label: '기존 대시보드', icon: 'external', ext: true, run: () => { location.href = 'index.html'; } }
 ];
