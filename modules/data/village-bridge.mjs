@@ -1,7 +1,7 @@
 /**
  * Pickle AI Village
  * DATA-10 | Village data bridge
- * Version: 0.3.0
+ * Version: 0.4.0
  * Dependencies: DATA-01..DATA-09
  *
  * One read-only interface that the 3D village (포로리) and Office (곰뎅) use
@@ -13,7 +13,8 @@
  *   never references a real data object; it carries connection and freshness
  *   state only. Authorisation does not open private data on the public path.
  * - Synthetic demo values may be attached only through `demoData`, and they are
- *   flagged synthetic.
+ *   projected through the fixed public demo schema (PUBLIC_DEMO_SCHEMA). A
+ *   caller cannot introduce a field, a free text, or an out-of-range number.
  * - A private bridge instance ends permanently on dispose(); restarting means
  *   creating a new instance.
  */
@@ -45,7 +46,7 @@ import {
   createDataRegistry
 } from "./registry.mjs";
 
-export const SCHEMA_VERSION = "0.3.0";
+export const SCHEMA_VERSION = "0.4.0";
 export const TASK_ID = "DATA-10";
 export const DEPENDENCIES = Object.freeze({
   mandalart: MANDALART_VERSION,
@@ -83,6 +84,65 @@ export const BUILDING_MODULES = Object.freeze({
   cafe: [],
   residence: [],
   lifehouse: ["mandalart", "kpi"]
+});
+
+const demoCount = (min, max) => Object.freeze({ type: "count", min, max });
+const DEMO_FLAG = Object.freeze({ type: "flag" });
+
+/**
+ * Fixed public demo schema (DATA-FIX-04 / F18).
+ *
+ * These are the only fields a public demo can carry, per building. A field
+ * name that is not listed here is dropped even when the caller supplies it,
+ * and a value must be a bounded integer or a boolean. There is no free text
+ * field, so a short sensitive string cannot pass; there is no money or
+ * identifier field, so a private amount cannot pass. This schema is not
+ * derived from any dataset or module output.
+ */
+export const PUBLIC_DEMO_SCHEMA = Object.freeze({
+  hq: Object.freeze({
+    dataSourcesConnected: demoCount(0, 10),
+    tasksOpen: demoCount(0, 500),
+    tasksDone: demoCount(0, 500)
+  }),
+  meeting: Object.freeze({
+    plansOpen: demoCount(0, 500),
+    alertsOpen: demoCount(0, 500)
+  }),
+  poniq: Object.freeze({ goalsTracked: demoCount(0, 100) }),
+  automation: Object.freeze({
+    published: demoCount(0, 1000),
+    queued: demoCount(0, 1000)
+  }),
+  revenue: Object.freeze({
+    channelsConnected: demoCount(0, 50),
+    monthsObserved: demoCount(0, 120)
+  }),
+  learning: Object.freeze({
+    minutesStudied: demoCount(0, 100000),
+    booksFinished: demoCount(0, 1000)
+  }),
+  investment: Object.freeze({ readOnly: DEMO_FLAG }),
+  cafe: Object.freeze({}),
+  residence: Object.freeze({}),
+  lifehouse: Object.freeze({
+    goalsTracked: demoCount(0, 100),
+    bucketsPlanned: demoCount(0, 200)
+  })
+});
+
+/** Fixed synthetic fixture: passes PUBLIC_DEMO_SCHEMA as-is, every time. */
+export const PUBLIC_DEMO_FIXTURE = Object.freeze({
+  hq: Object.freeze({ dataSourcesConnected: 6, tasksOpen: 4, tasksDone: 12 }),
+  meeting: Object.freeze({ plansOpen: 3, alertsOpen: 1 }),
+  poniq: Object.freeze({ goalsTracked: 8 }),
+  automation: Object.freeze({ published: 12, queued: 3 }),
+  revenue: Object.freeze({ channelsConnected: 3, monthsObserved: 6 }),
+  learning: Object.freeze({ minutesStudied: 420, booksFinished: 2 }),
+  investment: Object.freeze({ readOnly: true }),
+  cafe: Object.freeze({}),
+  residence: Object.freeze({}),
+  lifehouse: Object.freeze({ goalsTracked: 40, bucketsPlanned: 40 })
 });
 
 export const SOURCE_STATUS = Object.freeze({
@@ -638,38 +698,61 @@ export function createVillageDataBridge(options = {}) {
       .indexOf(value);
   }
 
-  /** Demo values are fixed scalars only: no nesting, no long text. */
-  function sanitizeDemo(value) {
+  /**
+   * Demo values pass through the fixed public demo schema only (DATA-FIX-04 / F18).
+   * The schema decides every field name, type and range; the caller's object is
+   * never copied. Bounded integers and booleans only: no free text, no field that
+   * carries an identifier, no nested object or array.
+   */
+  function sanitizeDemo(buildingId, demoSource) {
+    const schema = PUBLIC_DEMO_SCHEMA[buildingId];
+    if (!schema || !isObject(demoSource)) {
+      return null;
+    }
+    let value;
+    try {
+      value = demoSource[buildingId];
+    } catch (error) {
+      return null;
+    }
     if (!isObject(value)) {
       return null;
     }
     const output = {};
     let accepted = 0;
-    for (const [key, item] of Object.entries(value)) {
-      if (accepted >= 10) {
-        break;
-      }
-      if (!/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(key)) {
+    for (const key of Object.keys(schema)) {
+      let item;
+      try {
+        if (!Object.prototype.hasOwnProperty.call(value, key)) {
+          continue;
+        }
+        item = value[key];
+      } catch (error) {
         continue;
       }
-      if (typeof item === "number" && Number.isFinite(item)) {
-        output[key] = item;
-        accepted++;
-      } else if (typeof item === "boolean") {
-        output[key] = item;
-        accepted++;
-      } else if (typeof item === "string" && item.length <= 40) {
-        output[key] = item;
-        accepted++;
+      const spec = schema[key];
+      if (spec.type === "flag") {
+        if (typeof item !== "boolean") {
+          continue;
+        }
+      } else if (spec.type === "count") {
+        if (typeof item !== "number" || !Number.isInteger(item) ||
+          item < spec.min || item > spec.max) {
+          continue;
+        }
+      } else {
+        continue;
       }
+      output[key] = item;
+      accepted++;
     }
-    return accepted ? output : null;
+    return accepted ? Object.freeze(output) : null;
   }
 
   /** Public side: state only. No real value, no external object, ever. */
   function publicBuilding(buildingId) {
     const connection = buildingConnection(buildingId);
-    const demo = demoData ? sanitizeDemo(demoData[buildingId]) : null;
+    const demo = demoData ? sanitizeDemo(buildingId, demoData) : null;
     return {
       buildingId,
       audience: AUDIENCE.PUBLIC,

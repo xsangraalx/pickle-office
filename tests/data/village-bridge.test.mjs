@@ -10,6 +10,8 @@ import {
   OFFICE_EVENT,
   SOURCE_IDS,
   PENDING_EVENT_TYPES,
+  PUBLIC_DEMO_SCHEMA,
+  PUBLIC_DEMO_FIXTURE,
   createVillageDataBridge
 } from '../../modules/data/village-bridge.mjs';
 import { createSyntheticDataset } from '../../modules/data/validation.mjs';
@@ -107,7 +109,7 @@ test('authorize opens private data', () => {
   const lifehouse = snapshot.buildings.find(item => item.buildingId === BUILDING.LIFEHOUSE);
   assert.equal(lifehouse.payload.mandalart.goals.length, 64);
   assert.equal(data.goalReferences().length, 64);
-  assert.equal(data.schemaVersion, '0.3.0');
+  assert.equal(data.schemaVersion, '0.4.0');
   assert.equal(data.task, TASK_ID);
 });
 
@@ -382,7 +384,7 @@ test('dispose closes every data interface (F17)', () => {
   assert.equal(data.isDisposed(), true);
 });
 
-test('demo values are sanitized to fixed scalars (F18)', () => {
+test('demo values are projected through the fixed public schema (F18)', () => {
   const data = bridge({
     demoData: {
       automation: {
@@ -395,10 +397,115 @@ test('demo values are sanitized to fixed scalars (F18)', () => {
     }
   });
   const automation = data.buildingData(BUILDING.AUTOMATION);
-  assert.deepEqual(automation.demo.values, { published: 3, label: 'demo' });
+  assert.deepEqual(automation.demo.values, { published: 3 });
   const text = JSON.stringify(data.snapshot());
   assert.ok(!text.includes('PRIVATE'));
   assert.ok(!text.includes('x'.repeat(50)));
+});
+
+test('public schema rejects sensitive numbers, strings and nesting (F18)', () => {
+  const hostile = {
+    privateAmount: 12345678,
+    privateNote: 'PRIVATE_SENTINEL',
+    account: '110-123-456789',
+    ratio: 0.5,
+    huge: Number.MAX_SAFE_INTEGER,
+    negative: -1,
+    nested: { secret: 'PRIVATE_SENTINEL' },
+    list: ['PRIVATE_SENTINEL']
+  };
+  Object.defineProperty(hostile, '__proto__', {
+    value: { injected: true },
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+  assert.ok(Object.prototype.hasOwnProperty.call(hostile, '__proto__'));
+  for (const buildingId of BUILDING_IDS) {
+    const data = bridge({ demoData: { [buildingId]: hostile } });
+    const snapshot = data.snapshot();
+    const building = snapshot.buildings.find(item => item.buildingId === buildingId);
+    assert.equal(building.demo, null);
+    const text = JSON.stringify(snapshot);
+    assert.ok(!text.includes('PRIVATE_SENTINEL'));
+    assert.ok(!text.includes('12345678'));
+    assert.ok(!text.includes('110-123-456789'));
+    assert.ok(!text.includes('injected'));
+  }
+});
+
+test('public schema drops out-of-range and wrong-typed fields (F18)', () => {
+  const data = bridge({
+    demoData: {
+      automation: { published: 5000, queued: 'many' },
+      hq: { tasksDone: 12.5, tasksOpen: true, dataSourcesConnected: 6 },
+      investment: { readOnly: 'yes' }
+    }
+  });
+  const snapshot = data.snapshot();
+  const pick = id => snapshot.buildings.find(item => item.buildingId === id).demo;
+  assert.equal(pick(BUILDING.AUTOMATION), null);
+  assert.deepEqual(pick(BUILDING.HQ).values, { dataSourcesConnected: 6 });
+  assert.equal(pick(BUILDING.INVESTMENT), null);
+});
+
+test('fixed public demo fixture is stable and schema-shaped (F18)', () => {
+  const first = bridge({ demoData: PUBLIC_DEMO_FIXTURE });
+  const second = bridge({ demoData: PUBLIC_DEMO_FIXTURE });
+  const a = first.snapshot();
+  const b = second.snapshot();
+  for (const buildingId of BUILDING_IDS) {
+    const demoA = a.buildings.find(item => item.buildingId === buildingId).demo;
+    const demoB = b.buildings.find(item => item.buildingId === buildingId).demo;
+    assert.deepEqual(demoA, demoB);
+    const schema = PUBLIC_DEMO_SCHEMA[buildingId];
+    if (!Object.keys(schema).length) {
+      assert.equal(demoA, null);
+      continue;
+    }
+    assert.equal(demoA.synthetic, true);
+    assert.deepEqual(Object.keys(demoA.values).sort(), Object.keys(schema).sort());
+    for (const [key, value] of Object.entries(demoA.values)) {
+      const spec = schema[key];
+      if (spec.type === 'flag') {
+        assert.equal(typeof value, 'boolean');
+      } else {
+        assert.ok(Number.isInteger(value));
+        assert.ok(value >= spec.min && value <= spec.max);
+      }
+    }
+  }
+});
+
+test('a hostile demoData object cannot break the public snapshot (F18)', () => {
+  const demoData = {};
+  Object.defineProperty(demoData, 'hq', {
+    get() {
+      throw new Error('boom');
+    },
+    enumerable: true
+  });
+  const automation = { published: 3 };
+  Object.defineProperty(automation, 'queued', {
+    get() {
+      throw new Error('boom');
+    },
+    enumerable: true
+  });
+  demoData.automation = automation;
+  const data = bridge({ demoData });
+  const snapshot = data.snapshot();
+  const pick = id => snapshot.buildings.find(item => item.buildingId === id).demo;
+  assert.equal(pick(BUILDING.HQ), null);
+  assert.deepEqual(pick(BUILDING.AUTOMATION).values, { published: 3 });
+});
+
+test('sanitized demo values cannot be mutated through the snapshot (F18)', () => {
+  const data = bridge({ demoData: { automation: { published: 3 } } });
+  const first = data.buildingData(BUILDING.AUTOMATION).demo.values;
+  assert.equal(Object.isFrozen(first), true);
+  const second = data.buildingData(BUILDING.AUTOMATION).demo.values;
+  assert.deepEqual(second, { published: 3 });
 });
 
 test('pending office event types are declared', () => {

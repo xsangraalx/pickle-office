@@ -77,6 +77,10 @@ bridge.buildingData('hq', { audience: 'private' });
 - `authorize()`가 true여도 공개 audience 요청에는 비공개 데이터를 넣지 않습니다.
 - 데모 값은 `demoData`로만 넣을 수 있고 `{ synthetic: true, values }`로 표시됩니다.
   실제 데이터에서 만들어내지 않습니다.
+- 데모 값은 **고정 공개 스키마**(`PUBLIC_DEMO_SCHEMA`)를 통과한 필드만 남습니다.
+  필드 이름·타입·범위를 스키마가 정하고, 문자열·중첩 객체·배열·범위 밖 숫자는 버립니다.
+  (`demoData`에 넣은 객체를 그대로 복사하지 않습니다.)
+- 값이 필요 없는 화면은 `demoData: PUBLIC_DEMO_FIXTURE`로 고정 합성값을 씁니다.
 - 비공개 응답은 `authorize()` 콜백이 `true`일 때만 열립니다. `authenticated: true` boolean은
   인증으로 보지 않습니다. `authorize`가 없으면 `goalReferences()`는 빈 배열,
   `businessMetrics()`·`personalMetrics()`는 `AUTH_REQUIRED`, `subscribe()`는 예외입니다.
@@ -118,6 +122,25 @@ bridge.buildingData('hq', { audience: 'private' });
   `refresh()`는 `{ status: 'DISPOSED' }`, `snapshot()`·`buildingData()`는 `DISPOSED`입니다.
 - `dispose()`를 여러 번 호출해도 안전합니다.
 - 다시 쓰려면 **새 브리지 인스턴스**를 만듭니다.
+
+## 5-4. 공개 데모 스키마 (DATA-FIX-04 · F18)
+
+공개 데모는 **미리 정한 스키마에 있는 필드만** 나갑니다. 호출자가 준 객체는 복사하지 않고
+스키마 기준으로 다시 만듭니다.
+
+- 필드 이름: `PUBLIC_DEMO_SCHEMA[건물]`에 정의된 것만 (그 밖의 키는 무시)
+- 값 타입: `count`(정수, min~max) 또는 `flag`(불리언)뿐 — **자유 문자열 없음**
+- 버려지는 것: 중첩 객체·배열·소수·범위 밖 정수·불리언이 아닌 값·목록에 없는 필드
+- 허용 필드가 하나도 없으면 `demo`는 `null`입니다(빈 `{ synthetic: true }`를 만들지 않습니다).
+- `PUBLIC_DEMO_FIXTURE`는 스키마를 그대로 통과하는 고정 합성값으로, 실제 데이터 객체와
+  연결되지 않습니다.
+
+```js
+createVillageDataBridge({
+  authorize: () => true,
+  demoData: { hq: { privateAmount: 12345678, privateNote: 'PRIVATE_SENTINEL' } }
+}).snapshot().buildings.find(b => b.buildingId === 'hq').demo;  // null
+```
 
 ## 6. 실행
 
