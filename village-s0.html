@@ -400,6 +400,20 @@ a{color:inherit}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
+
+/* S1 desktop panel rails; existing mobile sheets retained. */
+.s1-rail{display:none}
+@media(min-width:901px){
+ .s1-rail{position:absolute;top:calc(var(--hdr) + 14px);z-index:33;display:flex;flex-direction:column;gap:6px;padding:5px;border-radius:12px;background:var(--glass);box-shadow:var(--shadow)}
+ .s1-rail.left{left:8px}.s1-rail.right{right:8px}
+ .s1-rail button{width:44px;min-height:40px;border:1px solid #ded8ca;border-radius:8px;background:#faf8f1;color:#405745;font-size:11px;cursor:pointer}
+ .s1-rail button[aria-expanded=true]{background:#405745;color:white}
+ #panel-left{left:70px}#panel-right{right:70px}
+ #app:not(.show-left):not(.peek-left) #panel-left,#app:not(.show-right):not(.peek-right) #panel-right{visibility:hidden;pointer-events:none}
+ .stage-tools{right:72px}
+ #app.show-right .stage-tools,#app.peek-right .stage-tools{right:calc(330px + 84px)}
+}
+@media(min-width:901px) and (max-width:1240px){#app.show-right .stage-tools,#app.peek-right .stage-tools{right:388px}}
 </style>
 </head>
 <body>
@@ -470,6 +484,8 @@ a{color:inherit}
     </button>
   </div>
 
+  <nav class="s1-rail left" aria-label="마을 패널"><button type="button" data-s1="left" aria-controls="panel-left" aria-expanded="false">건물</button></nav>
+  <nav class="s1-rail right" aria-label="업무 패널"><button type="button" data-s1="info" aria-controls="panel-right" aria-expanded="false">직원</button><button type="button" data-s1="brief" aria-controls="panel-right" aria-expanded="false">브리핑</button><button type="button" data-s1="notes">알림</button></nav>
   <aside id="panel-left" class="panel" aria-label="마을 구역과 건물">
     <div class="p-head">
       <div>
@@ -1954,6 +1970,12 @@ function buildHq(def) {
   const mzDepth = mzFront - mzBack;
   const mzZ = (mzFront + mzBack) / 2;
 
+  const oak = MAT('WOOD',0xC6A47C,{rough:0.65});
+  const walnut = MAT('WOOD',0x77543C,{rough:0.68});
+  const sage = MAT('FABRIC',0x829C85);
+  // Thin floor finish, no change to navigation height.
+  box(W-0.65,0.018,D-0.65,oak,{y:B0+0.19});
+  for(let i=1;i<12;i++) box(W-0.68,0.003,0.018,walnut,{y:B0+0.201,z:-D/2+0.35+i*(D-0.7)/12});
   // 2층 바닥
   box(mw, 0.24, mzDepth, WOODL(), { x: mx, y: B0 + mz, z: mzZ });
   box(mw, 0.2, 0.16, ctx.trim, { x: mx, y: B0 + mz - 0.14, z: mzFront });
@@ -1974,8 +1996,8 @@ function buildHq(def) {
   // 1층 — 더블하이트 로비 · 리셉션
   desk(ctx, -2.55, 1.35, 0, { w: 2.3, monitors: 1, chair: false, papers: true, mug: true });
   box(2.3, 0.5, 0.16, ctx.colD, { x: -2.55, y: B0 + 0.42, z: 1.85 });
-  rug(ctx, 2.8, 1.1, 3.2, 2.4, 0xEADCC6);
-  sofa(ctx, 2.9, 0.55, 0, { w: 2.2, color: 0xE3D6C1, color2: 0xF2E9D8 });
+  rug(ctx, 2.8, 1.1, 3.2, 2.4, 0xB8C8AE);
+  sofa(ctx, 2.9, 0.55, 0, { w: 2.2, color: 0x8FA995, color2: 0xDCE6D3 });
   tableRound(ctx, 2.9, 1.55, 0.5, 0.42, 0xF8F0E1);
   chair(ctx, 1.55, 1.65, Math.PI, 0xE7DCC6);
   chair(ctx, 4.25, 1.65, Math.PI, 0xE7DCC6);
@@ -1992,15 +2014,30 @@ function buildHq(def) {
   chair(ctx,1.9,-2.6,Math.PI,0xD9CDBB);
   chair(ctx,3.0,-2.6,Math.PI,0xD9CDBB);
 
+  // Rear wall workstations: preserve existing seats and central approach.
+  desk(ctx,-1.55,-3.45,0,{w:1.45,monitors:1,papers:true,mug:true,chairColor:0x829C85});
+  desk(ctx,0.05,-3.45,0,{w:1.45,monitors:1,papers:true,chairColor:0x829C85});
+  box(1.3,0.65,0.32,walnut,{x:3.8,y:B0+0.51,z:-3.75});
+  box(1.3,0.04,0.35,oak,{x:3.8,y:B0+0.85,z:-3.75});
+  // Attached under-mezzanine fixtures, no extra runtime lights.
+  for(const x of [-2.1,-0.2]) {
+    box(0.7,0.055,0.15,walnut,{x,y:B0+mz-0.18,z:-2.8});
+    box(0.62,0.025,0.11,LAMP(),{x,y:B0+mz-0.22,z:-2.8});
+  }
   // 2층 — CEO실
   B.dy = mz;
-  rug(ctx, mx, -2.55, 3.8, 2.5, 0xE7E0CF);
-  desk(ctx, mx, -2.9, 0, { w: 2.6, monitors: 2, papers: true, mug: true, color: 0xC5A47E, chair: false });
+  rug(ctx, mx, -2.55, 3.8, 2.5, 0xB9C8B2);
+  desk(ctx, mx, -2.9, 0, { w: 2.6, monitors: 2, papers: true, mug: true, color: 0x98704E, chair: false });
 
   bookshelf(ctx, -W / 2 + 0.65, -2.9, Math.PI / 2, { w: 2.0, h: 1.6 });
   sofa(ctx, 0.75, -2.55, -Math.PI / 2, { w: 1.6, color: 0xDED3BE, color2: 0xEFE7D6 });
   plant(ctx, 1.15, -0.95, 0.85);
   chair(ctx, mx, -2.05, Math.PI, 0xD9CDBB);
+  // CEO desk modesty panel and wall strategy board (decorative, no metrics).
+  box(2.35,0.55,0.07,walnut,{x:mx,y:B0+0.40,z:-3.23});
+  box(1.15,0.68,0.06,walnut,{x:0.35,y:B0+1.28,z:mzBack+0.15});
+  box(1.04,0.57,0.025,M(0xE7EAD9),{x:0.35,y:B0+1.28,z:mzBack+0.19});
+  for(let i=0;i<3;i++) box(0.72,0.035,0.018,sage,{x:0.35,y:B0+1.43-i*0.15,z:mzBack+0.21});
   B.dy = 0;
   roomTag(ctx, 'CEO실', mx, B0 + mz + 1.14, mzBack + 0.42, 0, 1.5);
   // CEO 데스크 명패
@@ -2014,6 +2051,10 @@ function buildHq(def) {
     const edgeMat = MAT('WOOD',0xB99A77,{rough:0.7});
     RB.add(new THREE.BoxGeometry(W+0.65,0.22,D/2+0.325),roofMat,{y:B0+H+0.11,z:sign*(D/4+0.1625)});
     RB.add(new THREE.BoxGeometry(W+0.65,0.10,0.12),edgeMat,{y:B0+H+0.04,z:sign*(D/2+0.27)});
+    RB.add(new THREE.BoxGeometry(W-0.5,0.16,D/2-0.2),roofMat,{y:B0+H+0.30,z:sign*D/4});
+    if(sign===1){
+      RB.add(new THREE.BoxGeometry(2.8,0.14,0.85),edgeMat,{x:-W/2+2.6,y:B0+2.5,z:D/2+0.38});
+    }
     flushBatchTo(RB,grp); ctx.g.add(grp); ctx.g.userData.facade[key]=grp;
   }
   B.build(ctx.g);
@@ -2524,7 +2565,7 @@ function selectBuilding(id, opts = {}) {
   if (opts.fly !== false) focusBuilding(id, opts.dur ?? 0.95);
   else selRing.position.set(b.x, GROUND_Y + 0.27, b.z);
   if (window.innerWidth <= 900 && opts.fly !== false) closeSheets();
-  if (opts.openPanel && window.innerWidth <= 900) openSheet('right');
+  if (opts.openPanel) openSheet('right');
 }
 
 /* 라벨 투영 */
@@ -3167,7 +3208,7 @@ function openSheet(side) {
   app.classList.add('show-' + side);
   app.classList.remove(side === 'left' ? 'show-right' : 'show-left');
   if (side === 'left') renderZones2();
-  scrimOn('sheet');
+  if (window.innerWidth <= 900) scrimOn('sheet');
   hideHint();
 }
 function closeSheets() {
@@ -3179,7 +3220,7 @@ function renderZones2() { /* 목록은 초기 렌더 그대로 사용 */ }
 
 /* 독 */
 const DOCK = [
-  { id: 'brief', label: 'CEO 모닝 브리핑', icon: 'sun', run: () => { showTab('brief'); if (window.innerWidth <= 900) openSheet('right'); else selectBuilding(selectedId, { fly: false, keepTab: true }); } },
+  { id: 'brief', label: 'CEO 모닝 브리핑', icon: 'sun', run: () => { showTab('brief'); openSheet('right'); } },
   { id: 'cmd', label: '통합 업무 지시', icon: 'prompt', run: focusCmd },
   { id: 'bell', label: '알림센터', icon: 'bell', run: () => openDrawer('notes') },
   { sep: true },
@@ -4051,6 +4092,27 @@ function tick(now) {
 requestAnimationFrame(tick);
 loadFurniture();
 loadWeather();
+
+
+// Desktop hover preview, click pin; mobile uses existing sheet controls.
+const s1Desktop = matchMedia('(min-width:901px)');
+let s1PinnedTab = null;
+for(const button of document.querySelectorAll('[data-s1]')){
+  const kind=button.dataset.s1, side=kind==='left'?'left':'right';
+  if(kind==='notes'){button.addEventListener('click',()=>openDrawer('notes'));continue;}
+  const panel=el('panel-'+side);
+  let leaveTimer;
+  const clear=()=>clearTimeout(leaveTimer);
+  const leave=()=>{clear();leaveTimer=setTimeout(()=>app.classList.remove('peek-'+side),180);};
+  button.addEventListener('pointerenter',e=>{if(!s1Desktop.matches||e.pointerType==='touch'||app.classList.contains('show-'+side))return;clear();if(side==='right')showTab(kind);app.classList.add('peek-'+side);});
+  button.addEventListener('pointerleave',leave);
+  panel.addEventListener('pointerenter',clear);panel.addEventListener('pointerleave',leave);
+  button.addEventListener('click',()=>{clear();app.classList.remove('peek-'+side);const same=side==='left'||!el('tab-'+kind).hidden;if(app.classList.contains('show-'+side)&&same){closeSheets();return;}if(side==='right'){showTab(kind);s1PinnedTab=kind;}openSheet(side);});
+}
+const s1Sync=()=>{for(const b of document.querySelectorAll('[data-s1][aria-expanded]')){const k=b.dataset.s1,side=k==='left'?'left':'right';b.setAttribute('aria-expanded',String(app.classList.contains('show-'+side)&&(side==='left'||!el('tab-'+k).hidden)));}};
+new MutationObserver(s1Sync).observe(app,{attributes:true,attributeFilter:['class']});
+new MutationObserver(s1Sync).observe(el('tab-info'),{attributes:true,attributeFilter:['hidden']});
+s1Desktop.addEventListener('change',()=>{app.classList.remove('peek-left','peek-right');closeSheets();});
 
 window.__pavReady = true;
 window.PICKLE_VILLAGE = {
