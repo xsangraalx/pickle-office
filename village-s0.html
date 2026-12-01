@@ -869,6 +869,54 @@ const dark = (hex, t) => new THREE.Color(hex).lerp(new THREE.Color(0x2A2018), t)
 
 const GLOBAL_BATCH = new Map();
 let S0_AO_ENABLED = true;
+/* S1-B 최적화: 재질 "패밀리" 시그니처 — 색을 정점 색으로 구워 한 패밀리를 한 번에 그린다 */
+function matFamily(mat) {
+  if (!mat) return 'none';
+  const t = mat.type;
+  if (!mat.isMeshStandardMaterial) return t + '|' + (mat.map ? mat.map.uuid : 'n') + '|' + (mat.transparent ? 1 : 0) + '|' + (mat.side || 0);
+  return [
+    t,
+    mat.map ? mat.map.uuid : 'n',
+    mat.roughnessMap ? mat.roughnessMap.uuid : 'n',
+    (mat.roughness ?? 1).toFixed(2),
+    (mat.metalness ?? 0).toFixed(2),
+    mat.transparent ? 1 : 0,
+    (mat.opacity ?? 1).toFixed(2),
+    mat.side || 0,
+    mat.depthWrite ? 1 : 0,
+    mat.flatShading ? 1 : 0,
+    mat.emissive ? mat.emissive.getHexString() : 'n',
+    (mat.emissiveIntensity ?? 1).toFixed(2),
+    (mat.envMapIntensity ?? 1).toFixed(2)
+  ].join('|');
+}
+/* 색을 정점 색에 곱해 넣는다(기존 AO 정점 색과 합성) */
+function bakeVertexColor(geo, color) {
+  if (!geo || !geo.attributes || !geo.attributes.position) return geo;
+  const n = geo.attributes.position.count;
+  let attr = geo.attributes.color;
+  if (!attr) {
+    attr = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
+    for (let i = 0; i < n * 3; i += 3) { attr.array[i] = 1; attr.array[i + 1] = 1; attr.array[i + 2] = 1; }
+    geo.setAttribute('color', attr);
+  }
+  const r = color ? color.r : 1, g = color ? color.g : 1, b = color ? color.b : 1;
+  for (let i = 0; i < n; i++) {
+    attr.setXYZ(i, attr.getX(i) * r, attr.getY(i) * g, attr.getZ(i) * b);
+  }
+  attr.needsUpdate = true;
+  return geo;
+}
+/* 인덱스 유무가 섞이면 mergeGeometries가 실패하므로 항상 인덱스로 통일한다 */
+function ensureIndexed(geo) {
+  if (!geo.index && geo.attributes && geo.attributes.position) {
+    const n = geo.attributes.position.count;
+    const idx = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
+    for (let i = 0; i < n; i++) idx[i] = i;
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  }
+  return geo;
+}
 class Batch {
   constructor() { this.buckets = new Map(); }
   add(geo, mat, p = {}) {
@@ -900,39 +948,62 @@ class Batch {
     const m = parent.matrix.clone();
     for (const [mat, list] of this.buckets) {
       if (!list.length) continue;
-      let rec = GLOBAL_BATCH.get(mat);
-      if (!rec) { rec = { list: [], cast }; GLOBAL_BATCH.set(mat, rec); }
-      for (const g of list) rec.list.push(g.applyMatrix4(m));
+      const sig = matFamily(mat);
+      let rec = GLOBAL_BATCH.get(sig);
+      if (!rec) { rec = { list: [], cast, mat }; GLOBAL_BATCH.set(sig, rec); }
+      for (const g of list) {
+        bakeVertexColor(g, mat && mat.color);
+        ensureIndexed(g);
+        rec.list.push(g.applyMatrix4(m));
+      }
     }
     this.buckets.clear();
   }
 }
+/* 건물 밖에 두는 정적 소품(간판 받침 등)을 모으는 배치 */
+const LOOSE_BATCH = new Batch();
 /* 모든 건물의 정적 지오메트리를 재질별로 한 번에 합쳐 draw call을 줄인다 */
 const VC_MAT_CACHE = new Map();
 function vcMaterial(mat) {
   if (VC_MAT_CACHE.has(mat)) return VC_MAT_CACHE.get(mat);
   const m = mat.clone();
   m.vertexColors = true;
-  if (m.userData) m.userData.envBase = m.envMapIntensity;
+  if (m.color) m.color.setRGB(1, 1, 1);
+  m.userData.envBase = m.envMapIntensity;
+  m.userData.srcMat = mat;
   VC_MAT_CACHE.set(mat, m);
   return m;
 }
+/* 병합 재질은 원본 재질의 주야간 발광값을 따라간다 */
+function syncFamilyMaterials() {
+  VC_MAT_CACHE.forEach(m => {
+    const src = m.userData && m.userData.srcMat;
+    if (!src || !src.emissive) return;
+    m.emissive.copy(src.emissive);
+    m.emissiveIntensity = src.emissiveIntensity;
+  });
+}
 function flushStaticBatches(parent) {
-  for (const [mat, rec] of GLOBAL_BATCH) {
+  let mergedCount = 0;
+  for (const [sig, rec] of GLOBAL_BATCH) {
     if (!rec.list.length) continue;
-    const hasColor = rec.list[0].attributes && rec.list[0].attributes.color;
     const merged = mergeGeometries(rec.list, false);
     if (merged) {
-      const useMat = hasColor && mat.isMeshStandardMaterial ? vcMaterial(mat) : mat;
+      const hasColor = !!merged.attributes.color;
+      const base = rec.mat;
+      const useMat = hasColor && base.isMeshStandardMaterial ? vcMaterial(base) : base;
       const mesh = new THREE.Mesh(merged, useMat);
       mesh.castShadow = rec.cast;
       mesh.receiveShadow = true;
+      mesh.name = 's1batch';
       mesh.userData.s0static = true;
       parent.add(mesh);
+      mergedCount++;
     }
     rec.list.forEach(g => g.dispose());
   }
   GLOBAL_BATCH.clear();
+  return mergedCount;
 }
 
 /* ------------------------------------------------------------
@@ -1061,51 +1132,31 @@ function slab(r, h, mat, y, seg = 64) {
   return m;
 }
 
-/* 섬 */
-const island = new THREE.Mesh(new THREE.CylinderGeometry(43, 39.4, 2.6, 96), soilMat);
-island.position.y = GROUND_Y - 1.32;
-island.receiveShadow = true;
-world.add(island);
-slab(42.9, 0.3, grassMat, GROUND_Y - 0.15, 96);
-const rim = new THREE.Mesh(new THREE.TorusGeometry(42.5, 0.5, 8, 96), M(0xEADCC0, { rough: 0.95 }));
-rim.rotation.x = Math.PI / 2;
-rim.position.y = GROUND_Y - 0.02;
-world.add(rim);
+/* 섬 — S1-B: 지형·광장 장식은 모두 환경 배치로 합친다(드로우콜 절감) */
+batchEnvironment.add(new THREE.CylinderGeometry(43, 39.4, 2.6, 96), soilMat, { y: GROUND_Y - 1.32 });
+batchEnvironment.add(new THREE.CylinderGeometry(42.9, 42.9, 0.3, 96), grassMat, { y: GROUND_Y - 0.15 });
+batchEnvironment.add(new THREE.TorusGeometry(42.5, 0.5, 8, 96), M(0xEADCC0, { rough: 0.95 }), { y: GROUND_Y - 0.02, rx: Math.PI / 2 });
 
 /* 잔디 결 */
 [[-16, 6, 7.4], [15, 10, 8.2], [-6, -13, 6.2], [13, -12, 5.6], [-26, 20, 6.8], [24, 26, 7.2]].forEach(([x, z, r]) => {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), grass2);
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(x, GROUND_Y + 0.012, z);
-  m.receiveShadow = true;
-  world.add(m);
+  batchEnvironment.add(new THREE.CircleGeometry(r, 40), grass2, { x, y: GROUND_Y + 0.012, z, rx: -Math.PI / 2 });
 });
 
 /* 중앙 광장 */
-slab(9.2, 0.22, stoneMat, GROUND_Y + 0.11, 72);
-slab(7.4, 0.24, M(0xF8F0DF, { rough: 0.92 }), GROUND_Y + 0.12, 72);
+batchEnvironment.add(new THREE.CylinderGeometry(9.2, 9.2, 0.22, 72), stoneMat, { y: GROUND_Y + 0.11 });
+batchEnvironment.add(new THREE.CylinderGeometry(7.4, 7.4, 0.24, 72), M(0xF8F0DF, { rough: 0.92 }), { y: GROUND_Y + 0.12 });
 (function plazaRings() {
-  [8.55, 6.1].forEach((r, i) => {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.09, 6, 90), M(0xE3D3B8, { rough: 0.9 }));
-    t.rotation.x = Math.PI / 2;
-    t.position.y = GROUND_Y + 0.235;
-    world.add(t);
+  [8.55, 6.1].forEach((r) => {
+    batchEnvironment.add(new THREE.TorusGeometry(r, 0.09, 6, 90), M(0xE3D3B8, { rough: 0.9 }), { y: GROUND_Y + 0.235, rx: Math.PI / 2 });
   });
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 2.9), M(0xEDE0C9, { rough: 0.95 }));
-    b.position.set(Math.sin(a) * 7.1, GROUND_Y + 0.235, Math.cos(a) * 7.1);
-    b.rotation.y = a;
-    world.add(b);
+    batchEnvironment.add(new THREE.BoxGeometry(0.14, 0.04, 2.9), M(0xEDE0C9, { rough: 0.95 }), { x: Math.sin(a) * 7.1, y: GROUND_Y + 0.235, z: Math.cos(a) * 7.1, ry: a });
   }
 })();
 
 /* 둘레 산책로 */
-const ring = new THREE.Mesh(new THREE.RingGeometry(13.4, 15.5, 96), pathMat);
-ring.rotation.x = -Math.PI / 2;
-ring.position.y = GROUND_Y + 0.02;
-ring.receiveShadow = true;
-world.add(ring);
+batchEnvironment.add(new THREE.RingGeometry(13.4, 15.5, 96), pathMat, { y: GROUND_Y + 0.02, rx: -Math.PI / 2 });
 
 /* 방사형 산책로 */
 function pathTo(x, z, width, fromR = 8.9, y = GROUND_Y + 0.035) {
@@ -1129,17 +1180,11 @@ BUILDINGS.forEach(b => {
   const B = batchEnvironment;
   B.add(new THREE.CylinderGeometry(2.75, 2.95, 0.55, 40), stoneMat2, { y: GROUND_Y + 0.28 });
   B.add(new THREE.CylinderGeometry(2.45, 2.45, 0.5, 40), M(0xFBFAF4, { rough: 0.9 }), { y: GROUND_Y + 0.5 });
-  const water = new THREE.Mesh(new THREE.CircleGeometry(2.32, 40), waterMat);
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = GROUND_Y + 0.62;
-  world.add(water);
+  B.add(new THREE.CircleGeometry(2.32, 40), waterMat, { y: GROUND_Y + 0.62, rx: -Math.PI / 2 });
   B.add(new THREE.CylinderGeometry(0.34, 0.46, 1.5, 16), stoneMat2, { y: GROUND_Y + 1.2 });
   B.add(new THREE.CylinderGeometry(1.05, 0.5, 0.24, 24), stoneMat2, { y: GROUND_Y + 1.92 });
   B.add(new THREE.CylinderGeometry(0.24, 0.3, 0.34, 12), stoneMat2, { y: GROUND_Y + 2.14 });
-  const top = new THREE.Mesh(new THREE.CircleGeometry(1.02, 24), waterMat);
-  top.rotation.x = -Math.PI / 2;
-  top.position.y = GROUND_Y + 2.05;
-  world.add(top);
+  B.add(new THREE.CircleGeometry(1.02, 24), waterMat, { y: GROUND_Y + 2.05, rx: -Math.PI / 2 });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     B.add(new THREE.CylinderGeometry(0.035, 0.05, 0.55, 6), M(0xDFF4F5, { rough: 0.1, metal: 0.1, opacity: 0.55 }), {
@@ -1181,16 +1226,8 @@ for (let i = 0; i < 4; i++) {
 /* 연못 */
 (function pond() {
   const px = -16.5, pz = 12.5;
-  const base = new THREE.Mesh(new THREE.CircleGeometry(5.2, 48), M(0xCFE2BC, { rough: 1 }));
-  base.rotation.x = -Math.PI / 2;
-  base.scale.set(1, 0.72, 1);
-  base.position.set(px, GROUND_Y + 0.015, pz);
-  world.add(base);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(4.55, 48), waterMat);
-  water.rotation.x = -Math.PI / 2;
-  water.scale.set(1, 0.72, 1);
-  water.position.set(px, GROUND_Y + 0.05, pz);
-  world.add(water);
+  batchEnvironment.add(new THREE.CircleGeometry(5.2, 48), M(0xCFE2BC, { rough: 1 }), { x: px, y: GROUND_Y + 0.015, z: pz, rx: -Math.PI / 2, sy: 0.72 });
+  batchEnvironment.add(new THREE.CircleGeometry(4.55, 48), waterMat, { x: px, y: GROUND_Y + 0.05, z: pz, rx: -Math.PI / 2, sy: 0.72 });
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
     const g = new THREE.SphereGeometry(0.26 + Math.random() * 0.16, 6, 5);
@@ -1301,10 +1338,7 @@ function makeSignTexture(title, sub, color, w = 512, h = 160) {
   back.castShadow = true;
   world.add(back);
   [-2.8, 2.8].forEach(x => {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.24), WOODD());
-    post.position.set(-6.2 + x * Math.cos(-0.2), GROUND_Y + 1.1, 16.86 - x * Math.sin(-0.2));
-    post.castShadow = true;
-    world.add(post);
+    batchEnvironment.add(new THREE.BoxGeometry(0.24, 2.2, 0.24), WOODD(), { x: -6.2 + x * Math.cos(-0.2), y: GROUND_Y + 1.1, z: 16.86 - x * Math.sin(-0.2) });
   });
 })();
 batchEnvironment.build(world);
@@ -1883,24 +1917,70 @@ function doorFrame(ctx, w = 2.0, h = 2.1) {
 }
 
 /* --- 간판 --- */
+const SIGN_QUEUE = [];
+function toWorld(def, lx, ly, lz) {
+  const c = Math.cos(def.ry), s = Math.sin(def.ry);
+  return { x: def.x + lx * c + lz * s, y: GROUND_Y + ly, z: def.z - lx * s + lz * c };
+}
 function buildingSign(ctx) {
   const b = ctx.b;
-  const hex = '#' + new THREE.Color(b.color).getHexString();
-  const tex = makeSignTexture(b.name, b.en.toUpperCase(), hex, 640, 200);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.78), mat);
-  sign.position.set(-b.w * 0.28, 1.14, b.d / 2 + 1.56);
-  ctx.g.add(sign);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.88, 0.1), M(0xFFFDF8, { rough: 0.9 }));
-  back.position.set(-b.w * 0.28, 1.14, b.d / 2 + 1.49);
-  back.castShadow = true;
-  ctx.g.add(back);
+  const accent = b.accent != null ? b.accent : b.color;
+  const hex = '#' + new THREE.Color(accent).getHexString();
+  const p = toWorld(b, -b.w * 0.28, 1.14, b.d / 2 + 1.56);
+  SIGN_QUEUE.push({ name: b.name, en: b.en.toUpperCase(), hex, x: p.x, y: p.y, z: p.z, ry: b.ry });
+  const bp = toWorld(b, -b.w * 0.28, 1.14, b.d / 2 + 1.49);
+  LOOSE_BATCH.add(new THREE.BoxGeometry(2.64, 0.88, 0.1), M(0xFFFDF8, { rough: 0.9 }), { x: bp.x, y: bp.y, z: bp.z, ry: b.ry });
   [-1.14, 1.14].forEach(o => {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.35, 0.09), WOODD());
-    post.position.set(-b.w * 0.28 + o, 0.66, b.d / 2 + 1.5);
-    post.castShadow = true;
-    ctx.g.add(post);
+    const q = toWorld(b, -b.w * 0.28 + o, 0.66, b.d / 2 + 1.5);
+    LOOSE_BATCH.add(new THREE.BoxGeometry(0.09, 1.35, 0.09), WOODD(), { x: q.x, y: q.y, z: q.z, ry: b.ry });
   });
+}
+/* 간판 10장을 한 아틀라스 + 한 메시로 합친다 */
+function flushBuildingSigns(parent) {
+  if (!SIGN_QUEUE.length) return;
+  const CW = 512, CH = 160, cols = 5, rows = Math.ceil(SIGN_QUEUE.length / cols);
+  const c = document.createElement('canvas');
+  c.width = CW * cols; c.height = CH * rows;
+  const g = c.getContext('2d');
+  SIGN_QUEUE.forEach((s, i) => {
+    const cx = (i % cols) * CW, cy = Math.floor(i / cols) * CH;
+    g.save(); g.translate(cx, cy);
+    g.fillStyle = '#FFFDF8'; g.fillRect(0, 0, CW, CH);
+    g.fillStyle = s.hex; g.fillRect(0, 0, 14, CH);
+    g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(14, CH - 7, CW - 14, 7);
+    g.fillStyle = '#2C2318';
+    g.font = '800 48px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    g.textBaseline = 'middle';
+    g.fillText(s.name, 38, CH * 0.42);
+    g.fillStyle = '#8C8073';
+    g.font = '700 21px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    g.fillText(s.en, 40, CH * 0.76);
+    g.restore();
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const geos = [];
+  SIGN_QUEUE.forEach((s, i) => {
+    const geo = new THREE.PlaneGeometry(2.5, 0.78);
+    const col = i % cols, row = Math.floor(i / cols);
+    const u0 = col / cols, u1 = (col + 1) / cols;
+    const v1 = 1 - row / rows, v0 = 1 - (row + 1) / rows;
+    const uv = geo.attributes.uv;
+    for (let k = 0; k < uv.count; k++) {
+      uv.setXY(k, u0 + uv.getX(k) * (u1 - u0), v0 + uv.getY(k) * (v1 - v0));
+    }
+    const m = new THREE.Matrix4();
+    m.compose(new THREE.Vector3(s.x, s.y, s.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s.ry, 0)), new THREE.Vector3(1, 1, 1));
+    geos.push(geo.applyMatrix4(m));
+  });
+  const merged = mergeGeometries(geos, false);
+  geos.forEach(x => x.dispose());
+  if (!merged) return;
+  const mesh = new THREE.Mesh(merged, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  mesh.name = 'building-signs';
+  parent.add(mesh);
+  SIGN_QUEUE.length = 0;
 }
 
 /* --- 실내 라벨 --- */
@@ -2448,6 +2528,8 @@ BUILDINGS.forEach(def => {
   world.add(pick);
   pickables.push(pick);
 });
+flushBuildingSigns(world);
+LOOSE_BATCH.build(world);
 flushStaticBatches(world);
 flushContactShadows(world);
 
@@ -2564,8 +2646,8 @@ function selectBuilding(id, opts = {}) {
   // 카메라
   if (opts.fly !== false) focusBuilding(id, opts.dur ?? 0.95);
   else selRing.position.set(b.x, GROUND_Y + 0.27, b.z);
-  if (window.innerWidth <= 900 && opts.fly !== false) closeSheets();
-  if (opts.openPanel) openSheet('right');
+  // 건물을 고르면 우측 정보 패널을 함께 연다(데스크톱·모바일 공통)
+  if (opts.fly !== false || opts.openPanel) openSheet('right');
 }
 
 /* 라벨 투영 */
@@ -3409,6 +3491,7 @@ function applyTimePreset(name, opts = {}) {
   LAMP().emissiveIntensity = T.lamp;
   SCREEN().emissiveIntensity = 0.35 + T.window * 0.45;
   SCREEN().needsUpdate = false;
+  syncFamilyMaterials();
   INTERIOR_LEVEL = T.interior;
   updateInteriorLights();
   applyEnvIntensity(T.env);
