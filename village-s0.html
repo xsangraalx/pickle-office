@@ -666,6 +666,15 @@ a{color:inherit}
   .panel{transition:transform .28s cubic-bezier(.2,.7,.3,1), visibility 0s .28s;box-shadow:0 30px 60px -30px rgba(46,32,18,.65)}
   .mini-wrap{margin:4px 10px 8px}
   .minimap{width:min(100%,186px);margin:0 auto}
+  /* 알림·설정 드로어 — 내용 높이만큼만 쓰는 바텀시트 */
+  .drawer{top:auto;left:0;right:0;bottom:0;width:auto;max-height:min(78dvh,620px);
+    border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;
+    box-shadow:0 -26px 60px -34px rgba(46,32,18,.7);animation:sheetin .22s cubic-bezier(.2,.7,.3,1)}
+  @keyframes sheetin{from{transform:translateY(24px);opacity:.5}to{transform:none;opacity:1}}
+  .dr-head{position:relative;padding-top:16px}
+  .dr-head::before{content:"";position:absolute;left:50%;top:6px;width:34px;height:4px;border-radius:2px;background:var(--line3);transform:translateX(-50%)}
+  .dr-body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .drtab{font-size:11px;padding:7px 11px}
   /* 접힌 시트가 화면 아래로 비치지 않게 */
   #panel-left,#panel-right{visibility:hidden}
   #app.show-left #panel-left,#app.show-right #panel-right{visibility:visible;transition:transform .28s cubic-bezier(.2,.7,.3,1), visibility 0s 0s}
