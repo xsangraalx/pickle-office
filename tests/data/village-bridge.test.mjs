@@ -1,0 +1,422 @@
+import assert from 'node:assert/strict';
+import {
+  SCHEMA_VERSION,
+  TASK_ID,
+  BUILDING,
+  BUILDING_IDS,
+  AUDIENCE,
+  FRESHNESS,
+  CONFIDENCE,
+  OFFICE_EVENT,
+  SOURCE_IDS,
+  PENDING_EVENT_TYPES,
+  createVillageDataBridge
+} from '../../modules/data/village-bridge.mjs';
+import { createSyntheticDataset } from '../../modules/data/validation.mjs';
+
+const NOW = Date.UTC(2027, 5, 15);
+const HOUR = 3600000;
+
+let count = 0;
+const queued = [];
+function test(name, fn) {
+  queued.push([name, fn]);
+}
+
+function bridge(overrides = {}) {
+  return createVillageDataBridge({
+    dataset: createSyntheticDataset(2027),
+    now: NOW,
+    authorize: () => true,
+    ...overrides
+  });
+}
+
+/* 1. Public interface carries no data (DATA-F10) */
+test('public snapshot returns state only, never values', () => {
+  const data = bridge({
+    connections: { blog: 'connected', crm: 'connected' },
+    blogReport: { published: 12345 },
+    crmReport: { channelCount: 9 },
+    revenueInput: { ledgerRows: null }
+  });
+  const snapshot = data.snapshot();
+  const text = JSON.stringify(snapshot);
+  assert.ok(!text.includes('12345'));
+  assert.ok(!text.includes('synthetic goal'));
+  for (const building of snapshot.buildings) {
+    assert.equal(building.data, null);
+    assert.ok(building.connection);
+    assert.equal(building.demo, null);
+  }
+  const automation = snapshot.buildings.find(item => item.buildingId === BUILDING.AUTOMATION);
+  assert.equal(automation.connection.state, 'connected');
+  assert.equal(automation.data, null);
+});
+
+test('authorization does not open private data on the public path', () => {
+  const data = bridge({ authenticateAll: true });
+  const snapshot = data.snapshot({ audience: AUDIENCE.PUBLIC });
+  const lifehouse = snapshot.buildings.find(item => item.buildingId === BUILDING.LIFEHOUSE);
+  assert.equal(lifehouse.data, null);
+  assert.ok(!JSON.stringify(snapshot).includes('synthetic vision'));
+});
+
+test('demo values are explicit and marked synthetic', () => {
+  const data = bridge({
+    demoData: { automation: { published: 3 } }
+  });
+  const snapshot = data.snapshot();
+  const automation = snapshot.buildings.find(item => item.buildingId === BUILDING.AUTOMATION);
+  assert.deepEqual(automation.demo, { synthetic: true, values: { published: 3 } });
+  const others = snapshot.buildings.filter(item => item.buildingId !== BUILDING.AUTOMATION);
+  assert.ok(others.every(item => item.demo === null));
+});
+
+test('public source list exposes no error text', () => {
+  const data = bridge({ revenueInput: { ledgerRows: [['bad']] } });
+  const snapshot = data.snapshot();
+  assert.ok(snapshot.sources.every(source => !('errorCode' in source)));
+  assert.ok(snapshot.buildings.every(building => !('payload' in building)));
+});
+
+/* 2. Private access */
+test('private paths stay closed without an authorize callback', () => {
+  const data = createVillageDataBridge({ dataset: createSyntheticDataset(2027), now: NOW });
+  assert.deepEqual(data.goalReferences(), []);
+  assert.equal(data.businessMetrics().status, 'AUTH_REQUIRED');
+  assert.equal(data.personalMetrics().status, 'AUTH_REQUIRED');
+  assert.throws(() => data.subscribe(() => {}), /AUTH_REQUIRED/);
+  assert.equal(data.pushEvent({ type: OFFICE_EVENT.DATA_ERROR, sourceId: 'crm' }), false);
+  assert.equal(data.snapshot({ audience: AUDIENCE.PRIVATE }).status, 'AUTH_REQUIRED');
+});
+
+test('a boolean authenticated flag is not enough', () => {
+  const data = createVillageDataBridge({
+    dataset: createSyntheticDataset(2027),
+    now: NOW,
+    authenticated: true
+  });
+  assert.equal(data.snapshot({ audience: AUDIENCE.PRIVATE }).status, 'AUTH_REQUIRED');
+});
+
+test('authorize opens private data', () => {
+  const data = bridge();
+  const snapshot = data.snapshot({ audience: AUDIENCE.PRIVATE });
+  assert.equal(snapshot.status, undefined);
+  const lifehouse = snapshot.buildings.find(item => item.buildingId === BUILDING.LIFEHOUSE);
+  assert.equal(lifehouse.payload.mandalart.goals.length, 64);
+  assert.equal(data.goalReferences().length, 64);
+  assert.equal(data.schemaVersion, '0.3.0');
+  assert.equal(data.task, TASK_ID);
+});
+
+/* 3. Events (DATA-F11) */
+test('private events disappear when authorization ends', () => {
+  let allowed = true;
+  const data = createVillageDataBridge({
+    dataset: createSyntheticDataset(2027),
+    now: NOW,
+    authorize: () => allowed
+  });
+  assert.equal(
+    data.pushEvent({ type: OFFICE_EVENT.GOAL_REFERENCE, sourceId: 'kpi', code: 'UNKNOWN_ERROR' }),
+    true
+  );
+  assert.ok(data.events({ includePrivate: true })
+    .some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  assert.ok(!data.events().some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  allowed = false;
+  assert.ok(!data.events().some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  assert.ok(data.snapshot().events.every(event => event.goalId === null));
+});
+
+test('subscribers stop receiving private events after authorization ends', () => {
+  let allowed = true;
+  const data = createVillageDataBridge({
+    dataset: createSyntheticDataset(2027),
+    now: NOW,
+    authorize: () => allowed
+  });
+  const seen = [];
+  data.subscribe(event => seen.push(event));
+  data.pushEvent({ type: OFFICE_EVENT.DATA_ERROR, sourceId: 'crm', code: 'INVALID_AMOUNT' });
+  assert.equal(seen.length, 1);
+  allowed = false;
+  data.pushEvent({ type: OFFICE_EVENT.DATA_ERROR, sourceId: 'blog', code: 'INVALID_AMOUNT' });
+  assert.equal(seen.length, 1);
+});
+
+test('an authorized public snapshot still hides private events', () => {
+  const data = bridge();
+  data.pushEvent({ type: OFFICE_EVENT.GOAL_REFERENCE, sourceId: 'kpi', goalId: 'M27-01-01' });
+  const publicSnapshot = data.snapshot({ audience: AUDIENCE.PUBLIC });
+  assert.ok(!publicSnapshot.events.some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  assert.ok(!JSON.stringify(publicSnapshot).includes('M27-01-01'));
+  const privateSnapshot = data.snapshot({ audience: AUDIENCE.PRIVATE });
+  assert.ok(privateSnapshot.events.some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  const explicit = data.events({ includePrivate: true });
+  assert.ok(explicit.some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  assert.ok(!data.events().some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+});
+
+test('unknown source ids and codes are refused', () => {
+  const data = bridge();
+  assert.equal(
+    data.pushEvent({ type: OFFICE_EVENT.DATA_ERROR, sourceId: 'PRIVATE_SENTINEL' }),
+    false
+  );
+  assert.equal(
+    data.pushEvent({ type: OFFICE_EVENT.DATA_ERROR, sourceId: 'crm', code: 'PRIVATE_CODE' }),
+    true
+  );
+  const event = data.events({ includePrivate: true }).find(item => item.sourceId === 'crm' &&
+    item.type === OFFICE_EVENT.DATA_ERROR);
+  assert.equal(event.code, null);
+  assert.ok(SOURCE_IDS.includes('crm'));
+});
+
+test('unknown event types are refused and duplicates collapse', () => {
+  const data = bridge();
+  assert.equal(data.pushEvent({ type: 'system.exec', sourceId: 'crm' }), false);
+  const event = { type: OFFICE_EVENT.GOAL_REFERENCE, sourceId: 'kpi', goalId: 'M27-01-01' };
+  assert.equal(data.pushEvent(event), true);
+  assert.equal(data.pushEvent(event), false);
+});
+
+test('event storage is bounded', () => {
+  const data = bridge();
+  for (let index = 0; index < 520; index++) {
+    data.pushEvent({
+      type: OFFICE_EVENT.GOAL_REFERENCE,
+      sourceId: 'kpi',
+      goalId: `G${index}`
+    });
+  }
+  assert.ok(data.events().filter(event => event.type === OFFICE_EVENT.GOAL_REFERENCE).length <= 500);
+});
+
+/* 4. Freshness and confidence (DATA-F12) */
+test('an old source is stale even when collected now', () => {
+  const data = bridge({
+    connections: { blog: 'connected' },
+    blogReport: { published: 1 },
+    blogSourceObservedAt: NOW - 30 * 24 * HOUR
+  });
+  const blog = data.sourceStatus().find(source => source.id === 'blog');
+  assert.equal(blog.freshness, FRESHNESS.STALE);
+  assert.equal(blog.confidence, CONFIDENCE.STALE);
+  const automation = data.buildingData(BUILDING.AUTOMATION);
+  assert.equal(automation.connection.freshness, FRESHNESS.STALE);
+  assert.notEqual(automation.connection.confidence, CONFIDENCE.CONFIRMED);
+});
+
+test('unknown source time never becomes fresh', () => {
+  const data = bridge({ connections: { blog: 'connected' }, blogReport: { published: 1 } });
+  const blog = data.sourceStatus().find(source => source.id === 'blog');
+  assert.equal(blog.freshness, FRESHNESS.UNKNOWN);
+  assert.equal(blog.confidence, CONFIDENCE.UNKNOWN);
+});
+
+test('invalid and future source times are unknown', () => {
+  const bad = bridge({
+    connections: { blog: 'connected' },
+    blogReport: { published: 1 },
+    blogSourceObservedAt: 'not-a-date'
+  });
+  assert.equal(bad.sourceStatus().find(item => item.id === 'blog').freshness, FRESHNESS.UNKNOWN);
+  const future = bridge({
+    connections: { blog: 'connected' },
+    blogReport: { published: 1 },
+    blogSourceObservedAt: NOW + 48 * HOUR
+  });
+  assert.equal(future.sourceStatus().find(item => item.id === 'blog').freshness, FRESHNESS.UNKNOWN);
+});
+
+test('refresh re-evaluates over time with an explicit clock', () => {
+  const data = bridge({
+    connections: { blog: 'connected' },
+    blogReport: { published: 1 },
+    blogSourceObservedAt: NOW - 2 * HOUR
+  });
+  assert.equal(data.sourceStatus().find(item => item.id === 'blog').freshness, FRESHNESS.FRESH);
+  const after = data.refresh(NOW + 30 * HOUR);
+  assert.equal(after.find(item => item.id === 'blog').freshness, FRESHNESS.STALE);
+});
+
+/* 5. Connection state (DATA-F12) */
+test('an external object alone is not a connection', () => {
+  const data = bridge({ blogReport: { published: 1 } });
+  assert.equal(data.sourceStatus().find(item => item.id === 'blog').status, 'manual');
+  const automation = data.buildingData(BUILDING.AUTOMATION);
+  assert.equal(automation.connection.state, 'partial');
+});
+
+test('revenue is only connected with an explicit connection', () => {
+  const data = bridge({ revenueInput: { ledgerRows: null } });
+  assert.equal(data.businessMetrics().revenueConnected, false);
+  const connected = bridge({
+    connections: { revenue: 'connected' },
+    revenueInput: { ledgerRows: null }
+  });
+  assert.equal(connected.businessMetrics().revenueConnected, false); // no rows, so no value
+});
+
+test('no observed balance is invented from an empty ledger', () => {
+  const data = bridge({ connections: { revenue: 'connected' } });
+  assert.equal(data.businessMetrics().observedBalance, null);
+  assert.equal(data.businessMetrics().netIncome, null);
+  assert.equal(data.businessMetrics().netIncomeStatus, 'UNVERIFIED');
+});
+
+/* 6. Disposal lifecycle (DATA-F13) */
+test('dispose ends the instance permanently', () => {
+  const data = bridge();
+  assert.equal(data.isDisposed(), false);
+  data.dispose();
+  assert.equal(data.isDisposed(), true);
+  assert.throws(() => data.subscribe(() => {}), /DISPOSED/);
+  assert.equal(data.pushEvent({ type: OFFICE_EVENT.DATA_ERROR, sourceId: 'crm' }), false);
+  assert.deepEqual(data.refresh(), { status: 'DISPOSED' });
+  assert.equal(data.snapshot().status, 'DISPOSED');
+  assert.equal(data.buildingData(BUILDING.HQ).status, 'DISPOSED');
+  data.dispose();
+  assert.equal(data.isDisposed(), true);
+});
+
+test('a restart is a new instance', () => {
+  const first = bridge();
+  first.dispose();
+  const second = bridge();
+  assert.equal(second.isDisposed(), false);
+  assert.equal(second.snapshot({ audience: AUDIENCE.PRIVATE }).buildings.length, BUILDING_IDS.length);
+});
+
+/* 7. Failure isolation and shape */
+test('a broken revenue input degrades only that source', () => {
+  const data = bridge({ revenueInput: { ledgerRows: [['bad']] } });
+  const revenue = data.sourceStatus().find(source => source.id === 'revenue');
+  assert.equal(revenue.status, 'error');
+  assert.equal(revenue.errorCode, 'HEADER_MISMATCH');
+  assert.equal(data.dataStatus(), 'DEGRADED');
+  const lifehouse = data.buildingData(BUILDING.LIFEHOUSE, { audience: AUDIENCE.PRIVATE });
+  assert.equal(lifehouse.payload.mandalart.goals.length, 64);
+});
+
+test('without a dataset the village is not connected', () => {
+  const data = createVillageDataBridge({ now: NOW });
+  assert.equal(data.snapshot().dataStatus, 'NOT_CONNECTED');
+  for (const building of data.snapshot().buildings) {
+    assert.ok(['not_connected', 'partial'].includes(building.connection.state));
+  }
+});
+
+test('investment is read only and cafe has no performance link', () => {
+  const data = bridge();
+  const investment = data.buildingData(BUILDING.INVESTMENT, { audience: AUDIENCE.PRIVATE });
+  assert.equal(investment.payload.readOnly, true);
+  assert.equal(investment.payload.trading, false);
+  const cafe = data.buildingData(BUILDING.CAFE, { audience: AUDIENCE.PRIVATE });
+  assert.equal(cafe.payload.note, 'NO_PERFORMANCE_LINK');
+  const unknown = data.buildingData('hq2', { audience: AUDIENCE.PRIVATE });
+  assert.equal(unknown.status, 'UNKNOWN_BUILDING');
+});
+
+test('a building is only as fresh as its least fresh source (F15)', () => {
+  const data = bridge({
+    connections: { blog: 'connected' },
+    blogReport: { published: 1 },
+    blogSourceObservedAt: NOW - 30 * 24 * HOUR
+  });
+  const automation = data.buildingData(BUILDING.AUTOMATION, { audience: AUDIENCE.PRIVATE });
+  assert.equal(automation.connection.freshness, FRESHNESS.STALE);
+  assert.notEqual(automation.connection.confidence, CONFIDENCE.CONFIRMED);
+  assert.ok(automation.connection.sources.some(source => source.id === 'blog' &&
+    source.freshness === FRESHNESS.STALE));
+
+  const fresh = bridge({ connections: { blog: 'connected' }, blogReport: { published: 1 },
+    blogSourceObservedAt: NOW - 1 * HOUR });
+  assert.equal(
+    fresh.buildingData(BUILDING.AUTOMATION, { audience: AUDIENCE.PRIVATE }).connection.freshness,
+    FRESHNESS.FRESH
+  );
+
+  const mixed = bridge({
+    connections: { crm: 'connected', revenue: 'connected' },
+    revenueInput: { ledgerRows: null },
+    revenueSourceObservedAt: NOW - 1 * HOUR,
+    crmReport: { channelCount: 2 },
+    crmSourceObservedAt: NOW - 40 * 24 * HOUR
+  });
+  const revenueBuilding = mixed.buildingData(BUILDING.REVENUE, { audience: AUDIENCE.PRIVATE });
+  assert.equal(revenueBuilding.connection.freshness, FRESHNESS.STALE);
+  assert.equal(revenueBuilding.connection.confidence, CONFIDENCE.STALE);
+});
+
+test('unauthenticated source status is fixed public metadata (F16)', () => {
+  const data = createVillageDataBridge({
+    dataset: createSyntheticDataset(2027),
+    now: NOW,
+    connections: { blog: 'connected' },
+    blogReport: { published: 1 },
+    blogSourceObservedAt: NOW - 3 * HOUR
+  });
+  const status = data.sourceStatus();
+  assert.ok(status.length > 0);
+  for (const source of status) {
+    assert.deepEqual(Object.keys(source).sort(), ['freshness', 'id', 'status']);
+  }
+  const refreshed = data.refresh();
+  assert.deepEqual(Object.keys(refreshed[0]).sort(), ['freshness', 'id', 'status']);
+});
+
+test('dispose closes every data interface (F17)', () => {
+  const data = bridge();
+  data.dispose();
+  assert.deepEqual(data.events(), []);
+  assert.deepEqual(data.sourceStatus(), []);
+  assert.equal(data.dataStatus(), 'DISPOSED');
+  assert.equal(data.businessMetrics().status, 'DISPOSED');
+  assert.equal(data.personalMetrics().status, 'DISPOSED');
+  assert.deepEqual(data.goalReferences(), []);
+  assert.equal(data.isDisposed(), true);
+});
+
+test('demo values are sanitized to fixed scalars (F18)', () => {
+  const data = bridge({
+    demoData: {
+      automation: {
+        published: 3,
+        label: 'demo',
+        nested: { secret: 'PRIVATE' },
+        list: [1, 2, 3],
+        longText: 'x'.repeat(200)
+      }
+    }
+  });
+  const automation = data.buildingData(BUILDING.AUTOMATION);
+  assert.deepEqual(automation.demo.values, { published: 3, label: 'demo' });
+  const text = JSON.stringify(data.snapshot());
+  assert.ok(!text.includes('PRIVATE'));
+  assert.ok(!text.includes('x'.repeat(50)));
+});
+
+test('pending office event types are declared', () => {
+  assert.deepEqual(bridge().pendingEventTypes(), [...PENDING_EVENT_TYPES]);
+});
+
+test('bridge does not mutate the dataset', () => {
+  const dataset = createSyntheticDataset(2027);
+  const before = JSON.stringify(dataset);
+  const data = bridge({ dataset });
+  data.snapshot({ audience: AUDIENCE.PRIVATE });
+  assert.equal(JSON.stringify(dataset), before);
+});
+
+for (const [name, fn] of queued) {
+  await fn();
+  count++;
+  console.log('PASS', name);
+}
+
+console.log(`DATA-10: ALL ${count} TEST GROUPS PASSED`);
