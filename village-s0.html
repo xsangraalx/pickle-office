@@ -3354,10 +3354,10 @@ function refreshSystemUI() {
   const unread = demoSnap ? snap.notifications.filter(n => !n.readAt && !n.resolvedAt).length : 0;
   const dot = el('bellDot');
   if (dot) dot.classList.toggle('has-dot', demoSnap && unread > 0);
+  const infoPane = el('tab-info');
+  if (infoPane) renderInfo(selectedId || 'hq');
   const briefPane = el('tab-brief');
   if (briefPane && !briefPane.hidden) renderBrief();
-  const infoPane = el('tab-info');
-  if (infoPane && !infoPane.hidden) renderInfo(selectedId || 'hq');
   if (drawerOpen && (drawerKind === 'notes' || drawerKind === 'approve')) openDrawer(drawerKind);
 }
 
@@ -3446,6 +3446,7 @@ function showTab(name, silent) {
   el('tab-info').hidden = name !== 'info';
   el('tab-brief').hidden = name !== 'brief';
   if (name === 'brief') renderBrief();
+  else if (name === 'info') renderInfo(selectedId || 'hq');
 }
 
 /* 검색 */
