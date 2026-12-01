@@ -26,6 +26,7 @@ export const ACTIVITY_TYPE = Object.freeze({
 
   APPROVAL_REQUESTED: "approval.requested",
   APPROVAL_DECIDED: "approval.decided",
+  APPROVAL_INVALIDATED: "approval.invalidated",
 
   NOTIFICATION_CREATED: "notification.created",
   NOTIFICATION_READ: "notification.read",
