@@ -1432,6 +1432,11 @@ controls.rotateSpeed = 0.62;
 controls.zoomSpeed = 0.8;
 controls.panSpeed = 0.6;
 controls.screenSpacePanning = false;
+/* 터치: 한 손가락 회전 · 두 손가락 확대/이동(핀치 중심 기준) · 마우스: 좌 회전/우 이동/휠 확대 */
+controls.enablePan = true;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+controls.zoomToCursor = true;
 controls.autoRotateSpeed = 0.32;
 
 const world = new THREE.Group();
@@ -3471,7 +3476,7 @@ BUILDINGS.forEach(def => {
   BUILDERS[def.kind](def);
   const pick = new THREE.Mesh(
     new THREE.BoxGeometry(def.w + 1.7, def.H + 3.4, def.d + 1.7),
-    new THREE.MeshBasicMaterial({ visible: false })
+    new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
   );
   pick.position.set(def.x, GROUND_Y + (def.H + 2.6) / 2, def.z);
   pick.rotation.y = def.ry;
@@ -3532,6 +3537,20 @@ function cancelFlight() {
   flight.active = false;
   controls.enabled = true;
 }
+/* 마을 밖으로 과도하게 벗어나지 않도록 회전 중심과 카메라 높이를 제한한다 */
+const TARGET_LIMIT = 62;
+function constrainCamera() {
+  if (flight.active) return;
+  const t = controls.target;
+  const cx = clamp(t.x, -TARGET_LIMIT, TARGET_LIMIT);
+  const cz = clamp(t.z, -TARGET_LIMIT, TARGET_LIMIT);
+  const cy = clamp(t.y, 0.6, 20);
+  if (cx !== t.x || cz !== t.z || cy !== t.y) {
+    t.set(cx, cy, cz);
+    camera.lookAt(t);
+  }
+  if (camera.position.y < 1.2) camera.position.y = 1.2;
+}
 let camMode = 'WORLD';
 function focusPoint(b, close = 1) {
   const aspect = Math.max(0.2, camera.aspect);
@@ -3549,9 +3568,17 @@ function focusPoint(b, close = 1) {
 }
 function focusBuilding(id, dur = 1.0) {
   const b = buildingById[id];
-  const { pos, tgt } = focusPoint(b);
+  if (!b) return;
+  const tgt = new THREE.Vector3(b.x, GROUND_Y + b.H * 0.5, b.z);
+  const fit = focusPoint(b).pos.distanceTo(tgt);
+  const curDist = camera.position.distanceTo(controls.target);
+  /* 지금 보고 있는 배율을 최대한 유지하고, 회전 중심만 선택한 건물로 옮긴다 */
+  const dist = clamp(curDist, fit * 0.75, fit * 1.8);
+  let dir = camera.position.clone().sub(controls.target);
+  if (dir.lengthSq() < 1e-4) dir.set(b.front.x * 0.9, 0.5, b.front.z * 0.9);
+  dir.setY(Math.max(0.22, dir.y / Math.max(1e-3, dir.length()))).normalize();
   camMode = 'BUILDING';
-  flyTo(pos, tgt, dur);
+  flyTo(tgt.clone().addScaledVector(dir, dist), tgt, dur);
 }
 function overviewPose() {
   const aspect = Math.max(0.2, camera.aspect);
@@ -3632,17 +3659,41 @@ const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let downPt = null;
 let hoverId = null;
+let activePointers = 0;
+let multiGesture = false;
+let lastMultiEndAt = 0;
 const dom = renderer.domElement;
 dom.addEventListener('pointerdown', (e) => {
-  downPt = { x: e.clientX, y: e.clientY };
+  activePointers += 1;
+  if (activePointers > 1) {
+    /* 두 손가락(핀치·팬)은 회전/선택이 아니라 카메라 조작으로만 쓴다 */
+    multiGesture = true;
+    downPt = null;
+  } else {
+    downPt = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  }
   cancelFlight();
   hideHint();
 });
+function releasePointer(e) {
+  activePointers = Math.max(0, activePointers - 1);
+  if (multiGesture) {
+    downPt = null;
+    if (activePointers === 0) { multiGesture = false; lastMultiEndAt = performance.now(); }
+    return false;
+  }
+  return true;
+}
+dom.addEventListener('pointercancel', (e) => { releasePointer(e); });
 dom.addEventListener('pointerup', (e) => {
-  if (!downPt) return;
+  const single = releasePointer(e);
+  if (!single || !downPt) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) { downPt = null; return; }
   const moved = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
   downPt = null;
-  if (moved > 7) return;
+  if (moved > 8) return;
+  /* 핀치가 끝난 직후 손가락이 남기는 탭은 선택으로 처리하지 않는다 */
+  if (performance.now() - lastMultiEndAt < 400) return;
   const rect = dom.getBoundingClientRect();
   ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -3651,7 +3702,7 @@ dom.addEventListener('pointerup', (e) => {
   if (hits.length) selectBuilding(hits[0].object.userData.building, { fly: true });
 });
 dom.addEventListener('pointermove', (e) => {
-  if (e.pointerType !== 'mouse') return;
+  if (e.pointerType !== 'mouse' || activePointers > 0) return;
   const rect = dom.getBoundingClientRect();
   ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -6633,6 +6684,7 @@ function tick(now) {
     if (t >= 1) { flight.active = false; controls.enabled = true; }
   }
   controls.update();
+  constrainCamera();
 
   if (frame % 3 === 0) updateLabels();
   if (frame % 6 === 0) updateMiniCam();
