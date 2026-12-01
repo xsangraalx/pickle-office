@@ -79,8 +79,8 @@ bridge.buildingData('hq', { audience: 'private' });
   실제 데이터에서 만들어내지 않습니다.
 - 데모 값은 **고정 공개 스키마**(`PUBLIC_DEMO_SCHEMA`)를 통과한 필드만 남습니다.
   필드 이름·타입·범위를 스키마가 정하고, 문자열·중첩 객체·배열·범위 밖 숫자는 버립니다.
-  (`demoData`에 넣은 객체를 그대로 복사하지 않습니다.)
-- 값이 필요 없는 화면은 `demoData: PUBLIC_DEMO_FIXTURE`로 고정 합성값을 씁니다.
+- 통합 경로는 `demoData: PUBLIC_DEMO_FIXTURE`(또는 `'fixture'`)만 받습니다. 그 밖의
+  `demoData` 객체는 받지 않고 `demo`를 `null`로 둡니다(F18 판정 조건).
 - 비공개 응답은 `authorize()` 콜백이 `true`일 때만 열립니다. `authenticated: true` boolean은
   인증으로 보지 않습니다. `authorize`가 없으면 `goalReferences()`는 빈 배열,
   `businessMetrics()`·`personalMetrics()`는 `AUTH_REQUIRED`, `subscribe()`는 예외입니다.
@@ -134,13 +134,47 @@ bridge.buildingData('hq', { audience: 'private' });
 - 허용 필드가 하나도 없으면 `demo`는 `null`입니다(빈 `{ synthetic: true }`를 만들지 않습니다).
 - `PUBLIC_DEMO_FIXTURE`는 스키마를 그대로 통과하는 고정 합성값으로, 실제 데이터 객체와
   연결되지 않습니다.
+- **통합 경로에서는 `demoData`로 `PUBLIC_DEMO_FIXTURE`(또는 `'fixture'`)만 받습니다.**
+  그 밖의 객체는 통째로 거부하고 `demo`를 `null`로 둡니다(F18 판정 조건).
 
 ```js
 createVillageDataBridge({
-  authorize: () => true,
   demoData: { hq: { privateAmount: 12345678, privateNote: 'PRIVATE_SENTINEL' } }
-}).snapshot().buildings.find(b => b.buildingId === 'hq').demo;  // null
+}).snapshot().buildings.find(b => b.buildingId === 'hq').demo;  // null (객체 자체 거부)
+
+createVillageDataBridge({ demoData: PUBLIC_DEMO_FIXTURE })
+  .snapshot().buildings.find(b => b.buildingId === 'hq').demo;
+// { synthetic: true, values: { dataSourcesConnected: 6, tasksOpen: 4, tasksDone: 12 } }
 ```
+
+값을 직접 투영해 보려면 `projectPublicDemo(buildingId, value)`를 씁니다(위 규칙 그대로, 실패 시 `null`).
+
+## 5-5. SHARED-CONTRACT V1.0 연결 (DATA-INTEGRATION)
+
+`contractView()`는 연결 상태를 **계약 용어**로 돌려줍니다. 값·시각·목표는 담지 않습니다.
+
+- `contractVersion: '1.0.0'`, `mode: 'local_prototype'`
+- `buildingMappingStatus: 'pending'` — 3D 실제 ID 확인 전 잠정 매핑
+- `privateTransport: 'pending'` — 실제 서버 인증·전송은 아직 없음(`authorize` 콜백은 프로토타입)
+- `buildings[].buildingId`는 계약의 `buildingIds`와 같은 10개
+- `connectionStatus`: `not_connected` · `connected` · `partial` · `error`
+- `freshness`: `unknown` · `fresh` · `stale` (계약에 `not_connected`가 없어 연결 상태가 이를 담당)
+- `dataStatus`도 같은 연결 용어로 내려줍니다.
+- 공개·비공개 스냅샷 모두 `contract` 필드로 같은 뷰를 포함합니다.
+
+이벤트는 `contractEventTypes()`로 계약에 맞춥니다. `direct`는 활성, `reserved`는 어댑터 계약
+테스트 전까지 비활성입니다.
+
+| 브리지 이벤트 | 계약 출처 | 계약 타입 | 상태 |
+| --- | --- | --- | --- |
+| `source.checked` | data_integration | `source.checked` | reserved |
+| `data.error` | system_monitor | `system.error` | reserved |
+| `briefing.ready` | office_05 | `briefing.generated` | reserved |
+| `approval.requested` | office_03 | `approval.requested` | direct |
+| 그 밖(`data.freshness_expired`·`goal.reference` 등) | — | 없음(local-only) | — |
+
+계약 파일 원본은 Office 브랜치 `contracts/shared-contract.mjs`이며, 데이터 쪽은 소비하는
+필드만 `SHARED_CONTRACT`로 미러링합니다. 계약이 바뀌면 양쪽을 함께 고칩니다.
 
 ## 6. 실행
 

@@ -12,6 +12,9 @@ import {
   PENDING_EVENT_TYPES,
   PUBLIC_DEMO_SCHEMA,
   PUBLIC_DEMO_FIXTURE,
+  projectPublicDemo,
+  SHARED_CONTRACT,
+  contractEventFor,
   createVillageDataBridge
 } from '../../modules/data/village-bridge.mjs';
 import { createSyntheticDataset } from '../../modules/data/validation.mjs';
@@ -64,15 +67,14 @@ test('authorization does not open private data on the public path', () => {
   assert.ok(!JSON.stringify(snapshot).includes('synthetic vision'));
 });
 
-test('demo values are explicit and marked synthetic', () => {
-  const data = bridge({
-    demoData: { automation: { published: 3 } }
-  });
-  const snapshot = data.snapshot();
-  const automation = snapshot.buildings.find(item => item.buildingId === BUILDING.AUTOMATION);
-  assert.deepEqual(automation.demo, { synthetic: true, values: { published: 3 } });
-  const others = snapshot.buildings.filter(item => item.buildingId !== BUILDING.AUTOMATION);
-  assert.ok(others.every(item => item.demo === null));
+test('demo values come only from the fixed public fixture', () => {
+  const snapshot = bridge({ demoData: PUBLIC_DEMO_FIXTURE }).snapshot();
+  const pick = id => snapshot.buildings.find(item => item.buildingId === id).demo;
+  assert.deepEqual(pick(BUILDING.AUTOMATION), { synthetic: true, values: { published: 12, queued: 3 } });
+  assert.deepEqual(pick(BUILDING.INVESTMENT), { synthetic: true, values: { readOnly: true } });
+  assert.equal(pick(BUILDING.CAFE), null);
+  assert.equal(pick(BUILDING.RESIDENCE), null);
+  assert.ok(bridge().snapshot().buildings.every(item => item.demo === null));
 });
 
 test('public source list exposes no error text', () => {
@@ -109,7 +111,7 @@ test('authorize opens private data', () => {
   const lifehouse = snapshot.buildings.find(item => item.buildingId === BUILDING.LIFEHOUSE);
   assert.equal(lifehouse.payload.mandalart.goals.length, 64);
   assert.equal(data.goalReferences().length, 64);
-  assert.equal(data.schemaVersion, '0.4.0');
+  assert.equal(data.schemaVersion, '0.5.0');
   assert.equal(data.task, TASK_ID);
 });
 
@@ -384,26 +386,25 @@ test('dispose closes every data interface (F17)', () => {
   assert.equal(data.isDisposed(), true);
 });
 
-test('demo values are projected through the fixed public schema (F18)', () => {
-  const data = bridge({
-    demoData: {
-      automation: {
-        published: 3,
-        label: 'demo',
-        nested: { secret: 'PRIVATE' },
-        list: [1, 2, 3],
-        longText: 'x'.repeat(200)
-      }
-    }
-  });
-  const automation = data.buildingData(BUILDING.AUTOMATION);
-  assert.deepEqual(automation.demo.values, { published: 3 });
-  const text = JSON.stringify(data.snapshot());
-  assert.ok(!text.includes('PRIVATE'));
-  assert.ok(!text.includes('x'.repeat(50)));
+test('external demoData objects are refused (F18 integration condition)', () => {
+  const candidates = [
+    { automation: { published: 3 } },
+    { hq: { privateAmount: 12345678, privateNote: 'PRIVATE_SENTINEL' } },
+    { automation: { published: 3 }, hq: { tasksDone: 999 } }
+  ];
+  for (const candidate of candidates) {
+    const snapshot = bridge({ demoData: candidate }).snapshot();
+    assert.ok(snapshot.buildings.every(item => item.demo === null));
+    const text = JSON.stringify(snapshot);
+    assert.ok(!text.includes('PRIVATE_SENTINEL'));
+    assert.ok(!text.includes('12345678'));
+  }
+  const viaString = bridge({ demoData: 'fixture' }).snapshot();
+  const automation = viaString.buildings.find(item => item.buildingId === BUILDING.AUTOMATION);
+  assert.deepEqual(automation.demo, { synthetic: true, values: { published: 12, queued: 3 } });
 });
 
-test('public schema rejects sensitive numbers, strings and nesting (F18)', () => {
+test('public schema projection rejects sensitive numbers, strings and nesting (F18)', () => {
   const hostile = {
     privateAmount: 12345678,
     privateNote: 'PRIVATE_SENTINEL',
@@ -422,31 +423,20 @@ test('public schema rejects sensitive numbers, strings and nesting (F18)', () =>
   });
   assert.ok(Object.prototype.hasOwnProperty.call(hostile, '__proto__'));
   for (const buildingId of BUILDING_IDS) {
-    const data = bridge({ demoData: { [buildingId]: hostile } });
-    const snapshot = data.snapshot();
-    const building = snapshot.buildings.find(item => item.buildingId === buildingId);
-    assert.equal(building.demo, null);
-    const text = JSON.stringify(snapshot);
-    assert.ok(!text.includes('PRIVATE_SENTINEL'));
-    assert.ok(!text.includes('12345678'));
-    assert.ok(!text.includes('110-123-456789'));
-    assert.ok(!text.includes('injected'));
+    assert.equal(projectPublicDemo(buildingId, hostile), null);
   }
 });
 
-test('public schema drops out-of-range and wrong-typed fields (F18)', () => {
-  const data = bridge({
-    demoData: {
-      automation: { published: 5000, queued: 'many' },
-      hq: { tasksDone: 12.5, tasksOpen: true, dataSourcesConnected: 6 },
-      investment: { readOnly: 'yes' }
-    }
-  });
-  const snapshot = data.snapshot();
-  const pick = id => snapshot.buildings.find(item => item.buildingId === id).demo;
-  assert.equal(pick(BUILDING.AUTOMATION), null);
-  assert.deepEqual(pick(BUILDING.HQ).values, { dataSourcesConnected: 6 });
-  assert.equal(pick(BUILDING.INVESTMENT), null);
+test('public schema projection drops out-of-range and wrong-typed fields (F18)', () => {
+  assert.equal(projectPublicDemo(BUILDING.AUTOMATION, { published: 5000, queued: 'many' }), null);
+  assert.deepEqual(
+    projectPublicDemo(BUILDING.HQ, { tasksDone: 12.5, tasksOpen: true, dataSourcesConnected: 6 }),
+    { dataSourcesConnected: 6 }
+  );
+  assert.equal(projectPublicDemo(BUILDING.INVESTMENT, { readOnly: 'yes' }), null);
+  assert.deepEqual(projectPublicDemo(BUILDING.INVESTMENT, { readOnly: true }), { readOnly: true });
+  assert.equal(projectPublicDemo(BUILDING.HQ, null), null);
+  assert.equal(projectPublicDemo('unknown-building', { published: 1 }), null);
 });
 
 test('fixed public demo fixture is stable and schema-shaped (F18)', () => {
@@ -477,7 +467,7 @@ test('fixed public demo fixture is stable and schema-shaped (F18)', () => {
   }
 });
 
-test('a hostile demoData object cannot break the public snapshot (F18)', () => {
+test('a hostile demoData object is refused without breaking the snapshot (F18)', () => {
   const demoData = {};
   Object.defineProperty(demoData, 'hq', {
     get() {
@@ -485,27 +475,87 @@ test('a hostile demoData object cannot break the public snapshot (F18)', () => {
     },
     enumerable: true
   });
-  const automation = { published: 3 };
-  Object.defineProperty(automation, 'queued', {
+  demoData.automation = { published: 3 };
+  const snapshot = bridge({ demoData }).snapshot();
+  assert.ok(snapshot.buildings.every(item => item.demo === null));
+  const throwing = { published: 3 };
+  Object.defineProperty(throwing, 'queued', {
     get() {
       throw new Error('boom');
     },
     enumerable: true
   });
-  demoData.automation = automation;
-  const data = bridge({ demoData });
-  const snapshot = data.snapshot();
-  const pick = id => snapshot.buildings.find(item => item.buildingId === id).demo;
-  assert.equal(pick(BUILDING.HQ), null);
-  assert.deepEqual(pick(BUILDING.AUTOMATION).values, { published: 3 });
+  assert.deepEqual(projectPublicDemo(BUILDING.AUTOMATION, throwing), { published: 3 });
 });
 
-test('sanitized demo values cannot be mutated through the snapshot (F18)', () => {
-  const data = bridge({ demoData: { automation: { published: 3 } } });
+test('fixture demo values cannot be mutated through the snapshot (F18)', () => {
+  const data = bridge({ demoData: PUBLIC_DEMO_FIXTURE });
   const first = data.buildingData(BUILDING.AUTOMATION).demo.values;
   assert.equal(Object.isFrozen(first), true);
   const second = data.buildingData(BUILDING.AUTOMATION).demo.values;
-  assert.deepEqual(second, { published: 3 });
+  assert.deepEqual(second, { published: 12, queued: 3 });
+});
+
+test('building ids and enums follow SHARED-CONTRACT V1.0', () => {
+  assert.equal(SHARED_CONTRACT.contractVersion, '1.0.0');
+  assert.deepEqual(SHARED_CONTRACT.buildingIds, [...BUILDING_IDS]);
+  assert.equal(SHARED_CONTRACT.buildingMappingStatus, 'pending');
+  assert.equal(SHARED_CONTRACT.privateTransport, 'pending');
+  const data = bridge();
+  const view = data.contractView();
+  assert.equal(view.contractVersion, '1.0.0');
+  assert.equal(view.mode, 'local_prototype');
+  assert.equal(view.privateTransport, 'pending');
+  assert.ok(SHARED_CONTRACT.connectionStatuses.includes(view.dataStatus));
+  assert.deepEqual(view.buildings.map(item => item.buildingId), SHARED_CONTRACT.buildingIds);
+  for (const item of view.buildings) {
+    assert.ok(SHARED_CONTRACT.connectionStatuses.includes(item.connectionStatus));
+    assert.ok(SHARED_CONTRACT.freshnessStatuses.includes(item.freshness));
+  }
+  assert.deepEqual(data.snapshot().contract, view);
+  assert.deepEqual(data.snapshot({ audience: AUDIENCE.PRIVATE }).contract, view);
+  const text = JSON.stringify(data.snapshot());
+  assert.ok(!text.includes('synthetic goal'));
+});
+
+test('contract event mapping covers office and data event types', () => {
+  const data = bridge();
+  const map = new Map(data.contractEventTypes().map(item => [item.localType, item]));
+  for (const type of Object.values(OFFICE_EVENT)) {
+    assert.ok(map.has(type));
+  }
+  for (const type of PENDING_EVENT_TYPES) {
+    assert.ok(map.has(type));
+  }
+  assert.deepEqual(contractEventFor('source.checked'), {
+    contractSource: 'data_integration',
+    contractType: 'source.checked',
+    activation: 'reserved'
+  });
+  assert.equal(map.get('data.error').contractType, 'system.error');
+  assert.equal(map.get('data.error').contractSource, 'system_monitor');
+  assert.equal(map.get('briefing.ready').contractType, 'briefing.generated');
+  assert.equal(map.get('briefing.ready').activation, 'reserved');
+  assert.equal(map.get('approval.requested').contractSource, 'office_03');
+  assert.equal(map.get('approval.requested').activation, 'direct');
+  assert.equal(map.get('goal.reference').contractType, null);
+  assert.equal(contractEventFor('not.an.event'), null);
+});
+
+test('contract-bound events keep dedup and private protection', () => {
+  const data = createVillageDataBridge({ authorize: () => true });
+  assert.equal(data.pushEvent({ type: 'goal.reference', sourceId: 'kpi', goalId: 'G', code: 'MODULE_ERROR' }), true);
+  assert.equal(data.pushEvent({ type: 'goal.reference', sourceId: 'kpi', goalId: 'G', code: 'MODULE_ERROR' }), false);
+  const publicEvents = JSON.stringify(data.snapshot());
+  assert.ok(!publicEvents.includes('goal.reference'));
+});
+
+test('a disposed bridge still answers the contract view', () => {
+  const data = bridge();
+  data.dispose();
+  const view = data.contractView();
+  assert.equal(view.status, 'DISPOSED');
+  assert.deepEqual(view.buildings, []);
 });
 
 test('pending office event types are declared', () => {

@@ -1,7 +1,7 @@
 /**
  * Pickle AI Village
  * DATA-10 | Village data bridge
- * Version: 0.4.0
+ * Version: 0.5.0
  * Dependencies: DATA-01..DATA-09
  *
  * One read-only interface that the 3D village (포로리) and Office (곰뎅) use
@@ -46,7 +46,7 @@ import {
   createDataRegistry
 } from "./registry.mjs";
 
-export const SCHEMA_VERSION = "0.4.0";
+export const SCHEMA_VERSION = "0.5.0";
 export const TASK_ID = "DATA-10";
 export const DEPENDENCIES = Object.freeze({
   mandalart: MANDALART_VERSION,
@@ -145,6 +145,106 @@ export const PUBLIC_DEMO_FIXTURE = Object.freeze({
   lifehouse: Object.freeze({ goalsTracked: 40, bucketsPlanned: 40 })
 });
 
+/**
+ * Project one building's demo value through the fixed public demo schema
+ * (DATA-FIX-04 / F18). The schema decides every field name, type and range;
+ * the input object is never copied. Bounded integers and booleans only: no
+ * free text, no identifier field, no nested object or array. A field that
+ * fails its rule is dropped; with nothing left the result is null.
+ */
+export function projectPublicDemo(buildingId, value) {
+  const schema = PUBLIC_DEMO_SCHEMA[buildingId];
+  if (!schema || !isObject(value)) {
+    return null;
+  }
+  const output = {};
+  let accepted = 0;
+  for (const key of Object.keys(schema)) {
+    let item;
+    try {
+      if (!Object.prototype.hasOwnProperty.call(value, key)) {
+        continue;
+      }
+      item = value[key];
+    } catch (error) {
+      continue;
+    }
+    const spec = schema[key];
+    if (spec.type === "flag") {
+      if (typeof item !== "boolean") {
+        continue;
+      }
+    } else if (spec.type === "count") {
+      if (typeof item !== "number" || !Number.isInteger(item) ||
+        item < spec.min || item > spec.max) {
+        continue;
+      }
+    } else {
+      continue;
+    }
+    output[key] = item;
+    accepted++;
+  }
+  return accepted ? Object.freeze(output) : null;
+}
+
+/**
+ * SHARED-CONTRACT V1.0.0, data-side fields only.
+ *
+ * Source of truth: `contracts/shared-contract.mjs` on
+ * `feature/village-office-system` (Office). The data side mirrors the fields it
+ * consumes so it can be checked without touching the Office branch; a contract
+ * change must update both sides together.
+ */
+export const SHARED_CONTRACT = Object.freeze({
+  contractVersion: "1.0.0",
+  timeZone: "Asia/Seoul",
+  buildingIds: Object.freeze([...BUILDING_IDS]),
+  buildingMappingStatus: "pending",
+  connectionStatuses: Object.freeze(["not_connected", "connected", "partial", "error"]),
+  freshnessStatuses: Object.freeze(["unknown", "fresh", "stale"]),
+  privateTransport: "pending"
+});
+
+/**
+ * Bridge event → SHARED-CONTRACT event.
+ * `direct` events are active; `reserved` events stay inactive until the adapter
+ * contract tests pass. An event with no entry is local-only (contractType null).
+ */
+export const CONTRACT_EVENT_MAP = Object.freeze({
+  "source.checked": Object.freeze({
+    contractSource: "data_integration",
+    contractType: "source.checked",
+    activation: "reserved"
+  }),
+  "data.error": Object.freeze({
+    contractSource: "system_monitor",
+    contractType: "system.error",
+    activation: "reserved"
+  }),
+  "briefing.ready": Object.freeze({
+    contractSource: "office_05",
+    contractType: "briefing.generated",
+    activation: "reserved"
+  }),
+  "approval.requested": Object.freeze({
+    contractSource: "office_03",
+    contractType: "approval.requested",
+    activation: "direct"
+  })
+});
+
+export function contractEventFor(localType) {
+  const mapped = CONTRACT_EVENT_MAP[String(localType)];
+  return mapped
+    ? {
+      contractSource: mapped.contractSource,
+      contractType: mapped.contractType,
+      activation: mapped.activation
+    }
+    : null;
+}
+
 export const SOURCE_STATUS = Object.freeze({
   CONNECTED: "connected",
   MANUAL: "manual",
@@ -181,7 +281,7 @@ export const OFFICE_EVENT = Object.freeze({
   GOAL_REFERENCE: "goal.reference"
 });
 
-/** Event types the Office expects but SHARED-CONTRACT has not fixed yet. */
+/** Event types the Office expects that the bridge does not emit yet. */
 export const PENDING_EVENT_TYPES = Object.freeze([
   "briefing.ready",
   "briefing.failed",
@@ -325,7 +425,14 @@ export function createVillageDataBridge(options = {}) {
   const year = Number.isInteger(options.year) ? options.year : dataset?.year ?? null;
   const connections = isObject(options.connections) ? options.connections : {};
   /** Explicitly synthetic public demo values; never derived from real data. */
-  const demoData = isObject(options.demoData) ? options.demoData : null;
+  /**
+   * Only the exported fixture (or the string "fixture") is accepted. An
+   * arbitrary object is refused outright: the integration condition from the
+   * F18 verdict is that no external demoData reaches the public snapshot.
+   */
+  const demoData = options.demoData === PUBLIC_DEMO_FIXTURE || options.demoData === "fixture"
+    ? PUBLIC_DEMO_FIXTURE
+    : null;
 
   let disposed = false;
 
@@ -497,6 +604,66 @@ export function createVillageDataBridge(options = {}) {
       return "PARTIAL";
     }
     return "CONNECTED";
+  }
+
+  /* ---- SHARED-CONTRACT connection view ------------------------------ */
+
+  function contractConnectionStatus(state) {
+    return SHARED_CONTRACT.connectionStatuses.includes(state) ? state : "error";
+  }
+
+  /** Bridge data status in contract connection vocabulary. */
+  function contractDataStatus(status) {
+    const map = {
+      CONNECTED: "connected",
+      PARTIAL: "partial",
+      DEGRADED: "error"
+    };
+    return map[status] ?? "not_connected";
+  }
+
+  /** The contract has no `not_connected` freshness: connection carries that. */
+  function contractFreshnessStatus(value) {
+    return value === FRESHNESS.FRESH || value === FRESHNESS.STALE ? value : "unknown";
+  }
+
+  /**
+   * Connection state in SHARED-CONTRACT V1.0 vocabulary. Ids and enum values are
+   * the contract's; no value, timestamp or goal ever appears here.
+   */
+  function contractView() {
+    if (disposed) {
+      return {
+        contractVersion: SHARED_CONTRACT.contractVersion,
+        status: "DISPOSED",
+        buildings: []
+      };
+    }
+    return {
+      contractVersion: SHARED_CONTRACT.contractVersion,
+      mode: "local_prototype",
+      buildingMappingStatus: SHARED_CONTRACT.buildingMappingStatus,
+      privateTransport: SHARED_CONTRACT.privateTransport,
+      dataStatus: contractDataStatus(dataStatus()),
+      buildings: BUILDING_IDS.map(buildingId => {
+        const connection = buildingConnection(buildingId);
+        return {
+          buildingId,
+          connectionStatus: contractConnectionStatus(connection.state),
+          freshness: contractFreshnessStatus(connection.freshness)
+        };
+      })
+    };
+  }
+
+  /** Every bridge event with its contract mapping (null when local-only). */
+  function contractEventTypes() {
+    const local = [...new Set([...Object.values(OFFICE_EVENT), ...PENDING_EVENT_TYPES])];
+    return local.map(type => ({ localType: type, ...(contractEventFor(type) ?? {
+      contractSource: null,
+      contractType: null,
+      activation: null
+    }) }));
   }
 
   /* ---- Events -------------------------------------------------------- */
@@ -698,61 +865,17 @@ export function createVillageDataBridge(options = {}) {
       .indexOf(value);
   }
 
-  /**
-   * Demo values pass through the fixed public demo schema only (DATA-FIX-04 / F18).
-   * The schema decides every field name, type and range; the caller's object is
-   * never copied. Bounded integers and booleans only: no free text, no field that
-   * carries an identifier, no nested object or array.
-   */
-  function sanitizeDemo(buildingId, demoSource) {
-    const schema = PUBLIC_DEMO_SCHEMA[buildingId];
-    if (!schema || !isObject(demoSource)) {
-      return null;
-    }
-    let value;
-    try {
-      value = demoSource[buildingId];
-    } catch (error) {
-      return null;
-    }
-    if (!isObject(value)) {
-      return null;
-    }
-    const output = {};
-    let accepted = 0;
-    for (const key of Object.keys(schema)) {
-      let item;
-      try {
-        if (!Object.prototype.hasOwnProperty.call(value, key)) {
-          continue;
-        }
-        item = value[key];
-      } catch (error) {
-        continue;
-      }
-      const spec = schema[key];
-      if (spec.type === "flag") {
-        if (typeof item !== "boolean") {
-          continue;
-        }
-      } else if (spec.type === "count") {
-        if (typeof item !== "number" || !Number.isInteger(item) ||
-          item < spec.min || item > spec.max) {
-          continue;
-        }
-      } else {
-        continue;
-      }
-      output[key] = item;
-      accepted++;
-    }
-    return accepted ? Object.freeze(output) : null;
-  }
-
   /** Public side: state only. No real value, no external object, ever. */
   function publicBuilding(buildingId) {
     const connection = buildingConnection(buildingId);
-    const demo = demoData ? sanitizeDemo(buildingId, demoData) : null;
+    let demo = null;
+    if (demoData) {
+      try {
+        demo = projectPublicDemo(buildingId, demoData[buildingId]);
+      } catch (error) {
+        demo = null;
+      }
+    }
     return {
       buildingId,
       audience: AUDIENCE.PUBLIC,
@@ -926,6 +1049,7 @@ export function createVillageDataBridge(options = {}) {
           freshness: source.freshness
         })),
         buildings: BUILDING_IDS.map(id => publicBuilding(id)),
+        contract: contractView(),
         events: events(),
         pendingEventTypes: [...PENDING_EVENT_TYPES]
       };
@@ -937,6 +1061,7 @@ export function createVillageDataBridge(options = {}) {
         audience: AUDIENCE.PRIVATE,
         status: "AUTH_REQUIRED",
         buildings: [],
+        contract: contractView(),
         dataStatus: dataStatus()
       };
     }
@@ -948,6 +1073,7 @@ export function createVillageDataBridge(options = {}) {
       dataStatus: dataStatus(),
       sources: sourceStatus(),
       buildings: BUILDING_IDS.map(id => buildingData(id, { audience: AUDIENCE.PRIVATE })),
+      contract: contractView(),
       events: events({ includePrivate: true }),
       pendingEventTypes: [...PENDING_EVENT_TYPES]
     };
@@ -986,6 +1112,8 @@ export function createVillageDataBridge(options = {}) {
     isDisposed: () => disposed,
     sourceStatus,
     dataStatus,
+    contractView,
+    contractEventTypes,
     refresh,
     events,
     pushEvent,
