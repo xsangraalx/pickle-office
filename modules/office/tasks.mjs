@@ -241,12 +241,67 @@ export function createTaskStore() {
     return () => listeners.delete(listener);
   }
 
+  function applyApprovalDecision(id, decision = {}) {
+    const task = tasks.get(id);
+
+    if (!task) {
+      throw new Error("TASK_NOT_FOUND");
+    }
+
+    if (task.status !== TASK_STATUS.APPROVAL_PENDING) {
+      throw new Error("TASK_NOT_AWAITING_APPROVAL");
+    }
+
+    const approvalId = String(
+      decision.approvalId ?? ""
+    ).trim();
+
+    if (!approvalId) {
+      throw new Error("APPROVAL_ID_REQUIRED");
+    }
+
+    if (!["approved", "revision_requested", "rejected"]
+      .includes(decision.status)) {
+      throw new Error("INVALID_APPROVAL_DECISION");
+    }
+
+    const previous = task.status;
+    const timestamp = now();
+
+    const nextStatus = {
+      approved: TASK_STATUS.COMPLETED,
+      revision_requested: TASK_STATUS.IN_PROGRESS,
+      rejected: TASK_STATUS.REVIEW
+    }[decision.status];
+
+    task.status = nextStatus;
+    task.updatedAt = timestamp;
+
+    task.completedAt =
+      nextStatus === TASK_STATUS.COMPLETED
+        ? timestamp
+        : null;
+
+    task.history.push({
+      from: previous,
+      to: nextStatus,
+      approvalId,
+      note: String(decision.note ?? ""),
+      timestamp
+    });
+
+    emit("task.approval_applied", task);
+
+    return copy(task);
+  }
+
   return Object.freeze({
     create,
     get,
     list,
     transition,
     addEvidence,
+    applyApprovalDecision,
     summary,
     subscribe
   });
