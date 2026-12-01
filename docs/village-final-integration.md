@@ -43,6 +43,14 @@
 - 주식연구소: 꼬미 인테리어 HTML/CSS 그대로 4구역·9오브젝트, 오브젝트 클릭 → 해당 화면.
 - 하단 독 3개·상단 보조 2개·알림 벨 1개·Life Planner 4탭은 그대로.
 
+## 3-1. 실데이터 준비 코드(배포 안 함)
+
+- `integration/auth/appsscript/Code.gs` · `appsscript.json` — 주식수익률 시트 **읽기 전용** 웹앱 템플릿
+  (ID 토큰 검증 → 허용 이메일 해시 → 시트 읽기 → JSON). 시트 ID·탭·허용 해시는 **스크립트 속성에만** 둔다.
+- `integration/auth/rules.proposal.json` · `integration/access-control/rules/village-rules.proposal.json` — RTDB 규칙 제안(미적용).
+- `js/village-office-data.src.js` — `/officeData` 읽기 경로가 `LIVE_DATA_APPROVED=false` 로 잠겨 있다(승인 뒤 해제).
+- 배포·규칙 반영·시트 읽기는 **승인 후** 단계다: `downloads/village-final-approvals.md`.
+
 ## 4. 값의 정직성
 
 - 실데이터 미연결(승인 전): 패널 값은 `미연결`/`미확인`/`—`. 진행률은 완료/전체만.
