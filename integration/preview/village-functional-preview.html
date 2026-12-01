@@ -1,0 +1,4688 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Village · 건물별·직원별 업무 관리 미리보기</title>
+<meta name="description" content="AI Village 기능 업그레이드 — 건물·직원·업무 상세 공통 패널 로컬 미리보기(합성 데이터)" />
+<style>
+html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+/* AI Village 기능 업그레이드 · 주식연구소 — 로컬 미리보기 화면
+ * 미리보기 전용 껍데기(pv-*)와 투자 패널 조각(iv-*). 실제 앱에는 pv-* 가 들어가지 않습니다.
+ */
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: #2c2620;
+  background:
+    radial-gradient(120% 80% at 10% 0%, #f6efe4, #efe7da 40%, #e7ddcd 100%);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.pv-shell { min-height: 100vh; display: flex; flex-direction: column; }
+
+.pv-top {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px;
+  background: rgba(252, 248, 241, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(80, 62, 42, 0.12);
+}
+.pv-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: -0.01em; }
+.pv-logo { font-size: 18px; }
+.pv-ver { font-weight: 600; font-size: 11px; color: #7b6c59; padding: 2px 8px; border-radius: 999px; background: rgba(80, 62, 42, 0.07); }
+.pv-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.pv-actions button, .pv-subnav button {
+  border: 1px solid rgba(80, 62, 42, 0.18);
+  background: #fff;
+  color: #3b3229;
+  padding: 6px 11px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pv-actions button:hover, .pv-subnav button:hover { border-color: rgba(80, 62, 42, 0.35); }
+.pv-subnav { display: flex; gap: 6px; padding: 8px 16px; overflow-x: auto; border-bottom: 1px solid rgba(80, 62, 42, 0.1); background: rgba(252, 248, 241, 0.7); }
+
+.pv-body { flex: 1; display: flex; min-height: 0; gap: 12px; padding: 12px; padding-bottom: 84px; }
+.pv-rail {
+  width: 230px; flex: none;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(80, 62, 42, 0.12);
+  border-radius: 14px;
+  padding: 10px;
+  height: fit-content;
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+}
+.pv-rail h2 { margin: 6px 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8a7a66; }
+.pv-rail button {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 7px 8px;
+  border: 0; border-radius: 8px; background: transparent;
+  font: inherit; font-size: 12.5px; text-align: left; color: #3b3229; cursor: pointer;
+}
+.pv-rail button:hover { background: rgba(80, 62, 42, 0.06); }
+.pv-rail i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+.pv-scene { flex: 1; min-width: 0; }
+.pv-village {
+  position: relative; height: 440px; border-radius: 18px; overflow: hidden;
+  background: linear-gradient(180deg, #cfe4ea 0%, #e7efdf 46%, #d8e6c8 60%, #b9cfa6 100%);
+  box-shadow: inset 0 -40px 70px rgba(70, 100, 60, 0.18), 0 20px 50px -30px rgba(60, 50, 30, 0.5);
+}
+.pv-hill { position: absolute; border-radius: 50% 50% 0 0; background: linear-gradient(180deg, #9fbb8b, #7ea06b); opacity: 0.75; }
+.pv-hill.h1 { left: -8%; width: 60%; height: 46%; bottom: 24%; }
+.pv-hill.h2 { right: -10%; width: 55%; height: 40%; bottom: 27%; background: linear-gradient(180deg, #a8c396, #86a872); }
+.pv-plot { position: absolute; display: flex; align-items: flex-end; gap: 8px; }
+.zone-mgmt { left: 10%; top: 22%; }
+.zone-biz { right: 8%; top: 18%; }
+.zone-growth { left: 8%; bottom: 26%; }
+.zone-life { right: 12%; bottom: 12%; }
+.pv-village .b {
+  display: block; border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(180deg, #f7f1e4, #e2d6c1);
+  box-shadow: 0 12px 20px -10px rgba(50, 40, 20, 0.6), inset 0 -6px 0 rgba(120, 95, 60, 0.18);
+  position: relative;
+}
+.pv-village .b::before { content: ""; position: absolute; inset: -6px -4px auto; height: 12px; border-radius: 4px; background: #c9855f; }
+.pv-village .b::after { content: ""; position: absolute; inset: auto 30% 0; height: 38%; background: rgba(60, 45, 25, 0.35); border-radius: 2px 2px 0 0; }
+.pv-village .hq { width: 86px; height: 64px; }
+.pv-village .meeting { width: 64px; height: 46px; }
+.pv-village .poniq { width: 70px; height: 50px; }
+.pv-village .automation { width: 60px; height: 56px; }
+.pv-village .revenue { width: 54px; height: 42px; }
+.pv-village .learning { width: 66px; height: 48px; }
+.pv-village .investment::before { background: #3d6fd0; }
+.pv-village .investment { width: 58px; height: 54px; }
+.pv-village .cafe { width: 62px; height: 34px; }
+.pv-village .residence { width: 54px; height: 40px; }
+.pv-village .lifehouse { width: 60px; height: 44px; }
+.pv-plaza {
+  position: absolute; left: 50%; top: 50%; width: 180px; height: 90px; transform: translate(-50%, -40%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #e9e0cc 0%, #d9cfb7 60%, rgba(217, 207, 183, 0) 72%);
+  opacity: 0.85;
+}
+.pv-scene-note { margin: 10px 4px 0; font-size: 11.5px; line-height: 1.7; color: #6f6252; }
+.pv-scene-note code { background: rgba(80, 62, 42, 0.08); padding: 1px 5px; border-radius: 5px; }
+
+.pv-dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+  height: 64px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 14px;
+  background: rgba(38, 32, 25, 0.92);
+  color: #f4ece0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(6px);
+}
+.pv-dock button {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f7efe4;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.pv-status { margin-left: auto; font-size: 11.5px; color: rgba(247, 239, 228, 0.75); }
+
+/* ---------------- 주식연구소 미리보기 ---------------- */
+.pv-invest .pv-invest-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; padding: 12px; padding-bottom: 84px; }
+.pv-interior { min-width: 0; }
+.pv-side {
+  background: rgba(10, 18, 30, 0.96);
+  border: 1px solid rgba(127, 180, 216, 0.18);
+  border-radius: 14px;
+  padding: 12px;
+  color: #dfe7f2;
+  height: fit-content;
+}
+.pv-side h3 { margin: 10px 0 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #8b9bb0; }
+.pv-side-note { font-size: 10.5px; line-height: 1.65; color: #8b9bb0; }
+.pv-status-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pv-chip { font-size: 10px; padding: 3px 8px; border-radius: 999px; background: rgba(127, 180, 216, 0.12); color: #b9d2ea; }
+.pv-chip b { color: #fff; }
+.pv-toast {
+  position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
+  z-index: 70; padding: 10px 14px; border-radius: 12px;
+  background: rgba(20, 28, 40, 0.95); color: #f2f6fb; font-size: 12px;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+  max-width: min(520px, 92vw);
+}
+
+/* ---------------- 투자 패널 조각(iv-*) ---------------- */
+.iv-card {
+  border: 1px solid rgba(80, 62, 42, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.iv-card > header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.iv-card > header b { font-size: 12.5px; }
+.iv-badge { font-size: 10px; padding: 1px 7px; border-radius: 999px; background: rgba(109, 98, 85, 0.12); color: #6d6255; }
+.iv-badge[data-state="unlinked"], .iv-badge[data-state="not_connected"] { background: rgba(180, 113, 60, 0.14); color: #8a5426; }
+.iv-badge[data-state="locked"] { background: rgba(178, 60, 60, 0.14); color: #b23c3c; }
+.iv-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 12px; }
+.iv-kv dt { color: #6d6255; }
+.iv-kv dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.iv-note { margin: 8px 0 0; font-size: 10.5px; line-height: 1.6; color: #6d6255; }
+.iv-muted { color: #6d6255; font-size: 11.5px; margin: 0; }
+.iv-source { margin: 4px 0 10px; font-size: 10px; color: #8a7a66; }
+.iv-table-wrap { overflow-x: auto; }
+.iv-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 720px; }
+.iv-table th { text-align: left; font-weight: 700; color: #6d6255; padding: 5px 6px; border-bottom: 1px solid rgba(80, 62, 42, 0.16); white-space: nowrap; }
+.iv-table td { padding: 5px 6px; border-bottom: 1px dashed rgba(80, 62, 42, 0.1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.iv-code { display: block; font-size: 9px; color: #8a7a66; }
+.iv-src { display: block; font-size: 9px; color: #8a7a66; }
+.iv-link { border: 0; background: none; padding: 0; color: #7a4a1f; font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; }
+.is-up { color: #b23c3c; }
+.is-down { color: #2f5bb7; }
+.iv-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 11.5px; }
+.iv-rows li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.iv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.iv-chip { padding: 3px 9px; border-radius: 999px; background: #fff; border: 1px solid rgba(80, 62, 42, 0.16); font-size: 11px; }
+.iv-chip code { color: #8a7a66; font-size: 9.5px; margin-left: 4px; }
+.iv-actions { margin-top: 8px; }
+.iv-button {
+  padding: 6px 10px; border-radius: 9px; border: 1px solid rgba(80, 62, 42, 0.2);
+  background: #2c2620; color: #fff; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.iv-bars { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 10px; height: 90px; }
+.iv-bars li { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; font-size: 9px; color: #6d6255; height: 100%; }
+.iv-bars i { display: block; width: 60%; max-width: 26px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #d9a35f, #b4713c); }
+.iv-bars b { font-size: 9px; font-weight: 600; }
+.iv-kv-inline { display: flex; gap: 8px; align-items: baseline; margin: 0; font-size: 12px; }
+
+@media (max-width: 900px) {
+  .pv-body { flex-direction: column; }
+  .pv-rail { width: auto; max-height: none; }
+  .pv-invest .pv-invest-body { grid-template-columns: 1fr; }
+  .pv-village { height: 320px; }
+}
+
+/* VILLAGE-FUNCTIONAL-UPGRADE | 공통 업무 관리 패널
+ * PC: 우측 슬라이드(3D 화면 유지) · 모바일: 하단 슬라이드(하단 독 위)
+ * 헤더 고정 · 본문만 스크롤 · 우측 상단 X 닫기 → 3D 복귀
+ */
+
+.vfu-panel {
+  --vfu-bg: #fbf7f0;
+  --vfu-bg-2: #ffffff;
+  --vfu-ink: #2c2620;
+  --vfu-ink-2: #6d6255;
+  --vfu-line: rgba(80, 62, 42, 0.14);
+  --vfu-accent: #b4713c;
+  --vfu-accent-ink: #ffffff;
+  --vfu-ok: #3f8a5f;
+  --vfu-warn: #b8860b;
+  --vfu-danger: #b23c3c;
+  --vfu-radius: 18px;
+  --vfu-dock-height: 64px;
+  --vfu-shadow: 0 24px 60px -28px rgba(46, 32, 18, 0.55);
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  color: var(--vfu-ink);
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(255, 236, 214, 0.75), transparent 60%),
+    linear-gradient(180deg, var(--vfu-bg-2), var(--vfu-bg));
+  border: 1px solid var(--vfu-line);
+  box-shadow: var(--vfu-shadow);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overscroll-behavior: contain;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.2s ease;
+}
+
+/* PC — 우측 슬라이드. 화면 오른쪽 400px 만 덮어 3D 가 계속 보입니다. */
+.vfu-panel.is-desktop {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(400px, 92vw);
+  border-radius: 0;
+  border-right: 0;
+}
+.vfu-panel.is-desktop[hidden] { display: none; }
+.vfu-panel.is-desktop.vfu-enter { transform: translate3d(100%, 0, 0); opacity: 0.6; }
+
+/* 모바일 — 하단 슬라이드. 하단 독(높이 변수) 위에 멈춰 겹치지 않습니다. */
+.vfu-panel.is-mobile {
+  left: 0;
+  right: 0;
+  bottom: calc(var(--vfu-dock-height) + env(safe-area-inset-bottom, 0px));
+  height: min(62vh, 520px);
+  width: auto;
+  border-radius: var(--vfu-radius) var(--vfu-radius) 0 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.vfu-panel.is-mobile[hidden] { display: none; }
+.vfu-panel.is-mobile.vfu-enter { transform: translate3d(0, 100%, 0); opacity: 0.6; }
+.vfu-panel.is-mobile::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 44px;
+  height: 4px;
+  margin-left: -22px;
+  border-radius: 999px;
+  background: rgba(80, 62, 42, 0.22);
+}
+
+.vfu-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 10px;
+  background: linear-gradient(180deg, rgba(255, 252, 247, 0.98), rgba(255, 252, 247, 0.92));
+  border-bottom: 1px solid var(--vfu-line);
+  backdrop-filter: blur(6px);
+  flex: none;
+}
+.vfu-panel.is-mobile .vfu-head { padding-top: 18px; }
+.vfu-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.vfu-title b { font-size: 15px; letter-spacing: -0.01em; }
+.vfu-title span { color: var(--vfu-ink-2); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vfu-back, .vfu-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--vfu-line);
+  background: #fff;
+  color: var(--vfu-ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.vfu-back:hover, .vfu-close:hover { border-color: rgba(80, 62, 42, 0.3); }
+.vfu-close { margin-left: auto; }
+.vfu-back:focus-visible, .vfu-close:focus-visible,
+.vfu-panel button:focus-visible, .vfu-panel a:focus-visible {
+  outline: 2px solid var(--vfu-accent);
+  outline-offset: 2px;
+}
+
+.vfu-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--vfu-line);
+  background: rgba(255, 255, 255, 0.65);
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vfu-tabs::-webkit-scrollbar { display: none; }
+.vfu-tabs button {
+  flex: none;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--vfu-ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vfu-tabs button.is-on { background: var(--vfu-ink); color: #fff; }
+
+.vfu-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 14px 20px;
+  overscroll-behavior: contain;
+}
+
+.vfu-foot {
+  flex: none;
+  padding: 7px 14px;
+  border-top: 1px solid var(--vfu-line);
+  background: rgba(255, 252, 247, 0.94);
+  color: var(--vfu-ink-2);
+  font-size: 10.5px;
+}
+
+.vfu-items { margin: 0; }
+.vfu-item {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--vfu-line);
+}
+.vfu-item:last-child { border-bottom: 0; }
+.vfu-item dt { color: var(--vfu-ink-2); font-size: 11.5px; font-weight: 700; }
+.vfu-item dd { margin: 0; min-width: 0; }
+.vfu-item[data-state="unlinked"] dd,
+.vfu-item[data-state="unknown"] dd { color: var(--vfu-ink-2); }
+
+.vfu-state {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(109, 98, 85, 0.1);
+  color: var(--vfu-ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.vfu-state[data-state="unlinked"] { background: rgba(180, 113, 60, 0.12); color: #8a5426; }
+.vfu-state[data-state="unknown"] { background: rgba(109, 98, 85, 0.12); }
+.vfu-state[data-state="locked"] { background: rgba(178, 60, 60, 0.12); color: var(--vfu-danger); }
+
+.vfu-note { display: inline-block; color: var(--vfu-ink-2); font-size: 10.5px; }
+
+.vfu-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.vfu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--vfu-line);
+  background: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--vfu-ink);
+}
+.vfu-chip.is-person { cursor: pointer; }
+.vfu-chip.is-muted { color: var(--vfu-ink-2); background: rgba(109, 98, 85, 0.06); }
+.vfu-chip.is-danger { border-color: rgba(178, 60, 60, 0.35); color: var(--vfu-danger); }
+.vfu-chip.is-warn { border-color: rgba(184, 134, 11, 0.35); color: var(--vfu-warn); }
+
+.vfu-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.vfu-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.vfu-row.is-overdue .vfu-link { color: var(--vfu-danger); }
+.vfu-row-meta { color: var(--vfu-ink-2); font-size: 10.5px; }
+.vfu-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #7a4a1f;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: rgba(122, 74, 31, 0.35);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.vfu-progress {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(80, 62, 42, 0.1);
+  overflow: hidden;
+}
+.vfu-progress-bar { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #d9a35f, #b4713c); border-radius: 999px; }
+.vfu-progress b { position: absolute; right: 0; top: -18px; font-size: 11px; color: var(--vfu-ink); }
+
+.vfu-metrics { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vfu-metrics li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.7); border: 1px solid var(--vfu-line); }
+.vfu-metrics li .vfu-note { grid-column: 1 / -1; }
+.vfu-metric-name { font-size: 11.5px; color: var(--vfu-ink-2); }
+
+.vfu-tokens { display: flex; gap: 10px; font-size: 11.5px; }
+.vfu-tokens b { font-variant-numeric: tabular-nums; }
+.vfu-blockers { display: flex; gap: 12px; font-size: 11.5px; }
+
+.vfu-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vfu-timeline li { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 8px; font-size: 11.5px; }
+.vfu-timeline-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--vfu-accent); }
+
+.vfu-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vfu-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 7px 9px; border-radius: 10px; border: 1px solid var(--vfu-line); background: #fff; }
+.vfu-result a { color: #7a4a1f; font-weight: 600; }
+.vfu-result.is-unavailable { opacity: 0.7; }
+
+.vfu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--vfu-ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+.vfu-button.ghost { background: #fff; color: var(--vfu-ink); border-color: var(--vfu-line); }
+
+.vfu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.vfu-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--vfu-line);
+  background: #fff;
+  font: inherit;
+  color: var(--vfu-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.vfu-list button:hover { border-color: rgba(80, 62, 42, 0.3); }
+.vfu-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.vfu-group { margin-bottom: 14px; }
+.vfu-group h3 { margin: 0 0 6px; font-size: 11.5px; letter-spacing: 0.04em; color: var(--vfu-ink-2); text-transform: uppercase; }
+.vfu-empty { color: var(--vfu-ink-2); }
+
+.vfu-status { font-weight: 700; }
+.vfu-status[data-status="blocked"] { color: var(--vfu-danger); }
+.vfu-status[data-status="waiting_approval"] { color: var(--vfu-warn); }
+.vfu-status[data-status="working"] { color: var(--vfu-ok); }
+.is-overdue { color: var(--vfu-danger); }
+
+/* 좁은 화면에서 폭이 720px 미만이면 자동으로 하단 시트 규칙을 씁니다. */
+@media (max-width: 719px) {
+  .vfu-panel.is-desktop { top: auto; left: 0; right: 0; width: auto; height: min(62vh, 520px); bottom: calc(var(--vfu-dock-height) + env(safe-area-inset-bottom, 0px)); border-radius: var(--vfu-radius) var(--vfu-radius) 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vfu-panel { transition: none; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="pv-shell">
+  <header class="pv-top">
+    <div class="pv-brand"><span class="pv-logo">🏢</span> AI Village 기능 업그레이드 <span class="pv-ver">v1.0.0 · 미리보기</span></div>
+    <div class="pv-actions">
+      <button type="button" data-preview-action="list">업무 관리</button>
+      <button type="button" data-preview-action="task">업무 상세(예시)</button>
+      <button type="button" data-preview-action="back">뒤로</button>
+      <button type="button" data-preview-action="close">닫기</button>
+    </div>
+  </header>
+
+  <div class="pv-body">
+    <aside class="pv-rail" data-preview-rail aria-label="건물·직원 목록"></aside>
+    <main class="pv-scene">
+      <div class="pv-village" aria-label="3D 마을 모식도">
+        <span class="pv-hill h1"></span><span class="pv-hill h2"></span>
+        <div class="pv-plot zone-mgmt"><i class="b hq"></i><i class="b meeting"></i></div>
+        <div class="pv-plot zone-biz"><i class="b poniq"></i><i class="b automation"></i><i class="b revenue"></i></div>
+        <div class="pv-plot zone-growth"><i class="b learning"></i><i class="b investment"></i></div>
+        <div class="pv-plot zone-life"><i class="b cafe"></i><i class="b residence"></i><i class="b lifehouse"></i></div>
+        <div class="pv-plaza"></div>
+      </div>
+      <p class="pv-scene-note">3D 화면 <b>자리(모식도)</b>입니다. 실제 3D는 포로리 <code>village-s0.html</code> 이 그대로 담당하고, 이 미리보기는 패널 동작만 확인합니다.
+      창 폭을 1024px 아래로 줄이면 패널이 <b>하단 슬라이드</b>로 바뀝니다.</p>
+    </main>
+  </div>
+
+  <div class="pv-dock" data-preview-dock>
+    <button type="button" data-preview-action="list">건물·직원</button>
+    <button type="button" data-preview-action="task">업무 상세</button>
+    <button type="button" data-preview-action="back">뒤로</button>
+    <button type="button" data-preview-action="close">닫기</button>
+    <span class="pv-status" data-preview-status>건물·직원을 눌러 패널을 엽니다</span>
+  </div>
+</div>
+
+<script>
+
+(function () {
+  'use strict';
+  const __mods = Object.create(null);
+  const __cache = Object.create(null);
+  function __def(name, factory) { __mods[name] = factory; }
+  function __req(name) {
+    if (__cache[name]) return __cache[name];
+    if (!__mods[name]) throw new Error('MODULE_NOT_FOUND ' + name);
+    const placeholder = {};                  // 순환 참조는 빈 객체로 먼저 등록
+    __cache[name] = placeholder;
+    const value = __mods[name]();
+    __cache[name] = value;
+    return value;
+  }
+
+__def("integration/functional-upgrade/preview/entry.mjs", function () {
+  const { createFunctionalUpgrade } = __req("integration/functional-upgrade/index.mjs");
+  const { createResultLinkRegistry } = __req("integration/functional-upgrade/tasks/result-links.mjs");
+  const { DEMO_OFFICE, DEMO_DATA_SNAPSHOT, DEMO_REPORTS_PROVIDER } = __req("integration/functional-upgrade/preview/preview-data.mjs");
+/**
+ * 미리보기 진입점 — 건물별·직원별 업무 관리 패널
+ *
+ * 3D 화면 자리(모식도) 위에 패널만 얹습니다. 실제 3D 는 포로리 `village-s0.html` 이 그대로 쓰고,
+ * 이 미리보기는 **패널 동작만** 바로 확인하는 용도입니다.
+ */
+
+
+
+
+
+const BUILDING_DOTS = [
+  ['hq', '본사', '#D9553F'], ['meeting', '회의', '#D98C6A'], ['poniq', '포니크', '#D6457F'],
+  ['automation', '자동화', '#128C7E'], ['revenue', '수익', '#E5A21C'], ['learning', '러닝', '#3F9C6B'],
+  ['investment', '주식', '#3D6FD0'], ['cafe', '카페', '#E9735A'], ['residence', '기숙사', '#7A6BD0'],
+  ['lifehouse', 'Life', '#2FA3A8']
+];
+
+function links() {
+  const registry = createResultLinkRegistry({
+    permission: (ref) => (ref === 'demo-notion-shared' ? { allowed: false, reason: 'NO_PERMISSION' } : { allowed: true, visibility: 'private' })
+  });
+  registry.register({ kind: 'task', id: 'demo-task-1' }, { id: 'a1', label: '예시 — 12월 캘린더 시트', provider: 'sheets', ref: 'demo-sheet-ref', visibility: 'private' });
+  registry.register({ kind: 'task', id: 'demo-task-1' }, { id: 'a2', label: '예시 — 기획 노션 페이지', provider: 'notion', ref: 'demo-notion-shared', visibility: 'private' });
+  registry.register({ kind: 'building', id: 'automation' }, { id: 'b1', label: '예시 — 발행 기록', provider: 'office', ref: 'office:demo-blog' });
+  registry.register({ kind: 'staff', id: 'kkomi' }, { id: 'c1', label: '예시 — GitHub 작업 기록', provider: 'github', ref: 'demo/repo#12', visibility: 'public' });
+  return registry;
+}
+
+function start() {
+  const upgrade = createFunctionalUpgrade({
+    office: DEMO_OFFICE,
+    dataSnapshot: DEMO_DATA_SNAPSHOT,
+    reports: DEMO_REPORTS_PROVIDER,
+    links: links(),
+    dockHeight: 64,
+    onClose: () => updateStatus('닫힘 — 3D 화면으로 복귀'),
+    onOpen: () => updateStatus('열림')
+  });
+  upgrade.attach(document, window);
+
+  const rail = document.querySelector('[data-preview-rail]');
+  const dock = document.querySelector('[data-preview-dock]');
+  if (rail) {
+    rail.innerHTML = [
+      '<h2>건물 10</h2>',
+      ...BUILDING_DOTS.map(([id, name, color]) => `<button type="button" data-building="${id}"><i style="background:${color}"></i>${name}</button>`),
+      '<h2>직원 6</h2>',
+      ...['gomdeng', 'mungchi', 'chatty', 'kkomi', 'porori', 'buffett'].map(id => `<button type="button" data-staff="${id}">${id}</button>`)
+    ].join('');
+    rail.addEventListener('click', event => {
+      const building = event.target.closest('[data-building]');
+      if (building) return upgrade.openBuilding(building.getAttribute('data-building'));
+      const staff = event.target.closest('[data-staff]');
+      if (staff) return upgrade.openStaff(staff.getAttribute('data-staff'));
+      return undefined;
+    });
+  }
+  if (dock) {
+    dock.addEventListener('click', event => {
+      const action = event.target.closest('[data-preview-action]')?.getAttribute('data-preview-action');
+      if (action === 'list') upgrade.openList();
+      if (action === 'task') upgrade.openTask('demo-task-1');
+      if (action === 'close') upgrade.close();
+      if (action === 'back') upgrade.back();
+    });
+  }
+
+  function updateStatus(text) {
+    const target = document.querySelector('[data-preview-status]');
+    if (target) target.textContent = text;
+  }
+
+  window.__vfuPreview = upgrade;
+  updateStatus('건물·직원을 눌러 패널을 엽니다');
+  return upgrade;
+}
+
+  return { start };
+});
+
+__def("integration/functional-upgrade/index.mjs", function () {
+  const { FUNCTIONAL_UPGRADE_VERSION, FUNCTIONAL_UPGRADE_TASK } = __req("integration/functional-upgrade/VERSION.mjs");
+  const { createPanelController, PANEL_EVENT, PANEL_LAYOUT, resetPanelRegistry } = __req("integration/functional-upgrade/panel/panel-core.mjs");
+  const { createPanelMount } = __req("integration/functional-upgrade/panel/panel-mount.mjs");
+  const { createFunctionalData } = __req("integration/functional-upgrade/compose/office-compose.mjs");
+  const { createDirectiveBridge } = __req("integration/functional-upgrade/directives/directive-bridge.mjs");
+  const { createResultLinkRegistry, evidenceArtifacts, LINK_PROVIDER, LINK_STATE } = __req("integration/functional-upgrade/tasks/result-links.mjs");
+  const { listBuildings, buildingById, buildingIndex, BUILDING_MENUS, directiveTargetOf } = __req("integration/functional-upgrade/catalog/buildings.mjs");
+  const { BUILDING_ITEMS, STAFF_ITEMS, STAFF_MENUS, TASK_ITEMS, ITEM_STATE, VIEW_KIND } = __req("integration/functional-upgrade/catalog/items.mjs");
+  const { groupStaffItems, inspectStaffView } = __req("integration/functional-upgrade/staff/staff-profile.mjs");
+  const { inspectTaskView, detailKey } = __req("integration/functional-upgrade/tasks/task-detail.mjs");
+  const { renderPanel, renderList, renderItemList, renderResults } = __req("integration/functional-upgrade/panel/panel-render.mjs");
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 진입점 (포로리 통합용)
+ *
+ * ```js
+ * import { createFunctionalUpgrade } from './integration/functional-upgrade/index.mjs';
+ *
+ * const upgrade = createFunctionalUpgrade({
+ *   office: integratedOffice,          // createIntegratedOffice(...) 결과 (필수 아님)
+ *   dataSnapshot: officeSnapshot,      // modules/data/office-link 의 toOfficeSnapshot (선택)
+ *   investment: investmentCenter,      // integration/investment-center (선택)
+ *   departmentRouting: null            // 포로리 쪽 확정 라우팅(선택)
+ * });
+ * upgrade.attach(document, window);    // 3D 위에 패널 하나를 겹칩니다.
+ * upgrade.openBuilding('investment');
+ * ```
+ *
+ * 이 모듈은 `village-s0.html` 을 수정하지 않습니다. 3D 는 그대로 두고 패널만 얹습니다.
+ */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function createFunctionalUpgrade({
+  office = null,
+  dataSnapshot = null,
+  investment = null,
+  links = null,
+  tokens = null,
+  reports = null,
+  departmentRouting = null,
+  clock = () => Date.now(),
+  surface = 'village',
+  document: doc = null,
+  window: win = null,
+  dockHeight = 64,
+  onOpen = null,
+  onClose = null
+} = {}) {
+  const panel = createPanelController({ surface, clock });
+  const data = createFunctionalData({ office, dataSnapshot, investment, links, tokens, reports, departmentRouting, clock });
+  const directives = createDirectiveBridge({ office, departmentRouting, clock });
+  const linkRegistry = links ?? createResultLinkRegistry();
+  let mounted = null;
+
+  function attach(documentRef = doc, windowRef = win, options = {}) {
+    if (mounted) return mounted;
+    if (!documentRef) throw new Error('DOCUMENT_REQUIRED');
+    mounted = createPanelMount({
+      controller: panel,
+      data,
+      document: documentRef,
+      window: windowRef,
+      dockHeight: options.dockHeight ?? dockHeight,
+      investment: options.investment ?? investment,
+      onOpen,
+      onClose
+    });
+    return mounted;
+  }
+
+  function requireMount() {
+    if (!mounted) throw new Error('PANEL_NOT_MOUNTED');
+    return mounted;
+  }
+
+  return Object.freeze({
+    version: FUNCTIONAL_UPGRADE_VERSION,
+    task: FUNCTIONAL_UPGRADE_TASK,
+    panel,
+    data,
+    directives,
+    links: linkRegistry,
+    attach,
+    mount: attach,
+    openList: () => requireMount().open(),
+    openBuilding: buildingId => requireMount().openBuilding(buildingId),
+    openStaff: staffId => requireMount().openStaff(staffId),
+    openTask: taskId => requireMount().openTask(taskId),
+    openInvestment: section => requireMount().openInvestment(section),
+    back: () => requireMount().back(),
+    close: () => requireMount().close(),
+    setMenu: menu => requireMount().setMenu(menu),
+    state: () => panel.state(),
+    html: () => mounted?.lastHtml() ?? '',
+    detach() {
+      mounted?.destroy();
+      mounted = null;
+    }
+  });
+}
+
+  return { FUNCTIONAL_UPGRADE_VERSION, FUNCTIONAL_UPGRADE_TASK, PANEL_EVENT, PANEL_LAYOUT, resetPanelRegistry, createPanelController, createPanelMount, createFunctionalData, createDirectiveBridge, createResultLinkRegistry, evidenceArtifacts, LINK_PROVIDER, LINK_STATE, listBuildings, buildingById, buildingIndex, BUILDING_MENUS, directiveTargetOf, BUILDING_ITEMS, STAFF_ITEMS, STAFF_MENUS, TASK_ITEMS, ITEM_STATE, VIEW_KIND, groupStaffItems, inspectStaffView, inspectTaskView, detailKey, renderPanel, renderList, renderItemList, renderResults, createFunctionalUpgrade };
+});
+
+__def("integration/functional-upgrade/VERSION.mjs", function () {
+
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE — 모듈 버전
+ *
+ * 이 값은 패키지 이름·MANIFEST·미리보기 배지에 함께 쓰입니다.
+ * 계약 버전(`contracts/shared-contract.mjs`)은 그대로 1.0.0 FINAL 이며, 이 모듈은
+ * 계약을 **읽기만** 합니다(건물 10 · 직원 6 · 목표 64 · 버킷 40 변경 없음).
+ */
+const FUNCTIONAL_UPGRADE_VERSION = '1.0.0';
+const FUNCTIONAL_UPGRADE_TASK = 'VILLAGE-FUNCTIONAL-UPGRADE';
+const INVESTMENT_CENTER_VERSION = '1.0.0';
+const INVESTMENT_CENTER_TASK = 'INVESTMENT-CENTER';
+
+/** 화면에 항상 함께 표시하는 정직성 문구(값이 없을 때 대신 쓰는 말). */
+const HONESTY = Object.freeze({
+  UNLINKED: '미연결',
+  UNKNOWN: '미확인',
+  EMPTY: '—',
+  NOT_APPLICABLE: '해당 없음',
+  NO_TASKS: '업무 없음',
+  LOCAL_PROTOTYPE: '합성 데이터 · 로컬 프로토타입'
+});
+
+  return { FUNCTIONAL_UPGRADE_VERSION, FUNCTIONAL_UPGRADE_TASK, INVESTMENT_CENTER_VERSION, INVESTMENT_CENTER_TASK, HONESTY };
+});
+
+__def("integration/functional-upgrade/panel/panel-core.mjs", function () {
+  const { VIEW_KIND } = __req("integration/functional-upgrade/catalog/items.mjs");
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 공통 업무 관리 패널 — 상태 기계
+ *
+ * DOM 을 모르는 순수 모듈입니다(테스트 가능). 화면 연결은 `panel-mount.mjs` 가 합니다.
+ *
+ *  - **단일 인스턴스**: 한 surface(`'village'`)에 패널은 하나뿐입니다. 같은 surface 로 다시
+ *    만들면 기존 인스턴스를 돌려줍니다(팝업 중첩 금지의 첫 번째 조건).
+ *  - **네비게이션 스택**: 건물/직원 → 업무 상세 → 결과물. `back()` 은 이전 화면과 **스크롤 위치**를
+ *    되돌립니다.
+ *  - **동일 업무 ID 단일 상세 뷰**: 같은 `kind:id` 를 다시 열면 새로 쌓지 않고 그 항목으로 돌아갑니다.
+ *  - **PC 우측 슬라이드 / 모바일 하단 슬라이드**: `layout` 만 바뀌고 스택·스크롤은 유지됩니다.
+ *  - 모달(알림·확인)은 패널과 **동시에 열지 않습니다**. 열려 있으면 `opened:false` 로 거절합니다.
+ */
+
+
+
+const PANEL_LAYOUT = Object.freeze({ DESKTOP: 'desktop', MOBILE: 'mobile' });
+const PANEL_EVENT = Object.freeze({
+  OPENED: 'panel.opened',
+  PUSHED: 'panel.pushed',
+  POPPED: 'panel.popped',
+  CLOSED: 'panel.closed',
+  LAYOUT_CHANGED: 'panel.layout_changed',
+  SCROLL_SAVED: 'panel.scroll_saved'
+});
+const MAX_STACK_DEPTH = 4;
+const DESKTOP_MIN_WIDTH = 1024;
+const KEY = (kind, id) => `${kind}:${id}`;
+
+const registries = new Map();
+
+/** 같은 surface 에는 하나만 존재합니다. */
+function createPanelController({ surface = 'village', clock = () => Date.now() } = {}) {
+  if (registries.has(surface)) return registries.get(surface);
+  if (typeof clock !== 'function') throw new Error('INVALID_CLOCK');
+
+  const listeners = new Set();
+  const scrollMemory = new Map();
+  let stack = [];
+  let open = false;
+  let layout = PANEL_LAYOUT.DESKTOP;
+  let transientModal = null;
+  let destroyed = false;
+  let seq = 0;
+
+  function emit(type, extra = {}) {
+    const event = Object.freeze({
+      type,
+      at: new Date(clock()).toISOString(),
+      seq: (seq += 1),
+      layout,
+      depth: stack.length,
+      top: stack.at(-1) ?? null,
+      ...extra
+    });
+    for (const listener of listeners) {
+      try { listener(event); } catch (error) { /* 화면 리스너 오류가 상태를 망치지 않게 */ }
+    }
+    return event;
+  }
+
+  function entryOf({ kind, id, title = null, payload = null }) {
+    if (!kind) throw new Error('PANEL_KIND_REQUIRED');
+    return Object.freeze({
+      kind,
+      id: id == null ? null : String(id),
+      title,
+      payload,
+      key: KEY(kind, id),
+      openedAt: new Date(clock()).toISOString()
+    });
+  }
+
+  function openView({ kind, id, title = null, payload = null } = {}) {
+    if (destroyed) return { opened: false, reason: 'PANEL_DESTROYED' };
+    if (transientModal) return { opened: false, reason: 'MODAL_OPEN' };
+    const next = entryOf({ kind, id, title, payload });
+    if (!open) {
+      open = true;
+      stack = [next];
+      emit(PANEL_EVENT.OPENED, { entry: next });
+      return { opened: true, pushed: true, entry: next, depth: stack.length };
+    }
+    if (stack.length >= MAX_STACK_DEPTH) return { opened: false, reason: 'STACK_LIMIT', depth: stack.length };
+    stack = [...stack, next];
+    emit(PANEL_EVENT.PUSHED, { entry: next });
+    return { opened: true, pushed: true, entry: next, depth: stack.length };
+  }
+
+  /** 같은 업무 ID 를 다시 열면 그 항목까지 되돌아갑니다(중복 상세 뷰 금지). */
+  function focusView({ kind, id, title = null, payload = null } = {}) {
+    if (destroyed) return { focused: false, reason: 'PANEL_DESTROYED' };
+    const key = KEY(kind, id);
+    const index = stack.findIndex(entry => entry.key === key);
+    if (index === -1) return openView({ kind, id, title, payload });
+    const target = { ...stack[index], payload: payload ?? stack[index].payload };
+    stack = [...stack.slice(0, index), target];
+    open = true;
+    emit(PANEL_EVENT.POPPED, { entry: target, toIndex: index });
+    return { focused: true, entry: target, depth: stack.length, scrollTop: scrollMemory.get(key) ?? 0 };
+  }
+
+  /** 같은 슬롯에서 화면만 바꿉니다(패널 안 탭 전환). 스택 깊이는 그대로. */
+  function replaceView({ kind, id, title = null, payload = null } = {}) {
+    if (destroyed) return { replaced: false, reason: 'PANEL_DESTROYED' };
+    if (!open) return openView({ kind, id, title, payload });
+    const previous = stack.at(-1);
+    const next = entryOf({ kind, id, title, payload });
+    if (previous?.key === next.key) return { replaced: false, entry: previous, depth: stack.length };
+    stack = [...stack.slice(0, -1), next];
+    emit(PANEL_EVENT.PUSHED, { entry: next, replaced: true });
+    return { replaced: true, entry: next, depth: stack.length };
+  }
+
+  function back() {
+    if (destroyed || !open) return { moved: false, reason: 'PANEL_CLOSED' };
+    if (stack.length <= 1) return close();
+    stack = stack.slice(0, -1);
+    const previous = stack.at(-1);
+    emit(PANEL_EVENT.POPPED, { entry: previous });
+    return { moved: true, entry: previous, depth: stack.length, scrollTop: scrollMemory.get(previous.key) ?? 0 };
+  }
+
+  function close() {
+    if (destroyed) return { closed: false, reason: 'PANEL_DESTROYED' };
+    if (!open) return { closed: false, reason: 'ALREADY_CLOSED' };
+    open = false;
+    const last = stack.at(-1) ?? null;
+    stack = [];
+    emit(PANEL_EVENT.CLOSED, { view3dRestored: true, last });
+    return { closed: true, view3dRestored: true };
+  }
+
+  function saveScroll(scrollTop, key = stack.at(-1)?.key ?? null) {
+    if (!key || !Number.isFinite(scrollTop)) return { saved: false };
+    const value = Math.max(0, Math.round(scrollTop));
+    scrollMemory.set(key, value);
+    emit(PANEL_EVENT.SCROLL_SAVED, { key, scrollTop: value });
+    return { saved: true, key, scrollTop: value };
+  }
+
+  function setLayout(next) {
+    if (!Object.values(PANEL_LAYOUT).includes(next)) throw new Error('INVALID_LAYOUT');
+    if (next === layout) return { changed: false, layout };
+    const previous = layout;
+    layout = next;
+    emit(PANEL_EVENT.LAYOUT_CHANGED, { from: previous, to: next });
+    return { changed: true, layout, depth: stack.length };
+  }
+
+  function setViewportWidth(width) {
+    if (!Number.isFinite(width) || width <= 0) throw new Error('INVALID_VIEWPORT_WIDTH');
+    return setLayout(width >= DESKTOP_MIN_WIDTH ? PANEL_LAYOUT.DESKTOP : PANEL_LAYOUT.MOBILE);
+  }
+
+  /** 알림·확인 모달. 패널이 열려 있으면 열지 않습니다(중첩 금지). */
+  function requestModal({ id = 'modal', title = null } = {}) {
+    if (destroyed) return { opened: false, reason: 'PANEL_DESTROYED' };
+    if (open) return { opened: false, reason: 'PANEL_OPEN' };
+    if (transientModal) return { opened: false, reason: 'ALREADY_OPEN' };
+    transientModal = Object.freeze({ id: String(id), title, openedAt: new Date(clock()).toISOString() });
+    return { opened: true, modal: transientModal };
+  }
+
+  function closeModal() {
+    if (!transientModal) return { closed: false, reason: 'NO_MODAL' };
+    transientModal = null;
+    return { closed: true };
+  }
+
+  function state() {
+    const top = stack.at(-1) ?? null;
+    return Object.freeze({
+      open,
+      layout,
+      layoutHint: layout === PANEL_LAYOUT.DESKTOP ? 'right_slide' : 'bottom_slide',
+      depth: stack.length,
+      stack: stack.map(entry => ({ kind: entry.kind, id: entry.id, title: entry.title, key: entry.key })),
+      top: top ? { kind: top.kind, id: top.id, title: top.title, key: top.key } : null,
+      modal: transientModal,
+      scrollTop: top ? scrollMemory.get(top.key) ?? 0 : 0,
+      destroyable: !destroyed
+    });
+  }
+
+  function subscribe(listener) {
+    if (typeof listener !== 'function') throw new Error('INVALID_LISTENER');
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }
+
+  function destroy() {
+    destroyed = true;
+    open = false;
+    stack = [];
+    listeners.clear();
+    registries.delete(surface);
+    return { destroyed: true };
+  }
+
+  const controller = Object.freeze({
+    surface,
+    open: openView,
+    focus: focusView,
+    replace: replaceView,
+    back,
+    close,
+    saveScroll,
+    setLayout,
+    setViewportWidth,
+    requestModal,
+    closeModal,
+    state,
+    subscribe,
+    destroy,
+    isOpen: () => open
+  });
+  registries.set(surface, controller);
+  return controller;
+}
+
+/** 테스트·재장착용(운영 코드는 destroy() 를 씁니다). */
+function resetPanelRegistry() {
+  registries.clear();
+}
+
+
+
+  return { VIEW_KIND, PANEL_LAYOUT, PANEL_EVENT, MAX_STACK_DEPTH, DESKTOP_MIN_WIDTH, KEY, createPanelController, resetPanelRegistry };
+});
+
+__def("integration/functional-upgrade/catalog/items.mjs", function () {
+
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 표시 항목 정의
+ *
+ * 항목의 **이름과 개수는 요구사항이 정한 값**입니다(건물 10 · 직원 13 · 업무 상세 13).
+ * 값은 `compose/` 가 실제 스토어에서만 채우고, 없으면 `state` 로 이유를 남깁니다.
+ * 여기에는 어떤 값도 들어 있지 않습니다.
+ */
+
+const ITEM_STATE = Object.freeze({
+  OK: "ok",                       // 실제 값
+  UNLINKED: "unlinked",           // 연결 자체가 없음 → 미연결
+  UNKNOWN: "unknown",             // 연결은 있으나 확인 불가 → 미확인
+  EMPTY: "empty",                 // 확인했고 없음 → —
+  NOT_APPLICABLE: "not_applicable", // 이 건물·항목에는 해당 없음
+  LOCKED: "locked"                // 권한 없음(승인 계정 전용)
+});
+
+/** 건물 패널 공통 10항목 — 카페·기숙사는 실적(9번)을 '해당 없음'으로 둡니다. */
+const BUILDING_ITEMS = Object.freeze([
+  Object.freeze({ key: "staff", label: "담당 직원", menu: "work" }),
+  Object.freeze({ key: "in_progress", label: "진행 중 업무", menu: "work" }),
+  Object.freeze({ key: "approval_pending", label: "승인 대기 업무", menu: "work" }),
+  Object.freeze({ key: "completed", label: "완료 업무", menu: "work" }),
+  Object.freeze({ key: "progress", label: "진행률", menu: "work" }),
+  Object.freeze({ key: "deadlines", label: "마감 일정", menu: "work" }),
+  Object.freeze({ key: "recent_report", label: "최근 보고", menu: "reports" }),
+  Object.freeze({ key: "results", label: "결과물", menu: "reports" }),
+  Object.freeze({ key: "performance", label: "관련 KPI · 실적", menu: "performance" }),
+  Object.freeze({ key: "directive", label: "해당 부서 업무 지시", menu: "directive" })
+]);
+
+/** 직원 프로필 4메뉴. */
+const STAFF_MENUS = Object.freeze([
+  Object.freeze({ id: "profile", label: "프로필" }),
+  Object.freeze({ id: "work", label: "업무" }),
+  Object.freeze({ id: "reports", label: "보고" }),
+  Object.freeze({ id: "history", label: "이력" })
+]);
+
+/** 직원 13표시항목 — 메뉴별로 빠짐없이 나뉩니다(프로필5 · 업무5 · 보고2 · 이력1). */
+const STAFF_ITEMS = Object.freeze([
+  Object.freeze({ key: "identity", label: "이름 / 직급", menu: "profile" }),
+  Object.freeze({ key: "department", label: "부서", menu: "profile" }),
+  Object.freeze({ key: "location", label: "현재 위치", menu: "profile" }),
+  Object.freeze({ key: "status", label: "실제 업무 상태", menu: "profile" }),
+  Object.freeze({ key: "tokens", label: "토큰 사용량 / 잔여량", menu: "profile" }),
+  Object.freeze({ key: "active_tasks", label: "진행 업무", menu: "work" }),
+  Object.freeze({ key: "progress", label: "진행률", menu: "work" }),
+  Object.freeze({ key: "next_task", label: "다음 예정 업무", menu: "work" }),
+  Object.freeze({ key: "blockers", label: "승인 대기 / 병목", menu: "work" }),
+  Object.freeze({ key: "directive", label: "해당 직원 지시", menu: "work" }),
+  Object.freeze({ key: "recent_report", label: "최근 보고", menu: "reports" }),
+  Object.freeze({ key: "results", label: "결과물", menu: "reports" }),
+  Object.freeze({ key: "history", label: "이력", menu: "history" })
+]);
+
+/** 업무 상세 13항목 — 고유 ID(`task.id`)로만 열립니다. */
+const TASK_ITEMS = Object.freeze([
+  Object.freeze({ key: "id", label: "업무 ID" }),
+  Object.freeze({ key: "title", label: "제목" }),
+  Object.freeze({ key: "description", label: "설명" }),
+  Object.freeze({ key: "assignee", label: "담당 직원" }),
+  Object.freeze({ key: "building", label: "소속 건물 / 부서" }),
+  Object.freeze({ key: "status", label: "상태" }),
+  Object.freeze({ key: "priority", label: "우선순위" }),
+  Object.freeze({ key: "due", label: "마감" }),
+  Object.freeze({ key: "progress", label: "진행률" }),
+  Object.freeze({ key: "goals", label: "연결 목표" }),
+  Object.freeze({ key: "approval", label: "승인 상태" }),
+  Object.freeze({ key: "results", label: "결과물" }),
+  Object.freeze({ key: "history", label: "이력" })
+]);
+
+/** 패널이 그리는 화면 종류. 같은 ID 는 한 번만 상세로 열립니다. */
+const VIEW_KIND = Object.freeze({
+  BUILDING: "building",
+  STAFF: "staff",
+  TASK: "task",
+  RESULTS: "results",
+  INVESTMENT: "investment"
+});
+
+function itemsForMenu(items, menu) {
+  return items.filter(item => item.menu === menu);
+}
+
+  return { ITEM_STATE, BUILDING_ITEMS, STAFF_MENUS, STAFF_ITEMS, TASK_ITEMS, VIEW_KIND, itemsForMenu };
+});
+
+__def("integration/functional-upgrade/panel/panel-mount.mjs", function () {
+  const { PANEL_EVENT, PANEL_LAYOUT } = __req("integration/functional-upgrade/panel/panel-core.mjs");
+  const { renderList, renderPanel, renderItemList } = __req("integration/functional-upgrade/panel/panel-render.mjs");
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 패널 DOM 연결
+ *
+ * 3D 화면(포로리 `village-s0.html`)은 **수정하지 않습니다.** 이 모듈은 `mount(root)` 로
+ * 자기 DOM 만 만들고, 3D 위에 겹쳐 놓습니다. 닫으면 root 를 숨기고 `onClose()` 로
+ * 3D 복귀를 알립니다(3D 상태는 건드리지 않음).
+ *
+ *  - 클릭은 root 하나에 위임(`[data-vfu-action]`) — 화면을 다시 그려도 리스너가 늘지 않습니다.
+ *  - 본문 스크롤은 화면 전환 직전에 저장하고, `back()` 때 복원합니다.
+ *  - 폭 변경 시 데스크톱/모바일 레이아웃만 바꾸고 스택은 유지합니다.
+ */
+
+
+
+
+const ROOT_ID = 'village-functional-panel';
+
+function readAction(event) {
+  const path = typeof event?.composedPath === 'function' ? event.composedPath() : null;
+  const nodes = path ?? [event?.target];
+  for (const node of nodes) {
+    if (node && typeof node.closest === 'function') {
+      const found = node.closest('[data-vfu-action]');
+      if (found) return found;
+    } else if (node?.attributes && Object.prototype.hasOwnProperty.call(node.attributes, 'data-vfu-action')) {
+      return node;
+    }
+  }
+  return null;
+}
+
+function datasetOf(element) {
+  const out = { ...(element?.dataset ?? {}) };
+  const attributes = element?.attributes ?? {};
+  for (const [name, value] of Object.entries(attributes)) {
+    if (!name.startsWith('data-')) continue;
+    const key = name.slice(5).replace(/-([a-z])/g, (_, char) => char.toUpperCase());
+    if (out[key] === undefined) out[key] = value;
+  }
+  return out;
+}
+
+function createPanelMount({
+  controller,
+  data,
+  document: doc,
+  window: win = null,
+  dockHeight = 64,
+  onOpen = null,
+  onClose = null,
+  investment = null
+} = {}) {
+  if (!controller) throw new Error('PANEL_CONTROLLER_REQUIRED');
+  if (!data || typeof data.buildingView !== 'function') throw new Error('PANEL_DATA_REQUIRED');
+  if (!doc) throw new Error('PANEL_DOCUMENT_REQUIRED');
+
+  const root = doc.createElement('div');
+  root.id = ROOT_ID;
+  root.setAttribute('data-vfu-root', '1');
+  root.setAttribute('aria-live', 'polite');
+  root.hidden = true;
+  if (root.style && typeof root.style.setProperty === 'function') {
+    root.style.setProperty('--vfu-dock-height', `${dockHeight}px`);
+  }
+  doc.body.appendChild(root);
+
+  let menu = null;
+  let lastHtml = '';
+  let focusedBefore = null;
+  let unmountScroll = null;
+
+  const layout = () => controller.state().layout;
+
+  function viewFor(top) {
+    if (!top) return null;
+    if (top.kind === 'building') return data.buildingView(top.id);
+    if (top.kind === 'staff') return data.staffView(top.id);
+    if (top.kind === 'task') {
+      const result = data.taskView(top.id);
+      return result.status === 'OK' ? result.task : null;
+    }
+    if (top.kind === 'investment' && investment) return investment.view(top.id);
+    return null;
+  }
+
+  function bodyFor(top, view) {
+    if (top.kind === 'investment' && investment) return investment.body(top.id);
+    if (!view) return '<p class="vfu-empty">표시할 업무 데이터가 없습니다.</p>';
+    if (top.kind === 'task') {
+      return renderItemList(view);
+    }
+    return renderItemList(view, menu ?? view.menus?.[0]?.id ?? null);
+  }
+
+  function render() {
+    const state = controller.state();
+    if (!state.open) {
+      root.hidden = true;
+      root.innerHTML = '';
+      lastHtml = '';
+      return '';
+    }
+    const top = state.stack.at(-1) ?? null;
+    const view = viewFor(top);
+    let html;
+    if (!top) html = '';
+    else if (top.kind === 'list' || view === null && top.kind !== 'task') {
+      html = renderList({
+        layout: state.layout,
+        title: top.title ?? '마을 업무 관리',
+        buildings: data.listBuildings(),
+        staff: data.listStaff()
+      });
+    } else {
+      menu = menu ?? view?.menus?.[0]?.id ?? null;
+      html = renderPanel({ state, view, menu, body: bodyFor(top, view) });
+    }
+    root.hidden = false;
+    root.innerHTML = html;
+    lastHtml = html;
+    restoreScroll(state.scrollTop);
+    return html;
+  }
+
+  function bodyEl() {
+    return typeof root.querySelector === 'function' ? root.querySelector('[data-vfu-scroll]') : null;
+  }
+
+  function restoreScroll(scrollTop) {
+    const body = bodyEl();
+    if (body && Number.isFinite(scrollTop)) body.scrollTop = scrollTop;
+  }
+
+  function rememberScroll() {
+    const body = bodyEl();
+    if (body) controller.saveScroll(body.scrollTop ?? 0);
+  }
+
+  function attachScrollMemory() {
+    const body = bodyEl();
+    if (!body || typeof body.addEventListener !== 'function') return;
+    const handler = () => rememberScroll();
+    body.addEventListener('scroll', handler);
+    unmountScroll = () => body.removeEventListener?.('scroll', handler);
+  }
+
+  function sync() {
+    unmountScroll?.();
+    unmountScroll = null;
+    render();
+    attachScrollMemory();
+  }
+
+  function openList() {
+    rememberScroll();
+    const result = controller.open({ kind: 'list', id: 'root', title: '마을 업무 관리' });
+    afterOpen(result);
+    return result;
+  }
+
+  function openBuilding(buildingId) {
+    rememberScroll();
+    menu = null;
+    const view = data.buildingView(buildingId);
+    const result = controller.focus({ kind: 'building', id: buildingId, title: view?.title ?? buildingId });
+    afterOpen(result);
+    return result;
+  }
+
+  function openStaff(staffId) {
+    rememberScroll();
+    menu = null;
+    const view = data.staffView(staffId);
+    const result = controller.focus({ kind: 'staff', id: staffId, title: view?.title ?? staffId });
+    afterOpen(result);
+    return result;
+  }
+
+  function openTask(taskId) {
+    rememberScroll();
+    const result = data.taskView(taskId);
+    if (result.status !== 'OK') return { opened: false, reason: result.status };
+    const opened = controller.focus({ kind: 'task', id: taskId, title: result.task.title });
+    afterOpen(opened);
+    return opened;
+  }
+
+  function openInvestment(section = 'summary') {
+    rememberScroll();
+    const state = controller.state();
+    const result = state.open && state.top?.kind === 'investment'
+      ? controller.replace({ kind: 'investment', id: section, title: '주식연구소' })
+      : controller.focus({ kind: 'investment', id: section, title: '주식연구소' });
+    afterOpen(result);
+    return result;
+  }
+
+  function afterOpen(result) {
+    if (result?.opened === false || result?.focused === false) {
+      if (result?.reason) return result;
+    }
+    if (result?.opened || result?.focused || result?.replaced) {
+      if (doc.activeElement) focusedBefore = doc.activeElement;
+      sync();
+      const closeButton = typeof root.querySelector === 'function' ? root.querySelector('[data-vfu-action="close"]') : null;
+      closeButton?.focus?.();
+      if (typeof onOpen === 'function') onOpen({ state: controller.state(), html: lastHtml });
+    }
+    return result;
+  }
+
+  function back() {
+    rememberScroll();
+    const result = controller.back();
+    if (result.moved) sync();
+    else if (result.closed) hide();
+    return result;
+  }
+
+  function close() {
+    const result = controller.close();
+    hide();
+    return result;
+  }
+
+  function hide() {
+    unmountScroll?.();
+    unmountScroll = null;
+    root.hidden = true;
+    root.innerHTML = '';
+    lastHtml = '';
+    if (focusedBefore && typeof focusedBefore.focus === 'function') focusedBefore.focus();
+    if (typeof onClose === 'function') onClose({ view3dRestored: true, state: controller.state() });
+    if (doc.body?.dataset) doc.body.dataset.vfuPanel = 'closed';
+  }
+
+  function handleClick(event) {
+    const element = readAction(event);
+    if (!element) return undefined;
+    const data_ = datasetOf(element);
+    const action = data_.vfuAction ?? data_.action;
+    switch (action) {
+      case 'close':
+        event.preventDefault?.();
+        return close();
+      case 'back':
+        event.preventDefault?.();
+        return back();
+      case 'tab':
+        if (controller.state().top?.kind === 'investment') {
+          return openInvestment(data_.menu);
+        }
+        menu = data_.menu ?? null;
+        return sync();
+      case 'open-building':
+        return openBuilding(data_.buildingId);
+      case 'open-staff':
+        return openStaff(data_.staffId);
+      case 'open-task':
+        return openTask(data_.taskId);
+      case 'open-result':
+        return { handled: 'open-result', id: data_.resultId ?? null };
+      case 'directive':
+        return { handled: 'directive', target: { kind: data_.targetKind ?? 'staff', departments: (data_.departments ?? '').split(',').filter(Boolean), staffIds: (data_.staffIds ?? '').split(',').filter(Boolean) } };
+      default:
+        return undefined;
+    }
+  }
+
+  function handleKeydown(event) {
+    if (event?.key === 'Escape') {
+      if (controller.state().modal) return controller.closeModal();
+      if (controller.isOpen()) return close();
+    }
+    return undefined;
+  }
+
+  root.addEventListener('click', handleClick);
+  root.addEventListener('keydown', handleKeydown);
+
+  let onResize = null;
+  if (win && typeof win.addEventListener === 'function' && Number.isFinite(win.innerWidth)) {
+    const applyViewport = () => {
+      const changed = controller.setViewportWidth(win.innerWidth).changed;
+      if (changed) sync();
+    };
+    applyViewport();
+    onResize = applyViewport;
+    win.addEventListener('resize', onResize);
+  }
+
+  const unsubscribe = controller.subscribe(event => {
+    if (event.type === PANEL_EVENT.LAYOUT_CHANGED) sync();
+  });
+
+  return Object.freeze({
+    root,
+    controller,
+    open: openList,
+    openBuilding,
+    openStaff,
+    openTask,
+    openInvestment,
+    back,
+    close,
+    setMenu(next) { menu = next; sync(); },
+    render: sync,
+    lastHtml: () => lastHtml,
+    state: () => controller.state(),
+    handleClick,
+    handleKeydown,
+    destroy() {
+      unmountScroll?.();
+      unsubscribe();
+      if (onResize && win?.removeEventListener) win.removeEventListener('resize', onResize);
+      root.removeEventListener?.('click', handleClick);
+      root.removeEventListener?.('keydown', handleKeydown);
+      root.remove?.();
+      controller.destroy();
+    }
+  });
+}
+
+  return { createPanelMount };
+});
+
+__def("integration/functional-upgrade/panel/panel-render.mjs", function () {
+  const { ITEM_STATE } = __req("integration/functional-upgrade/catalog/items.mjs");
+  const { PANEL_LAYOUT } = __req("integration/functional-upgrade/panel/panel-core.mjs");
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 패널 HTML 렌더러
+ *
+ * 문자열만 만드는 순수 함수입니다(DOM 없음). 밖에서 들어온 모든 값은 `escapeHtml` 을 거칩니다.
+ * 상호작용은 `data-vfu-action` 속성으로만 표시하고, 실제 처리는 `panel-mount.mjs` 의 위임 리스너가 합니다.
+ */
+
+
+
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const STATE_BADGE = Object.freeze({
+  [ITEM_STATE.UNLINKED]: '미연결',
+  [ITEM_STATE.UNKNOWN]: '미확인',
+  [ITEM_STATE.EMPTY]: '—',
+  [ITEM_STATE.NOT_APPLICABLE]: '해당 없음',
+  [ITEM_STATE.LOCKED]: '승인 계정 전용'
+});
+
+/** 상태 배지 옆에 붙는 짧은 이유(값을 대신하지 않습니다). */
+const STATE_NOTE = Object.freeze({
+  no_tasks: '업무 없음',
+  completion_only: '완료 여부만 확인 · 부분 진행률 없음',
+  no_scheduled_task: '예정된 업무 없음',
+  no_history: '이력 없음',
+  no_goal: '연결 목표 없음',
+  no_due: '마감 없음',
+  no_description: '설명 없음',
+  no_approval: '승인 기록 없음',
+  no_result: '등록된 결과물 없음',
+  NO_LINK_REGISTRY: '결과물 연결 없음',
+  NO_LOCATION_REPORT: '위치 보고 없음',
+  NO_REPORT: '보고 없음',
+  STALE_REPORT: '보고가 오래됨',
+  NO_METRIC_FOR_MODULE: '이 건물 모듈의 지표 없음',
+  NO_PERFORMANCE_LINK: '성과 연결 대상 아님',
+  no_resident_staff: '상주 직원 없음',
+  NO_RESIDENT_STAFF: '상주 직원 없음',
+  NO_EXECUTABLE_STAFF: '배정 가능한 실행 직원 없음',
+  RESERVED_NO_EXECUTION: '예약 직원 — 지시 권한 없음',
+  resident_none: '상주 직원 없음'
+});
+
+function stateNote(item) {
+  if (!item?.note) return '';
+  const text = STATE_NOTE[item.note] ?? item.note;
+  return `<span class="vfu-note">${escapeHtml(text)}</span>`;
+}
+
+function fmtNumber(value) {
+  if (!Number.isFinite(value)) return '—';
+  return new Intl.NumberFormat('ko-KR').format(value);
+}
+
+function fmtDateTime(value) {
+  if (!value) return null;
+  const time = Date.parse(value);
+  if (!Number.isFinite(time)) return null;
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+  }).format(new Date(time));
+}
+
+function formatMoney(value, unit = 'krw') {
+  if (!Number.isFinite(value)) return '—';
+  const prefix = unit === 'usd' ? 'US$' : '₩';
+  return `${prefix}${fmtNumber(value)}`;
+}
+
+/* ---------------------------------------------------------------- *
+ * 값 렌더
+ * ---------------------------------------------------------------- */
+
+function chip(text, tone = null) {
+  return `<span class="vfu-chip${tone ? ` is-${tone}` : ''}">${escapeHtml(text)}</span>`;
+}
+
+function taskRows(list) {
+  if (!Array.isArray(list) || list.length === 0) return '';
+  return `<ul class="vfu-rows">${list.map(task => `
+    <li class="vfu-row">
+      <button type="button" class="vfu-link" data-vfu-action="open-task" data-task-id="${escapeHtml(task.id)}">
+        ${escapeHtml(task.title ?? task.id)}
+      </button>
+      <span class="vfu-row-meta">${escapeHtml(task.status ?? '')}${task.dueAt ? ` · ${escapeHtml(fmtDateTime(task.dueAt) ?? '')}` : ''}</span>
+    </li>`).join('')}</ul>`;
+}
+
+function renderValue(item) {
+  if (item.state !== ITEM_STATE.OK) {
+    return `<span class="vfu-state" data-state="${escapeHtml(item.state)}">${escapeHtml(STATE_BADGE[item.state] ?? '—')}</span>${stateNote(item)}`;
+  }
+  const value = item.value;
+  switch (item.key) {
+    case 'staff': {
+      if (!Array.isArray(value) || value.length === 0) return '<span class="vfu-state" data-state="empty">—</span>';
+      return `<div class="vfu-chips">${value.map(person =>
+        `<button type="button" class="vfu-chip is-person" data-vfu-action="open-staff" data-staff-id="${escapeHtml(person.staffId)}">${escapeHtml(person.name)} <b>${escapeHtml(person.role)}</b></button>`).join('')}</div>`;
+    }
+    case 'in_progress':
+    case 'active_tasks':
+    case 'completed':
+      return taskRows(value);
+    case 'deadlines':
+      return `<ul class="vfu-rows">${value.map(task => `
+        <li class="vfu-row${task.overdue ? ' is-overdue' : ''}">
+          <button type="button" class="vfu-link" data-vfu-action="open-task" data-task-id="${escapeHtml(task.id)}">${escapeHtml(task.title)}</button>
+          <span class="vfu-row-meta">${escapeHtml(fmtDateTime(task.dueAt) ?? '')}${task.overdue ? ' · 마감 지남' : ''}</span>
+        </li>`).join('')}</ul>`;
+    case 'approval_pending': {
+      const list = Array.isArray(item.value) ? item.value : [];
+      if (list.length === 0) return `<span class="vfu-state" data-state="empty">승인 대기 없음</span>`;
+      return `<ul class="vfu-rows">${list.map(approval => `
+        <li class="vfu-row"><span class="vfu-row-title">${escapeHtml(approval.category ?? '업무 승인')}</span>
+        <span class="vfu-row-meta">${escapeHtml(approval.id)}</span></li>`).join('')}</ul>`;
+    }
+    case 'progress': {
+      if (!Number.isFinite(value)) return `<span class="vfu-state" data-state="empty">—</span>`;
+      const done = item.done ?? null;
+      const total = item.total ?? null;
+      return `<div class="vfu-progress" role="progressbar" aria-valuenow="${value}" aria-valuemin="0" aria-valuemax="100">
+        <span class="vfu-progress-bar" style="width:${Math.max(0, Math.min(100, value))}%"></span>
+        <b>${value}%</b></div>
+        <span class="vfu-note">${done !== null ? `${done}/${total} 업무 완료 기준` : item.note === 'completion_only' ? '완료 여부만 확인 (부분 진행률 없음)' : ''}</span>`;
+    }
+    case 'recent_report': {
+      const report = value ?? {};
+      return `<div class="vfu-report"><b>${escapeHtml(report.title ?? '보고')}</b>
+        <p>${escapeHtml(report.summary ?? '')}</p>
+        <span class="vfu-note">${escapeHtml(report.source ?? '')}${report.at ? ` · ${escapeHtml(fmtDateTime(report.at) ?? '')}` : ''}</span></div>`;
+    }
+    case 'results':
+      return renderResults(value);
+    case 'performance': {
+      const metrics = Array.isArray(value) ? value : [];
+      if (metrics.length === 0) return `<span class="vfu-note">지표 없음</span>`;
+      return `<ul class="vfu-metrics">${metrics.map(metric => `
+        <li><span class="vfu-metric-name">${escapeHtml(metricLabel(metric.metric))}</span>
+        <b>${metric.value === null ? '—' : escapeHtml(fmtNumber(metric.value))}${metric.unit === 'krw' ? '원' : metric.unit === 'count' ? '건' : metric.unit === '%' || metric.unit === 'percent' ? '%' : ''}</b>
+        <span class="vfu-note">${escapeHtml(metric.sourceId)}${metric.period ? ` · ${escapeHtml(metric.period)}` : ''}${metric.sourceObservedAt ? ` · ${escapeHtml(fmtDateTime(metric.sourceObservedAt) ?? '')}` : ''}</span></li>`).join('')}</ul>`;
+    }
+    case 'directive': {
+      if (item.note === 'no_resident_staff' || value?.kind === 'none') {
+        return `<span class="vfu-state" data-state="empty">이 건물에는 상주 직원이 없어 부서 지시 대상이 없습니다</span>
+          <button type="button" class="vfu-button ghost" data-vfu-action="directive" data-target-kind="all">전체 직원에게 지시</button>`;
+      }
+      if (value?.kind === 'reserved') {
+        return `<span class="vfu-state" data-state="empty">예약 직원 — 실행 지시 권한 없음 (조회·자문만)</span>`;
+      }
+      const label = value?.kind === 'department'
+        ? `${(value.departments ?? []).join(' · ')} 부서에 지시`
+        : '이 직원에게 지시';
+      return `<button type="button" class="vfu-button" data-vfu-action="directive" data-target-kind="${escapeHtml(value?.kind ?? 'staff')}"
+        data-departments="${escapeHtml((value?.departments ?? []).join(','))}" data-staff-ids="${escapeHtml((value?.staffIds ?? [value?.staffId]).filter(Boolean).join(','))}">
+        ${escapeHtml(label)}</button>`;
+    }
+    case 'tokens': {
+      if (!value) return `<span class="vfu-state" data-state="unlinked">미연결</span>`;
+      const used = Number.isFinite(value.used) ? fmtNumber(value.used) : '—';
+      const limit = Number.isFinite(value.limit) ? fmtNumber(value.limit) : '—';
+      const remaining = Number.isFinite(value.remaining) ? fmtNumber(value.remaining) : '—';
+      return `<div class="vfu-tokens"><span>사용 <b>${escapeHtml(used)}</b></span><span>한도 <b>${escapeHtml(limit)}</b></span><span>잔여 <b>${escapeHtml(remaining)}</b></span></div>
+        <span class="vfu-note">${escapeHtml(value.source ?? '')}${value.asOf ? ` · ${escapeHtml(fmtDateTime(value.asOf) ?? '')}` : ''} · 추정값 없음</span>`;
+    }
+    case 'status':
+      return `<span class="vfu-status" data-status="${escapeHtml(value.status)}">${escapeHtml(value.label)}</span>
+        <span class="vfu-note">${value.reportedAt ? `보고 ${escapeHtml(fmtDateTime(value.reportedAt) ?? '')}` : ''}${value.source ? ` · ${escapeHtml(value.source)}` : ''}</span>`;
+    case 'location':
+      return `<span class="vfu-loc">${escapeHtml(value.name)}</span>
+        <span class="vfu-note">${value.reportedAt ? `보고 ${escapeHtml(fmtDateTime(value.reportedAt) ?? '')}` : '위치 보고 없음'}</span>`;
+    case 'identity':
+      return `<span class="vfu-identity"><b>${escapeHtml(value.name)}</b> ${escapeHtml(value.role)}
+        ${chip(value.kindLabel, value.kind === 'reserved' ? 'muted' : null)}</span>`;
+    case 'department':
+      return `<span>${escapeHtml(value.department)}</span> <span class="vfu-note">상주 ${escapeHtml(value.buildingId)}</span>`;
+    case 'next_task':
+      return `<button type="button" class="vfu-link" data-vfu-action="open-task" data-task-id="${escapeHtml(value.id)}">${escapeHtml(value.title)}</button>
+        <span class="vfu-note">${escapeHtml(fmtDateTime(value.dueAt) ?? '')} · ${escapeHtml(value.status)}</span>`;
+    case 'blockers': {
+      const pending = value.pendingApprovals ?? [];
+      const blocked = value.blockedTasks ?? [];
+      if (pending.length === 0 && blocked.length === 0) return `<span class="vfu-state" data-state="empty">병목 없음</span>`;
+      return `<div class="vfu-blockers"><span>승인 대기 <b>${pending.length}</b></span><span>막힌 업무 <b>${blocked.length}</b></span></div>
+        ${blocked.length ? taskRows(blocked) : ''}`;
+    }
+    case 'history': {
+      if (value.activity) {
+        const rows = [
+          ...value.activity.map(entry => ({ label: entry.type, at: entry.occurredAt, taskId: entry.taskId })),
+          ...value.completedTasks.map(task => ({ label: `완료 · ${task.title}`, at: task.completedAt, taskId: task.id }))
+        ].sort((a, b) => Date.parse(b.at ?? 0) - Date.parse(a.at ?? 0)).slice(0, 12);
+        return `<ul class="vfu-timeline">${rows.map(row => `
+          <li><span class="vfu-timeline-dot"></span><span>${escapeHtml(row.label)}</span>
+          <span class="vfu-note">${escapeHtml(fmtDateTime(row.at) ?? '')}</span></li>`).join('')}</ul>`;
+      }
+      return `<ul class="vfu-timeline">${value.map(row => `
+        <li><span class="vfu-timeline-dot"></span><span>${escapeHtml(row.from ?? '시작')} → ${escapeHtml(row.to)}</span>
+        <span class="vfu-note">${escapeHtml(fmtDateTime(row.at) ?? '')}</span></li>`).join('')}</ul>`;
+    }
+    case 'goals':
+      return `<div class="vfu-chips">${value.map(goal => chip(goal.goalId)).join('')}</div>`;
+    case 'approval':
+      return `<span class="vfu-chip">${escapeHtml(value.status)}</span> <span class="vfu-note">${escapeHtml(value.id)}</span>`;
+    case 'building':
+      return `<span>${escapeHtml(value.name)}</span> <span class="vfu-note">${escapeHtml(value.department ?? '')} · 분류: ${escapeHtml(value.classifiedBy)}</span>`;
+    case 'assignee':
+      return `<button type="button" class="vfu-link" data-vfu-action="open-staff" data-staff-id="${escapeHtml(value.staffId)}">${escapeHtml(value.name)}</button>
+        <span class="vfu-note">${escapeHtml(value.role)} · ${escapeHtml(value.department)}</span>`;
+    case 'due':
+      return `<span class="${value.overdue ? 'is-overdue' : ''}">${escapeHtml(fmtDateTime(value.dueAt) ?? '')}</span>${value.overdue ? ' <span class="vfu-note">마감 지남</span>' : ''}`;
+    case 'priority':
+      return chip(value.label, value.priority === 'urgent' ? 'danger' : value.priority === 'high' ? 'warn' : null);
+    case 'description':
+      return `<p class="vfu-desc">${escapeHtml(value)}</p>`;
+    case 'title':
+      return `<b>${escapeHtml(value)}</b>`;
+    case 'id':
+      return `<code>${escapeHtml(value)}</code>`;
+    case 'status_task':
+      return escapeHtml(value);
+    default:
+      if (typeof value === 'string' || typeof value === 'number') return escapeHtml(value);
+      return `<code>${escapeHtml(JSON.stringify(value))}</code>`;
+  }
+}
+
+function metricLabel(metric) {
+  const labels = {
+    published: '발행 글',
+    channel_count: '연결 채널',
+    tasks_done: '완료 업무',
+    tasks_verified: '검증 업무',
+    observed_balance: '관측 잔액',
+    goals: '목표 수',
+    measured_goals: '측정 목표',
+    overall_progress: '전체 진행률',
+    reading_finished: '완독 도서',
+    study_minutes: '학습 시간',
+    plans: '계획',
+    evidence: '근거'
+  };
+  return labels[metric] ?? metric;
+}
+
+/** 결과물 — 내부 열람 우선, 불가하면 원본 링크, 권한 없는 문서는 링크만(공유 변경 없음). */
+function renderResults(list) {
+  if (!Array.isArray(list) || list.length === 0) return `<span class="vfu-state" data-state="empty">결과물 없음</span>`;
+  return `<ul class="vfu-results">${list.map(artifact => {
+    const label = escapeHtml(artifact.label ?? artifact.ref ?? artifact.id ?? '결과물');
+    const provider = escapeHtml(artifact.provider ?? artifact.kind ?? '');
+    if (artifact.state === 'unavailable') {
+      return `<li class="vfu-result is-unavailable"><span>${label}</span><span class="vfu-note">${escapeHtml(provider)} · 열람 불가</span></li>`;
+    }
+    if (artifact.href && artifact.external) {
+      return `<li class="vfu-result"><a href="${escapeHtml(artifact.href)}" target="_blank" rel="noopener noreferrer">${label}</a><span class="vfu-note">${provider} · 원본 링크${artifact.visibility === 'private' ? ' · 권한 확인 필요' : ''}</span></li>`;
+    }
+    return `<li class="vfu-result"><button type="button" class="vfu-link" data-vfu-action="open-result" data-result-id="${escapeHtml(artifact.id ?? artifact.ref ?? label)}">${label}</button><span class="vfu-note">${provider}${artifact.visibility === 'private' ? ' · 권한 확인 필요' : ''}</span></li>`;
+  }).join('')}</ul>`;
+}
+
+/* ---------------------------------------------------------------- *
+ * 화면 조립
+ * ---------------------------------------------------------------- */
+
+function renderItemList(view, menu = null) {
+  const items = menu ? view.items.filter(entry => entry.menu === menu) : view.items;
+  return `<dl class="vfu-items">${items.map(entry => `
+    <div class="vfu-item" data-key="${escapeHtml(entry.key)}" data-state="${escapeHtml(entry.state)}">
+      <dt>${escapeHtml(entry.label)}</dt>
+      <dd>${renderValue(entry)}</dd>
+    </div>`).join('')}</dl>`;
+}
+
+function renderTabs(menus, activeId) {
+  return `<nav class="vfu-tabs" role="tablist" aria-label="패널 메뉴">${menus.map(menu => `
+    <button type="button" role="tab" aria-selected="${menu.id === activeId}" class="${menu.id === activeId ? 'is-on' : ''}"
+      data-vfu-action="tab" data-menu="${escapeHtml(menu.id)}">${escapeHtml(menu.label)}</button>`).join('')}</nav>`;
+}
+
+function renderHeader({ title, subtitle = null, layout, canBack = false }) {
+  return `<header class="vfu-head">
+    ${canBack ? '<button type="button" class="vfu-back" data-vfu-action="back" aria-label="이전 화면">←</button>' : ''}
+    <div class="vfu-title"><b>${escapeHtml(title)}</b>${subtitle ? `<span>${escapeHtml(subtitle)}</span>` : ''}</div>
+    <button type="button" class="vfu-close" data-vfu-action="close" aria-label="닫기 (3D로 돌아가기)">✕</button>
+  </header>`;
+}
+
+function renderPanel({ state, view, menu = null, body = null }) {
+  const layout = state.layout ?? PANEL_LAYOUT.DESKTOP;
+  const canBack = (state.depth ?? 1) > 1;
+  const tabs = view?.menus ? renderTabs(view.menus, menu ?? view.menus[0]?.id) : '';
+  const content = body ?? (view?.items ? renderItemList(view, menu) : '<p class="vfu-empty">표시할 내용이 없습니다.</p>');
+  return `<section class="vfu-panel is-${escapeHtml(layout)}" data-layout="${escapeHtml(layout)}" data-kind="${escapeHtml(view?.kind ?? 'list')}"
+    role="dialog" aria-modal="false" aria-label="${escapeHtml(view?.title ?? '업무 관리')}">
+    ${renderHeader({ title: view?.title ?? '업무 관리', subtitle: view?.subtitle ?? null, layout, canBack })}
+    ${tabs}
+    <div class="vfu-body" data-vfu-scroll>${content}</div>
+    <footer class="vfu-foot"><span>${escapeHtml(view?.flags?.officeConnected === false ? 'Office 미연결 — 값 없음' : '값 없음은 미연결·미확인으로 표시')}</span></footer>
+  </section>`;
+}
+
+/** 건물·직원 목록(패널 첫 화면). */
+function renderList({ layout, title = '마을 업무 관리', buildings = [], staff = [] }) {
+  return `<section class="vfu-panel is-${escapeHtml(layout)}" data-layout="${escapeHtml(layout)}" data-kind="list" role="dialog" aria-modal="false" aria-label="${escapeHtml(title)}">
+    ${renderHeader({ title, layout })}
+    <div class="vfu-body" data-vfu-scroll>
+      <div class="vfu-group"><h3>건물 10</h3><ul class="vfu-list">${buildings.map(building => `
+        <li><button type="button" data-vfu-action="open-building" data-building-id="${escapeHtml(building.id)}">
+          <span class="vfu-dot" style="background:${escapeHtml(building.accent)}"></span>
+          <span>${escapeHtml(building.name)}</span>
+          <span class="vfu-note">${escapeHtml(building.zone)}</span>
+        </button></li>`).join('')}</ul></div>
+      <div class="vfu-group"><h3>직원 ${staff.length}</h3><ul class="vfu-list">${staff.map(person => `
+        <li><button type="button" data-vfu-action="open-staff" data-staff-id="${escapeHtml(person.staffId)}">
+          <span>${escapeHtml(person.name)}</span>
+          <span class="vfu-note">${escapeHtml(person.role)} · ${escapeHtml(person.statusLabel)}</span>
+        </button></li>`).join('')}</ul></div>
+    </div>
+    <footer class="vfu-foot"><span>건물·직원을 고르면 업무 상세와 결과물이 이 패널에서 이어집니다.</span></footer>
+  </section>`;
+}
+
+  return { escapeHtml, formatMoney, renderResults, renderItemList, renderTabs, renderHeader, renderPanel, renderList };
+});
+
+__def("integration/functional-upgrade/compose/office-compose.mjs", function () {
+  const { STAFF_MAP, staffMapping, buildingMapping } = __req("integration/contract/mapping.mjs");
+  const { toContractBuildingId, staffKind } = __req("contracts/shared-contract.mjs");
+  const { STATUS_LABELS } = __req("modules/office/staff-status.mjs");
+  const { BUILDING_ITEMS, STAFF_ITEMS, TASK_ITEMS, ITEM_STATE } = __req("integration/functional-upgrade/catalog/items.mjs");
+  const { evidenceArtifacts } = __req("integration/functional-upgrade/tasks/result-links.mjs");
+  const { listBuildings, buildingById, homeStaffOf } = __req("integration/functional-upgrade/catalog/buildings.mjs");
+  const { HONESTY } = __req("integration/functional-upgrade/VERSION.mjs");
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 건물·직원·업무 패널 데이터 조립
+ *
+ * 원칙(요구사항 1·3·4·5):
+ *  - **있으면 그대로**, 없으면 이유를 남긴다. 진행률·토큰·시세처럼 보이는 값을 만들지 않는다.
+ *  - 업무 → 건물 분류는 **기존 매핑만** 쓴다: 업무에 명시된 `buildingId` → 담당 직원의 상주 건물.
+ *    업무 제목으로 분류하지 않는다.
+ *  - Office 스토어(업무·승인·직원·활동 기록)와 Data 스냅샷을 읽기만 한다. 쓰기는 지시 모듈에서만.
+ */
+
+
+
+
+
+
+
+
+
+const STAFF_BY_ID = new Map(STAFF_MAP.map(entry => [entry.contractId, entry]));
+const OPEN_STATUSES = new Set(['pending', 'ready', 'in_progress', 'blocked', 'review', 'approval_pending']);
+const ACTIVE_STATUSES = new Set(['in_progress', 'blocked', 'review', 'approval_pending']);
+
+const PRIORITY_LABELS = Object.freeze({ low: '낮음', normal: '보통', high: '높음', urgent: '긴급' });
+const TASK_STATUS_LABELS = Object.freeze({
+  pending: '대기',
+  ready: '시작 전',
+  in_progress: '진행 중',
+  blocked: '막힘',
+  review: '검토 중',
+  approval_pending: '승인 대기',
+  completed: '완료',
+  cancelled: '취소'
+});
+
+const SCOPE_DEFINITIONS = Object.freeze({
+  building: BUILDING_ITEMS,
+  staff: STAFF_ITEMS,
+  task: TASK_ITEMS
+});
+
+/**
+ * 화면 종류별 항목 생성기.
+ * 같은 키(`progress`·`directive`·`results`)가 여러 화면에 있으므로, 항목 정의를 **화면 범위에서** 찾습니다.
+ * (전역 목록에서 찾으면 건물의 `directive` 가 직원 메뉴 배분을 덮어씁니다.)
+ */
+function itemApi(scope) {
+  const definitions = SCOPE_DEFINITIONS[scope];
+  if (!definitions) throw new Error('UNKNOWN_ITEM_SCOPE');
+
+  function item(key, state, value, extra = {}) {
+    const definition = definitions.find(entry => entry.key === key);
+    return Object.freeze({
+      key,
+      label: definition?.label ?? key,
+      menu: definition?.menu ?? null,
+      state,
+      value: value ?? null,
+      ...extra
+    });
+  }
+
+  function emptyItem(key, state = ITEM_STATE.UNLINKED, note = null) {
+    const label = state === ITEM_STATE.UNLINKED ? HONESTY.UNLINKED
+      : state === ITEM_STATE.UNKNOWN ? HONESTY.UNKNOWN
+        : state === ITEM_STATE.NOT_APPLICABLE ? HONESTY.NOT_APPLICABLE
+          : HONESTY.EMPTY;
+    return item(key, state, label, note ? { note } : {});
+  }
+
+  return { item, emptyItem };
+}
+
+function isoOrNull(value) {
+  if (value == null) return null;
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? new Date(time).toISOString() : null;
+}
+
+/** 진행률: 완료/전체(취소 제외) 업무 수. 업무가 0건이면 값을 만들지 않습니다. */
+function taskProgress(tasks) {
+  const counted = tasks.filter(task => task.status !== 'cancelled');
+  if (counted.length === 0) return { percent: null, done: 0, total: 0, basis: 'task_counts' };
+  const done = counted.filter(task => task.status === 'completed').length;
+  return {
+    percent: Math.round((done / counted.length) * 100),
+    done,
+    total: counted.length,
+    basis: 'task_counts'
+  };
+}
+
+/** 업무가 속한 건물 — 명시 `buildingId` 우선, 없으면 담당 직원의 상주 건물. 제목 추론 없음. */
+function buildingOfTask(task) {
+  if (!task) return null;
+  const explicit = toContractBuildingId(task.buildingId);
+  if (explicit) return explicit;
+  const staff = staffMapping(task.assigneeId);
+  return staff ? staff.buildingId : null;
+}
+
+function createFunctionalData({
+  office = null,
+  dataSnapshot = null,
+  investment = null,
+  links = null,
+  tokens = null,
+  reports = null,
+  departmentRouting = null,
+  clock = () => Date.now()
+} = {}) {
+  if (typeof clock !== 'function') throw new Error('INVALID_CLOCK');
+
+  const store = () => ({
+    tasks: typeof office?.taskStore?.list === 'function' ? office.taskStore.list() : null,
+    approvals: typeof office?.approvalStore?.list === 'function' ? office.approvalStore.list() : null,
+    staff: typeof office?.staffStore?.list === 'function' ? office.staffStore.list() : null,
+    activity: typeof office?.activityLog?.list === 'function' ? office.activityLog.list.bind(office.activityLog) : null
+  });
+
+  const buildings = listBuildings({ departmentRouting });
+
+  function tasksOfBuilding(buildingId) {
+    const tasks = store().tasks;
+    if (tasks === null) return null;
+    return tasks.filter(task => buildingOfTask(task) === buildingId);
+  }
+
+  function tasksOfStaff(staffId) {
+    const tasks = store().tasks;
+    if (tasks === null) return null;
+    return tasks.filter(task => task.assigneeId === staffId);
+  }
+
+  function approvalsOfTaskIds(approvals, taskIds) {
+    const ids = new Set(taskIds);
+    return approvals.filter(approval => ids.has(approval.taskId));
+  }
+
+  function reportFor(scope) {
+    if (!reports || typeof reports !== 'object') return null;
+    const fn = scope.kind === 'building' ? reports.forBuilding : reports.forStaff;
+    if (typeof fn !== 'function') return null;
+    const list = fn.call(reports, scope.id);
+    if (!Array.isArray(list) || list.length === 0) return null;
+    return list.slice().sort((a, b) => (Date.parse(b.at ?? 0) - Date.parse(a.at ?? 0)))[0];
+  }
+
+  function resultsFor(scope) {
+    if (!links || typeof links.artifacts !== 'function') return null;
+    const list = links.artifacts(scope);
+    return Array.isArray(list) ? list : [];
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 건물 — 공통 10항목
+   * ---------------------------------------------------------------- */
+  function buildBuildingView(buildingId) {
+    const { item, emptyItem } = itemApi('building');
+    const building = buildingById(buildingId, { departmentRouting });
+    if (!building) return null;
+
+    const snapshot = store();
+    const tasks = tasksOfBuilding(building.id);
+    const items = new Map();
+
+    items.set('staff', tasks === null && building.residents.length === 0
+      ? emptyItem('staff')
+      : item('staff', ITEM_STATE.OK, building.residents.map(resident => ({
+        staffId: resident.staffId,
+        name: resident.name,
+        role: resident.role,
+        department: resident.department,
+        executable: resident.executable
+      })), {
+        // 상주 직원이 없으면 '없음'이 아니라 '미연결'입니다(배치 정보는 씬 참조).
+        note: building.residents.length === 0 ? 'resident_none' : null,
+        rooms: building.rooms
+      }));
+
+    if (tasks === null) {
+      items.set('in_progress', emptyItem('in_progress'));
+      items.set('approval_pending', emptyItem('approval_pending'));
+      items.set('completed', emptyItem('completed'));
+      items.set('progress', emptyItem('progress'));
+      items.set('deadlines', emptyItem('deadlines'));
+    } else {
+      const inProgress = tasks.filter(task => ACTIVE_STATUSES.has(task.status));
+      items.set('in_progress', item('in_progress', inProgress.length ? ITEM_STATE.OK : ITEM_STATE.EMPTY,
+        inProgress.map(task => ({ id: task.id, title: task.title, status: task.status, assigneeId: task.assigneeId })),
+        { count: inProgress.length }));
+
+      const approvals = snapshot.approvals;
+      if (approvals === null) {
+        items.set('approval_pending', emptyItem('approval_pending'));
+      } else {
+        const pending = approvalsOfTaskIds(approvals, tasks.map(task => task.id))
+          .filter(approval => approval.status === 'pending');
+        items.set('approval_pending', item('approval_pending', pending.length ? ITEM_STATE.OK : ITEM_STATE.EMPTY,
+          pending.map(approval => ({ id: approval.id, taskId: approval.taskId, category: approval.category ?? null })),
+          { count: pending.length }));
+      }
+
+      const completed = tasks.filter(task => task.status === 'completed');
+      items.set('completed', item('completed', completed.length ? ITEM_STATE.OK : ITEM_STATE.EMPTY,
+        completed.map(task => ({ id: task.id, title: task.title, completedAt: task.completedAt ?? null })),
+        { count: completed.length }));
+
+      const progress = taskProgress(tasks);
+      items.set('progress', progress.percent === null
+        ? emptyItem('progress', ITEM_STATE.EMPTY, 'no_tasks')
+        : item('progress', ITEM_STATE.OK, progress.percent, { ...progress }));
+
+      const deadlines = tasks
+        .filter(task => OPEN_STATUSES.has(task.status) && task.dueAt)
+        .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))
+        .slice(0, 5)
+        .map(task => ({ id: task.id, title: task.title, dueAt: task.dueAt, overdue: Date.parse(task.dueAt) < clock() }));
+      items.set('deadlines', item('deadlines', deadlines.length ? ITEM_STATE.OK : ITEM_STATE.EMPTY, deadlines,
+        { count: deadlines.length }));
+    }
+
+    const recent = reportFor({ kind: 'building', id: building.id });
+    items.set('recent_report', recent
+      ? item('recent_report', ITEM_STATE.OK, recent)
+      : emptyItem('recent_report'));
+
+    const results = resultsFor({ kind: 'building', id: building.id });
+    if (results === null) items.set('results', emptyItem('results'));
+    else items.set('results', item('results', results.length ? ITEM_STATE.OK : ITEM_STATE.EMPTY, results));
+
+    items.set('performance', building.performanceApplicable
+      ? performanceItem(building)
+      : emptyItem('performance', ITEM_STATE.NOT_APPLICABLE, 'NO_PERFORMANCE_LINK'));
+
+    items.set('directive', building.directive.kind === 'none'
+      ? item('directive', ITEM_STATE.EMPTY, building.directive, { note: 'no_resident_staff' })
+      : item('directive', ITEM_STATE.OK, building.directive));
+
+    return Object.freeze({
+      kind: 'building',
+      id: building.id,
+      title: building.name,
+      subtitle: `${building.en} · ${building.zone}`,
+      accent: building.accent,
+      description: building.description,
+      tags: building.tags,
+      menus: building.menus,
+      items: BUILDING_ITEMS.map(definition => items.get(definition.key)),
+      summary: {
+        staffCount: building.residents.length,
+        openTasks: tasks === null ? null : tasks.filter(task => OPEN_STATUSES.has(task.status)).length,
+        progressPercent: tasks === null ? null : taskProgress(tasks).percent,
+        performanceApplicable: building.performanceApplicable
+      },
+      flags: {
+        privateArea: building.isPrivateArea,
+        dataConnected: Boolean(dataSnapshot),
+        officeConnected: tasks !== null
+      },
+      checkedAt: new Date(clock()).toISOString()
+    });
+  }
+
+  function performanceItem(building) {
+    const { item, emptyItem } = itemApi('building');
+    if (!dataSnapshot || !Array.isArray(dataSnapshot.metrics)) {
+      return emptyItem('performance');
+    }
+    const sources = new Set(building.dataModules);
+    const metrics = dataSnapshot.metrics.filter(metric => sources.has(metric.sourceId));
+    if (metrics.length === 0) return emptyItem('performance', ITEM_STATE.UNKNOWN, 'NO_METRIC_FOR_MODULE');
+    return item('performance', ITEM_STATE.OK, metrics.map(metric => ({
+      sourceId: metric.sourceId,
+      metric: metric.metric,
+      value: metric.value,
+      unit: metric.unit,
+      period: metric.period ?? null,
+      sourceObservedAt: metric.sourceObservedAt ?? null
+    })), {
+      connection: dataSnapshot.connection?.status ?? null,
+      checkedAt: dataSnapshot.connection?.checkedAt ?? null
+    });
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 직원 — 4메뉴 · 13항목
+   * ---------------------------------------------------------------- */
+  function buildStaffView(staffId) {
+    const { item, emptyItem } = itemApi('staff');
+    const entry = STAFF_BY_ID.get(staffId) ?? STAFF_BY_ID.get(staffMapping(staffId)?.contractId ?? '');
+    if (!entry) return null;
+    const snapshot = store();
+    const record = (snapshot.staff ?? []).find(row => row.id === entry.contractId) ?? null;
+    const tasks = tasksOfStaff(entry.contractId);
+    const items = new Map();
+
+    items.set('identity', item('identity', ITEM_STATE.OK, {
+      name: entry.name,
+      role: entry.role,
+      kind: entry.kind,
+      kindLabel: entry.kind === 'reserved' ? '예약(자문)' : entry.kind === 'scene_only' ? '화면 전용' : '실행 직원'
+    }));
+
+    items.set('department', item('department', ITEM_STATE.OK, { department: entry.department, buildingId: entry.buildingId }));
+
+    const reportedBuilding = record?.reportedBuildingId ? buildingMapping(record.reportedBuildingId) : null;
+    items.set('location', reportedBuilding
+      ? item('location', ITEM_STATE.OK, { buildingId: reportedBuilding.contractId, name: reportedBuilding.name, source: record.source ?? null, reportedAt: record.lastReportedAt ?? null })
+      : emptyItem('location', ITEM_STATE.UNKNOWN, 'NO_LOCATION_REPORT'));
+
+    if (!record) {
+      items.set('status', emptyItem('status'));
+    } else if (record.effectiveStatus === 'unknown' || record.isStale === true) {
+      items.set('status', emptyItem('status', ITEM_STATE.UNKNOWN, record.isStale ? 'STALE_REPORT' : 'NO_REPORT'));
+    } else {
+      items.set('status', item('status', ITEM_STATE.OK, {
+        status: record.effectiveStatus,
+        label: STATUS_LABELS[record.effectiveStatus] ?? record.effectiveStatus,
+        reportedAt: record.lastReportedAt ?? null,
+        source: record.source ?? null
+      }));
+    }
+
+    // 토큰: 제공자가 있을 때만. 없으면 숫자를 만들지 않습니다.
+    const tokenInfo = typeof tokens?.forStaff === 'function' ? tokens.forStaff(entry.contractId) : null;
+    items.set('tokens', tokenInfo && Number.isFinite(tokenInfo.used)
+      ? item('tokens', ITEM_STATE.OK, {
+        used: tokenInfo.used,
+        limit: Number.isFinite(tokenInfo.limit) ? tokenInfo.limit : null,
+        remaining: Number.isFinite(tokenInfo.remaining) ? tokenInfo.remaining : null,
+        unit: tokenInfo.unit ?? null,
+        asOf: isoOrNull(tokenInfo.asOf),
+        source: tokenInfo.source ?? null
+      })
+      : emptyItem('tokens'));
+
+    if (tasks === null) {
+      for (const key of ['active_tasks', 'progress', 'next_task', 'blockers']) items.set(key, emptyItem(key));
+    } else {
+      const active = tasks.filter(task => ACTIVE_STATUSES.has(task.status));
+      items.set('active_tasks', item('active_tasks', active.length ? ITEM_STATE.OK : ITEM_STATE.EMPTY,
+        active.map(task => ({ id: task.id, title: task.title, status: task.status, dueAt: task.dueAt ?? null })),
+        { count: active.length }));
+
+      const progress = taskProgress(tasks);
+      items.set('progress', progress.percent === null
+        ? emptyItem('progress', ITEM_STATE.EMPTY, 'no_tasks')
+        : item('progress', ITEM_STATE.OK, progress.percent, { ...progress }));
+
+      const next = tasks
+        .filter(task => OPEN_STATUSES.has(task.status) && task.dueAt)
+        .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))[0] ?? null;
+      items.set('next_task', next
+        ? item('next_task', ITEM_STATE.OK, { id: next.id, title: next.title, dueAt: next.dueAt, status: next.status })
+        : emptyItem('next_task', ITEM_STATE.EMPTY, 'no_scheduled_task'));
+
+      const approvals = snapshot.approvals;
+      const blocked = tasks.filter(task => task.status === 'blocked');
+      if (approvals === null) {
+        items.set('blockers', emptyItem('blockers'));
+      } else {
+        const pending = approvals.filter(approval => approval.status === 'pending' &&
+          (approval.requestedBy === entry.contractId || tasks.some(task => task.id === approval.taskId)));
+        items.set('blockers', item('blockers', (pending.length || blocked.length) ? ITEM_STATE.OK : ITEM_STATE.EMPTY, {
+          pendingApprovals: pending.map(approval => ({ id: approval.id, taskId: approval.taskId, category: approval.category ?? null })),
+          blockedTasks: blocked.map(task => ({ id: task.id, title: task.title }))
+        }, { count: pending.length + blocked.length }));
+      }
+    }
+
+    items.set('directive', entry.kind === 'reserved'
+      ? item('directive', ITEM_STATE.EMPTY, { kind: 'reserved', staffId: entry.contractId }, { note: 'RESERVED_NO_EXECUTION' })
+      : item('directive', ITEM_STATE.OK, { kind: 'staff', staffId: entry.contractId }));
+
+    const recent = reportFor({ kind: 'staff', id: entry.contractId });
+    items.set('recent_report', recent ? item('recent_report', ITEM_STATE.OK, recent) : emptyItem('recent_report'));
+
+    const results = resultsFor({ kind: 'staff', id: entry.contractId });
+    if (results === null) items.set('results', emptyItem('results'));
+    else items.set('results', item('results', results.length ? ITEM_STATE.OK : ITEM_STATE.EMPTY, results));
+
+    const activity = snapshot.activity;
+    if (activity === null || tasks === null) {
+      items.set('history', emptyItem('history'));
+    } else {
+      const records = activity({ staffId: entry.contractId }).slice(0, 10).map(record => ({
+        type: record.type,
+        taskId: record.taskId ?? null,
+        occurredAt: record.occurredAt
+      }));
+      const completed = tasks.filter(task => task.status === 'completed')
+        .sort((a, b) => Date.parse(b.completedAt ?? 0) - Date.parse(a.completedAt ?? 0))
+        .slice(0, 5)
+        .map(task => ({ id: task.id, title: task.title, completedAt: task.completedAt ?? null }));
+      items.set('history', (records.length || completed.length)
+        ? item('history', ITEM_STATE.OK, { activity: records, completedTasks: completed })
+        : emptyItem('history', ITEM_STATE.EMPTY, 'no_history'));
+    }
+
+    return Object.freeze({
+      kind: 'staff',
+      id: entry.contractId,
+      title: `${entry.name} · ${entry.role}`,
+      subtitle: entry.department,
+      accent: null,
+      menus: [{ id: 'profile', label: '프로필' }, { id: 'work', label: '업무' }, { id: 'reports', label: '보고' }, { id: 'history', label: '이력' }],
+      items: STAFF_ITEMS.map(definition => items.get(definition.key)),
+      flags: {
+        officeConnected: tasks !== null,
+        executable: entry.kind === 'staff',
+        reserved: entry.kind === 'reserved',
+        sceneOnly: entry.kind === 'scene_only',
+        tokensConnected: Boolean(tokenInfo)
+      },
+      checkedAt: new Date(clock()).toISOString()
+    });
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 업무 상세 — 고유 ID · 13항목
+   * ---------------------------------------------------------------- */
+  function buildTaskView(taskId) {
+    const { item, emptyItem } = itemApi('task');
+    const tasks = store().tasks;
+    if (tasks === null) return { status: 'OFFICE_NOT_CONNECTED', task: null };
+    const task = tasks.find(entry => entry.id === String(taskId));
+    if (!task) return { status: 'TASK_NOT_FOUND', task: null };
+
+    const snapshot = store();
+    const assignee = STAFF_BY_ID.get(task.assigneeId) ?? null;
+    const buildingId = buildingOfTask(task);
+    const building = buildingId ? buildingMapping(buildingId) : null;
+    const items = new Map();
+    const approvals = (snapshot.approvals ?? []).filter(approval => approval.taskId === task.id);
+    const pendingApproval = approvals.find(approval => approval.status === 'pending') ?? null;
+    const decidedApproval = approvals
+      .filter(approval => approval.status !== 'pending')
+      .sort((a, b) => Date.parse(b.decidedAt ?? b.createdAt ?? 0) - Date.parse(a.decidedAt ?? a.createdAt ?? 0))[0] ?? null;
+
+    items.set('id', item('id', ITEM_STATE.OK, task.id));
+    items.set('title', item('title', ITEM_STATE.OK, task.title));
+    items.set('description', task.description
+      ? item('description', ITEM_STATE.OK, task.description)
+      : emptyItem('description', ITEM_STATE.EMPTY, 'no_description'));
+    items.set('assignee', assignee
+      ? item('assignee', ITEM_STATE.OK, { staffId: assignee.contractId, name: assignee.name, role: assignee.role, department: assignee.department })
+      : emptyItem('assignee', ITEM_STATE.UNKNOWN, 'UNKNOWN_ASSIGNEE'));
+    items.set('building', building
+      ? item('building', ITEM_STATE.OK, {
+        buildingId: building.contractId,
+        name: building.name,
+        department: assignee?.department ?? null,
+        classifiedBy: task.buildingId ? 'task.buildingId' : 'assignee_home_building'
+      })
+      : emptyItem('building', ITEM_STATE.UNKNOWN, 'NO_BUILDING_MAPPING'));
+    items.set('status', item('status', ITEM_STATE.OK, { status: task.status, label: TASK_STATUS_LABELS[task.status] ?? task.status }));
+    items.set('priority', item('priority', ITEM_STATE.OK, { priority: task.priority, label: PRIORITY_LABELS[task.priority] ?? task.priority }));
+    items.set('due', task.dueAt
+      ? item('due', ITEM_STATE.OK, { dueAt: task.dueAt, overdue: Date.parse(task.dueAt) < clock() && OPEN_STATUSES.has(task.status) })
+      : emptyItem('due', ITEM_STATE.EMPTY, 'no_due'));
+    // 업무 단위 진행률은 완료(100%) 아니면 만들지 않습니다.
+    items.set('progress', task.status === 'completed'
+      ? item('progress', ITEM_STATE.OK, 100, { basis: 'status', done: 1, total: 1 })
+      : item('progress', ITEM_STATE.EMPTY, HONESTY.EMPTY, { note: 'completion_only', basis: 'status' }));
+    items.set('goals', (task.goalIds ?? []).length
+      ? item('goals', ITEM_STATE.OK, task.goalIds.map(goalId => ({ goalId })))
+      : emptyItem('goals', ITEM_STATE.EMPTY, 'no_goal'));
+    items.set('approval', pendingApproval
+      ? item('approval', ITEM_STATE.OK, { status: 'pending', id: pendingApproval.id, category: pendingApproval.category ?? null })
+      : decidedApproval
+        ? item('approval', ITEM_STATE.OK, { status: decidedApproval.status, id: decidedApproval.id, decidedAt: decidedApproval.decidedAt ?? null })
+        : emptyItem('approval', ITEM_STATE.EMPTY, 'no_approval'));
+    const evidence = evidenceArtifacts(task.evidenceRefs);
+    const linked = resultsFor({ kind: 'task', id: task.id });
+    const artifacts = [...evidence, ...(linked ?? [])];
+    items.set('results', artifacts.length
+      ? item('results', ITEM_STATE.OK, artifacts)
+      : emptyItem('results', linked === null ? ITEM_STATE.UNLINKED : ITEM_STATE.EMPTY, linked === null ? 'NO_LINK_REGISTRY' : 'no_result'));
+    const history = (Array.isArray(task.history) ? task.history : []).slice().reverse().slice(0, 12)
+      .map(entry => ({ from: entry.from ?? null, to: entry.to, at: entry.timestamp ?? null }));
+    items.set('history', history.length
+      ? item('history', ITEM_STATE.OK, history)
+      : emptyItem('history', ITEM_STATE.EMPTY, 'no_history'));
+
+    return {
+      status: 'OK',
+      task: Object.freeze({
+        kind: 'task',
+        id: task.id,
+        title: task.title,
+        subtitle: `${TASK_STATUS_LABELS[task.status] ?? task.status} · ${assignee?.name ?? '담당 미확인'}`,
+        items: TASK_ITEMS.map(definition => items.get(definition.key)),
+        raw: {
+          id: task.id,
+          assigneeId: task.assigneeId,
+          status: task.status,
+          priority: task.priority,
+          dueAt: task.dueAt ?? null,
+          goalIds: [...(task.goalIds ?? [])]
+        },
+        flags: { officeConnected: true, privateArea: buildingId === 'lifehouse' || buildingId === 'investment' || buildingId === 'revenue' },
+        checkedAt: new Date(clock()).toISOString()
+      })
+    };
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 목록 — 검색·직원 목록(패널 첫 화면)
+   * ---------------------------------------------------------------- */
+  function listStaff() {
+    const records = store().staff ?? [];
+    return STAFF_MAP.map(entry => {
+      const record = records.find(row => row.id === entry.contractId) ?? null;
+      return {
+        staffId: entry.contractId,
+        name: entry.name,
+        role: entry.role,
+        department: entry.department,
+        buildingId: entry.buildingId,
+        kind: entry.kind,
+        status: record && record.effectiveStatus !== 'unknown' && record.isStale !== true
+          ? record.effectiveStatus : null,
+        statusLabel: record && record.effectiveStatus !== 'unknown' && record.isStale !== true
+          ? STATUS_LABELS[record.effectiveStatus] ?? record.effectiveStatus : HONESTY.UNKNOWN
+      };
+    });
+  }
+
+  function investmentView() {
+    if (!investment || typeof investment.getOverview !== 'function') {
+      return { status: 'NOT_CONNECTED', dataMode: null, approved: false };
+    }
+    return investment.getOverview();
+  }
+
+  return Object.freeze({
+    buildings,
+    listBuildings: () => buildings,
+    listStaff,
+    buildingView: buildBuildingView,
+    staffView: buildStaffView,
+    taskView: buildTaskView,
+    investmentView,
+    buildingOfTask,
+    taskProgress
+  });
+}
+
+/** 화면에서 쓰는 상태 이름(직원 상태 계약 그대로). */
+const STAFF_STATUS_EXPORT = Object.freeze({ ...STATUS_LABELS });
+
+
+  return { staffKind, taskProgress, buildingOfTask, createFunctionalData, STAFF_STATUS_EXPORT };
+});
+
+__def("integration/contract/mapping.mjs", function () {
+  const { BUILDING_IDS, STAFF_IDS, SCENE_ONLY_STAFF_IDS, RESERVED_STAFF_IDS, STAFF_ALIASES, buildingPerformanceLink, toContractBuildingId, toSceneBuildingId, toContractStaffId, toSceneStaffId, staffKind, parseGoalId, validateBucketId, GOAL_ID_PATTERN, BUCKET_ID } = __req("contracts/shared-contract.mjs");
+  const { scanSceneBuildingIds, scanSceneStaff } = __req("integration/contract/scene-scan.mjs");
+/**
+ * MASTER-INTEGRATION | 건물·직원·목표·버킷 ID 매핑 확정표
+ *
+ * 공통 계약(`contracts/shared-contract.mjs`, V1.0.0 FINAL)의 ID 를 화면(`village.html`)·
+ * 채팅(RTDB `/messages` senderId)·Office 스토어의 ID 와 잇습니다.
+ *
+ * 원칙
+ *  - **화면·Office 코드의 ID 는 바꾸지 않습니다.** 경계에서만 옮깁니다(건물 `life` → `lifehouse` 와 같은 방식).
+ *  - 확정표는 하나뿐입니다. 이 파일을 고치면 계약 테스트가 함께 검증합니다.
+ *  - 여기에는 비공개 값이 없습니다. ID·이름·역할만 있습니다.
+ */
+
+
+
+
+/** 건물 10개 — 계약 ID · 화면 ID · 구역 · 이름 · 소속 직원(화면 기준). */
+const BUILDING_MAP = Object.freeze([
+  { contractId: 'hq', sceneId: 'hq', zone: 'mgmt', name: '본사 오피스', sceneStaff: ['gomdeng', 'mungchi', 'chati'], performance: 'CONNECTED' },
+  { contractId: 'meeting', sceneId: 'meeting', zone: 'mgmt', name: '회의센터', sceneStaff: [], performance: 'CONNECTED' },
+  { contractId: 'poniq', sceneId: 'poniq', zone: 'biz', name: 'PONIQ 스튜디오', sceneStaff: [], performance: 'CONNECTED' },
+  { contractId: 'automation', sceneId: 'automation', zone: 'biz', name: '자동화 스튜디오', sceneStaff: ['kkoomi'], performance: 'CONNECTED' },
+  { contractId: 'revenue', sceneId: 'revenue', zone: 'biz', name: '수익센터', sceneStaff: [], performance: 'CONNECTED' },
+  { contractId: 'learning', sceneId: 'learning', zone: 'growth', name: '러닝센터', sceneStaff: ['porori'], performance: 'CONNECTED' },
+  { contractId: 'investment', sceneId: 'investment', zone: 'growth', name: '주식연구소', sceneStaff: ['buffett'], performance: 'CONNECTED' },
+  { contractId: 'cafe', sceneId: 'cafe', zone: 'life', name: '카페 테라스', sceneStaff: [], performance: 'NO_PERFORMANCE_LINK' },
+  { contractId: 'residence', sceneId: 'residence', zone: 'life', name: '레지던스', sceneStaff: [], performance: 'NO_PERFORMANCE_LINK' },
+  { contractId: 'lifehouse', sceneId: 'life', zone: 'life', name: 'Life House', sceneStaff: [], performance: 'CONNECTED' }
+]);
+
+/**
+ * 직원 6명 — 계약 ID · 화면 ID · 채팅 senderId · 이름 · 역할 · 구분.
+ * `mungchi` 는 화면에만 있고 Office 업무 스토어에는 아직 없습니다(scene_only).
+ * `buffett` 은 예약(reserved)이며 업무 실행 권한이 없습니다.
+ */
+const STAFF_MAP = Object.freeze([
+  { contractId: 'gomdeng', sceneId: 'gomdeng', chatSenderId: 'gomdeng', name: '곰뎅', role: 'CEO', department: '경영총괄실', buildingId: 'hq', kind: 'staff' },
+  { contractId: 'mungchi', sceneId: 'mungchi', chatSenderId: 'mungchi', name: '뭉치', role: 'COO', department: '운영지원실', buildingId: 'hq', kind: 'scene_only' },
+  { contractId: 'chatty', sceneId: 'chati', chatSenderId: 'chati', name: '채티', role: 'CSO', department: '전략기획실', buildingId: 'hq', kind: 'staff' },
+  { contractId: 'kkomi', sceneId: 'kkoomi', chatSenderId: 'kkoomi', name: '꼬미', role: 'CMO', department: '콘텐츠마케팅부', buildingId: 'automation', kind: 'staff' },
+  { contractId: 'porori', sceneId: 'porori', chatSenderId: 'porori', name: '포로리', role: '팀장', department: '콘텐츠사업부', buildingId: 'learning', kind: 'staff' },
+  { contractId: 'buffett', sceneId: 'buffett', chatSenderId: 'buffett', name: '버핏', role: 'CIO', department: '주식연구소', buildingId: 'investment', kind: 'reserved' }
+]);
+
+const STAFF_BY_CONTRACT = new Map(STAFF_MAP.map(entry => [entry.contractId, entry]));
+const STAFF_BY_SCENE = new Map(STAFF_MAP.map(entry => [entry.sceneId, entry]));
+
+function staffMapping(anyId) {
+  const contractId = toContractStaffId(anyId);
+  return contractId ? STAFF_BY_CONTRACT.get(contractId) ?? null : null;
+}
+
+function buildingMapping(anyId) {
+  const contractId = toContractBuildingId(anyId);
+  return contractId ? BUILDING_MAP.find(entry => entry.contractId === contractId) ?? null : null;
+}
+
+/** 목표 ID 규격 요약(값 없음). 계약의 정규식과 개수를 그대로 씁니다. */
+const GOAL_ID_SPEC = Object.freeze({
+  pattern: GOAL_ID_PATTERN,
+  example: 'M27-01-01',
+  yearDigits: 2,
+  areas: 8,
+  slotsPerArea: 8,
+  goalsPerYear: 64,
+  note: '연도 2자리(2027 → 27) · 영역 01~08 · 슬롯 01~08. 영역 라벨(A01~A08)은 목표로 세지 않습니다.'
+});
+
+const BUCKET_ID_SPEC = Object.freeze({
+  pattern: BUCKET_ID.pattern,
+  count: BUCKET_ID.count,
+  note: 'B01~B40, 목표↔버킷 양방향 링크가 맞아야 합니다.'
+});
+
+/** 한 해의 목표 ID 64개를 만듭니다(레지스트리 검사용, 값 없음). */
+function enumerateGoalIds(year) {
+  const yy = String(year % 100).padStart(2, '0');
+  const ids = [];
+  for (let area = 1; area <= GOAL_ID_SPEC.areas; area += 1) {
+    for (let slot = 1; slot <= GOAL_ID_SPEC.slotsPerArea; slot += 1) {
+      ids.push(`M${yy}-${String(area).padStart(2, '0')}-${String(slot).padStart(2, '0')}`);
+    }
+  }
+  return ids;
+}
+
+function enumerateBucketIds() {
+  return Array.from({ length: BUCKET_ID_SPEC.count }, (_, index) => `B${String(index + 1).padStart(2, '0')}`);
+}
+
+/**
+ * 확정표 검사 — 계약·화면·채팅 세 ID 공간이 1:1 로 이어지는지 확인합니다.
+ * @param {string|null} html village.html 원문(없으면 화면 검사는 NOT_CHECKED)
+ */
+function mappingReport(html = null) {
+  const issues = [];
+  const scenes = html === null ? null : scanSceneBuildingIds(html);
+  const sceneStaff = html === null ? null : scanSceneStaff(html);
+
+  // 건물: 계약 10개 = 확정표 10개
+  const contractBuildings = new Set(BUILDING_IDS);
+  const mappedBuildings = new Set(BUILDING_MAP.map(entry => entry.contractId));
+  if (contractBuildings.size !== mappedBuildings.size) issues.push({ code: 'BUILDING_COUNT_MISMATCH' });
+  for (const id of contractBuildings) if (!mappedBuildings.has(id)) issues.push({ code: 'BUILDING_NOT_MAPPED', id });
+
+  // 확정표 → 화면/계약 왕복
+  for (const entry of BUILDING_MAP) {
+    if (toContractBuildingId(entry.sceneId) !== entry.contractId) issues.push({ code: 'BUILDING_ROUNDTRIP_FAILED', id: entry.contractId });
+    if (toSceneBuildingId(entry.contractId) !== entry.sceneId) issues.push({ code: 'BUILDING_SCENE_ROUNDTRIP_FAILED', id: entry.contractId });
+    if (buildingPerformanceLink(entry.contractId) !== entry.performance) issues.push({ code: 'BUILDING_PERFORMANCE_MISMATCH', id: entry.contractId });
+  }
+
+  if (scenes) {
+    if (scenes.length !== BUILDING_MAP.length) issues.push({ code: 'SCENE_BUILDING_COUNT', count: scenes.length });
+    for (const sceneId of scenes) {
+      if (!BUILDING_MAP.some(entry => entry.sceneId === sceneId)) issues.push({ code: 'SCENE_BUILDING_UNMAPPED', id: sceneId });
+    }
+    for (const entry of BUILDING_MAP) {
+      if (!scenes.includes(entry.sceneId)) issues.push({ code: 'SCENE_BUILDING_MISSING', id: entry.sceneId });
+    }
+  }
+
+  // 직원: 계약 4 + 화면 전용 1 + 예약 1 = 확정표 6
+  const contractStaff = [...STAFF_IDS, ...SCENE_ONLY_STAFF_IDS, ...RESERVED_STAFF_IDS];
+  if (contractStaff.length !== STAFF_MAP.length) issues.push({ code: 'STAFF_COUNT_MISMATCH' });
+  for (const id of contractStaff) {
+    const entry = STAFF_BY_CONTRACT.get(id);
+    if (!entry) issues.push({ code: 'STAFF_NOT_MAPPED', id });
+    else if (staffKind(id) !== entry.kind) issues.push({ code: 'STAFF_KIND_MISMATCH', id });
+  }
+  for (const entry of STAFF_MAP) {
+    if (toSceneStaffId(entry.contractId) !== entry.sceneId) issues.push({ code: 'STAFF_SCENE_ROUNDTRIP_FAILED', id: entry.contractId });
+    if (toContractStaffId(entry.sceneId) !== entry.contractId) issues.push({ code: 'STAFF_ROUNDTRIP_FAILED', id: entry.contractId });
+  }
+  for (const [scene, contract] of Object.entries(STAFF_ALIASES)) {
+    if (!STAFF_BY_CONTRACT.has(contract)) issues.push({ code: 'STAFF_ALIAS_TARGET_UNKNOWN', id: scene });
+  }
+
+  if (sceneStaff) {
+    for (const { staffId, home } of sceneStaff) {
+      const entry = STAFF_BY_SCENE.get(staffId);
+      if (!entry) issues.push({ code: 'SCENE_STAFF_UNMAPPED', id: staffId });
+      else if (entry.buildingId !== home) issues.push({ code: 'SCENE_STAFF_HOME_MISMATCH', id: staffId });
+    }
+    for (const entry of STAFF_MAP) {
+      if (!sceneStaff.some(item => item.staffId === entry.sceneId)) issues.push({ code: 'SCENE_STAFF_MISSING', id: entry.sceneId });
+    }
+  }
+
+  // 목표·버킷
+  const goals = enumerateGoalIds(2027);
+  if (goals.length !== GOAL_ID_SPEC.goalsPerYear) issues.push({ code: 'GOAL_COUNT_MISMATCH' });
+  for (const id of goals) if (!parseGoalId(id)) issues.push({ code: 'GOAL_ID_INVALID', id });
+  const buckets = enumerateBucketIds();
+  if (buckets.length !== BUCKET_ID_SPEC.count) issues.push({ code: 'BUCKET_COUNT_MISMATCH' });
+  for (const id of buckets) if (validateBucketId(id) !== null) issues.push({ code: 'BUCKET_ID_INVALID', id });
+
+  return Object.freeze({
+    schemaVersion: '1.0.0',
+    buildingMappingStatus: issues.some(issue => issue.code.startsWith('BUILDING') || issue.code.startsWith('SCENE_BUILDING')) ? 'blocked' : 'confirmed',
+    staffMappingStatus: issues.some(issue => issue.code.startsWith('STAFF') || issue.code.startsWith('SCENE_STAFF')) ? 'blocked' : 'confirmed',
+    goalIdStatus: issues.some(issue => issue.code.startsWith('GOAL') || issue.code.startsWith('BUCKET')) ? 'blocked' : 'confirmed',
+    sceneChecked: Boolean(scenes && sceneStaff),
+    sceneBuildingCount: scenes ? scenes.length : null,
+    sceneStaffCount: sceneStaff ? sceneStaff.length : null,
+    counts: {
+      buildings: BUILDING_MAP.length,
+      staff: STAFF_MAP.length,
+      staffExecutable: STAFF_MAP.filter(entry => entry.kind === 'staff').length,
+      sceneOnly: STAFF_MAP.filter(entry => entry.kind === 'scene_only').length,
+      reserved: STAFF_MAP.filter(entry => entry.kind === 'reserved').length,
+      goalsPerYear: GOAL_ID_SPEC.goalsPerYear,
+      buckets: BUCKET_ID_SPEC.count
+    },
+    issues
+  });
+}
+
+  return { BUILDING_MAP, STAFF_MAP, staffMapping, buildingMapping, GOAL_ID_SPEC, BUCKET_ID_SPEC, enumerateGoalIds, enumerateBucketIds, mappingReport };
+});
+
+__def("contracts/shared-contract.mjs", function () {
+
+/**
+ * Pickle AI Village — SHARED-CONTRACT
+ * Version: 1.0.0 · Revision: FINAL (SHARED-CONTRACT-FINAL)
+ *
+ * 왜 1.1.0 으로 올리지 않는가: 동결된 Data 모듈(12608d3)과 Office 통합 진입점이
+ * `contractVersion: "1.0.0"` 을 그대로 요구합니다. 이번 확정은 **필드 추가**뿐이고
+ * 기존 이벤트·전이·함수 동작은 바뀌지 않으므로 호환을 깨지 않습니다.
+ * 확정 사실은 `contractRevision: "FINAL"` 로 표시합니다.
+ *
+ * V1.0.0(Office 8dc3ce1)의 이벤트 카탈로그·전이·함수 동작은 그대로 두고,
+ * 통합에서 확정된 항목만 **추가**했습니다. 기존 호출자는 수정 없이 동작합니다.
+ *
+ * 확정된 것
+ *  - 건물 ID 10개 + 별칭 `life` → `lifehouse` (`buildingMappingStatus: "confirmed"`)
+ *  - 직원 ID: 실행 직원 4명 · 화면 전용 1명(mungchi) · 예약 1명(buffett)
+ *    + 화면/채팅 별칭 `chati`→`chatty`, `kkoomi`→`kkomi` (`staffMappingStatus: "confirmed"`)
+ *  - 목표 ID `M{YY}-{영역}-{슬롯}` (연도 2자리 · 영역 01~08 · 슬롯 01~08 = 64개)
+ *  - 버킷 ID `B01`~`B40` (40개, 목표↔버킷 양방향 링크)
+ *  - 단위 어휘와 음수 규칙(금액 단위만 음수 실측값), 집계 기간 형식
+ *  - GAP4 오류 코드 **허용 목록(allowlist)** 과 정규화 함수
+ *
+ * 확정하지 않은 것(정직하게)
+ *  - `privateTransport: "pending"` — 실제 서버 인증·전송은 설계만 끝났고 배포 전입니다.
+ *    화면 숨김은 인증이 아닙니다. 비공개 데이터는 검증된 전송 경로 전에는 열지 않습니다.
+ *
+ * 이 파일에는 비공개 데이터·시트 ID·이메일·인증정보가 없습니다. 공개 저장소에 둘 수 있는 값만 있습니다.
+ */
+
+const schema = {
+  contractVersion: '1.0.0',
+  contractRevision: 'FINAL',
+  finalizedOn: '2026-12-01',
+  moduleVersion: '0.2.0',
+  timeZone: 'Asia/Seoul',
+  staffIds: ['chatty', 'porori', 'kkomi', 'gomdeng'],
+  sceneOnlyStaffIds: ['mungchi'],
+  reservedStaffIds: ['buffett'],
+  staffAliases: { chati: 'chatty', kkoomi: 'kkomi' },
+  staffMappingStatus: 'confirmed',
+  buildingIds: ['hq', 'meeting', 'poniq', 'automation', 'revenue', 'learning', 'investment', 'cafe', 'residence', 'lifehouse'],
+  buildingAliases: { life: 'lifehouse' },
+  buildingMappingStatus: 'confirmed',
+  staffStatuses: ['unknown', 'working', 'reviewing', 'meeting', 'waiting_approval', 'idle', 'blocked', 'resting', 'quota_exhausted', 'offline'],
+  taskTransitions: {
+    pending: ['ready', 'cancelled'],
+    ready: ['in_progress', 'blocked', 'cancelled'],
+    in_progress: ['blocked', 'review', 'cancelled'],
+    blocked: ['ready', 'in_progress', 'cancelled'],
+    review: ['in_progress', 'approval_pending'],
+    approval_pending: ['review', 'in_progress'],
+    completed: [],
+    cancelled: []
+  },
+  events: {
+    office_01: ['task.created', 'task.status_changed', 'task.evidence_added', 'task.approval_applied', 'task.handoff_applied'],
+    office_02: ['staff.status_reported'],
+    office_03: ['approval.requested', 'approval.decided', 'approval.invalidated'],
+    office_04: ['notification.created', 'notification.read', 'notification.resolved'],
+    office_06: ['handoff.requested', 'handoff.accepted', 'handoff.declined', 'handoff.cancelled', 'handoff.invalidated']
+  },
+  derived: { office_01: ['task.completed'] },
+  reserved: {
+    office_05: ['briefing.generated'],
+    data_integration: ['source.checked'],
+    system_monitor: ['system.error', 'system.recovered']
+  },
+  connectionStatuses: ['not_connected', 'connected', 'partial', 'error'],
+  freshnessStatuses: ['unknown', 'fresh', 'stale'],
+  goalId: {
+    pattern: '^M\\d{2}-(0[1-8])-(0[1-8])$',
+    prefix: 'M',
+    yearDigits: 2,
+    areas: ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08'],
+    areaCount: 8,
+    slotsPerArea: 8,
+    goalsPerYear: 64
+  },
+  bucketId: { pattern: '^B\\d{2}$', count: 40, first: 'B01', last: 'B40' },
+  units: {
+    money: ['krw', '원', 'usd'],
+    count: ['count', '건'],
+    duration: ['minute', 'min', 'hour', 'sec'],
+    rate: ['percent', '%'],
+    score: ['score']
+  },
+  period: { pattern: '^\\d{4}-(0[1-9]|1[0-2])$', unknownMarker: 'unknown', markerIsPeriod: false },
+  errorCodes: {
+    policy: 'allowlist',
+    fallback: 'INTERNAL_ERROR',
+    codes: [
+      'OFFICE_ADAPTER_REQUIRED',
+      'OFFICE_ADAPTER_INVALID',
+      'OFFICE_PUSH_FAILED',
+      'DATA_BRIDGE_INVALID',
+      'DATA_BRIDGE_DISPOSED',
+      'DATA_ADAPTER_DISPOSED',
+      'INVALID_COMPATIBILITY',
+      'DATA_SNAPSHOT_REQUIRED',
+      'INTERFACE_VERSION_MISMATCH',
+      'INVALID_CONNECTION_STATUS',
+      'INVALID_CHECKED_AT',
+      'INVALID_METRIC_SCOPE',
+      'INVALID_METRIC_IDENTITY',
+      'INVALID_METRIC_VALUE',
+      'INVALID_METRIC_TIMESTAMP',
+      'ESTIMATE_REQUIRES_EVIDENCE',
+      'METRIC_LIMIT_EXCEEDED',
+      'HEADER_MISMATCH',
+      'INVALID_CLOCK',
+      'INVALID_LEGACY_RANGE',
+      'INVALID_AMOUNT',
+      'INVALID_DATE',
+      'INVALID_ENUM',
+      'INVALID_SOURCE_ID',
+      'DUPLICATE_SOURCE_ID',
+      'INVALID_SOURCE_TYPE',
+      'SOURCE_NOT_FOUND',
+      'INVALID_SOURCE_STATUS',
+      'INVALID_LISTENER',
+      'MODULE_ERROR',
+      'UNKNOWN_ERROR',
+      'AUTH_REQUIRED',
+      'TOKEN_MISSING',
+      'TOKEN_MALFORMED',
+      'TOKEN_INVALID',
+      'TOKEN_EXPIRED',
+      'TOKEN_NOT_YET_VALID',
+      'ALG_NOT_ALLOWED',
+      'KID_UNKNOWN',
+      'ISSUER_MISMATCH',
+      'AUDIENCE_MISMATCH',
+      'SUBJECT_MISSING',
+      'EMAIL_NOT_VERIFIED',
+      'EMAIL_NOT_ALLOWED',
+      'UID_NOT_ALLOWED',
+      'JWKS_UNAVAILABLE',
+      'TRANSPORT_NOT_VERIFIED',
+      'EXECUTION_STATUS_UNKNOWN',
+      'EXECUTION_TRANSITION_NOT_ALLOWED',
+      'EXECUTION_REPLY_BEFORE_TERMINAL',
+      'EXECUTION_TARGET_UNKNOWN',
+      'EXECUTION_DUPLICATE',
+      'INTERNAL_ERROR'
+    ]
+  },
+  privateTransport: 'pending',
+  privateAuth: {
+    status: 'designed_not_deployed',
+    serverSideRequired: true,
+    uiHidingIsNotAuth: true,
+    allowlist: 'email_sha256',
+    transport: 'firebase_rtdb+appsscript'
+  }
+};
+
+const CONTRACT_VERSION = schema.contractVersion;
+const CONTRACT_REVISION = schema.contractRevision;
+const MODULE_VERSION = schema.moduleVersion;
+const BUILDING_MAPPING_STATUS = schema.buildingMappingStatus;
+const STAFF_MAPPING_STATUS = schema.staffMappingStatus;
+const PRIVATE_TRANSPORT_STATUS = schema.privateTransport;
+
+/** 계약 정본 스키마(깊은 복사 — 호출자가 고쳐도 원본이 바뀌지 않습니다). */
+const contractSchema = () => JSON.parse(JSON.stringify(schema));
+
+const BUILDING_IDS = Object.freeze([...schema.buildingIds]);
+const BUILDING_ALIASES = Object.freeze({ ...schema.buildingAliases });
+const STAFF_IDS = Object.freeze([...schema.staffIds]);
+const SCENE_ONLY_STAFF_IDS = Object.freeze([...schema.sceneOnlyStaffIds]);
+const RESERVED_STAFF_IDS = Object.freeze([...schema.reservedStaffIds]);
+const STAFF_ALIASES = Object.freeze({ ...schema.staffAliases });
+const STAFF_STATUSES = Object.freeze([...schema.staffStatuses]);
+const GOAL_ID_PATTERN = schema.goalId.pattern;
+const BUCKET_ID = Object.freeze({ ...schema.bucketId });
+const UNITS = Object.freeze({
+  money: Object.freeze([...schema.units.money]),
+  count: Object.freeze([...schema.units.count]),
+  duration: Object.freeze([...schema.units.duration]),
+  rate: Object.freeze([...schema.units.rate]),
+  score: Object.freeze([...schema.units.score])
+});
+
+const pairs = o => Object.entries(o).flatMap(([source, types]) => types.map(type => ({ source, type })));
+
+const catalog = () => ({ direct: pairs(schema.events), derived: pairs(schema.derived), reserved: pairs(schema.reserved) });
+
+function validateEvent(source, type) {
+  const c = catalog();
+  const all = [...c.direct, ...c.derived, ...c.reserved];
+  if (!all.some(e => e.type === type)) return 'EVENT_TYPE_NOT_REGISTERED';
+  if (!all.some(e => e.type === type && e.source === source)) return 'SOURCE_TYPE_MISMATCH';
+  if (!c.direct.some(e => e.type === type && e.source === source)) return 'EVENT_NOT_ACTIVE';
+  return null;
+}
+
+/* ------------------------------------------------------------------ *
+ * 건물 ID — 계약 ID 10개가 정본, 3D(ID 변경 금지)와의 경계에서만 옮깁니다.
+ * ------------------------------------------------------------------ */
+const BUILDING_SET = new Set(schema.buildingIds);
+const CONTRACT_TO_SCENE = Object.freeze(
+  Object.fromEntries(Object.entries(schema.buildingAliases).map(([scene, contract]) => [contract, scene]))
+);
+
+function validateBuildingId(id) {
+  if (typeof id !== 'string' || id === '') return 'INVALID_BUILDING_ID';
+  return BUILDING_SET.has(id) ? null : 'UNKNOWN_BUILDING_ID';
+}
+
+function toContractBuildingId(sceneId) {
+  const id = typeof sceneId === 'string' ? sceneId.trim() : '';
+  if (BUILDING_SET.has(id)) return id;
+  return Object.prototype.hasOwnProperty.call(schema.buildingAliases, id) ? schema.buildingAliases[id] : null;
+}
+
+function toSceneBuildingId(contractId) {
+  const id = typeof contractId === 'string' ? contractId.trim() : '';
+  if (Object.prototype.hasOwnProperty.call(CONTRACT_TO_SCENE, id)) return CONTRACT_TO_SCENE[id];
+  return BUILDING_SET.has(id) ? id : null;
+}
+
+/** 건물 실적 연결 — `cafe`·`residence` 는 별도 실적 연결이 없습니다. */
+function buildingPerformanceLink(buildingId) {
+  const id = toContractBuildingId(buildingId);
+  if (id === null) return 'UNKNOWN_BUILDING_ID';
+  return id === 'cafe' || id === 'residence' ? 'NO_PERFORMANCE_LINK' : 'CONNECTED';
+}
+
+/* ------------------------------------------------------------------ *
+ * 직원 ID — 실행 직원 / 화면 전용 / 예약을 구분하고, 화면·채팅 별칭을 흡수합니다.
+ * ------------------------------------------------------------------ */
+const STAFF_SET = new Set(schema.staffIds);
+const SCENE_ONLY_SET = new Set(schema.sceneOnlyStaffIds);
+const RESERVED_SET = new Set(schema.reservedStaffIds);
+
+/** @returns {'staff'|'scene_only'|'reserved'|'unknown'} */
+function staffKind(id) {
+  const canonical = toContractStaffId(id);
+  if (canonical === null) return 'unknown';
+  if (STAFF_SET.has(canonical)) return 'staff';
+  if (SCENE_ONLY_SET.has(canonical)) return 'scene_only';
+  return 'reserved';
+}
+
+function toContractStaffId(id) {
+  const value = typeof id === 'string' ? id.trim() : '';
+  if (value === '') return null;
+  if (STAFF_SET.has(value) || SCENE_ONLY_SET.has(value) || RESERVED_SET.has(value)) return value;
+  return Object.prototype.hasOwnProperty.call(schema.staffAliases, value) ? schema.staffAliases[value] : null;
+}
+
+function toSceneStaffId(contractId) {
+  const value = typeof contractId === 'string' ? contractId.trim() : '';
+  if (value === '') return null;
+  for (const [scene, contract] of Object.entries(schema.staffAliases)) {
+    if (contract === value) return scene;
+  }
+  return STAFF_SET.has(value) || SCENE_ONLY_SET.has(value) || RESERVED_SET.has(value) ? value : null;
+}
+
+/** 예약 직원은 업무 배정·실행 권한이 없습니다(조회·자문만). */
+function staffCanExecute(id) {
+  return staffKind(id) === 'staff';
+}
+
+/* ------------------------------------------------------------------ *
+ * 목표·버킷 ID
+ * ------------------------------------------------------------------ */
+function validateGoal(id, registry) {
+  if (typeof id !== 'string' || !new RegExp(schema.goalId.pattern).test(id)) return 'INVALID_GOAL_ID';
+  if (!(registry instanceof Set)) return 'GOAL_REGISTRY_NOT_CONNECTED';
+  return registry.has(id) ? null : 'UNKNOWN_GOAL_ID';
+}
+
+/** 목표 ID 를 연도·영역·슬롯으로 나눕니다. 형식이 아니면 null. */
+function parseGoalId(id) {
+  if (typeof id !== 'string') return null;
+  const match = new RegExp(schema.goalId.pattern).exec(id);
+  if (!match) return null;
+  return {
+    goalId: id,
+    year: 2000 + Number(id.slice(1, 3)),
+    areaId: `A${match[1]}`,
+    areaNumber: Number(match[1]),
+    slot: Number(match[2])
+  };
+}
+
+function validateBucketId(id) {
+  if (typeof id !== 'string' || !new RegExp(schema.bucketId.pattern).test(id)) return 'INVALID_BUCKET_ID';
+  const n = Number(id.slice(1));
+  return n >= 1 && n <= schema.bucketId.count ? null : 'UNKNOWN_BUCKET_ID';
+}
+
+/* ------------------------------------------------------------------ *
+ * 단위·기간 — Data(동결된 12608d3)의 판정과 같은 규칙만 옮깁니다.
+ * ------------------------------------------------------------------ */
+const MONEY_UNITS = new Set(schema.units.money);
+const KNOWN_UNITS = new Set(Object.values(schema.units).flat());
+
+function normalizeUnit(unit) {
+  return typeof unit === 'string' ? unit.trim().toLowerCase() : '';
+}
+
+function isMoneyUnit(unit) {
+  return MONEY_UNITS.has(normalizeUnit(unit));
+}
+
+function isKnownUnit(unit) {
+  return KNOWN_UNITS.has(normalizeUnit(unit));
+}
+
+/** 금액 단위만 유한 음수를 실측값으로 인정합니다. 지표 이름으로 추정하지 않습니다. */
+function valueRule(raw, unit) {
+  if (raw === null || raw === undefined) return { value: null, reason: 'UNKNOWN' };
+  if (typeof raw !== 'number' || Number.isFinite(raw) === false) return { value: null, reason: 'NOT_A_NUMBER' };
+  if (raw < 0 && !isMoneyUnit(unit)) return { value: null, reason: 'NEGATIVE_NOT_MONEY_UNIT' };
+  return { value: raw, reason: null };
+}
+
+/** 형식상 집계 기간(YYYY-MM)인가. */
+function isPeriodFormat(value) {
+  return typeof value === 'string' && new RegExp(schema.period.pattern).test(value);
+}
+
+/** 계약이 전달을 허용하는 라벨인가 — 기간 또는 `unknown` 표식. */
+function isPeriodLabel(value) {
+  return value === schema.period.unknownMarker || isPeriodFormat(value);
+}
+
+/** `unknown` 표식은 집계 기간이 아닙니다. */
+function isPeriod(value) {
+  return isPeriodFormat(value) && value !== schema.period.unknownMarker;
+}
+
+/* ------------------------------------------------------------------ *
+ * GAP4 — 오류 코드는 허용 목록에 있는 것만 밖으로 나갑니다.
+ * ------------------------------------------------------------------ */
+const ERROR_CODE_SET = new Set(schema.errorCodes.codes);
+
+const ERROR_CODES = Object.freeze([...schema.errorCodes.codes]);
+const ERROR_FALLBACK = schema.errorCodes.fallback;
+
+function isRegisteredErrorCode(code) {
+  return typeof code === 'string' && ERROR_CODE_SET.has(code);
+}
+
+/**
+ * 고정 코드가 아니면 원문을 버리고 대체 코드로 바꿉니다.
+ * 정규식 모양의 문자열이라도 허용 목록에 없으면 통과시키지 않습니다(채티 GAP4 판정).
+ */
+function normalizeErrorCode(code) {
+  return isRegisteredErrorCode(code) ? code : schema.errorCodes.fallback;
+}
+
+function publicSnapshot() {
+  return {
+    contractVersion: CONTRACT_VERSION,
+    contractRevision: CONTRACT_REVISION,
+    mode: 'local_prototype',
+    characters: schema.staffIds.map(staffId => ({ staffId, effectiveStatus: 'unknown', animationHint: 'neutral' })),
+    dataIntegration: { status: 'not_connected' },
+    buildingMappingStatus: schema.buildingMappingStatus,
+    staffMappingStatus: schema.staffMappingStatus,
+    privateTransport: schema.privateTransport
+  };
+}
+
+function approvalResolved(approval) {
+  return ['approved', 'rejected', 'revision_requested', 'invalidated'].includes(approval?.status);
+}
+
+function quotaResolved(staff) {
+  return staff?.isStale === false && ['user_confirmed', 'verified_connector'].includes(staff.source)
+    && ['working', 'reviewing', 'meeting', 'waiting_approval', 'idle', 'resting'].includes(staff.effectiveStatus);
+}
+
+function freshness(observedAt, now, limit = 86400000) {
+  if (typeof observedAt !== 'string' || !Number.isFinite(now) || !Number.isFinite(limit) || limit <= 0) return 'unknown';
+  const t = Date.parse(observedAt);
+  return !Number.isFinite(t) || t > now ? 'unknown' : now - t > limit ? 'stale' : 'fresh';
+}
+
+  return { CONTRACT_VERSION, CONTRACT_REVISION, MODULE_VERSION, BUILDING_MAPPING_STATUS, STAFF_MAPPING_STATUS, PRIVATE_TRANSPORT_STATUS, contractSchema, BUILDING_IDS, BUILDING_ALIASES, STAFF_IDS, SCENE_ONLY_STAFF_IDS, RESERVED_STAFF_IDS, STAFF_ALIASES, STAFF_STATUSES, GOAL_ID_PATTERN, BUCKET_ID, UNITS, catalog, validateEvent, validateBuildingId, toContractBuildingId, toSceneBuildingId, buildingPerformanceLink, staffKind, toContractStaffId, toSceneStaffId, staffCanExecute, validateGoal, parseGoalId, validateBucketId, normalizeUnit, isMoneyUnit, isKnownUnit, valueRule, isPeriodFormat, isPeriodLabel, isPeriod, ERROR_CODES, ERROR_FALLBACK, isRegisteredErrorCode, normalizeErrorCode, publicSnapshot, approvalResolved, quotaResolved, freshness };
+});
+
+__def("integration/contract/scene-scan.mjs", function () {
+
+/**
+ * 3D 화면(`village.html`)의 실제 ID 를 **파일에서 직접 읽어** 확인합니다.
+ *
+ * 왜 필요한가: 공통 계약의 건물·직원 ID 가 화면과 맞는지 문서가 아니라 원본 파일로
+ * 확인해야 합니다. `village.html` 은 포로리 담당이라 고치지 않고, 읽기만 합니다.
+ *
+ * 규칙
+ *  - 네트워크·DOM 없음. 넘겨받은 HTML 문자열만 파싱합니다.
+ *  - 화면 ID 는 **바꾸지 않습니다.** 경계에서 계약 ID 로 옮깁니다.
+ *  - 찾지 못하면 빈 배열이 아니라 `null` 을 돌려주어 "없음"과 "못 읽음"을 구분합니다.
+ */
+
+const buildingBlock = /const BUILDINGS = \[([\s\S]*?)\n\];/;
+const staffBlock = /const STAFF = \{([\s\S]*?)\n\};/;
+
+/** @returns {string[]|null} 화면 건물 ID (등장 순서) */
+function scanSceneBuildingIds(html) {
+  if (typeof html !== 'string') return null;
+  const block = buildingBlock.exec(html);
+  if (!block) return null;
+  const ids = [...block[1].matchAll(/\bid: '([a-z][a-z0-9_]*)'/g)].map(match => match[1]);
+  return ids.length ? ids : null;
+}
+
+/** @returns {{staffId:string, home:string|null}[]|null} 화면 직원과 소속 건물 */
+function scanSceneStaff(html) {
+  if (typeof html !== 'string') return null;
+  const block = staffBlock.exec(html);
+  if (!block) return null;
+  const staff = [...block[1].matchAll(/([A-Za-z_][A-Za-z0-9_]*):\s*\{\s*id: '([a-z][a-z0-9_]*)'[^}]*?home: '([a-z][a-z0-9_]*)'/g)]
+    .map(match => ({ staffId: match[2], home: match[3] }));
+  return staff.length ? staff : null;
+}
+
+/** 화면의 건물별 zone(구역) — 참고용. */
+function scanSceneZones(html) {
+  if (typeof html !== 'string') return null;
+  const block = buildingBlock.exec(html);
+  if (!block) return null;
+  const zones = [...block[1].matchAll(/\bid: '([a-z][a-z0-9_]*)'[\s\S]*?\bzone: '([a-z]+)'/g)]
+    .map(match => ({ buildingId: match[1], zone: match[2] }));
+  return zones.length ? zones : null;
+}
+
+  return { scanSceneBuildingIds, scanSceneStaff, scanSceneZones };
+});
+
+__def("modules/office/staff-status.mjs", function () {
+  const { STAFF_IDS } = __req("modules/office/tasks.mjs");
+/**
+ * Pickle AI Village
+ * OFFICE-02 | Staff Status Core
+ * Version: 0.1.0
+ * Dependencies: OFFICE-01
+ *
+ * Report-based status management.
+ * Does not detect real agent activity automatically.
+ */
+
+
+
+const SCHEMA_VERSION = "0.1.0";
+
+const STAFF_STATUS = Object.freeze({
+  UNKNOWN: "unknown",
+  WORKING: "working",
+  REVIEWING: "reviewing",
+  MEETING: "meeting",
+  WAITING_APPROVAL: "waiting_approval",
+  IDLE: "idle",
+  BLOCKED: "blocked",
+  RESTING: "resting",
+  QUOTA_EXHAUSTED: "quota_exhausted",
+  OFFLINE: "offline"
+});
+
+const STATUS_SOURCE = Object.freeze({
+  AGENT_REPORT: "agent_report",
+  USER_CONFIRMED: "user_confirmed",
+  VERIFIED_CONNECTOR: "verified_connector"
+});
+
+const STATUS_LABELS = Object.freeze({
+  unknown: "상태 미확인",
+  working: "업무 중",
+  reviewing: "검토 중",
+  meeting: "협업 중",
+  waiting_approval: "승인 대기",
+  idle: "업무 대기",
+  blocked: "업무 중단",
+  resting: "휴식 중",
+  quota_exhausted: "사용량 소진",
+  offline: "오프라인"
+});
+
+const ANIMATION_HINTS = Object.freeze({
+  unknown: "neutral",
+  working: "desk_work",
+  reviewing: "reading",
+  meeting: "meeting",
+  waiting_approval: "waiting",
+  idle: "idle_activity",
+  blocked: "blocked",
+  resting: "rest",
+  quota_exhausted: "return_home",
+  offline: "offline"
+});
+
+const DEFAULT_STAFF = Object.freeze([
+  {
+    id: "chatty",
+    name: "채티",
+    department: "strategy"
+  },
+  {
+    id: "porori",
+    name: "포로리 피클",
+    department: "3d_development"
+  },
+  {
+    id: "kkomi",
+    name: "꼬미 피클",
+    department: "data_integration"
+  },
+  {
+    id: "gomdeng",
+    name: "곰뎅 피클",
+    department: "office_system"
+  }
+]);
+
+const copy = value =>
+  JSON.parse(JSON.stringify(value));
+
+function createStaffStatusStore({
+  staleAfterMs = 30 * 60 * 1000,
+  clock = () => Date.now()
+} = {}) {
+
+  if (
+    !Number.isFinite(staleAfterMs) ||
+    staleAfterMs <= 0
+  ) {
+    throw new Error("INVALID_STALE_THRESHOLD");
+  }
+
+  if (typeof clock !== "function") {
+    throw new Error("INVALID_CLOCK");
+  }
+
+  const staff = new Map();
+  const listeners = new Set();
+
+  function timestamp() {
+    return new Date(clock()).toISOString();
+  }
+
+  function snapshot(record) {
+    const result = copy(record);
+
+    const stale = record.lastReportedAt !== null &&
+      clock() - Date.parse(record.lastReportedAt)
+        >= staleAfterMs;
+
+    result.isStale = stale;
+
+    result.effectiveStatus = stale
+      ? STAFF_STATUS.UNKNOWN
+      : record.reportedStatus;
+
+    result.statusLabel =
+      STATUS_LABELS[result.effectiveStatus];
+
+    result.animationHint =
+      ANIMATION_HINTS[result.effectiveStatus];
+
+    return result;
+  }
+
+  function emit(type, record) {
+    const event = {
+      type,
+      staff: snapshot(record),
+      timestamp: timestamp()
+    };
+
+    for (const listener of listeners) {
+      try {
+        listener(copy(event));
+      } catch (error) {
+        console.error("[OFFICE-02 listener]", error);
+      }
+    }
+  }
+
+  for (const item of DEFAULT_STAFF) {
+    if (!STAFF_IDS.includes(item.id)) {
+      throw new Error("STAFF_SCHEMA_MISMATCH");
+    }
+
+    staff.set(item.id, {
+      schemaVersion: SCHEMA_VERSION,
+      id: item.id,
+      name: item.name,
+      department: item.department,
+      reportedStatus: STAFF_STATUS.UNKNOWN,
+      currentTaskId: null,
+      reportedBuildingId: null,
+      source: null,
+      evidenceRef: null,
+      lastReportedAt: null
+    });
+  }
+
+  function get(id) {
+    const record = staff.get(id);
+    return record ? snapshot(record) : null;
+  }
+
+  function list() {
+    return [...staff.values()].map(snapshot);
+  }
+
+  function reportStatus(id, input = {}) {
+    const record = staff.get(id);
+
+    if (!record) {
+      throw new Error("STAFF_NOT_FOUND");
+    }
+
+    if (!Object.values(STAFF_STATUS)
+      .includes(input.status)) {
+      throw new Error("INVALID_STAFF_STATUS");
+    }
+
+    if (!Object.values(STATUS_SOURCE)
+      .includes(input.source)) {
+      throw new Error("INVALID_STATUS_SOURCE");
+    }
+
+    const evidenceRef = String(
+      input.evidenceRef ?? ""
+    ).trim();
+
+    if (!evidenceRef) {
+      throw new Error("STATUS_EVIDENCE_REQUIRED");
+    }
+
+    const receivedAt = clock();
+
+    const reportedAt = input.reportedAt == null
+      ? receivedAt
+      : Date.parse(input.reportedAt);
+
+    if (!Number.isFinite(reportedAt)) {
+      throw new Error("INVALID_REPORT_TIMESTAMP");
+    }
+
+    if (reportedAt > receivedAt) {
+      throw new Error("FUTURE_STATUS_REPORT");
+    }
+
+    if (
+      record.lastReportedAt &&
+      reportedAt <= Date.parse(record.lastReportedAt)
+    ) {
+      throw new Error("OUTDATED_STATUS_REPORT");
+    }
+
+    const taskId = input.currentTaskId == null
+      ? null
+      : String(input.currentTaskId).trim();
+
+    const buildingId = input.buildingId == null
+      ? null
+      : String(input.buildingId).trim();
+
+    record.reportedStatus = input.status;
+    record.currentTaskId = taskId || null;
+    record.reportedBuildingId = buildingId || null;
+    record.source = input.source;
+    record.evidenceRef = evidenceRef;
+    record.lastReportedAt =
+      new Date(reportedAt).toISOString();
+
+    emit("staff.status_reported", record);
+
+    return snapshot(record);
+  }
+
+  function summary() {
+    const byStatus = {};
+
+    for (const status of Object.values(STAFF_STATUS)) {
+      byStatus[status] = 0;
+    }
+
+    let staleCount = 0;
+
+    for (const record of staff.values()) {
+      const item = snapshot(record);
+
+      byStatus[item.effectiveStatus]++;
+
+      if (item.isStale) {
+        staleCount++;
+      }
+    }
+
+    return {
+      total: staff.size,
+      byStatus,
+      staleCount
+    };
+  }
+
+  function subscribe(listener) {
+    if (typeof listener !== "function") {
+      throw new Error("INVALID_LISTENER");
+    }
+
+    listeners.add(listener);
+
+    return () => listeners.delete(listener);
+  }
+
+  return Object.freeze({
+    get,
+    list,
+    reportStatus,
+    summary,
+    subscribe
+  });
+}
+
+  return { SCHEMA_VERSION, STAFF_STATUS, STATUS_SOURCE, STATUS_LABELS, ANIMATION_HINTS, createStaffStatusStore };
+});
+
+__def("modules/office/tasks.mjs", function () {
+  const { normalizeGoalIds, isGoalRegistry } = __req("modules/office/goals.mjs");
+/**
+ * Pickle AI Village
+ * OFFICE-01 | Task Management Core
+ * Version: 0.1.0
+ * Dependencies: goals (Shared Contract V1.0 goal IDs)
+ */
+
+
+
+const SCHEMA_VERSION = "0.1.0";
+
+const STAFF_IDS = Object.freeze([
+  "chatty",
+  "porori",
+  "kkomi",
+  "gomdeng"
+]);
+
+const TASK_STATUS = Object.freeze({
+  PENDING: "pending",
+  READY: "ready",
+  IN_PROGRESS: "in_progress",
+  BLOCKED: "blocked",
+  REVIEW: "review",
+  APPROVAL_PENDING: "approval_pending",
+  COMPLETED: "completed",
+  CANCELLED: "cancelled"
+});
+
+const PRIORITY = Object.freeze({
+  LOW: "low",
+  NORMAL: "normal",
+  HIGH: "high",
+  URGENT: "urgent"
+});
+
+const TRANSITIONS = {
+  pending: ["ready", "cancelled"],
+  ready: ["in_progress", "blocked", "cancelled"],
+  in_progress: ["blocked", "review", "cancelled"],
+  blocked: ["ready", "in_progress", "cancelled"],
+  review: ["in_progress", "approval_pending"],
+  approval_pending: ["review", "in_progress"],
+  completed: [],
+  cancelled: []
+};
+
+function normalizeProjectId(value) {
+  if (value == null) return "ai-village";
+  if (value !== "ai-village") throw new Error("INVALID_PROJECT_ID");
+  return value;
+}
+
+const copy = value => JSON.parse(JSON.stringify(value));
+
+// RC-01: 이벤트 시각은 주입된 단일 clock 을 따른다. 미주입 시 기존 동작(실시간)과 같다.
+function createTaskStore({ bindInternalMutations, goalRegistry = null, clock = () => Date.now() } = {}) {
+  const tasks = new Map();
+  const listeners = new Set();
+
+  if (goalRegistry !== null && !isGoalRegistry(goalRegistry)) {
+    throw new Error("INVALID_GOAL_REGISTRY");
+  }
+
+  if (typeof clock !== "function") {
+    throw new Error("INVALID_CLOCK");
+  }
+
+  const now = () => new Date(clock()).toISOString();
+
+  function emit(type, task) {
+    const event = {
+      type,
+      task: copy(task),
+      timestamp: now()
+    };
+
+    for (const listener of listeners) {
+      try {
+        listener(copy(event));
+      } catch (error) {
+        console.error("[OFFICE-01 listener]", error);
+      }
+    }
+  }
+
+  function create(input = {}) {
+    const title = String(input.title ?? "").trim();
+
+    if (!title) {
+      throw new Error("TASK_TITLE_REQUIRED");
+    }
+
+    if (!STAFF_IDS.includes(input.assigneeId)) {
+      throw new Error("INVALID_ASSIGNEE");
+    }
+
+    const priority = input.priority ?? PRIORITY.NORMAL;
+
+    if (!Object.values(PRIORITY).includes(priority)) {
+      throw new Error("INVALID_PRIORITY");
+    }
+
+    const dueDate = input.dueAt == null
+      ? null
+      : new Date(input.dueAt);
+
+    if (dueDate && Number.isNaN(dueDate.getTime())) {
+      throw new Error("INVALID_DUE_DATE");
+    }
+
+    const timestamp = now();
+
+    const task = {
+      schemaVersion: SCHEMA_VERSION,
+      id: globalThis.crypto.randomUUID(),
+      title,
+      description: String(input.description ?? ""),
+      assigneeId: input.assigneeId,
+      projectId: normalizeProjectId(input.projectId),
+      goalIds: normalizeGoalIds(
+        input.goalIds,
+        goalRegistry,
+        { throwOnInvalid: true }
+      ).goalIds,
+      priority,
+      status: TASK_STATUS.PENDING,
+      dueAt: dueDate ? dueDate.toISOString() : null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      completedAt: null,
+      approvalRequired: true,
+      evidenceRefs: [],
+      history: [{
+        from: null,
+        to: TASK_STATUS.PENDING,
+        timestamp
+      }]
+    };
+
+    tasks.set(task.id, task);
+    emit("task.created", task);
+
+    return copy(task);
+  }
+
+  function get(id) {
+    const task = tasks.get(id);
+    return task ? copy(task) : null;
+  }
+
+  function list(filters = {}) {
+    return [...tasks.values()]
+      .filter(task =>
+        (!filters.assigneeId ||
+          task.assigneeId === filters.assigneeId) &&
+        (!filters.status ||
+          task.status === filters.status) &&
+        (!filters.projectId ||
+          task.projectId === filters.projectId)
+      )
+      .map(copy);
+  }
+
+  function transition(id, nextStatus, note = "") {
+    const task = tasks.get(id);
+
+    if (!task) {
+      throw new Error("TASK_NOT_FOUND");
+    }
+
+    if (!TRANSITIONS[task.status]?.includes(nextStatus)) {
+      throw new Error("INVALID_STATUS_TRANSITION");
+    }
+
+    const previous = task.status;
+    const timestamp = now();
+
+    task.status = nextStatus;
+    task.updatedAt = timestamp;
+
+    task.history.push({
+      from: previous,
+      to: nextStatus,
+      note: String(note),
+      timestamp
+    });
+
+    emit("task.status_changed", task);
+
+    return copy(task);
+  }
+
+  function addEvidence(id, reference) {
+    const task = tasks.get(id);
+
+    if (!task) {
+      throw new Error("TASK_NOT_FOUND");
+    }
+
+    if (["completed", "cancelled"].includes(task.status)) {
+      throw new Error("TASK_CLOSED");
+    }
+
+    const ref = String(reference ?? "").trim();
+
+    if (!ref) {
+      throw new Error("EVIDENCE_REQUIRED");
+    }
+
+    if (!task.evidenceRefs.includes(ref)) {
+      task.evidenceRefs.push(ref);
+      task.updatedAt = now();
+      emit("task.evidence_added", task);
+    }
+
+    return copy(task);
+  }
+
+  function summary() {
+    const result = {
+      total: tasks.size,
+      byStatus: {},
+      byStaff: {},
+      overdue: 0
+    };
+
+    for (const status of Object.values(TASK_STATUS)) {
+      result.byStatus[status] = 0;
+    }
+
+    for (const staffId of STAFF_IDS) {
+      result.byStaff[staffId] = 0;
+    }
+
+    for (const task of tasks.values()) {
+      result.byStatus[task.status]++;
+      result.byStaff[task.assigneeId]++;
+
+      const closed = ["completed", "cancelled"]
+        .includes(task.status);
+
+      if (
+        !closed &&
+        task.dueAt &&
+        Date.parse(task.dueAt) < clock()
+      ) {
+        result.overdue++;
+      }
+    }
+
+    return result;
+  }
+
+  function subscribe(listener) {
+    if (typeof listener !== "function") {
+      throw new Error("INVALID_LISTENER");
+    }
+
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }
+
+  function applyApprovalDecision(id, decision = {}) {
+    const task = tasks.get(id);
+
+    if (!task) {
+      throw new Error("TASK_NOT_FOUND");
+    }
+
+    if (task.status !== TASK_STATUS.APPROVAL_PENDING) {
+      throw new Error("TASK_NOT_AWAITING_APPROVAL");
+    }
+
+    const approvalId = String(
+      decision.approvalId ?? ""
+    ).trim();
+
+    if (!approvalId) {
+      throw new Error("APPROVAL_ID_REQUIRED");
+    }
+
+    if (!["approved", "revision_requested", "rejected"]
+      .includes(decision.status)) {
+      throw new Error("INVALID_APPROVAL_DECISION");
+    }
+
+    const previous = task.status;
+    const timestamp = now();
+
+    const nextStatus = {
+      approved: TASK_STATUS.COMPLETED,
+      revision_requested: TASK_STATUS.IN_PROGRESS,
+      rejected: TASK_STATUS.REVIEW
+    }[decision.status];
+
+    task.status = nextStatus;
+    task.updatedAt = timestamp;
+
+    task.completedAt =
+      nextStatus === TASK_STATUS.COMPLETED
+        ? timestamp
+        : null;
+
+    task.history.push({
+      from: previous,
+      to: nextStatus,
+      approvalId,
+      note: String(decision.note ?? ""),
+      timestamp
+    });
+
+    emit("task.approval_applied", task);
+
+    return copy(task);
+  }
+
+  function applyHandoff(id, input = {}) {
+    const task = tasks.get(id);
+
+    if (!task) {
+      throw new Error("TASK_NOT_FOUND");
+    }
+
+    if (!["pending", "ready", "in_progress", "blocked"]
+      .includes(task.status)) {
+      throw new Error("TASK_NOT_TRANSFERABLE");
+    }
+
+    const handoffId = String(
+      input.handoffId ?? ""
+    ).trim();
+
+    if (!handoffId) {
+      throw new Error("HANDOFF_ID_REQUIRED");
+    }
+
+    if (task.assigneeId !== input.fromStaffId) {
+      throw new Error("HANDOFF_ASSIGNEE_CHANGED");
+    }
+
+    if (!STAFF_IDS.includes(input.toStaffId)) {
+      throw new Error("INVALID_ASSIGNEE");
+    }
+
+    if (input.fromStaffId === input.toStaffId) {
+      throw new Error("SAME_ASSIGNEE");
+    }
+
+    const timestamp = now();
+    const previousAssignee = task.assigneeId;
+
+    task.assigneeId = input.toStaffId;
+    task.updatedAt = timestamp;
+
+    task.history.push({
+      type: "handoff",
+      handoffId,
+      fromStaffId: previousAssignee,
+      toStaffId: input.toStaffId,
+      from: task.status,
+      to: task.status,
+      note: String(input.note ?? ""),
+      timestamp
+    });
+
+    emit("task.handoff_applied", task);
+
+    return copy(task);
+  }
+
+  if (bindInternalMutations !== undefined) {
+    if (typeof bindInternalMutations !== "function") throw new Error("INVALID_MUTATION_BINDER");
+    bindInternalMutations(Object.freeze({ applyApprovalDecision, applyHandoff }));
+  }
+  return Object.freeze({
+    create,
+    get,
+    list,
+    transition,
+    addEvidence,
+    summary,
+    subscribe
+  });
+}
+
+  return { SCHEMA_VERSION, STAFF_IDS, TASK_STATUS, PRIORITY, normalizeProjectId, createTaskStore };
+});
+
+__def("modules/office/goals.mjs", function () {
+  const { validateGoal } = __req("contracts/shared-contract.mjs");
+/**
+ * Pickle AI Village
+ * SC-01 | Shared Contract V1.0 — goal ID adapter
+ * SC-02-A | approved goal registry
+ * SC-02-A-FIX | registry trust boundary
+ *
+ * 목표 ID를 계약 형식으로 검증한다. 계약 기준본(contracts/shared-contract.mjs)은
+ * 수정하지 않고 그대로 참조한다. 승인된 목표 레지스트리는 비공개 데이터셋에서
+ * 주입하며 저장소에 커밋하지 않는다.
+ *
+ * - 계약 형식: M{\d\d}-0[1-8]-0[1-8]  (예: M27-01-01, M28-01-01)
+ * - 기존 형식(M01~M08, M04-01 …)은 레거시로 보존한다. 자동 삭제·변환하지 않는다.
+ * - 레지스트리가 주입되면 계약 형식 ID의 소속을 검사하고 없는 ID는 명시적으로 거부한다.
+ * - 승인 일시·증거·승인본 식별값이 없는 레지스트리는 "검증 완료"로 취급하지 않는다.
+ * - 이 모듈이 만든 레지스트리만 승인 레지스트리로 인정한다(임의 객체 주입 차단).
+ */
+
+
+
+const LEGACY_GOAL_ID = /^M0[1-8](?:[-_.][A-Za-z0-9]+)*$/;
+
+// 이 모듈이 만든 레지스트리만 식별한다(SC-QA-10).
+// 복사·위조가 불가능한 WeakSet 동일성 검사만 사용한다.
+const REGISTRIES = new WeakSet();
+
+// 승인 일시는 실제 ISO 날짜·시각이어야 한다(SC-QA-09).
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const GOAL_ID_ERROR = Object.freeze({
+  INVALID: "INVALID_GOAL_ID",
+  UNKNOWN: "UNKNOWN_GOAL_ID",
+  REGISTRY_NOT_CONNECTED: "GOAL_REGISTRY_NOT_CONNECTED",
+  REGISTRY_UNAPPROVED: "GOAL_REGISTRY_UNAPPROVED",
+  REGISTRY_VERSION_MISMATCH: "GOAL_REGISTRY_VERSION_MISMATCH",
+  INVALID_LIST: "INVALID_GOAL_IDS"
+});
+
+function goalIdKind(id) {
+  if (typeof id !== "string" || !id.trim()) {
+    return null;
+  }
+
+  const value = id.trim();
+
+  if (LEGACY_GOAL_ID.test(value)) {
+    return "legacy";
+  }
+
+  // 계약 형식은 연도 확장(M27, M28 …)을 포함한다.
+  if (/^M\d{2}-0[1-8]-0[1-8]$/.test(value)) {
+    return "contract";
+  }
+
+  return null;
+}
+
+/**
+ * 승인된 목표 레지스트리(SC-02-A / SC-02-A-FIX).
+ * 목록은 동결된 내부 복사본이며, 승인 메타데이터가 모두 있어야 "승인됨"이 된다.
+ */
+function createGoalRegistry({
+  version,
+  approvedAt = null,
+  ids,
+  evidenceRef = null,
+  approvalRef = null
+} = {}) {
+  if (typeof version !== "string" || !version.trim()) {
+    throw new Error("INVALID_GOAL_REGISTRY_VERSION");
+  }
+
+  const source = ids instanceof Set ? [...ids] : ids;
+
+  if (!Array.isArray(source)) {
+    throw new Error("INVALID_GOAL_REGISTRY_IDS");
+  }
+
+  const frozen = Object.freeze([...new Set(source.map(String))].sort());
+  const index = new Set(frozen);
+
+  const approvedAtText = typeof approvedAt === "string" ? approvedAt.trim() : "";
+  const evidenceText = typeof evidenceRef === "string" ? evidenceRef.trim() : "";
+  const approvalText = typeof approvalRef === "string" && approvalRef.trim()
+    ? approvalRef.trim()
+    : version.trim();
+
+  const approvedAtValid = ISO_DATE_TIME.test(approvedAtText) &&
+    Number.isFinite(Date.parse(approvedAtText));
+
+  // 잘못된 승인 메타데이터는 예외 대신 "미승인"으로 처리한다(SC-QA-09).
+  const approved = Boolean(approvedAtValid && evidenceText && approvalText);
+
+  const registry = Object.freeze({
+    version: version.trim(),
+    approvalRef: approvalText,
+    approvedAt: approvedAtText || null,
+    evidenceRef: evidenceText || null,
+    approved,
+    approvedAtValid,
+    size: frozen.length,
+    has: id => index.has(String(id ?? "").trim()),
+    list: () => [...frozen]
+  });
+
+  REGISTRIES.add(registry);
+
+  return registry;
+}
+
+/** 이 모듈이 만든 레지스트리인지 확인한다(복사·위조 객체 차단). */
+function isGoalRegistry(value) {
+  return Boolean(
+    value &&
+    typeof value === "object" &&
+    REGISTRIES.has(value)
+  );
+}
+
+/** 승인 메타데이터까지 갖춘 레지스트리인지 확인한다. */
+function isApprovedGoalRegistry(value) {
+  return isGoalRegistry(value) && value.approved === true;
+}
+
+function checkGoalId(id, registry = null) {
+  const kind = goalIdKind(id);
+
+  if (!kind) {
+    return { code: GOAL_ID_ERROR.INVALID, kind: null };
+  }
+
+  if (kind === "legacy") {
+    return { code: null, kind };
+  }
+
+  if (!isGoalRegistry(registry)) {
+    return { code: GOAL_ID_ERROR.REGISTRY_NOT_CONNECTED, kind };
+  }
+
+  if (!isApprovedGoalRegistry(registry)) {
+    return { code: GOAL_ID_ERROR.REGISTRY_UNAPPROVED, kind };
+  }
+
+  const formatVerdict = validateGoal(id.trim(), new Set([id.trim()]));
+
+  if (formatVerdict !== null) {
+    return { code: GOAL_ID_ERROR.INVALID, kind };
+  }
+
+  return registry.has(id)
+    ? { code: null, kind }
+    : { code: GOAL_ID_ERROR.UNKNOWN, kind };
+}
+
+function registryStateOf(registry) {
+  if (!isGoalRegistry(registry)) return "not_connected";
+  return isApprovedGoalRegistry(registry) ? "connected" : "unapproved";
+}
+
+/**
+ * 입력 목표 ID 목록을 정규화한다.
+ * throwOnInvalid가 true면 잘못된 ID에서 예외를 던진다(업무 생성 경로).
+ * false면 유효한 ID만 남기고 진단 코드를 함께 돌려준다(노출 경로).
+ */
+function normalizeGoalIds(value, registry = null, { throwOnInvalid = false } = {}) {
+  const registryState = registryStateOf(registry);
+
+  if (value == null) {
+    return { goalIds: [], legacyIds: [], issueCodes: [], registry: registryState };
+  }
+
+  if (!Array.isArray(value)) {
+    if (throwOnInvalid) {
+      throw new Error(GOAL_ID_ERROR.INVALID_LIST);
+    }
+
+    return { goalIds: [], legacyIds: [], issueCodes: [GOAL_ID_ERROR.INVALID_LIST], registry: registryState };
+  }
+
+  const goalIds = [];
+  const legacyIds = [];
+  const issueCodes = [];
+
+  for (const raw of value) {
+    const id = typeof raw === "string" ? raw.trim() : raw;
+    const { code, kind } = checkGoalId(id, registry);
+
+    if (code !== null) {
+      if (throwOnInvalid &&
+        (code === GOAL_ID_ERROR.INVALID || code === GOAL_ID_ERROR.UNKNOWN)) {
+        throw new Error(code);
+      }
+
+      issueCodes.push(code);
+    }
+
+    const text = String(id);
+
+    if (!goalIds.includes(text)) {
+      goalIds.push(text);
+    }
+
+    if (kind === "legacy" && !legacyIds.includes(text)) {
+      legacyIds.push(text);
+    }
+  }
+
+  goalIds.sort();
+
+  return {
+    goalIds,
+    legacyIds: legacyIds.sort(),
+    issueCodes: [...new Set(issueCodes)],
+    registry: registryState
+  };
+}
+
+/**
+ * 목표 ID를 검증/미검증/레거시/형식오류로 나눈다(내부·스냅샷 분류용).
+ * 레지스트리에 없는 기존 목표도 삭제하지 않고 미검증으로 남긴다(SC-QA-06).
+ */
+function classifyGoalIds(value, registry = null) {
+  const verified = [];
+  const unverified = [];
+  const legacy = [];
+  const invalid = [];
+  const usable = isApprovedGoalRegistry(registry);
+
+  const list = Array.isArray(value) ? value : [];
+
+  for (const raw of list) {
+    const id = typeof raw === "string" ? raw.trim() : String(raw ?? "").trim();
+
+    if (!id) continue;
+
+    const kind = goalIdKind(id);
+
+    if (kind === "legacy") {
+      if (!legacy.includes(id)) legacy.push(id);
+      continue;
+    }
+
+    if (!kind) {
+      if (!invalid.includes(id)) invalid.push(id);
+      continue;
+    }
+
+    if (usable && registry.has(id)) {
+      if (!verified.includes(id)) verified.push(id);
+    } else if (!unverified.includes(id)) {
+      unverified.push(id);
+    }
+  }
+
+  return {
+    verified: verified.sort(),
+    unverified: unverified.sort(),
+    legacy: legacy.sort(),
+    invalid: invalid.sort(),
+    registryVersion: isGoalRegistry(registry) ? registry.version : null,
+    registryApprovalRef: isGoalRegistry(registry) ? registry.approvalRef : null,
+    registryApproved: usable
+  };
+}
+
+  return { GOAL_ID_ERROR, goalIdKind, createGoalRegistry, isGoalRegistry, isApprovedGoalRegistry, checkGoalId, normalizeGoalIds, classifyGoalIds };
+});
+
+__def("integration/functional-upgrade/tasks/result-links.mjs", function () {
+
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 결과물 링크 어댑터
+ *
+ * 업무·직원·건물의 결과물을 Google Drive/Docs/Sheets · Notion · GitHub · Office 기록에 잇습니다.
+ *
+ * 규칙(요구사항 5):
+ *  - **내부 열람 우선**: 같은 화면에서 열 수 있는 기록(Office 활동·업무 근거)은 내부 링크.
+ *  - 열 수 없으면 **원본 링크**만 줍니다.
+ *  - **비공개 문서의 공유 설정을 바꾸지 않습니다.** `visibility: 'private'` 는 링크만 만들고
+ *    `shareable:false` 로 표시합니다. 권한이 없으면 `state:'unavailable'` 로 남깁니다.
+ *  - 시트 ID·문서 ID 같은 실제 값은 **저장소에 두지 않습니다.** 런타임 `resolver` 가 만듭니다.
+ */
+
+const LINK_PROVIDER = Object.freeze({
+  OFFICE: 'office',
+  DRIVE: 'drive',
+  DOCS: 'docs',
+  SHEETS: 'sheets',
+  NOTION: 'notion',
+  GITHUB: 'github'
+});
+
+const LINK_STATE = Object.freeze({
+  INTERNAL: 'internal',
+  EXTERNAL: 'external',
+  UNAVAILABLE: 'unavailable'
+});
+
+/** 링크 종류별 URL 규칙. 실제 ID 는 `ref` 로 런타임에 들어옵니다. */
+const URL_BUILDERS = Object.freeze({
+  drive: ref => `https://drive.google.com/file/d/${encodeURIComponent(ref)}/view`,
+  docs: ref => `https://docs.google.com/document/d/${encodeURIComponent(ref)}/edit`,
+  sheets: ref => `https://docs.google.com/spreadsheets/d/${encodeURIComponent(ref)}/edit`,
+  notion: ref => `https://www.notion.so/${String(ref).replace(/[^A-Za-z0-9]/g, '')}`,
+  github: ref => (/^https:\/\/github\.com\//.test(ref) ? ref : `https://github.com/${String(ref).replace(/^\/+/, '')}`)
+});
+
+const PROVIDER_LABEL = Object.freeze({
+  office: 'Office 기록',
+  drive: 'Google Drive',
+  docs: 'Google Docs',
+  sheets: 'Google Sheets',
+  notion: 'Notion',
+  github: 'GitHub'
+});
+
+/**
+ * @param {object} options
+ * @param {(ref:string, provider:string) => ({allowed:boolean, visibility?:string, reason?:string})|null} [options.permission]
+ * @param {(ref:string) => string|null} [options.internalOpener]  내부 열람 경로(있으면 내부 우선)
+ */
+function createResultLinkRegistry({ permission = null, internalOpener = null } = {}) {
+  const artifacts = new Map();
+
+  function keyOf(scope) {
+    return `${scope?.kind ?? 'unknown'}:${scope?.id ?? ''}`;
+  }
+
+  /** 결과물 등록 — 값이 아니라 '어디에 있는지'만 등록합니다. */
+  function register(scope, artifact) {
+    if (!artifact || !artifact.provider) throw new Error('ARTIFACT_PROVIDER_REQUIRED');
+    const list = artifacts.get(keyOf(scope)) ?? [];
+    list.push({ ...artifact });
+    artifacts.set(keyOf(scope), list);
+    return list.length;
+  }
+
+  function link(artifact) {
+    const provider = artifact.provider;
+    const label = artifact.label ?? artifact.ref ?? '결과물';
+    if (provider === LINK_PROVIDER.OFFICE) {
+      return { id: artifact.id ?? artifact.ref ?? label, label, provider, providerLabel: PROVIDER_LABEL.office, state: LINK_STATE.INTERNAL, internal: true, visibility: artifact.visibility ?? 'internal' };
+    }
+    const verdict = typeof permission === 'function' ? permission(artifact.ref, provider) : null;
+    const visibility = verdict?.visibility ?? artifact.visibility ?? 'unknown';
+    if (verdict && verdict.allowed === false) {
+      return { id: artifact.id ?? artifact.ref ?? label, label, provider, providerLabel: PROVIDER_LABEL[provider] ?? provider, state: LINK_STATE.UNAVAILABLE, reason: verdict.reason ?? 'NO_PERMISSION', visibility };
+    }
+    if (typeof internalOpener === 'function' && visibility !== 'public') {
+      const internal = internalOpener(artifact.ref);
+      if (internal) {
+        return { id: artifact.id ?? artifact.ref ?? label, label, provider, providerLabel: PROVIDER_LABEL[provider] ?? provider, state: LINK_STATE.INTERNAL, internal: true, href: internal, visibility };
+      }
+    }
+    const builder = URL_BUILDERS[provider];
+    if (!builder || !artifact.ref) {
+      return { id: artifact.id ?? label, label, provider, providerLabel: PROVIDER_LABEL[provider] ?? provider, state: LINK_STATE.UNAVAILABLE, reason: 'NO_RESOLVER', visibility };
+    }
+    return {
+      id: artifact.id ?? artifact.ref ?? label,
+      label,
+      provider,
+      providerLabel: PROVIDER_LABEL[provider] ?? provider,
+      state: LINK_STATE.EXTERNAL,
+      external: true,
+      href: builder(artifact.ref),
+      visibility,
+      // 비공개 문서는 공유 변경 없이 원본 링크만. 호출자는 이 값을 보고 공유를 바꾸면 안 됩니다.
+      shareable: visibility === 'public'
+    };
+  }
+
+  function artifacts_(scope) {
+    const list = artifacts.get(keyOf(scope));
+    if (!list) return null;
+    return list.map(link);
+  }
+
+  function has(scope) {
+    return artifacts.has(keyOf(scope));
+  }
+
+  return Object.freeze({
+    register,
+    artifacts: artifacts_,
+    has,
+    link,
+    providers: Object.keys(PROVIDER_LABEL)
+  });
+}
+
+/** 업무 근거(evidenceRefs)처럼 문자열만 있는 기록 — 내부 기록으로만 표시합니다. */
+function evidenceArtifacts(refs) {
+  return (Array.isArray(refs) ? refs : [])
+    .filter(ref => typeof ref === 'string' && ref.trim() !== '')
+    .map(ref => ({ id: ref, label: ref, provider: LINK_PROVIDER.OFFICE, visibility: 'internal' }));
+}
+
+  return { LINK_PROVIDER, LINK_STATE, createResultLinkRegistry, evidenceArtifacts };
+});
+
+__def("integration/functional-upgrade/catalog/buildings.mjs", function () {
+  const { BUILDING_MAP, STAFF_MAP } = __req("integration/contract/mapping.mjs");
+  const { buildingPerformanceLink } = __req("contracts/shared-contract.mjs");
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 건물 10곳 카탈로그
+ *
+ * **새로 만든 목록이 아닙니다.** 이미 확정된 두 곳에서만 가져옵니다.
+ *   - 건물 이름·구역·소개·태그·방 배치: `village-s0.html`(포로리 담당, 읽기 전용 참조)의 BUILDINGS
+ *   - 건물·직원 ID 와 상주 직원: `contracts/shared-contract.mjs` + `integration/contract/mapping.mjs`
+ *   - 건물별 데이터 모듈: `modules/data/village-bridge.mjs` 의 BUILDING_MODULES
+ *
+ * 신규 건물을 만들지 않고, 기존 10개 ID·이름을 그대로 씁니다. 3D 씬 ID `life` 는
+ * 계약 ID `lifehouse` 로 옮겨서만 다룹니다(`toContractBuildingId`).
+ */
+
+
+
+
+/** 데이터 브리지의 건물별 모듈(그대로 복사 — 새 매핑을 만들지 않습니다). */
+const BUILDING_MODULES = Object.freeze({
+  hq: Object.freeze(['registry', 'validation', 'kpi', 'revenue']),
+  meeting: Object.freeze(['kpi', 'validation']),
+  poniq: Object.freeze(['kpi']),
+  automation: Object.freeze(['blog']),
+  revenue: Object.freeze(['revenue', 'crm']),
+  learning: Object.freeze(['learning']),
+  investment: Object.freeze(['investment']),
+  cafe: Object.freeze([]),
+  residence: Object.freeze([]),
+  lifehouse: Object.freeze(['mandalart', 'kpi'])
+});
+
+/** 3D 씬(포로리)의 건물 소개·태그·방 배치 — 화면 문구 재사용. `acting` 은 연출 방입니다. */
+const SCENE_BUILDING_COPY = Object.freeze({
+  hq: { name: '본사 오피스', en: 'Headquarters', accent: '#D9553F', tags: ['CEO실', '전략기획실', '사업관리실'], rooms: [['gomdeng', 'CEO실'], ['chati', '전략기획실'], ['mungchi', '사업관리실']], desc: 'CEO실과 전략기획실, 사업관리실이 모인 마을의 중심 건물입니다.' },
+  meeting: { name: '회의센터', en: 'Meeting Center', accent: '#D98C6A', tags: ['대회의실', '전략 회의', '협업 기록'], rooms: [['gomdeng', '전략 회의 (연출)'], ['chati', '전략 회의 (연출)']], desc: '전 직원이 모이는 공용 회의 공간입니다. 라운드 테이블과 대형 화면으로 전략 회의를 엽니다.' },
+  poniq: { name: '포니크 사업관', en: 'PONIQ Business Center', accent: '#D6457F', tags: ['제품 · 물류', '상세페이지', '일정 관리'], rooms: [['porori', '사업관리 데스크'], ['kkoomi', '채널 · 정산 (방문)']], desc: '포니크 브랜드의 제품·물류·상세페이지·일정을 관리하는 사업관입니다.' },
+  automation: { name: '자동화 스튜디오', en: 'Automation Studio', accent: '#128C7E', tags: ['콘텐츠 자동화', '시스템 관제', '배포'], rooms: [['kkoomi', '콘텐츠 데스크'], ['chati', '대량 제작 (방문)']], desc: '콘텐츠 제작과 시스템 관제가 함께 있는 스튜디오입니다.' },
+  revenue: { name: '수익관리센터', en: 'Revenue Management Center', accent: '#E5A21C', tags: ['수익 현황', '정산', '채널별 집계'], rooms: [['mungchi', '정산 확인 (연출)']], desc: '수익 현황과 정산을 한눈에 보는 센터입니다. 채널별 집계는 원본 데이터 연동 후 표시됩니다.' },
+  learning: { name: '러닝센터', en: 'Learning Center', accent: '#3F9C6B', tags: ['AI 학습', '자기계발', '자료 아카이브'], rooms: [['porori', '러닝 데스크']], desc: 'AI 학습과 자기계발을 위한 자료 아카이브입니다.' },
+  investment: { name: '주식연구소', en: 'Investment Research Lab', accent: '#3D6FD0', tags: ['투자 리서치', '포트폴리오', '복기 기록'], rooms: [['buffett', '리서치 데스크'], ['porori', '기록 · 브리핑 (방문)']], desc: '투자 리서치와 복기 기록을 다루는 연구소입니다. 매매 권한은 없고, 분석과 기록만 담당합니다.' },
+  cafe: { name: '카페 라운지', en: 'Cafe Lounge', accent: '#E9735A', tags: ['휴식', '티타임', '비공식 대화'], rooms: [['porori', '테라스 (연출)'], ['kkoomi', '커피 브레이크 (연출)']], desc: '대기 중인 직원이 쉬어 가는 카페입니다.' },
+  residence: { name: '기숙사', en: 'Staff Residence', accent: '#7A6BD0', tags: ['휴게', '교대', '비상 대기'], rooms: [['mungchi', '대기 휴게 (연출)']], desc: '교대 근무와 비상 대기를 위한 휴게 공간입니다.' },
+  lifehouse: { name: 'Life House', en: 'Life House', accent: '#2FA3A8', tags: ['대표 전용', '개인 기록', '비공개'], rooms: [['buffett', '기록 정리 (연출)']], desc: '대표님의 개인 기록을 위한 비공개 공간입니다. 이 화면에는 어떤 개인 정보도 담지 않습니다.' }
+});
+
+/** 건물 패널의 공통 메뉴 4개(모든 건물 동일). */
+const BUILDING_MENUS = Object.freeze([
+  Object.freeze({ id: 'work', label: '업무', hint: '진행 · 승인 · 완료 · 마감' }),
+  Object.freeze({ id: 'reports', label: '보고', hint: '최근 보고 · 결과물' }),
+  Object.freeze({ id: 'performance', label: '실적', hint: 'KPI · 원본 데이터 연결 상태' }),
+  Object.freeze({ id: 'directive', label: '지시', hint: '해당 부서 업무 지시' })
+]);
+
+const STAFF_BY_ID = new Map(STAFF_MAP.map(entry => [entry.contractId, entry]));
+
+/** 상주(홈) 직원 — STAFF_MAP.buildingId 그대로. */
+function homeStaffOf(buildingId) {
+  return STAFF_MAP.filter(entry => entry.buildingId === buildingId).map(entry => ({
+    staffId: entry.contractId,
+    name: entry.name,
+    role: entry.role,
+    department: entry.department,
+    kind: entry.kind,
+    executable: entry.kind === 'staff'
+  }));
+}
+
+/**
+ * 건물 → 부서 자동 선택.
+ *  - 상주 실행 직원이 있으면 그 직원의 부서(중복 제거)를 지시 대상으로 삼습니다.
+ *  - 상주 직원이 없으면 부서를 **지어내지 않고** `none` 으로 둡니다. 화면은 '전체 지시'만 제안합니다.
+ *  - 호출자가 `departmentRouting` 을 주면 그 값을 우선합니다(포로리 쪽 확정 라우팅).
+ */
+function directiveTargetOf(buildingId, departmentRouting = null) {
+  const override = departmentRouting && departmentRouting[buildingId];
+  if (override) {
+    return Array.isArray(override)
+      ? { kind: 'department', departments: [...override], source: 'caller_routing' }
+      : { kind: 'department', departments: [String(override)], source: 'caller_routing' };
+  }
+  const departments = [...new Set(homeStaffOf(buildingId).filter(s => s.executable).map(s => s.department))];
+  if (departments.length > 0) return { kind: 'department', departments, source: 'staff_mapping' };
+  const anyStaff = homeStaffOf(buildingId);
+  if (anyStaff.length > 0) {
+    // 예약(자문)·화면 전용 직원만 있는 건물 — 업무를 배정할 수 없습니다.
+    return { kind: 'none', departments: [], staffIds: [], source: 'no_executable_staff', reason: 'NO_EXECUTABLE_STAFF' };
+  }
+  return { kind: 'none', departments: [], staffIds: [], source: 'no_resident_staff', reason: 'NO_RESIDENT_STAFF' };
+}
+
+/** 카탈로그 10개 — 계약 순서(buildingIds) 그대로. */
+function listBuildings({ departmentRouting = null } = {}) {
+  return BUILDING_MAP.map(entry => {
+    const copy = SCENE_BUILDING_COPY[entry.contractId];
+    const performance = buildingPerformanceLink(entry.contractId);
+    const residents = homeStaffOf(entry.contractId);
+    return Object.freeze({
+      id: entry.contractId,
+      sceneId: entry.sceneId,
+      zone: entry.zone,
+      name: copy.name,
+      en: copy.en,
+      accent: copy.accent,
+      description: copy.desc,
+      tags: [...copy.tags],
+      rooms: copy.rooms.map(([staffId, room]) => ({
+        staffId,
+        name: STAFF_BY_ID.get(staffId)?.name ?? null,
+        room,
+        acting: /\(연출\)/.test(room)
+      })),
+      residents,
+      performance,
+      // 카페·기숙사는 업무 KPI 를 붙이지 않습니다(계약: NO_PERFORMANCE_LINK).
+      performanceApplicable: performance === 'CONNECTED',
+      dataModules: [...(BUILDING_MODULES[entry.contractId] ?? [])],
+      menus: BUILDING_MENUS.map(menu => ({ ...menu })),
+      directive: directiveTargetOf(entry.contractId, departmentRouting),
+      isPrivateArea: ['lifehouse', 'investment', 'revenue', 'mandalart'].includes(entry.contractId)
+    });
+  });
+}
+
+function buildingById(buildingId, options = {}) {
+  const found = listBuildings(options).find(entry => entry.id === buildingId);
+  return found ?? null;
+}
+
+/** 전체 건물 이름·부서 요약(검색·라우팅용, 값 없음). */
+function buildingIndex(options = {}) {
+  return listBuildings(options).map(entry => ({
+    id: entry.id,
+    name: entry.name,
+    zone: entry.zone,
+    residents: entry.residents.map(s => s.name),
+    departments: entry.directive.departments ?? []
+  }));
+}
+
+  return { BUILDING_MODULES, SCENE_BUILDING_COPY, BUILDING_MENUS, homeStaffOf, directiveTargetOf, listBuildings, buildingById, buildingIndex };
+});
+
+__def("integration/functional-upgrade/directives/directive-bridge.mjs", function () {
+  const { STAFF_MAP, staffMapping } = __req("integration/contract/mapping.mjs");
+  const { toContractBuildingId } = __req("contracts/shared-contract.mjs");
+  const { homeStaffOf, directiveTargetOf } = __req("integration/functional-upgrade/catalog/buildings.mjs");
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 업무 지시·승인 연결 (기존 Office 재사용)
+ *
+ * **새 지시 엔진을 만들지 않습니다.** 실제 쓰기는 Office 의 `taskStore.create` ·
+ * `approvalStore.request/decide` · `handoffStore` 가 그대로 합니다. 이 모듈은 세 가지만 합니다.
+ *   1) 대상 자동 선택: 건물 → 부서 / 캐릭터(직원) → 직원 / AI 직원관리 → 전체·부서·직원
+ *   2) 기존 스토어로 넘기기(권한·전이 규칙은 스토어가 판단)
+ *   3) **미연결이면 실행 완료로 표시하지 않기** (`created` 가 비면 `executed:false`)
+ *
+ * `buffett`(예약) · `mungchi`(화면 전용)는 업무 배정 대상이 아닙니다. Office 규칙 그대로입니다.
+ */
+
+
+
+
+
+const DIRECTIVE_SCOPE = Object.freeze({
+  BUILDING: 'building',
+  STAFF: 'staff',
+  DEPARTMENT: 'department',
+  ALL: 'all',
+  AI_STAFF_MANAGEMENT: 'ai_staff_management'
+});
+
+const DIRECTIVE_RESULT = Object.freeze({
+  CREATED: 'created',
+  REFUSED: 'refused',
+  NOT_WIRED: 'not_wired',
+  STORE_ERROR: 'store_error'
+});
+
+const EXECUTABLE = STAFF_MAP.filter(entry => entry.kind === 'staff');
+
+function executableStaffIds(staffIds) {
+  const allowed = new Set(EXECUTABLE.map(entry => entry.contractId));
+  return [...new Set((Array.isArray(staffIds) ? staffIds : []).map(id => staffMapping(id)?.contractId).filter(id => id && allowed.has(id)))];
+}
+
+function createDirectiveBridge({ office = null, departmentRouting = null, clock = () => Date.now() } = {}) {
+  const events = [];
+
+  function staffStoreReady() {
+    return typeof office?.taskStore?.create === 'function';
+  }
+
+  function resolve({ scope = DIRECTIVE_SCOPE.BUILDING, id = null, menuSelection = 'all' } = {}) {
+    if (scope === DIRECTIVE_SCOPE.BUILDING) {
+      const buildingId = toContractBuildingId(id);
+      if (!buildingId) return { kind: 'none', reason: 'UNKNOWN_BUILDING', staffIds: [], departments: [] };
+      const target = directiveTargetOf(buildingId, departmentRouting);
+      if (target.kind === 'department') {
+        const staffIds = EXECUTABLE.filter(entry => target.departments.includes(entry.department)).map(entry => entry.contractId);
+        return { kind: 'department', departments: target.departments, staffIds, buildingId, source: target.source };
+      }
+      return { kind: 'none', reason: target.reason ?? 'NO_RESIDENT_STAFF', buildingId, staffIds: [], departments: [] };
+    }
+
+    if (scope === DIRECTIVE_SCOPE.STAFF) {
+      const staff = staffMapping(id);
+      if (!staff) return { kind: 'none', reason: 'UNKNOWN_STAFF', staffIds: [], departments: [] };
+      if (staff.kind !== 'staff') {
+        return { kind: 'none', reason: 'NO_EXECUTION_PERMISSION', staffId: staff.contractId, staffIds: [], departments: [] };
+      }
+      return { kind: 'staff', staffIds: [staff.contractId], departments: [staff.department], source: 'staff_mapping' };
+    }
+
+    if (scope === DIRECTIVE_SCOPE.DEPARTMENT) {
+      const departments = Array.isArray(id) ? id : [id];
+      const staffIds = EXECUTABLE.filter(entry => departments.includes(entry.department)).map(entry => entry.contractId);
+      return staffIds.length
+        ? { kind: 'department', departments, staffIds, source: 'department_filter' }
+        : { kind: 'none', reason: 'NO_STAFF_IN_DEPARTMENT', staffIds: [], departments };
+    }
+
+    if (scope === DIRECTIVE_SCOPE.AI_STAFF_MANAGEMENT) {
+      // AI 직원관리 — 전체 / 부서 / 직원 중 고른 값만 씁니다.
+      if (menuSelection === 'all') return { kind: 'all', staffIds: EXECUTABLE.map(entry => entry.contractId), departments: [], source: 'ai_staff_all' };
+      if (Array.isArray(menuSelection?.staffIds)) {
+        const staffIds = executableStaffIds(menuSelection.staffIds);
+        return staffIds.length
+          ? { kind: 'staff', staffIds, departments: [], source: 'ai_staff_selection' }
+          : { kind: 'none', reason: 'NO_EXECUTABLE_SELECTION', staffIds: [], departments: [] };
+      }
+      if (Array.isArray(menuSelection?.departments)) {
+        return resolve({ scope: DIRECTIVE_SCOPE.DEPARTMENT, id: menuSelection.departments });
+      }
+      return { kind: 'none', reason: 'NO_SELECTION', staffIds: [], departments: [] };
+    }
+
+    return { kind: 'none', reason: 'UNKNOWN_SCOPE', staffIds: [], departments: [] };
+  }
+
+  /**
+   * 기존 Office 업무 스토어로 지시를 넘깁니다.
+   * 스토어가 없거나 대상이 없으면 **아무것도 만들지 않고** 실행 완료로도 표시하지 않습니다.
+   */
+  function submit({ scope, id, menuSelection, title, description = '', priority = 'normal', dueAt = null } = {}) {
+    const cleanTitle = String(title ?? '').trim();
+    const target = resolve({ scope, id, menuSelection });
+    const base = { target, title: cleanTitle, requestedAt: new Date(clock()).toISOString() };
+
+    if (!cleanTitle) {
+      return { ...base, status: DIRECTIVE_RESULT.REFUSED, executed: false, reason: 'TITLE_REQUIRED', created: [] };
+    }
+    if (target.kind === 'none' || target.staffIds.length === 0) {
+      return { ...base, status: DIRECTIVE_RESULT.REFUSED, executed: false, reason: target.reason ?? 'NO_TARGET', created: [] };
+    }
+    if (!staffStoreReady()) {
+      return { ...base, status: DIRECTIVE_RESULT.NOT_WIRED, executed: false, reason: 'OFFICE_TASK_STORE_NOT_CONNECTED', created: [] };
+    }
+
+    const created = [];
+    const errors = [];
+    for (const staffId of target.staffIds) {
+      try {
+        const task = office.taskStore.create({ title: cleanTitle, description, assigneeId: staffId, priority, dueAt });
+        created.push({ taskId: task.id, staffId: task.assigneeId, status: task.status });
+      } catch (error) {
+        errors.push({ staffId, code: typeof error?.message === 'string' ? error.message : 'STORE_ERROR' });
+      }
+    }
+
+    const result = {
+      ...base,
+      status: created.length > 0 ? DIRECTIVE_RESULT.CREATED : DIRECTIVE_RESULT.STORE_ERROR,
+      // 만들어졌을 때만 실행으로 셉니다. 실패한 직원은 errors 에 남습니다.
+      executed: created.length > 0,
+      created,
+      errors
+    };
+    events.push(Object.freeze({ type: 'directive.submitted', ...result }));
+    return result;
+  }
+
+  /** 승인 요청도 기존 승인 스토어를 그대로 씁니다(업무가 승인 대기 상태일 때만). */
+  function requestApproval({ taskId, requestedBy, category = null, description = '' } = {}) {
+    if (typeof office?.approvalStore?.request !== 'function') {
+      return { status: DIRECTIVE_RESULT.NOT_WIRED, executed: false, reason: 'OFFICE_APPROVAL_STORE_NOT_CONNECTED' };
+    }
+    try {
+      const approval = office.approvalStore.request({ taskId, requestedBy, ...(category ? { category } : {}), description });
+      return { status: 'requested', executed: true, approval };
+    } catch (error) {
+      return { status: DIRECTIVE_RESULT.STORE_ERROR, executed: false, code: typeof error?.message === 'string' ? error.message : 'STORE_ERROR' };
+    }
+  }
+
+  /** 반려·승인도 기존 `decide` 로만(권한 판정은 Office authorizer). */
+  async function decide({ approvalId, status, note = '' } = {}) {
+    if (typeof office?.approvalStore?.decide !== 'function') {
+      return { status: DIRECTIVE_RESULT.NOT_WIRED, executed: false, reason: 'OFFICE_APPROVAL_STORE_NOT_CONNECTED' };
+    }
+    try {
+      const approval = await office.approvalStore.decide(approvalId, { status, note });
+      return { status: 'decided', executed: true, approval };
+    } catch (error) {
+      return { status: DIRECTIVE_RESULT.STORE_ERROR, executed: false, code: typeof error?.message === 'string' ? error.message : 'STORE_ERROR' };
+    }
+  }
+
+  /** 인수인계도 기존 스토어가 있으면 그대로(없으면 미연결). */
+  function handoff({ taskId, fromStaffId, toStaffId, reason = '' } = {}) {
+    if (typeof office?.handoffStore?.request !== 'function') {
+      return { status: DIRECTIVE_RESULT.NOT_WIRED, executed: false, reason: 'OFFICE_HANDOFF_STORE_NOT_CONNECTED' };
+    }
+    try {
+      const record = office.handoffStore.request({ taskId, fromStaffId, toStaffId, reason });
+      return { status: 'requested', executed: true, handoff: record };
+    } catch (error) {
+      return { status: DIRECTIVE_RESULT.STORE_ERROR, executed: false, code: typeof error?.message === 'string' ? error.message : 'STORE_ERROR' };
+    }
+  }
+
+  return Object.freeze({
+    resolve,
+    submit,
+    requestApproval,
+    decide,
+    handoff,
+    events: () => events.map(event => ({ ...event })),
+    capabilities: Object.freeze({
+      taskStore: staffStoreReady(),
+      approvalStore: typeof office?.approvalStore?.request === 'function',
+      handoffStore: typeof office?.handoffStore?.request === 'function'
+    }),
+    homeStaffOf
+  });
+}
+
+  return { DIRECTIVE_SCOPE, DIRECTIVE_RESULT, createDirectiveBridge };
+});
+
+__def("integration/functional-upgrade/staff/staff-profile.mjs", function () {
+  const { STAFF_MENUS, STAFF_ITEMS, ITEM_STATE } = __req("integration/functional-upgrade/catalog/items.mjs");
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 직원 프로필 모듈
+ *
+ * 4메뉴(프로필·업무·보고·이력)와 13표시항목의 **틀**을 소유합니다.
+ * 값은 `compose/office-compose.mjs` 가 기존 스토어에서만 채우고, 여기서는 검사만 합니다.
+ *
+ *  - 데이터가 없으면 `미연결` · `미확인` · `—` (임의 추정·생성 금지)
+ *  - 직원 ID·직급·역할·상태 계약은 공통 계약 그대로
+ */
+
+
+
+
+
+const STAFF_ITEM_COUNT = 13;
+const STAFF_MENU_COUNT = 4;
+
+/** 메뉴별 항목 묶음 — 화면은 이 묶음만 그립니다. */
+function groupStaffItems(view) {
+  const groups = {};
+  for (const menu of STAFF_MENUS) {
+    groups[menu.id] = (view?.items ?? []).filter(item => item.menu === menu.id);
+  }
+  return groups;
+}
+
+/** 13항목이 하나도 빠지지 않았는지. 빠졌으면 그 키를 돌려줍니다. */
+function missingStaffItems(view) {
+  const have = new Set((view?.items ?? []).map(item => item.key));
+  return STAFF_ITEMS.filter(definition => !have.has(definition.key)).map(definition => definition.key);
+}
+
+/**
+ * 프로필 뷰 불변식 검사.
+ * - 메뉴 4개 · 항목 13개
+ * - 값이 없는 항목은 state 가 ok 가 아니고, 값은 미연결/미확인/— 중 하나
+ * - 토큰·진행률은 숫자를 지어내지 않았는지(호출자가 provider 를 주지 않았으면 unlinked)
+ */
+function inspectStaffView(view, { tokensConnected = false } = {}) {
+  const issues = [];
+  if (!view) return { ok: false, issues: ['VIEW_MISSING'] };
+  if ((view.menus ?? []).length !== STAFF_MENU_COUNT) issues.push('MENU_COUNT');
+  if ((view.items ?? []).length !== STAFF_ITEM_COUNT) issues.push('ITEM_COUNT');
+  for (const key of missingStaffItems(view)) issues.push(`MISSING_${key.toUpperCase()}`);
+  const byKey = new Map((view.items ?? []).map(item => [item.key, item]));
+  const tokenItem = byKey.get('tokens');
+  if (tokenItem && !tokensConnected && tokenItem.state === ITEM_STATE.OK) issues.push('TOKENS_WITHOUT_PROVIDER');
+  const progress = byKey.get('progress');
+  if (progress && progress.state === ITEM_STATE.OK && !Number.isFinite(progress.value)) issues.push('PROGRESS_NOT_A_NUMBER');
+  return { ok: issues.length === 0, issues };
+}
+
+  return { STAFF_MENUS, STAFF_ITEMS, STAFF_ITEM_COUNT, STAFF_MENU_COUNT, groupStaffItems, missingStaffItems, inspectStaffView };
+});
+
+__def("integration/functional-upgrade/tasks/task-detail.mjs", function () {
+  const { TASK_ITEMS, ITEM_STATE, VIEW_KIND } = __req("integration/functional-upgrade/catalog/items.mjs");
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE | 업무 상세 모듈
+ *
+ * 업무는 **고유 ID(`task.id`)** 로만 상세를 엽니다. 같은 ID 는 같은 상세 뷰 하나입니다
+ * (`panel-core.mjs` 의 `focus()` 가 중복 상세를 만들지 않습니다).
+ * 13항목의 값은 `compose/office-compose.mjs` 가 Office 업무 스토어에서 그대로 가져옵니다.
+ */
+
+
+
+
+
+const TASK_ITEM_COUNT = 13;
+const detailKey = taskId => `${VIEW_KIND.TASK}:${String(taskId ?? '')}`;
+
+/** 같은 업무 ID 인지 — 네비게이션에서 중복 상세를 막을 때 씁니다. */
+function isSameTaskView(a, b) {
+  return Boolean(a && b && a.kind === VIEW_KIND.TASK && b.kind === VIEW_KIND.TASK && String(a.id) === String(b.id));
+}
+
+/** 13항목 누락 검사 + 진행률 규칙(완료 외에는 부분 진행률을 만들지 않음). */
+function inspectTaskView(result) {
+  const issues = [];
+  if (!result || result.status !== 'OK') return { ok: false, status: result?.status ?? 'NO_RESULT', issues: ['NOT_FOUND'] };
+  const view = result.task;
+  if ((view.items ?? []).length !== TASK_ITEM_COUNT) issues.push('ITEM_COUNT');
+  const byKey = new Map((view.items ?? []).map(item => [item.key, item]));
+  for (const definition of TASK_ITEMS) if (!byKey.has(definition.key)) issues.push(`MISSING_${definition.key.toUpperCase()}`);
+  const id = byKey.get('id');
+  if (!id || id.state !== ITEM_STATE.OK || !id.value) issues.push('ID_REQUIRED');
+  const progress = byKey.get('progress');
+  const rawProgress = progress?.value;
+  const percent = Number.isFinite(rawProgress) ? rawProgress : (Number.isFinite(rawProgress?.percent) ? rawProgress.percent : null);
+  const progressNote = progress?.note ?? rawProgress?.note ?? null;
+  if (progress?.state === ITEM_STATE.OK && percent !== null && percent !== 100 && !progressNote) issues.push('PARTIAL_PROGRESS_WITHOUT_BASIS');
+  if (progress?.state === ITEM_STATE.OK && percent === null && !progressNote) issues.push('PROGRESS_WITHOUT_BASIS');
+  return { ok: issues.length === 0, issues, status: result.status };
+}
+
+/** 결과물 링크가 붙을 자리(요구사항 5) — 13항목 중 12번. */
+function resultsItem(view) {
+  return (view?.items ?? []).find(item => item.key === 'results') ?? null;
+}
+
+  return { TASK_ITEMS, TASK_ITEM_COUNT, detailKey, isSameTaskView, inspectTaskView, resultsItem };
+});
+
+__def("integration/functional-upgrade/preview/preview-data.mjs", function () {
+
+/**
+ * VILLAGE-FUNCTIONAL-UPGRADE / INVESTMENT-CENTER | 미리보기용 합성 데이터
+ *
+ * **모든 값은 합성 예시입니다.** 실제 보유종목·금액·이메일·시트 ID 가 아닙니다.
+ * 구조만 실제 `주식수익률` 탭과 같게 만들어, 파서·화면·테스트가 같은 경로를 지나가게 합니다.
+ */
+
+const AT = '2026-12-01T09:05:00.000Z';
+const DAY = '2026-12-01';
+
+/** `주식수익률` 탭 모양(합성) — 실보유 · 시뮬레이션 · 실현수익 · 관심종목 블록. */
+const DEMO_SHEET_VALUES = [
+  [],
+  ['', '실시간 현재가 반영', '', '', '', '', '', '', '', '', '', '', '', '실시간 현재가 반영'],
+  ['', '종목명', '티거', '매입가', '수량', '현재가(자동)', '매입금액', '평가금액', '평가손익', '수익률', '', '', '', '종목명', '티거', '매입가', '수량', '현재가(자동)'],
+  ['', '예시전자', 'KRX:000001', '70,000', '30', '75,000', '2,100,000', '2,250,000', '150,000', '7.14%', '', '', '', '예시소재', 'KRX:000009', '', '', '4,200'],
+  ['', '예시화학', 'KRX:000002', '120,000', '10', '108,000', '1,200,000', '1,080,000', '-120,000', '-10.00%'],
+  ['', '', '', '', '', '', '3,300,000', '3,330,000', '30,000'],
+  [],
+  ['', ' 시뮬레이션'],
+  ['', '종목명', '티거', '매입가', '수량', '현재가(수동)', '매입금액', '평가금액', '평가손익', '수익률'],
+  ['', '예시바이오', 'KRX:000003', '50,000', '20', '62,000', '1,000,000', '1,240,000', '240,000', '24.00%'],
+  [],
+  ['', '실현수익', '', '', '', '', '', '', '', '1,450,000'],
+  ['', '종목명', '티거', '매입가', '수량', '매도 가격', '매입금액', '평가금액', '수수료', '평가손익', '수익률'],
+  ['03/12', '예시전자', 'KRX:000001', '62,000', '20', '70,000', '1,240,000', '1,400,000', '1,400', '158,600', '12.79%'],
+  ['04/02', '예시화학', 'KRX:000002', '110,000', '12', '125,000', '1,320,000', '1,500,000', '1,500', '178,500', '13.52%'],
+  ['05/21', '예시소재', 'KRX:000009', '4,000', '300', '4,600', '1,200,000', '1,380,000', '1,380', '178,620', '14.89%']
+];
+
+/** 합성 시세 — `source: demo_fixture`, `delay: close`. 실데이터로 오인될 수 없습니다. */
+const DEMO_INDEX_QUOTES = {
+  KOSPI: { symbol: 'KOSPI', price: 2548.31, change: 12.4, changeRate: 0.49, delay: 'close', asOf: AT, source: 'demo_fixture', synthetic: true, status: 'ok' },
+  KOSDAQ: { symbol: 'KOSDAQ', price: 742.18, change: -3.1, changeRate: -0.42, delay: 'close', asOf: AT, source: 'demo_fixture', synthetic: true, status: 'ok' },
+  NASDAQ: { symbol: 'NASDAQ', price: 18240.5, change: 88.2, changeRate: 0.49, delay: 'delayed', asOf: AT, source: 'demo_fixture', synthetic: true, status: 'ok' },
+  USDKRW: { symbol: 'USDKRW', price: 1382.5, change: 4.2, changeRate: 0.3, delay: 'delayed', asOf: AT, source: 'demo_fixture', synthetic: true, status: 'ok' }
+};
+
+const DEMO_INDEX_SERIES = {
+  KOSPI: [{ at: '10:00', value: 2530 }, { at: '11:00', value: 2538 }, { at: '12:00', value: 2533 }, { at: '13:00', value: 2545 }, { at: '15:30', value: 2548.31 }],
+  KOSDAQ: [{ at: '10:00', value: 748 }, { at: '11:00', value: 745 }, { at: '12:00', value: 750 }, { at: '13:00', value: 744 }, { at: '15:30', value: 742.18 }],
+  NASDAQ: [{ at: '10:00', value: 18100 }, { at: '11:00', value: 18150 }, { at: '12:00', value: 18300 }, { at: '13:00', value: 18220 }, { at: '15:30', value: 18240.5 }],
+  USDKRW: [{ at: '10:00', value: 1378 }, { at: '11:00', value: 1380 }, { at: '12:00', value: 1381 }, { at: '13:00', value: 1383 }, { at: '15:30', value: 1382.5 }]
+};
+
+const DEMO_MARKET_EXTRAS = {
+  asOf: AT,
+  marketState: { status: 'OK', label: '장 마감', kospi: 'close', nasdaq: 'close', asOf: AT, source: 'demo_fixture' },
+  calendar: [
+    { date: '12-03', title: '미국 고용보고서 발표', importance: 'high', source: 'demo_fixture' },
+    { date: '12-10', title: '국내 기준금리 결정', importance: 'high', source: 'demo_fixture' }
+  ],
+  news: [
+    { title: '예시 뉴스 — 반도체 업종 수출 지표 개선', publisher: '예시일보', at: AT, url: null },
+    { title: '예시 뉴스 — 환율 변동성 확대', publisher: '예시경제', at: AT, url: null }
+  ],
+  disclosures: [
+    { title: '예시 공시 — 분기 실적 공시', company: '예시전자', ticker: 'KRX:000001', source: 'DART', at: AT, important: true },
+    { title: '예시 공시 — 자사주 취득 결정', company: '예시화학', ticker: 'KRX:000002', source: 'KIND', at: AT, important: false }
+  ],
+  risks: [
+    { title: '환율 급변 위험', level: 'medium', note: '원·달러 변동성 확대', basis: 'demo_fixture' },
+    { title: '반도체 업황 둔화', level: 'low', note: '재고 지표 확인 필요', basis: 'demo_fixture' }
+  ]
+};
+
+const DEMO_REPORTS = [
+  { id: 'r-pre-1', type: 'pre_market', title: '예시 장전 보고 — 지수 갭 예상', at: AT, author: 'buffett', body: '합성 예시 보고입니다.' },
+  { id: 'r-post-1', type: 'post_market', title: '예시 장후 보고 — 수급 정리', at: '2026-12-01T07:30:00.000Z', author: 'buffett', body: '합성 예시 보고입니다.' },
+  { id: 'r-sym-1', type: 'per_symbol', title: '예시전자 실적 리뷰', at: '2026-11-30T00:10:00.000Z', author: 'buffett', symbol: 'KRX:000001', body: '합성 예시 보고입니다.' },
+  { id: 'r-disc-1', type: 'disclosure', title: '예시 공시 코멘트', at: '2026-11-29T02:00:00.000Z', author: 'buffett', symbol: 'KRX:000001', disclosureSource: 'DART', body: '합성 예시 보고입니다.' },
+  { id: 'r-risk-1', type: 'risk', title: '예시 위험 점검 — 환율', at: '2026-11-28T02:00:00.000Z', author: 'buffett', body: '합성 예시 보고입니다.' },
+  { id: 'r-week-1', type: 'weekly', title: '예시 주간 리뷰', at: '2026-11-27T10:00:00.000Z', author: 'buffett', body: '합성 예시 보고입니다.' },
+  { id: 'r-month-1', type: 'monthly', title: '예시 월간 리뷰', at: '2026-11-30T23:00:00.000Z', author: 'buffett', body: '합성 예시 보고입니다.' },
+  { id: 'r-watch-1', type: 'watchlist', title: '예시 관심종목 점검', at: '2026-11-26T05:00:00.000Z', author: 'buffett', body: '합성 예시 보고입니다.' }
+];
+
+const DEMO_INVESTMENT_INPUT = {
+  dataMode: 'demo',
+  approved: false,
+  sheetValues: DEMO_SHEET_VALUES,
+  sheetReadAt: AT,
+  sheetSource: 'demo_fixture',
+  indexQuotes: DEMO_INDEX_QUOTES,
+  indexSeries: DEMO_INDEX_SERIES,
+  marketExtras: DEMO_MARKET_EXTRAS,
+  reports: DEMO_REPORTS,
+  flows: { deposits: 12_000_000, withdrawals: 1_000_000, netContributions: 11_000_000, source: 'demo_fixture', asOf: AT },
+  dividends: { total: 96_000, source: 'demo_fixture', asOf: AT, entries: [{ ticker: 'KRX:000001', name: '예시전자', at: '2026-11-27', amount: 96_000, source: 'demo_fixture' }] },
+  targets: { annualReturn: 2_000_000, annualAsset: 20_000_000, year: 2027, monthsElapsed: 11 },
+  history: { points: [{ period: '2026-07', value: 780_000 }, { period: '2026-08', value: 910_000 }, { period: '2026-09', value: 1_020_000 }, { period: '2026-10', value: 1_180_000 }, { period: '2026-11', value: 1_350_000 }], previousValue: 3_150_000, source: 'demo_fixture', asOf: AT },
+  mandalaKpi: { goalId: 'M27-07-02', title: '예시 — 투자 수익 목표', target: 2_000_000, measured: 1_546_000, progress: 77.3, source: 'demo_fixture' },
+  journalEntries: [
+    { id: 'j1', at: '2026-11-20T00:30:00.000Z', ticker: 'KRX:000001', title: '예시전자 분할 매수 계획', decision: '관망', reason: '실적 발표 전 변동성', source: 'demo_fixture' }
+  ],
+  dividendEvents: [
+    { ticker: 'KRX:000001', name: '예시전자', exDate: '2026-12-15', payDate: '2026-12-28', amount: null, source: 'demo_fixture', status: 'confirmed' }
+  ],
+  yearlyTargets: [
+    { year: 2026, amount: 15_000_000, actual: 14_200_000, source: 'demo_fixture' },
+    { year: 2027, amount: 20_000_000, actual: null, source: 'demo_fixture' }
+  ],
+  stockDisclosures: [
+    { ticker: 'KRX:000001', company: '예시전자', title: '예시 공시 — 실적 발표', at: AT, source: 'DART', important: true }
+  ],
+  clock: () => Date.parse('2026-12-02T00:05:00+09:00')
+};
+
+/* ------------------------------------------------------------------ *
+ * Office(건물·직원·업무) 합성 데이터 — 스토어 모양만 같은 평범한 객체
+ * ------------------------------------------------------------------ */
+const task = (over = {}) => ({
+  id: 'demo-task',
+  title: '예시 업무',
+  description: '합성 예시 업무입니다.',
+  assigneeId: 'kkomi',
+  projectId: 'ai-village',
+  goalIds: [],
+  priority: 'normal',
+  status: 'in_progress',
+  dueAt: null,
+  createdAt: '2026-11-28T01:00:00.000Z',
+  updatedAt: '2026-12-01T01:00:00.000Z',
+  completedAt: null,
+  approvalRequired: true,
+  evidenceRefs: [],
+  history: [{ from: null, to: 'pending', timestamp: '2026-11-28T01:00:00.000Z' }, { from: 'pending', to: 'in_progress', timestamp: '2026-11-29T01:00:00.000Z' }],
+  ...over
+});
+
+const DEMO_OFFICE = {
+  taskStore: {
+    list: () => [
+      task({ id: 'demo-task-1', title: '예시 — 12월 콘텐츠 캘린더 정리', assigneeId: 'kkomi', status: 'in_progress', dueAt: '2026-12-04T10:00:00.000Z', goalIds: ['M27-04-01'], evidenceRefs: ['office:demo-1'] }),
+      task({ id: 'demo-task-2', title: '예시 — 신규 상세페이지 카피 검수', assigneeId: 'porori', status: 'review', dueAt: '2026-12-03T09:00:00.000Z' }),
+      task({ id: 'demo-task-3', title: '예시 — 승인 대기 결재함 정리', assigneeId: 'gomdeng', status: 'approval_pending', dueAt: '2026-12-02T05:00:00.000Z' }),
+      task({ id: 'demo-task-4', title: '예시 — 주간 브리핑 초안', assigneeId: 'chatty', status: 'completed', completedAt: '2026-11-30T09:00:00.000Z' }),
+      task({ id: 'demo-task-5', title: '예시 — 학습 노트 아카이빙', assigneeId: 'porori', status: 'completed', completedAt: '2026-11-29T10:00:00.000Z' })
+    ]
+  },
+  approvalStore: {
+    list: () => [
+      { id: 'demo-approval-1', taskId: 'demo-task-3', category: 'task_completion', status: 'pending', requestedBy: 'gomdeng', createdAt: '2026-12-01T02:00:00.000Z' }
+    ]
+  },
+  staffStore: {
+    list: () => [
+      { id: 'gomdeng', name: '곰뎅', department: '경영총괄실', effectiveStatus: 'reviewing', statusLabel: '검토 중', isStale: false, reportedBuildingId: 'hq', lastReportedAt: '2026-12-01T08:40:00.000Z', source: 'agent_report' },
+      { id: 'chatty', name: '채티', department: '전략기획실', effectiveStatus: 'idle', statusLabel: '업무 대기', isStale: false, reportedBuildingId: 'hq', lastReportedAt: '2026-12-01T08:10:00.000Z', source: 'agent_report' },
+      { id: 'kkomi', name: '꼬미', department: '콘텐츠마케팅부', effectiveStatus: 'working', statusLabel: '업무 중', isStale: false, reportedBuildingId: 'automation', lastReportedAt: '2026-12-01T08:55:00.000Z', source: 'agent_report' },
+      { id: 'porori', name: '포로리', department: '콘텐츠사업부', effectiveStatus: 'unknown', statusLabel: '상태 미확인', isStale: true, reportedBuildingId: null, lastReportedAt: null, source: null }
+    ]
+  },
+  activityLog: {
+    list: ({ staffId } = {}) => [
+      { type: 'task.status_changed', staffId, taskId: 'demo-task-1', occurredAt: '2026-12-01T01:00:00.000Z' },
+      { type: 'approval.requested', staffId, taskId: 'demo-task-3', occurredAt: '2026-12-01T02:00:00.000Z' }
+    ].filter(item => !staffId || item.staffId === staffId)
+  }
+};
+
+/** Data 스냅샷(합성) — 건물 실적 카드가 '연결' 상태를 보여 주기 위한 최소값. */
+const DEMO_DATA_SNAPSHOT = {
+  connection: { status: 'connected', contractStatus: 'connected', checkedAt: AT, errorSources: [] },
+  metrics: [
+    { scope: 'business', sourceId: 'kpi', metric: 'tasks_done', value: 12, unit: 'count', period: '2026-11', sourceObservedAt: AT },
+    { scope: 'business', sourceId: 'kpi', metric: 'tasks_verified', value: 9, unit: 'count', period: '2026-11', sourceObservedAt: AT },
+    { scope: 'business', sourceId: 'blog', metric: 'published', value: 14, unit: 'count', period: '2026-11', sourceObservedAt: AT },
+    { scope: 'business', sourceId: 'revenue', metric: 'observed_balance', value: 3500000, unit: 'krw', period: '2026-11', sourceObservedAt: AT },
+    { scope: 'business', sourceId: 'crm', metric: 'channel_count', value: 3, unit: 'count', period: '2026-11', sourceObservedAt: AT }
+  ]
+};
+
+/** 버핏 보고(직원 패널의 '최근 보고') · 건물 보고. */
+const DEMO_REPORTS_PROVIDER = {
+  forBuilding: id => (id === 'investment' ? [{ id: 'rb-1', title: '예시 — 주식연구소 주간 리서치', summary: '합성 예시 보고입니다.', source: 'buffett', at: AT }] : null),
+  forStaff: id => (id === 'buffett'
+    ? [{ id: 'rs-1', title: '예시 — 장전 보고', summary: '합성 예시 보고입니다.', source: 'buffett', at: AT }]
+    : null)
+};
+
+  return { DEMO_SHEET_VALUES, DEMO_INDEX_QUOTES, DEMO_INDEX_SERIES, DEMO_MARKET_EXTRAS, DEMO_REPORTS, DEMO_INVESTMENT_INPUT, DEMO_OFFICE, DEMO_DATA_SNAPSHOT, DEMO_REPORTS_PROVIDER };
+});
+  window.__previewBundle = { entry: "integration/functional-upgrade/preview/entry.mjs", modules: Object.keys(__mods) };
+  __req("integration/functional-upgrade/preview/entry.mjs").start();
+})();
+</script>
+<!-- build 2026-12-01T15:36:08.091Z · self-contained · no external requests -->
+</body>
+</html>

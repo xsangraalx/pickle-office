@@ -3,6 +3,7 @@
  *
  *   node integration/scripts/run-tests.mjs          # 통합 7파일 + 접근제어 9파일
  *   node integration/scripts/run-tests.mjs --all    # + Data 16 · Office 18 · 계약 1 회귀
+ *   (VILLAGE-FUNCTIONAL-UPGRADE · INVESTMENT-CENTER 테스트는 폴더가 있으면 두 모드 모두 포함)
  *
  * 각 파일은 마지막 줄에 `ALL n TEST GROUPS PASSED` 를 찍고 exit 0 이어야 합니다.
  */
@@ -25,6 +26,12 @@ const accessControl = fs.existsSync(accessControlDir)
   ? fs.readdirSync(accessControlDir).filter(name => name.endsWith('.test.mjs')).sort().map(name => `tests/access-control/${name}`)
   : [];
 
+/* VILLAGE-FUNCTIONAL-UPGRADE · INVESTMENT-CENTER — 새 모듈 테스트(폴더가 있으면 항상 포함). */
+const listDir = dir => (fs.existsSync(path.join(repo, dir))
+  ? fs.readdirSync(path.join(repo, dir)).filter(name => name.endsWith('.test.mjs')).sort().map(name => `${dir}/${name}`)
+  : []);
+const functional = [...listDir('tests/functional-upgrade'), ...listDir('tests/investment-center')];
+
 const extra = all
   ? [
     ...fs.readdirSync(path.join(repo, 'tests/data')).filter(name => name.endsWith('.test.mjs')).sort().map(name => `tests/data/${name}`),
@@ -33,7 +40,7 @@ const extra = all
   ]
   : [];
 
-const files = [...integration, ...accessControl, ...extra];
+const files = [...integration, ...accessControl, ...functional, ...extra];
 let failed = 0;
 const rows = [];
 

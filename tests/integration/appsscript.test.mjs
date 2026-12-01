@@ -21,7 +21,9 @@ const API_KEY = 'public-web-api-key';
 const SHEET_ID = 'sheet-id-not-printed';
 const EMAIL = 'owner@example.test';
 const HASH = crypto.createHash('sha256').update(EMAIL, 'utf8').digest('hex');
-const NOW = Date.UTC(2026, 11, 1, 12, 0, 0);
+// 고정 날짜를 쓰면 그 날이 지난 뒤 만료 검사가 먼저 걸려 테스트가 시간에 따라 깨집니다.
+// 토큰 만료 판정은 실제 시계(Code.gs 의 Date.now)와 같은 기준을 써야 합니다.
+const NOW = Date.now();
 
 const b64u = value => Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
 

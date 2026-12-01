@@ -16,7 +16,9 @@ import { createFakeDocument, createFakeStorage } from './fake-dom.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
 const PROJECT = FIREBASE_PUBLIC_CONFIG.projectId;
-const NOW = Date.UTC(2026, 11, 1, 12, 0, 0);
+// 부트 스크립트는 실제 시계로 토큰 만료를 봅니다. 고정 날짜는 그 날이 지나면 만료로 판정되어
+// 시나리오가 흔들리므로, 실행 시각 기준으로 만료를 잡습니다.
+const NOW = Date.now();
 const ALLOWED_EMAIL = 'allowed.owner@example.test';
 
 const scenario = process.argv[2] || 'locked';

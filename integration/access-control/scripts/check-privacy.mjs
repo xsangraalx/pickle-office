@@ -27,7 +27,13 @@ export const SCAN_PATHS = Object.freeze([
   'integration/docs/VILLAGE-ACCESS-CONTROL.md',
   'js/village-access-boot.js',
   'js/village-firebase-config.mjs',
-  'tests/access-control'
+  'tests/access-control',
+  // VILLAGE-FUNCTIONAL-UPGRADE / INVESTMENT-CENTER — 새 모듈과 미리보기도 같은 기준으로 검사합니다.
+  'integration/functional-upgrade',
+  'integration/investment-center',
+  'integration/preview',
+  'tests/functional-upgrade',
+  'tests/investment-center'
 ]);
 
 const PATTERNS = Object.freeze([
