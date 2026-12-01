@@ -3980,15 +3980,6 @@ const ANCHORS = [];
       localPosition: { x: 0, y: 0, z: b.d / 2 + 0.4 }, localRotation: { x: 0, y: Math.PI, z: 0 },
       approachPosition: { x: 0, y: 0, z: b.d / 2 + 1.9 } });
   });
-  /* NAV — 건물별 문·내부 노드 추가 (기존 스키마 유지) */
-  BUILDINGS.forEach(b => {
-    if (b.id === 'hq') return;
-    const door = toWorld(b, 0, 0, b.d / 2 + 1.55);
-    NAV.nodes.push({ id: b.id + '.door', x: +door.x.toFixed(2), z: +door.z.toFixed(2) });
-    NAV.nodes.push({ id: b.id + '.inside', buildingId: b.id, local: { x: 0, z: 0.6 } });
-    NAV.edges.push({ from: 'plaza', to: b.id + '.door', width: 2.5, slope: 0 });
-    NAV.edges.push({ from: b.id + '.door', to: b.id + '.inside', width: 1.4, slope: 0.03 });
-  });
 })();
 
 const COLLIDERS = BUILDINGS.map(b => ({
@@ -4017,6 +4008,16 @@ const NAV = {
     { from: 'hq.stair.bottom', to: 'hq.stair.top', width: 1.2, slope: 28.8, note: '계단 경사 30° 이하 유지' }
   ]
 };
+
+/* S1-C: 건물별 문·내부 노드를 NAV 그래프에 추가 (기존 스키마 유지) */
+BUILDINGS.forEach(b => {
+  if (b.id === 'hq') return;
+  const door = toWorld(b, 0, 0, b.d / 2 + 1.55);
+  NAV.nodes.push({ id: b.id + '.door', x: +door.x.toFixed(2), z: +door.z.toFixed(2) });
+  NAV.nodes.push({ id: b.id + '.inside', buildingId: b.id, local: { x: 0, z: 0.6 } });
+  NAV.edges.push({ from: 'plaza', to: b.id + '.door', width: 2.5, slope: 0 });
+  NAV.edges.push({ from: b.id + '.door', to: b.id + '.inside', width: 1.4, slope: 0.03 });
+});
 
 /* ---------- S0-17 계측 ---------- */
 const perf = {
