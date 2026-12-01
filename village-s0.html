@@ -3766,7 +3766,7 @@ function plDemo() { return Boolean(SYSTEM.ready && SYSTEM.demo); }
 function plDataset() {
   const demo = plDemo();
   const yy = String(PL_STATE.year).slice(2);
-  const areas = PL_AREA_IDS.map((id, i) => ({ id, title: demo ? `합성 영역 ${String(i + 1).padStart(2, '0')}` : null }));
+  const areas = PL_AREA_IDS.map((id, i) => ({ id, title: demo ? `합성 ${String(i + 1).padStart(2, '0')}` : null }));
   const goals = [];
   areas.forEach((area, i) => {
     for (let s = 1; s <= 8; s++) {
@@ -3867,7 +3867,8 @@ function plCellHTML(cell) {
   if (cell.kind === 'center') return `<div class="mcell center">${cell.text ? plX(cell.text) : '중심 목표<br>미연결'}</div>`;
   if (cell.kind === 'goal') {
     const g = cell.goal;
-    return `<button class="mcell goal" type="button" data-goal="${plX(g.id)}" title="${plX(g.id)} · 상세 보기">${g.title ? plX(g.title) : g.id.slice(-2)}<span class="dot"></span></button>`;
+    const label = g.title ? (g.title.length <= 8 ? plX(g.title) : g.id.slice(-5)) : g.id.slice(-2);
+    return `<button class="mcell goal" type="button" data-goal="${plX(g.id)}" title="${plX(g.id)} · 상세 보기">${label}<span class="dot"></span></button>`;
   }
   return `<div class="mcell">${String(cell.slot).padStart(2, '0')}<span class="dot"></span></div>`;
 }
