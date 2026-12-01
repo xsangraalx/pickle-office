@@ -67,31 +67,57 @@ bridge.buildingData('hq', { audience: 'private' });
 - 값이 없는 것(`null`)과 0, 미연동(`not_connected`)을 구분합니다.
 - 모듈 하나가 실패해도 나머지 데이터는 그대로 남고, 전체 상태만 `DEGRADED`가 됩니다.
 
-## 5. 공개·비공개 경계
+## 5. 공개·비공개 경계 (구조적 분리)
 
-- 공개 스냅샷은 **명시적 허용 필드만 새 객체로 다시 만들어** 담습니다.
-  외부 모듈의 `public` 객체를 그대로 넘기지 않습니다.
-- 비공개 읽기는 `authorize()` 콜백이 `true`를 돌려줄 때만 열립니다.
-  `authenticated: true` 같은 boolean은 인증으로 보지 않습니다.
-- `authorize`가 없으면 `goalReferences()`는 빈 배열, `businessMetrics()`·`personalMetrics()`는
-  `AUTH_REQUIRED`, `subscribe()`는 예외, `pushEvent()`는 `false`입니다.
-- UI에서 숨기는 것은 접근 제어가 아닙니다. 신뢰할 수 있는 인증 경계가 없으면
-  실제 비공개 데이터 연결은 비활성입니다.
+공개 인터페이스와 비공개 인터페이스는 **반환 구조 자체가 다릅니다.**
 
-## 5-1. 최신성과 연결 상태
+- 공개 응답(`snapshot({audience:'public'})`, `buildingData(id)`)에는 실제 값이 없습니다.
+  건물별 `connection`(연결 상태·최신성·신뢰도)만 담고 `data`는 항상 `null`입니다.
+  블로그 발행 수, CRM 집계, 수익, 목표, 학습 실적은 어떤 경우에도 공개로 나가지 않습니다.
+- `authorize()`가 true여도 공개 audience 요청에는 비공개 데이터를 넣지 않습니다.
+- 데모 값은 `demoData`로만 넣을 수 있고 `{ synthetic: true, values }`로 표시됩니다.
+  실제 데이터에서 만들어내지 않습니다.
+- 비공개 응답은 `authorize()` 콜백이 `true`일 때만 열립니다. `authenticated: true` boolean은
+  인증으로 보지 않습니다. `authorize`가 없으면 `goalReferences()`는 빈 배열,
+  `businessMetrics()`·`personalMetrics()`는 `AUTH_REQUIRED`, `subscribe()`는 예외입니다.
+- UI 숨김은 접근 제어가 아닙니다. `PRIVATE_AUTH_TRANSPORT`가 확정되기 전까지
+  실제 비공개 데이터 연결은 `NOT_CONNECTED`입니다.
 
-- 최신성은 **원본 기준 시각**(`sourceObservedAt`)으로 판단합니다.
-  최근에 수집했다는 이유로 오래된 원본을 `fresh`로 표시하지 않습니다.
-- 원본 기준 시각이 없거나 잘못됐거나 미래면 `unknown`입니다.
+## 5-1. 연결 상태와 최신성
+
+| 값 | 뜻 |
+| --- | --- |
+| `status` | `connected` · `partial` · `manual` · `not_connected` · `error` |
+| `freshness` | `fresh` · `stale` · `unknown` · `not_connected` |
+| `confidence` | `confirmed` · `stale` · `unknown` · `not_connected` |
+
+- `connected`는 연결 상태이고 `fresh`는 데이터 최신성입니다. 둘은 다른 값입니다.
+- 건물 응답은 `connection: { state, freshness, confidence }`로 셋을 함께 줍니다.
+- 원본 기준 시각(`sourceObservedAt`)이 오래되면 `stale`, 없거나 잘못됐거나 미래면 `unknown`입니다.
+  최근에 수집했다는 이유만으로 `fresh`가 되지 않습니다.
+- `confidence`가 `confirmed`가 아니면 최신 실적으로 확정하지 않습니다.
 - 데이터 객체가 있다고 `connected`가 아닙니다. 외부 데이터(블로그·CRM·수익)는
-  `connections`에 상태를 명시해야 하며, 명시가 없으면 `manual`입니다.
-- `refresh()`로 장시간 실행 중에도 최신성·연결 상태를 다시 계산합니다.
+  `connections`에 상태를 명시해야 하며, 없으면 `manual`입니다.
+- 수익 원장이 없으면 `revenueConnected: false`이고, 관측값이 모두 null이면 합계 0을 만들지 않고 `null`입니다.
+- `refresh(at)`로 장시간 실행 중에도 다시 계산합니다.
 
-## 5-2. 이벤트 안전장치
+## 5-2. 이벤트 보호
 
-- `pushEvent()`는 확정된 6개 타입만 받습니다(미확정 타입은 `pendingEventTypes`).
-- 문자열 필드는 64자로 자르고, 코드는 `^[A-Z][A-Z0-9_]{0,40}$`만 통과시킵니다.
-- 중복 저장소는 최대 500건이며 오래된 것부터 버립니다.
+- `pushEvent()`는 확정된 6개 타입만 받고, `sourceId`는 등록된 출처 ID만,
+  `code`는 정의된 오류 코드 목록만 통과시킵니다. 그 밖의 문자열은 버리거나 `null`입니다.
+- 오류 메시지 원문을 코드로 변환하지 않습니다. 정의된 코드가 아니면 `UNKNOWN_ERROR`입니다.
+- 비공개 이벤트는 비인증 호출과 공개 스냅샷에서 반환되지 않습니다.
+- 인증이 해제되면 기존 구독자에게도 더 이상 이벤트가 전달되지 않습니다.
+- 중복 저장소는 최대 500건입니다.
+
+## 5-3. 수명주기
+
+`dispose()`는 **그 인스턴스의 영구 종료**입니다.
+
+- 이후 `subscribe()`는 `DISPOSED` 예외, `pushEvent()`는 `false`,
+  `refresh()`는 `{ status: 'DISPOSED' }`, `snapshot()`·`buildingData()`는 `DISPOSED`입니다.
+- `dispose()`를 여러 번 호출해도 안전합니다.
+- 다시 쓰려면 **새 브리지 인스턴스**를 만듭니다.
 
 ## 6. 실행
 

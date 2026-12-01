@@ -1,42 +1,39 @@
 /**
  * Pickle AI Village
  * DATA-10 | Village data bridge
- * Version: 0.2.0
+ * Version: 0.3.0
  * Dependencies: DATA-01..DATA-09
  *
- * One read-only interface that the 3D village (포로리) and Office (곰뎅) can use
+ * One read-only interface that the 3D village (포로리) and Office (곰뎅) use
  * without touching each other's files. It never recalculates what a module
  * already computes: it asks the module and passes the result on.
  *
- * Security rules (DATA-FIX-01):
- * - A boolean is not authentication. Private access needs an `authorize`
- *   callback; without one every private path is closed.
- * - Public output is rebuilt from allowlisted scalar fields. External objects
- *   are never forwarded as-is.
- * - Freshness comes from the source timestamp, not from the collection time.
- * - A data object existing is not a connection. Connection state is explicit.
+ * Boundary (DATA-FIX-02):
+ * - Public and private interfaces are structurally separate. A public response
+ *   never references a real data object; it carries connection and freshness
+ *   state only. Authorisation does not open private data on the public path.
+ * - Synthetic demo values may be attached only through `demoData`, and they are
+ *   flagged synthetic.
+ * - A private bridge instance ends permanently on dispose(); restarting means
+ *   creating a new instance.
  */
 
 import {
   SCHEMA_VERSION as MANDALART_VERSION,
-  buildLifePlannerView,
-  createPublicView
+  buildLifePlannerView
 } from "./mandalart.mjs";
 import {
   SCHEMA_VERSION as KPI_VERSION,
   buildKpiReport,
-  buildKpiPublicView,
   buildKpiAlerts
 } from "./kpi.mjs";
 import {
   SCHEMA_VERSION as LEARNING_VERSION,
   buildLearningView,
-  buildLearningPublicView,
   buildLearningAlerts
 } from "./learning.mjs";
 import {
   SCHEMA_VERSION as VALIDATION_VERSION,
-  RESULT as VALIDATION_RESULT,
   runIntegratedValidation
 } from "./validation.mjs";
 import {
@@ -48,7 +45,7 @@ import {
   createDataRegistry
 } from "./registry.mjs";
 
-export const SCHEMA_VERSION = "0.2.0";
+export const SCHEMA_VERSION = "0.3.0";
 export const TASK_ID = "DATA-10";
 export const DEPENDENCIES = Object.freeze({
   mandalart: MANDALART_VERSION,
@@ -107,6 +104,14 @@ export const FRESHNESS = Object.freeze({
   NOT_CONNECTED: "not_connected"
 });
 
+/** A value is only "confirmed latest" when connection and freshness both hold. */
+export const CONFIDENCE = Object.freeze({
+  CONFIRMED: "confirmed",
+  STALE: "stale",
+  UNKNOWN: "unknown",
+  NOT_CONNECTED: "not_connected"
+});
+
 export const OFFICE_EVENT = Object.freeze({
   SOURCE_CHECKED: "source.checked",
   DATA_ERROR: "data.error",
@@ -124,14 +129,37 @@ export const PENDING_EVENT_TYPES = Object.freeze([
   "approval.requested"
 ]);
 
+/** Registered source ids; a pushed event may not invent another one. */
+export const SOURCE_IDS = Object.freeze([
+  "registry", "mandalart", "kpi", "learning", "validation",
+  "revenue", "blog", "crm", "investment"
+]);
+
+/** Defined error codes only. Anything else becomes UNKNOWN_ERROR. */
+export const ERROR_CODES = Object.freeze([
+  "HEADER_MISMATCH",
+  "INVALID_CLOCK",
+  "INVALID_LEGACY_RANGE",
+  "INVALID_AMOUNT",
+  "INVALID_DATE",
+  "INVALID_ENUM",
+  "INVALID_SOURCE_ID",
+  "DUPLICATE_SOURCE_ID",
+  "INVALID_SOURCE_TYPE",
+  "SOURCE_NOT_FOUND",
+  "INVALID_SOURCE_STATUS",
+  "INVALID_LISTENER",
+  "MODULE_ERROR",
+  "UNKNOWN_ERROR"
+]);
+
 const CONFIRMED_EVENT_TYPES = new Set(Object.values(OFFICE_EVENT));
+const ERROR_CODE_SET = new Set(ERROR_CODES);
 const MAX_EVENTS = 500;
 const MAX_TEXT = 64;
-const SAFE_CODE = /^[A-Z][A-Z0-9_]{0,40}$/;
 const DATA_SOURCE_IDS = Object.freeze([
   "mandalart", "kpi", "learning", "revenue", "blog", "crm"
 ]);
-/** Sources that come from an external system and need an explicit connection. */
 const EXTERNAL_SOURCE_IDS = Object.freeze(["revenue", "blog", "crm"]);
 
 const isObject = value =>
@@ -157,11 +185,18 @@ function eventKey(event) {
     .join("|");
 }
 
-/** Error text never reaches a public code: only a fixed pattern survives. */
+/**
+ * Defined codes only. A module message is accepted only when it is exactly one
+ * of the defined codes; any other text becomes UNKNOWN_ERROR.
+ */
 function safeCode(error) {
-  const raw = String(error?.code ?? error?.message ?? "");
-  const token = raw.split(/[\s:]/)[0].toUpperCase();
-  return SAFE_CODE.test(token) ? token : "UNKNOWN_ERROR";
+  const raw = String(error?.code ?? "").trim();
+  const token = raw.includes(":") ? raw.split(":").pop() : raw;
+  if (ERROR_CODE_SET.has(token)) {
+    return token;
+  }
+  const message = String(error?.message ?? "").trim();
+  return ERROR_CODE_SET.has(message) ? message : "UNKNOWN_ERROR";
 }
 
 function clampText(value) {
@@ -181,12 +216,11 @@ function isoOrNull(value) {
   return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
 }
 
-function freshnessOf({ status, collectedAt, sourceObservedAt, staleAfterMs, now }) {
+function freshnessOf({ status, sourceObservedAt, staleAfterMs, now }) {
   if (status !== SOURCE_STATUS.CONNECTED && status !== SOURCE_STATUS.MANUAL) {
     return FRESHNESS.NOT_CONNECTED;
   }
   if (!sourceObservedAt) {
-    // A recent collection does not make unknown data fresh.
     return FRESHNESS.UNKNOWN;
   }
   const observed = Date.parse(sourceObservedAt);
@@ -196,24 +230,20 @@ function freshnessOf({ status, collectedAt, sourceObservedAt, staleAfterMs, now 
   return observed + staleAfterMs < now ? FRESHNESS.STALE : FRESHNESS.FRESH;
 }
 
-function sourceRecord(spec) {
-  const collectedAt = isoOrNull(spec.collectedAt);
-  const sourceObservedAt = isoOrNull(spec.sourceObservedAt);
-  return {
-    id: spec.id,
-    module: spec.module,
-    status: spec.status,
-    collectedAt,
-    sourceObservedAt,
-    freshness: freshnessOf({
-      status: spec.status,
-      collectedAt,
-      sourceObservedAt,
-      staleAfterMs: spec.staleAfterMs,
-      now: spec.now
-    }),
-    errorCode: spec.errorCode ?? null
-  };
+function confidenceOf(status, freshness) {
+  if (status === SOURCE_STATUS.ERROR) {
+    return CONFIDENCE.UNKNOWN;
+  }
+  if (status === SOURCE_STATUS.NOT_CONNECTED) {
+    return CONFIDENCE.NOT_CONNECTED;
+  }
+  if (freshness === FRESHNESS.STALE) {
+    return CONFIDENCE.STALE;
+  }
+  if (freshness !== FRESHNESS.FRESH) {
+    return CONFIDENCE.UNKNOWN;
+  }
+  return CONFIDENCE.CONFIRMED;
 }
 
 function safe(run) {
@@ -222,37 +252,6 @@ function safe(run) {
   } catch (error) {
     return { value: null, error: safeCode(error) };
   }
-}
-
-/** Public projections rebuild objects; nothing external is forwarded as-is. */
-function publicBlog(report, connected) {
-  if (!connected || !isObject(report)) {
-    return null;
-  }
-  const source = isObject(report.public) ? report.public : report;
-  const allowed = ["published", "draftReady", "pending", "channels"];
-  const output = {};
-  for (const key of allowed) {
-    if (isFiniteNumber(source[key])) {
-      output[key] = source[key];
-    }
-  }
-  return Object.keys(output).length ? output : null;
-}
-
-function publicCrm(report, connected) {
-  if (!connected || !isObject(report)) {
-    return null;
-  }
-  const source = isObject(report.public) ? report.public : report;
-  const output = {};
-  if (isFiniteNumber(source.channelCount)) {
-    output.channels = source.channelCount;
-  }
-  if (isFiniteNumber(source.published)) {
-    output.published = source.published;
-  }
-  return Object.keys(output).length ? output : null;
 }
 
 export function createVillageDataBridge(options = {}) {
@@ -265,9 +264,13 @@ export function createVillageDataBridge(options = {}) {
   const dataset = options.dataset ?? null;
   const year = Number.isInteger(options.year) ? options.year : dataset?.year ?? null;
   const connections = isObject(options.connections) ? options.connections : {};
+  /** Explicitly synthetic public demo values; never derived from real data. */
+  const demoData = isObject(options.demoData) ? options.demoData : null;
+
+  let disposed = false;
 
   function canReadPrivate() {
-    if (!authorize) {
+    if (disposed || !authorize) {
       return false;
     }
     try {
@@ -306,7 +309,7 @@ export function createVillageDataBridge(options = {}) {
   const blogReport = options.blogReport ?? null;
   const crmReport = options.crmReport ?? null;
 
-  function connectionFor(id, hasValue, error) {
+  function externalState(id, hasValue, error) {
     if (error) {
       return SOURCE_STATUS.ERROR;
     }
@@ -318,112 +321,116 @@ export function createVillageDataBridge(options = {}) {
       }
       return explicit;
     }
-    if (!hasValue) {
-      return SOURCE_STATUS.NOT_CONNECTED;
-    }
-    // External feeds are not "connected" merely because an object was passed.
-    return EXTERNAL_SOURCE_IDS.includes(id)
-      ? SOURCE_STATUS.MANUAL
-      : SOURCE_STATUS.CONNECTED;
+    // An object from an external feed is not a verified connection.
+    return hasValue ? SOURCE_STATUS.MANUAL : SOURCE_STATUS.NOT_CONNECTED;
   }
 
-  const sourceSpecs = [
-    {
-      id: "registry", module: "DATA-01", hasValue: Boolean(registryResult.value),
-      error: registryResult.error, collectedAt: clockAtBuild,
-      observedAt: clockAtBuild, internal: true
-    },
-    {
-      id: "mandalart", module: "DATA-06", hasValue: Boolean(mandalartView.value),
-      error: mandalartView.error, collectedAt: clockAtBuild,
-      observedAt: options.mandalartSourceObservedAt ?? null, internal: true
-    },
-    {
-      id: "kpi", module: "DATA-07", hasValue: Boolean(kpiReport.value),
-      error: kpiReport.error, collectedAt: clockAtBuild,
-      observedAt: options.kpiSourceObservedAt ?? null, internal: true
-    },
-    {
-      id: "learning", module: "DATA-08", hasValue: Boolean(learningView.value),
-      error: learningView.error, collectedAt: clockAtBuild,
-      observedAt: options.learningSourceObservedAt ?? null, internal: true
-    },
-    {
-      id: "validation", module: "DATA-09", hasValue: Boolean(validationReport.value),
-      error: validationReport.error, collectedAt: clockAtBuild,
-      observedAt: clockAtBuild, internal: true
-    },
-    {
-      id: "revenue", module: "DATA-05", hasValue: Boolean(revenueReport.value),
-      error: revenueReport.error, collectedAt: clockAtBuild,
-      observedAt: options.revenueSourceObservedAt ?? null
-    },
-    {
-      id: "blog", module: "DATA-03", hasValue: Boolean(blogReport),
-      error: null, collectedAt: options.blogCollectedAt ?? clockAtBuild,
-      observedAt: options.blogSourceObservedAt ?? null
-    },
-    {
-      id: "crm", module: "DATA-04", hasValue: Boolean(crmReport),
-      error: null, collectedAt: options.crmCollectedAt ?? clockAtBuild,
-      observedAt: options.crmSourceObservedAt ?? null
-    },
-    {
-      id: "investment", module: "DATA-10", hasValue: false,
-      error: null, collectedAt: null, observedAt: null
-    }
-  ];
-
-  function buildSources(now) {
-    return sourceSpecs.map(spec => sourceRecord({
-      id: spec.id,
-      module: spec.module,
-      status: spec.internal
-        ? connectionForInternal(spec)
-        : connectionFor(spec.id, spec.hasValue, spec.error),
-      collectedAt: spec.collectedAt,
-      sourceObservedAt: spec.observedAt,
-      staleAfterMs,
-      now,
-      errorCode: spec.error ?? null
-    }));
-  }
-
-  function connectionForInternal(spec) {
-    if (spec.id === "investment") {
-      return SOURCE_STATUS.NOT_CONNECTED;
-    }
-    if (spec.error) {
+  function internalState(id, hasValue, error) {
+    if (error) {
       return SOURCE_STATUS.ERROR;
     }
-    if (spec.id === "registry" || spec.id === "validation") {
-      return spec.hasValue ? SOURCE_STATUS.CONNECTED : SOURCE_STATUS.ERROR;
+    if (id === "registry" || id === "validation") {
+      return hasValue ? SOURCE_STATUS.CONNECTED : SOURCE_STATUS.ERROR;
     }
-    const explicit = connections[spec.id];
+    const explicit = connections[id];
     if (Object.values(SOURCE_STATUS).includes(explicit)) {
-      if (explicit === SOURCE_STATUS.CONNECTED && !spec.hasValue) {
+      if (explicit === SOURCE_STATUS.CONNECTED && !hasValue) {
         return SOURCE_STATUS.NOT_CONNECTED;
       }
       return explicit;
     }
-    return spec.hasValue ? SOURCE_STATUS.CONNECTED : SOURCE_STATUS.NOT_CONNECTED;
+    return hasValue ? SOURCE_STATUS.CONNECTED : SOURCE_STATUS.NOT_CONNECTED;
+  }
+
+  const sourceSpecs = [
+    { id: "registry", module: "DATA-01", hasValue: Boolean(registryResult.value), error: registryResult.error, observedAt: clockAtBuild, internal: true },
+    { id: "mandalart", module: "DATA-06", hasValue: Boolean(mandalartView.value), error: mandalartView.error, observedAt: options.mandalartSourceObservedAt ?? null, internal: true },
+    { id: "kpi", module: "DATA-07", hasValue: Boolean(kpiReport.value), error: kpiReport.error, observedAt: options.kpiSourceObservedAt ?? null, internal: true },
+    { id: "learning", module: "DATA-08", hasValue: Boolean(learningView.value), error: learningView.error, observedAt: options.learningSourceObservedAt ?? null, internal: true },
+    { id: "validation", module: "DATA-09", hasValue: Boolean(validationReport.value), error: validationReport.error, observedAt: clockAtBuild, internal: true },
+    { id: "revenue", module: "DATA-05", hasValue: Boolean(revenueReport.value), error: revenueReport.error, observedAt: options.revenueSourceObservedAt ?? null },
+    { id: "blog", module: "DATA-03", hasValue: Boolean(blogReport), error: null, observedAt: options.blogSourceObservedAt ?? null },
+    { id: "crm", module: "DATA-04", hasValue: Boolean(crmReport), error: null, observedAt: options.crmSourceObservedAt ?? null },
+    { id: "investment", module: "DATA-10", hasValue: false, error: null, observedAt: null }
+  ];
+
+  function buildSources(now) {
+    return sourceSpecs.map(spec => {
+      const status = spec.internal
+        ? internalState(spec.id, spec.hasValue, spec.error)
+        : externalState(spec.id, spec.hasValue, spec.error);
+      const sourceObservedAt = isoOrNull(spec.observedAt);
+      const freshness = spec.id === "investment"
+        ? FRESHNESS.NOT_CONNECTED
+        : freshnessOf({ status, sourceObservedAt, staleAfterMs, now });
+      return {
+        id: spec.id,
+        module: spec.module,
+        status,
+        collectedAt: isoOrNull(now),
+        sourceObservedAt,
+        freshness,
+        confidence: confidenceOf(status, freshness),
+        errorCode: spec.error ?? null
+      };
+    });
   }
 
   let sources = buildSources(clockAtBuild);
-  const sourceById = () => new Map(sources.map(source => [source.id, source]));
+  const sourceMap = () => new Map(sources.map(source => [source.id, source]));
 
-  /** Re-evaluate source state; an explicit `at` supports deterministic checks. */
+  function sourceStatus() {
+    return sources.map(source => ({
+      id: source.id,
+      module: source.module,
+      status: source.status,
+      freshness: source.freshness,
+      confidence: source.confidence,
+      collectedAt: source.collectedAt,
+      sourceObservedAt: source.sourceObservedAt,
+      errorCode: ERROR_CODE_SET.has(source.errorCode) ? source.errorCode : null
+    }));
+  }
+
   function refresh(at) {
+    if (disposed) {
+      return { status: "DISPOSED" };
+    }
     sources = buildSources(isFiniteNumber(at) ? at : currentTime());
     return sourceStatus();
   }
 
-  /* ---- Event stream -------------------------------------------------- */
+  function dataStatus() {
+    const dataSources = sources.filter(source => DATA_SOURCE_IDS.includes(source.id));
+    const connected = dataSources.filter(
+      source => source.status === SOURCE_STATUS.CONNECTED
+    ).length;
+    const stale = dataSources.filter(source => source.freshness === FRESHNESS.STALE).length;
+    const unknown = dataSources.filter(
+      source => source.freshness === FRESHNESS.UNKNOWN
+    ).length;
+    const failed = sources.some(source => source.status === SOURCE_STATUS.ERROR);
+    if (failed) {
+      return "DEGRADED";
+    }
+    if (connected === 0) {
+      return "NOT_CONNECTED";
+    }
+    if (connected < dataSources.length || stale > 0 || unknown > 0) {
+      return "PARTIAL";
+    }
+    return "CONNECTED";
+  }
+
+  /* ---- Events -------------------------------------------------------- */
 
   const pushedEvents = new Map();
   const listeners = new Set();
 
   function emit(event) {
+    if (!canReadPrivate()) {
+      return;
+    }
     for (const listener of listeners) {
       try {
         listener(event);
@@ -440,12 +447,18 @@ export function createVillageDataBridge(options = {}) {
     if (!isObject(event) || !CONFIRMED_EVENT_TYPES.has(event.type)) {
       return false;
     }
+    const sourceId = clampText(event.sourceId);
+    if (sourceId !== null && !SOURCE_IDS.includes(sourceId)) {
+      return false;
+    }
+    const rawCode = String(event.code ?? "");
     const stored = deepFreeze({
       type: event.type,
       at: isoOrNull(event.at) ?? new Date(currentTime()).toISOString(),
-      sourceId: clampText(event.sourceId),
+      sourceId,
       goalId: clampText(event.goalId),
-      code: SAFE_CODE.test(String(event.code ?? "")) ? String(event.code) : null
+      code: ERROR_CODE_SET.has(rawCode) ? rawCode : null,
+      private: true
     });
     const key = eventKey(stored);
     if (pushedEvents.has(key)) {
@@ -469,7 +482,8 @@ export function createVillageDataBridge(options = {}) {
         at: new Date(now).toISOString(),
         sourceId: source.id,
         goalId: null,
-        code: source.status
+        code: source.status,
+        private: false
       });
       if (source.status === SOURCE_STATUS.ERROR) {
         list.push({
@@ -477,7 +491,8 @@ export function createVillageDataBridge(options = {}) {
           at: new Date(now).toISOString(),
           sourceId: source.id,
           goalId: null,
-          code: source.errorCode ?? "UNKNOWN_ERROR"
+          code: ERROR_CODE_SET.has(source.errorCode) ? source.errorCode : "UNKNOWN_ERROR",
+          private: false
         });
       }
       if (source.freshness === FRESHNESS.STALE) {
@@ -486,30 +501,22 @@ export function createVillageDataBridge(options = {}) {
           at: new Date(now).toISOString(),
           sourceId: source.id,
           goalId: null,
-          code: "STALE"
+          code: "STALE",
+          private: false
         });
       }
     }
     const validation = validationReport.value;
     if (validation) {
       for (const item of validation.results) {
-        if (item.result === VALIDATION_RESULT.FAIL) {
+        if (item.result === "FAIL") {
           list.push({
             type: OFFICE_EVENT.VALIDATION_FAILED,
             at: new Date(now).toISOString(),
             sourceId: "validation",
             goalId: clampText(item.detail?.goalId),
-            code: SAFE_CODE.test(String(item.code ?? "")) ? item.code : item.id
-          });
-        }
-        const code = String(item.code ?? "");
-        if (code.includes("DUPLICATE") || code.includes("SHARED_EVIDENCE")) {
-          list.push({
-            type: OFFICE_EVENT.DUPLICATE_SUSPECTED,
-            at: new Date(now).toISOString(),
-            sourceId: "validation",
-            goalId: clampText(item.detail?.goalIds?.[0]),
-            code
+            code: ERROR_CODE_SET.has(item.code) ? item.code : "MODULE_ERROR",
+            private: false
           });
         }
       }
@@ -520,7 +527,13 @@ export function createVillageDataBridge(options = {}) {
   function events() {
     const visible = canReadPrivate();
     const seen = new Map();
-    for (const event of [...computedEvents(), ...pushedEvents.values()]) {
+    const pool = visible
+      ? [...computedEvents(), ...pushedEvents.values()]
+      : computedEvents();
+    for (const event of pool) {
+      if (event.private && !visible) {
+        continue;
+      }
       const normalized = visible ? event : { ...event, goalId: null };
       const key = eventKey(normalized);
       if (!seen.has(key)) {
@@ -537,64 +550,51 @@ export function createVillageDataBridge(options = {}) {
   const learning = learningView.value;
   const validation = validationReport.value;
 
-  const publicMandalart = mandalart ? createPublicView(mandalart) : null;
-  const publicKpi = kpi ? buildKpiPublicView(kpi) : null;
-  const publicLearning = learning ? buildLearningPublicView(learning) : null;
-
-  function sourceStatus() {
-    return sources.map(copy);
+  function buildingConnection(buildingId) {
+    const modules = BUILDING_MODULES[buildingId] ?? [];
+    const map = sourceMap();
+    const records = modules.map(id => map.get(id)).filter(Boolean);
+    if (!records.length) {
+      return { state: SOURCE_STATUS.NOT_CONNECTED, freshness: FRESHNESS.NOT_CONNECTED, confidence: CONFIDENCE.NOT_CONNECTED };
+    }
+    if (records.some(record => record.status === SOURCE_STATUS.ERROR)) {
+      return { state: SOURCE_STATUS.ERROR, freshness: FRESHNESS.UNKNOWN, confidence: CONFIDENCE.UNKNOWN };
+    }
+    if (records.every(record => record.status === SOURCE_STATUS.NOT_CONNECTED)) {
+      return { state: SOURCE_STATUS.NOT_CONNECTED, freshness: FRESHNESS.NOT_CONNECTED, confidence: CONFIDENCE.NOT_CONNECTED };
+    }
+    const state = records.some(record => record.status !== SOURCE_STATUS.CONNECTED)
+      ? "partial"
+      : SOURCE_STATUS.CONNECTED;
+    const freshest = records
+      .map(record => record.freshness)
+      .sort((a, b) => freshnessRank(a) - freshnessRank(b))[0];
+    return {
+      state,
+      freshness: freshest,
+      confidence: confidenceOf(
+        state === "partial" ? SOURCE_STATUS.MANUAL : SOURCE_STATUS.CONNECTED,
+        freshest
+      )
+    };
   }
 
-  function freshnessReport() {
-    return sources.map(source => ({
-      id: source.id,
-      freshness: source.freshness,
-      collectedAt: source.collectedAt,
-      sourceObservedAt: source.sourceObservedAt
-    }));
+  function freshnessRank(value) {
+    return [FRESHNESS.FRESH, FRESHNESS.UNKNOWN, FRESHNESS.STALE, FRESHNESS.NOT_CONNECTED]
+      .indexOf(value);
   }
 
-  function errors() {
-    return sources
-      .filter(source => source.status === SOURCE_STATUS.ERROR ||
-        source.freshness === FRESHNESS.STALE)
-      .map(source => ({
-        sourceId: source.id,
-        status: source.status,
-        freshness: source.freshness,
-        errorCode: source.errorCode
-      }));
-  }
-
-  function dataStatus() {
-    const dataSources = sources.filter(source => DATA_SOURCE_IDS.includes(source.id));
-    const connected = dataSources.filter(
-      source => source.status === SOURCE_STATUS.CONNECTED
-    ).length;
-    const stale = dataSources.filter(source => source.freshness === FRESHNESS.STALE).length;
-    const failed = sources.some(source => source.status === SOURCE_STATUS.ERROR);
-    if (failed) {
-      return "DEGRADED";
-    }
-    if (connected === 0) {
-      return "NOT_CONNECTED";
-    }
-    if (connected < dataSources.length || stale > 0) {
-      return "PARTIAL";
-    }
-    return "CONNECTED";
-  }
-
-  function goalReferences() {
-    if (!mandalart || !canReadPrivate()) {
-      return [];
-    }
-    return mandalart.goals.map(goal => ({
-      goalId: goal.id,
-      area: goal.area,
-      method: goal.method,
-      owner: goal.owner
-    }));
+  /** Public side: state only. No real value, no external object, ever. */
+  function publicBuilding(buildingId) {
+    const connection = buildingConnection(buildingId);
+    const demo = demoData && isObject(demoData[buildingId]) ? demoData[buildingId] : null;
+    return {
+      buildingId,
+      audience: AUDIENCE.PUBLIC,
+      connection,
+      data: null,
+      demo: demo ? { synthetic: true, values: copy(demo) } : null
+    };
   }
 
   function businessMetrics() {
@@ -603,12 +603,14 @@ export function createVillageDataBridge(options = {}) {
     }
     const revenue = revenueReport.value;
     const months = Array.isArray(revenue?.monthly) ? revenue.monthly : [];
-    const observedBalance = months.length
-      ? months.reduce((total, month) => total + (month.observedBalance ?? 0), 0)
+    const complete = months.length > 0 &&
+      months.every(month => isFiniteNumber(month.observedBalance));
+    const observedBalance = complete
+      ? months.reduce((total, month) => total + month.observedBalance, 0)
       : null;
     return {
       audience: AUDIENCE.PRIVATE,
-      revenueConnected: Boolean(revenue),
+      revenueConnected: connections.revenue === SOURCE_STATUS.CONNECTED && Boolean(revenue?.ledger),
       observedBalance,
       netIncome: null,
       netIncomeStatus: "UNVERIFIED",
@@ -636,6 +638,18 @@ export function createVillageDataBridge(options = {}) {
     };
   }
 
+  function goalReferences() {
+    if (!mandalart || !canReadPrivate()) {
+      return [];
+    }
+    return mandalart.goals.map(goal => ({
+      goalId: goal.id,
+      area: goal.area,
+      method: goal.method,
+      owner: goal.owner
+    }));
+  }
+
   function validationSummary() {
     if (!validation) {
       return { status: SOURCE_STATUS.NOT_CONNECTED };
@@ -647,25 +661,7 @@ export function createVillageDataBridge(options = {}) {
     };
   }
 
-  function payloadFor(buildingId, audience) {
-    if (audience !== AUDIENCE.PRIVATE) {
-      switch (buildingId) {
-        case BUILDING.AUTOMATION:
-          return { blog: publicBlog(blogReport, sourceById().get("blog")?.status === SOURCE_STATUS.CONNECTED) };
-        case BUILDING.REVENUE:
-          return { crm: publicCrm(crmReport, sourceById().get("crm")?.status === SOURCE_STATUS.CONNECTED) };
-        case BUILDING.LEARNING:
-          return { learning: publicLearning };
-        case BUILDING.LIFEHOUSE:
-          return { mandalart: publicMandalart };
-        case BUILDING.HQ:
-        case BUILDING.MEETING:
-        case BUILDING.PONIQ:
-          return { kpi: publicKpi, validation: validationSummary() };
-        default:
-          return {};
-      }
-    }
+  function privateData(buildingId) {
     switch (buildingId) {
       case BUILDING.HQ:
         return {
@@ -708,55 +704,66 @@ export function createVillageDataBridge(options = {}) {
     }
   }
 
-  function buildingStatus(buildingId) {
-    const modules = BUILDING_MODULES[buildingId] ?? [];
-    if (!modules.length) {
-      return SOURCE_STATUS.NOT_CONNECTED;
-    }
-    const map = sourceById();
-    const records = modules.map(id => map.get(id)).filter(Boolean);
-    if (!records.length) {
-      return SOURCE_STATUS.NOT_CONNECTED;
-    }
-    if (records.some(record => record.status === SOURCE_STATUS.ERROR)) {
-      return SOURCE_STATUS.ERROR;
-    }
-    if (records.every(record => record.status === SOURCE_STATUS.NOT_CONNECTED)) {
-      return SOURCE_STATUS.NOT_CONNECTED;
-    }
-    if (records.some(record => record.status !== SOURCE_STATUS.CONNECTED)) {
-      return "partial";
-    }
-    return SOURCE_STATUS.CONNECTED;
-  }
-
   function buildingData(buildingId, request = {}) {
+    if (disposed) {
+      return { buildingId, status: "DISPOSED", payload: null };
+    }
     if (!BUILDING_IDS.includes(buildingId)) {
       return { buildingId, status: "UNKNOWN_BUILDING", payload: null };
     }
-    const audience = request.audience === AUDIENCE.PRIVATE
-      ? AUDIENCE.PRIVATE
-      : AUDIENCE.PUBLIC;
-    if (audience === AUDIENCE.PRIVATE && !canReadPrivate()) {
-      return { buildingId, audience, status: "AUTH_REQUIRED", payload: null };
+    if (request.audience !== AUDIENCE.PRIVATE) {
+      return publicBuilding(buildingId);
     }
+    if (!canReadPrivate()) {
+      return {
+        buildingId,
+        audience: AUDIENCE.PRIVATE,
+        connection: buildingConnection(buildingId),
+        status: "AUTH_REQUIRED",
+        payload: null
+      };
+    }
+    const connection = buildingConnection(buildingId);
     return {
       buildingId,
-      audience,
-      status: buildingStatus(buildingId),
-      payload: payloadFor(buildingId, audience)
+      audience: AUDIENCE.PRIVATE,
+      connection,
+      status: connection.state,
+      payload: privateData(buildingId)
     };
   }
 
   function snapshot(request = {}) {
-    const audience = request.audience === AUDIENCE.PRIVATE
-      ? AUDIENCE.PRIVATE
-      : AUDIENCE.PUBLIC;
-    if (audience === AUDIENCE.PRIVATE && !canReadPrivate()) {
+    if (disposed) {
       return {
         schemaVersion: SCHEMA_VERSION,
         task: TASK_ID,
-        audience,
+        status: "DISPOSED",
+        buildings: []
+      };
+    }
+    if (request.audience !== AUDIENCE.PRIVATE) {
+      return {
+        schemaVersion: SCHEMA_VERSION,
+        task: TASK_ID,
+        year,
+        audience: AUDIENCE.PUBLIC,
+        dataStatus: dataStatus(),
+        sources: sourceStatus().map(source => ({
+          id: source.id,
+          status: source.status,
+          freshness: source.freshness
+        })),
+        buildings: BUILDING_IDS.map(id => publicBuilding(id)),
+        events: events(),
+        pendingEventTypes: [...PENDING_EVENT_TYPES]
+      };
+    }
+    if (!canReadPrivate()) {
+      return {
+        schemaVersion: SCHEMA_VERSION,
+        task: TASK_ID,
+        audience: AUDIENCE.PRIVATE,
         status: "AUTH_REQUIRED",
         buildings: [],
         dataStatus: dataStatus()
@@ -766,12 +773,10 @@ export function createVillageDataBridge(options = {}) {
       schemaVersion: SCHEMA_VERSION,
       task: TASK_ID,
       year,
-      audience,
+      audience: AUDIENCE.PRIVATE,
       dataStatus: dataStatus(),
       sources: sourceStatus(),
-      freshness: freshnessReport(),
-      errors: errors(),
-      buildings: BUILDING_IDS.map(id => buildingData(id, { audience })),
+      buildings: BUILDING_IDS.map(id => buildingData(id, { audience: AUDIENCE.PRIVATE })),
       events: events(),
       pendingEventTypes: [...PENDING_EVENT_TYPES]
     };
@@ -781,6 +786,9 @@ export function createVillageDataBridge(options = {}) {
     if (typeof listener !== "function") {
       throw new Error("INVALID_LISTENER");
     }
+    if (disposed) {
+      throw new Error("DISPOSED");
+    }
     if (!canReadPrivate()) {
       throw new Error("AUTH_REQUIRED");
     }
@@ -788,7 +796,12 @@ export function createVillageDataBridge(options = {}) {
     return () => listeners.delete(listener);
   }
 
+  /** Permanent end of this instance; a restart is a new bridge. */
   function dispose() {
+    if (disposed) {
+      return;
+    }
+    disposed = true;
     listeners.clear();
     pushedEvents.clear();
   }
@@ -799,9 +812,8 @@ export function createVillageDataBridge(options = {}) {
     year,
     buildingIds: [...BUILDING_IDS],
     buildingModules: copy(BUILDING_MODULES),
+    isDisposed: () => disposed,
     sourceStatus,
-    freshness: freshnessReport,
-    errors,
     dataStatus,
     refresh,
     events,
