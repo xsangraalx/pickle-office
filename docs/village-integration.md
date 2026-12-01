@@ -201,3 +201,15 @@ Data 브리지의 `BUILDING_MODULES`는 계약 ID 기준으로 조회한다.
 
 검증: `tests/integration/auth-lifecycle.test.mjs` 8그룹 — 기본 `signed_out`, 저장 거부, 로그아웃·만료 시 메모리 제거,
 만료 세션 재사용 불가, 잘못된 세션 거부.
+
+## 12. CEO WORKSPACE (W0~W2) — 일정·마감·브리핑·직원 병목
+
+채티 승인(2026-12-01)과 대표님 추가 승인에 따라 기존 RTDB `/officeData`의 일정·마감·승인·루틴을
+읽기 전용으로 승계하고 마감 센터·통합 수신함·직원 병목(8상태)을 붙였습니다.
+설계·규칙·검증은 [`docs/ceo-workspace.md`](ceo-workspace.md) 한 곳에 정리했습니다.
+
+- 새 파일: `js/village-office-data.src.js`(데이터 소스·합성 fixture), `js/village-ceo.src.js`(계산),
+  `tests/integration/ceo-workspace.test.mjs`
+- 파사드 API 추가: `officeData` `schedule` `deadlines` `ceoBriefing` `inbox` `staffBoard` `bottlenecks` `villageStore`
+- 저장: `/officeData` 읽기 전용 · `/village` 설계만(`writeEnabled:false`)
+- 미연결: 실제 인증·`/officeData` GET(승인 전), `/village` 규칙·쓰기, 완료 숨김의 RTDB 반영, 수익·입금 파이프라인
