@@ -3300,8 +3300,12 @@ function dataSection(b) {
   const mapping = view.mappingStatus === 'mapped'
     ? `계약 ID 매핑: ${b.id} → ${view.contractId}. `
     : '';
+  const info = api.systemInfo();
+  const linkLine = info && info.dataOfficeLink
+    ? `Data→Office 경로: ${info.dataOfficeLink.accepted ? '적용(공개)' : '대기'}`
+    : '';
   return head + mods + connRow + src + demo +
-    `<p class="sysline">${mapping}공개 화면에는 실제 값이 나가지 않습니다(비공개 전송 대기).</p>`;
+    `<p class="sysline">${mapping}${linkLine ? linkLine + ' · ' : ''}공개 화면에는 실제 값이 나가지 않습니다(비공개 전송 대기).</p>`;
 }
 function sysSummaryLine() {
   const api = sysApi();

@@ -14,19 +14,14 @@
  */
 
 import { CONTRACT_VERSION } from "../contracts/shared-contract.mjs";
-import { createOfficeSystem } from "../modules/office/office-system.mjs";
-import {
-  createStaffStatusStore,
-  STATUS_LABELS as OFFICE_STATUS_LABELS
-} from "../modules/office/staff-status.mjs";
-import { createNotificationStore } from "../modules/office/notifications.mjs";
-import { createBriefingService } from "../modules/office/briefing.mjs";
-import { createActivityLog } from "../modules/office/activity-log.mjs";
-import { createVillageBridge } from "../modules/office/village-bridge.mjs";
+import { createIntegratedOffice } from "../modules/office/integration.mjs";
+import { STATUS_LABELS as OFFICE_STATUS_LABELS } from "../modules/office/staff-status.mjs";
 import {
   createVillageDataBridge,
-  BUILDING_MODULES
+  BUILDING_MODULES,
+  PUBLIC_DEMO_FIXTURE
 } from "../modules/data/village-bridge.mjs";
+import { pushToOffice } from "../modules/data/office-link.mjs";
 
 export { CONTRACT_VERSION };
 
@@ -70,19 +65,12 @@ const STAFF_UNLINKED_NOTE = Object.freeze({
   buffett: "계약 예약 ID(reserved) · 활성화 전"
 });
 
-/** 합성 데모 값: 건물별 고정 스칼라(숫자/불리언/짧은 문자열)만. 실제 값이 아니다. */
-export const DEMO_FIXTURE = Object.freeze({
-  hq: { activeTasks: 4, pendingApprovals: 1, completedToday: 2 },
-  meeting: { agendaItems: 3, decisionsToday: 1 },
-  automation: { postsThisWeek: 5, queueLength: 8 },
-  revenue: { channels: 3, settlementsPending: 0 },
-  learning: { sessionsThisWeek: 6, booksRead: 2 },
-  investment: { watchlist: 4, tradeAuthority: 0 },
-  cafe: { visitorsToday: 7 },
-  residence: { restingNow: 1 },
-  lifehouse: { goalAreas: 8, goals: 64 }
-});
-// 포니크(poniq) 데이터는 계약 전까지 보류: fixture를 두지 않는다.
+/**
+ * 합성 데모 값: DATA-FIX-04(F18) 고정 스키마.
+ * 브리지는 이 상수(또는 "fixture")만 받고, 그 밖의 객체는 통째로 거부한다.
+ * 포니크는 기존 보류 방침에 따라 화면에서 값 없이 "보류"로만 표시한다.
+ */
+export const DEMO_FIXTURE = PUBLIC_DEMO_FIXTURE;
 
 const DATA_MODULE_LABEL = Object.freeze({
   registry: "데이터 레지스트리",
@@ -277,37 +265,19 @@ function seedDemoOffice(system) {
 export function createVillageIntegration({ demo = false, clock } = {}) {
   const nowMs = typeof clock === "function" ? clock : () => Date.now();
 
-  const office = createOfficeSystem({
+  /* Office 통합 진입점(OFFICE-INTEGRATION): 업무·상태·승인·알림·브리핑·활동·Data 어댑터를 한 번에 묶는다. */
+  const system = createIntegratedOffice({
     clock: nowMs,
     authorizeDecision: async () => ({ allowed: false, actorId: "unlinked" }),
     authorizeAction: async () => ({ allowed: false, actorId: "unlinked" })
   });
-
-  const staffStore = createStaffStatusStore({
-    clock: nowMs,
-    staleAfterMs: 24 * 60 * 60 * 1000
-  });
-  const notificationStore = createNotificationStore({ clock: nowMs });
-  const activityLog = createActivityLog({ clock: nowMs });
-  const briefingService = createBriefingService({
-    taskStore: office.taskStore,
-    staffStore,
-    approvalStore: office.approvalStore,
-    notificationStore,
-    clock: nowMs
-  });
-
-  const bridge = createVillageBridge({
-    taskStore: office.taskStore,
-    staffStore,
-    approvalStore: office.approvalStore,
-    notificationStore,
-    briefingService,
-    handoffStore: office.handoffStore,
-    activityLog,
-    clock: nowMs
-  });
-  bridge.start();
+  const office = system.office;
+  const staffStore = system.staffStore;
+  const notificationStore = system.notificationStore;
+  const activityLog = system.activityLog;
+  const briefingService = system.briefingService;
+  const bridge = system.bridge;
+  system.start();
 
   const seeded = demo ? seedDemoOffice({ office, staffStore, notificationStore }) : null;
 
@@ -321,6 +291,19 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
     demoData: demo ? DEMO_FIXTURE : null,
     staleAfterMs: 24 * 60 * 60 * 1000
   });
+
+  /* 단일 연결 경로: Data 브리지 → Office 어댑터(공개 audience). */
+  let lastLink = { accepted: false, code: null };
+  function linkDataToOffice() {
+    try {
+      const out = pushToOffice(system.dataBridge, dataBridge, { audience: "public" });
+      lastLink = { accepted: out.accepted === true, code: out.code ?? null };
+    } catch (e) {
+      lastLink = { accepted: false, code: "LINK_FAILED" };
+    }
+    return lastLink;
+  }
+  linkDataToOffice();
 
   let disposed = false;
   const listeners = new Set();
@@ -346,6 +329,7 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
       try {
         if (typeof document !== "undefined" && document.hidden) return;
         dataBridge.refresh(nowMs());
+        linkDataToOffice();
         bridge.tick();
         notify();
       } catch (e) { /* tick 실패는 다음 주기에 다시 시도한다 */ }
@@ -616,6 +600,19 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
         persistentStorage: false,
         productionAuthorization: false
       },
+      officeData: (() => {
+        const view = system.getDataStatus();
+        return {
+          status: view.status || "not_connected",
+          statusLabel: CONNECTION_LABEL[view.status] || "미연결",
+          freshness: view.freshness || "unknown",
+          freshnessLabel: FRESHNESS_LABEL[view.freshness] || "확인 불가",
+          metricCount: Array.isArray(view.metrics) ? view.metrics.length : 0,
+          counts: view.counts || null,
+          transport: view.flags ? view.flags.transport : "pending"
+        };
+      })(),
+      dataOfficeLink: { ...lastLink },
       privateTransport: "pending",
       pendingEventTypes: dataBridge.pendingEventTypes()
     };
