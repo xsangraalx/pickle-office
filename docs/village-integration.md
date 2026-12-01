@@ -159,3 +159,45 @@ Data 브리지의 `BUILDING_MODULES`는 계약 ID 기준으로 조회한다.
 - 사용자 조작 검수 전 항목 PASS로 인정: 통합 검색·건물 이동, 건물 선택·정보 패널, 직원 정보, 업무 지시(합성 데모), CEO 모닝 브리핑(합성 데모), 알림센터(합성 데모), 활동 기록(합성 데모), 만다라트 진입(경로만).
 - 동일 버전 반복 테스트는 불필요. 남은 병목은 곰뎅(RC-01·GAP1·2), 꼬미(GAP1~4), 채티(공통 계약 건물 ID 확정·비공개 인증 구조) 담당이며, 그 수정 커밋이 원격에 올라오면 포로리가 병합→번들 재생성→34파일 회귀→브라우저 통합 테스트를 수행한다(RC-07).
 - 원격 재확인(19:05 KST): Data `dca8047`, Office `3db726a`, 통합 브랜치 `d405708` — 새 수정 커밋 없음.
+
+## 11. MASTER-INTEGRATION 적용 (MASTER-INTEGRATION-SECURITY-FINAL, 2026-12-01)
+
+채티 승인(2026-12-01 21:2x)에 따라 `feature/master-integration`(HEAD `038dd78`)의 **public 패키지**를
+`feature/village-phase1-1-s1a`(`e7f27c4`) 위에 적용했다. `index.html`·`village.html`은 덮어쓰지 않았고
+(대표님 지시), 3D·Life Planner 작업물(`e7f27c4`)은 그대로 보존했다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 계약 | `contracts/shared-contract.mjs`·`shared-schema.json` **교체** (V1.0.0 FINAL, `UID_NOT_ALLOWED` 포함) |
+| 통합 | `integration/**` 신규 — 적합성(`conformance.mjs`)·확정표(`contract/mapping.mjs`·`scene-scan.mjs`)·GAP4 가드(`link/office-push-guard.mjs`)·실행 계약(`execution/task-flow.mjs`)·패치 `0001`(미적용)·검증 스크립트·문서 |
+| 모듈 | `modules/data/**`(12608d3 동결)·`modules/office/**`(8dc3ce1) 이식 — **수정 없음** |
+| 회귀 | `node integration/scripts/run-tests.mjs --all` → **39파일 exit 0** (public 패키지 기준, 인증 테스트 3파일 제외) |
+
+### 11-1. ID 매핑은 확정표 하나에서 만든다
+
+파사드가 손으로 들고 있던 두 표를 지우고, `integration/contract/mapping.mjs`에서 **생성**한다.
+표가 둘로 갈라져 어긋나는 일을 구조적으로 막는다.
+
+- `BUILDING_ID_MAP` ← `BUILDING_MAP` (건물 10개) — `life` → `lifehouse`만 `mapped`, 나머지 `match`
+- `STAFF_ID_MAP` ← `STAFF_MAP` (직원 6명) — `kind: 'staff'`만 계약 ID, `scene_only`(mungchi)·`reserved`(buffett)는 `null`
+- 목표·버킷 규격은 `GOAL_ID_SPEC`(연도 2자리·8×8=64)·`BUCKET_ID_SPEC`(B01–B40)으로 함께 노출
+
+### 11-2. Office 로 나가는 길목에 GAP4·SEC-01 가드를 둔다
+
+`pushToOffice()` 직접 호출을 `guardedPush(office.dataBridge, dataBridge, { audience: 'public' })`로 바꿨다.
+허용 목록 밖 코드는 원문을 버리고 `INTERNAL_ERROR`로 바뀌며, 반환 객체는 `GUARD_RESULT_KEYS` 스키마 밖으로 나가지 않는다.
+`systemInfo().dataOfficeLink`에 `guardVersion`·`codeSource`·`stage`가 함께 남는다.
+
+### 11-3. 로그아웃·인증 만료 시 비공개 화면·메모리 제거 — **연결만 준비**
+
+`integration/session/auth-lifecycle.mjs`(신규)가 세션 수명을 관리한다.
+**로그인을 수행하지 않으며**, 세션을 주지 않으면 상태는 언제나 `signed_out`이다.
+
+- `setSession({uid, expiresAt})` — 이미 인증된 세션을 받아 기억만 한다(만료 시각이 지났으면 즉시 `expired`)
+- `expire()`·`signOut()` — 비공개 메모리를 지우고 `uid`·만료 시각까지 비운 뒤 구독자에게 알린다
+- `setPrivate`/`getPrivate` — 로그인 상태가 아니면 저장은 `AUTH_REQUIRED`, 조회는 언제나 `null`
+- 화면: `document`에 `pickle:auth-cleared` 이벤트를 보내고, `village-s0.html`은 열린 창을 닫고 상태 배지를 갱신한다
+- 실제 인증 활성화(Firebase 규칙·Apps Script 배포·허용 UID·첫 시트 읽기)는 **승인 전 미실행**
+
+검증: `tests/integration/auth-lifecycle.test.mjs` 8그룹 — 기본 `signed_out`, 저장 거부, 로그아웃·만료 시 메모리 제거,
+만료 세션 재사용 불가, 잘못된 세션 거부.

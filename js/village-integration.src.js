@@ -21,37 +21,46 @@ import {
   BUILDING_MODULES,
   PUBLIC_DEMO_FIXTURE
 } from "../modules/data/village-bridge.mjs";
-import { pushToOffice } from "../modules/data/office-link.mjs";
+import { guardedPush } from "../integration/link/office-push-guard.mjs";
+import {
+  BUILDING_MAP as CONTRACT_BUILDING_MAP,
+  STAFF_MAP as CONTRACT_STAFF_MAP,
+  GOAL_ID_SPEC,
+  BUCKET_ID_SPEC
+} from "../integration/contract/mapping.mjs";
+import { createAuthLifecycleGate } from "../integration/session/auth-lifecycle.mjs";
 
-export { CONTRACT_VERSION };
+export { CONTRACT_VERSION, GOAL_ID_SPEC, BUCKET_ID_SPEC };
 
-/** 3D 화면 건물 ID → 공통 계약 건물 ID. 일치하지 않는 것은 매핑으로 고정한다. */
-export const BUILDING_ID_MAP = Object.freeze({
-  hq: { contract: "hq", status: "match" },
-  meeting: { contract: "meeting", status: "match" },
-  poniq: { contract: "poniq", status: "match" },
-  automation: { contract: "automation", status: "match" },
-  revenue: { contract: "revenue", status: "match" },
-  learning: { contract: "learning", status: "match" },
-  investment: { contract: "investment", status: "match" },
-  cafe: { contract: "cafe", status: "match" },
-  residence: { contract: "residence", status: "match" },
-  life: {
-    contract: "lifehouse",
-    status: "mapped",
-    note: "3D 화면 ID `life` → 계약 ID `lifehouse`"
-  }
+export const MAPPING_SOURCE = Object.freeze({
+  file: "integration/contract/mapping.mjs",
+  buildings: CONTRACT_BUILDING_MAP.length,
+  staff: CONTRACT_STAFF_MAP.length,
+  goalsPerYear: GOAL_ID_SPEC.goalsPerYear,
+  buckets: BUCKET_ID_SPEC.count
 });
 
-/** 3D 화면 직원 ID → 공통 계약 직원 ID. null은 계약 미등록(미연결). */
-export const STAFF_ID_MAP = Object.freeze({
-  gomdeng: "gomdeng",
-  chati: "chatty",
-  kkoomi: "kkomi",
-  porori: "porori",
-  mungchi: null,
-  buffett: null
-});
+/**
+ * 3D 화면 건물 ID → 공통 계약 건물 ID.
+ * 손으로 적지 않고 **확정표(`integration/contract/mapping.mjs`)에서 만들어** 두 표가 어긋날 수 없게 한다.
+ */
+export const BUILDING_ID_MAP = Object.freeze(Object.fromEntries(
+  CONTRACT_BUILDING_MAP.map(entry => [entry.sceneId, Object.freeze({
+    contract: entry.contractId,
+    status: entry.sceneId === entry.contractId ? "match" : "mapped",
+    note: entry.sceneId === entry.contractId
+      ? null
+      : `3D 화면 ID \`${entry.sceneId}\` → 계약 ID \`${entry.contractId}\``
+  })])
+));
+
+/**
+ * 3D 화면 직원 ID → 공통 계약 직원 ID.
+ * 계약 미등록(화면 전용 `mungchi`, 예약 `buffett`)은 null 이며 화면에서 미연결로만 표시한다.
+ */
+export const STAFF_ID_MAP = Object.freeze(Object.fromEntries(
+  CONTRACT_STAFF_MAP.map(entry => [entry.sceneId, entry.kind === "staff" ? entry.contractId : null])
+));
 
 export const STAFF_LINK_STATE = Object.freeze({
   linked: "linked",
@@ -60,10 +69,13 @@ export const STAFF_LINK_STATE = Object.freeze({
 });
 
 /** 계약에 없는 캐릭터의 사유 (미연결로만 표기한다). */
-const STAFF_UNLINKED_NOTE = Object.freeze({
-  mungchi: "공통 계약 직원 ID 미등록",
-  buffett: "계약 예약 ID(reserved) · 활성화 전"
-});
+const STAFF_UNLINKED_NOTE = Object.freeze(Object.fromEntries(
+  CONTRACT_STAFF_MAP
+    .filter(entry => entry.kind !== "staff")
+    .map(entry => [entry.sceneId, entry.kind === "reserved"
+      ? "계약 예약 ID(reserved) · 활성화 전"
+      : "공통 계약 직원 ID 미등록"])
+));
 
 /**
  * 합성 데모 값: DATA-FIX-04(F18) 고정 스키마.
@@ -281,6 +293,29 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
 
   const seeded = demo ? seedDemoOffice({ office, staffStore, notificationStore }) : null;
 
+  /*
+   * 인증 세션 수명 관리(연결 **준비** 단계).
+   * 이 게이트는 로그인을 수행하지 않는다. 세션이 주어지지 않으면 항상 signed_out 이고
+   * 로그아웃·만료 신호가 오면 비공개 메모리를 지우고 화면에 `pickle:auth-cleared` 이벤트를 보낸다.
+   * 실제 인증 연결·규칙 변경은 사용자 승인 전이므로 페이지에서는 이 경로를 켜지 않는다.
+   */
+  let lastAuthClear = null;
+  const auth = createAuthLifecycleGate({
+    clock: nowMs,
+    onClear: (info) => {
+      lastAuthClear = info;
+      if (typeof document !== "undefined" && typeof document.dispatchEvent === "function") {
+        try {
+          document.dispatchEvent(new CustomEvent("pickle:auth-cleared", {
+            detail: { state: info.state, reason: info.reason, clearedKeys: info.clearedKeys }
+          }));
+        } catch (e) { /* 이벤트 미지원 환경은 무시 */ }
+      }
+      notify();
+    }
+  });
+  auth.subscribe(() => { try { notify(); } catch (e) { /* noop */ } });
+
   const dataBridge = createVillageDataBridge({
     now: nowMs(),
     connections: {
@@ -296,8 +331,15 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
   let lastLink = { accepted: false, code: null };
   function linkDataToOffice() {
     try {
-      const out = pushToOffice(system.dataBridge, dataBridge, { audience: "public" });
-      lastLink = { accepted: out.accepted === true, code: out.code ?? null };
+      /* GAP4·SEC-01 가드(`integration/link/office-push-guard.mjs`)를 통해서만 Office 로 넘긴다. */
+      const out = guardedPush(system.dataBridge, dataBridge, { audience: "public" });
+      lastLink = {
+        accepted: out.accepted === true,
+        code: out.code ?? null,
+        codeSource: out.codeSource ?? null,
+        stage: out.stage ?? null,
+        guardVersion: out.guardVersion ?? null
+      };
     } catch (e) {
       lastLink = { accepted: false, code: "LINK_FAILED" };
     }
@@ -482,7 +524,7 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
       tasks,
       approvals,
       notifications,
-      briefing,
+      briefing: briefing ? { ...briefing, private: true } : null,
       activity
     };
   }
@@ -581,6 +623,7 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
       mode: demo ? "demo" : "public",
       synthetic: Boolean(demo),
       contractVersion: CONTRACT_VERSION,
+      mappingSource: MAPPING_SOURCE,
       buildingMappingStatus: "resolved",
       buildingMap: BUILDING_ID_MAP,
       staffMap: STAFF_ID_MAP,
@@ -614,6 +657,8 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
       })(),
       dataOfficeLink: { ...lastLink },
       privateTransport: "pending",
+      auth: auth.state(),
+      lastAuthClear,
       pendingEventTypes: dataBridge.pendingEventTypes()
     };
   }
@@ -643,6 +688,12 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
     officeSnapshot,
     summaryView,
     submitInstruction,
+    /* 인증 준비 API — 세션을 스스로 만들지 않는다(승인 전 비활성). */
+    authState: () => auth.state(),
+    onAuthChange: (fn) => auth.subscribe(fn),
+    applySession: (session) => auth.setSession(session),
+    endSession: (reason) => auth.expire(reason),
+    signOutSession: () => auth.signOut(),
     subscribe(fn) {
       if (typeof fn !== "function") throw new Error("INVALID_LISTENER");
       listeners.add(fn);
@@ -717,6 +768,33 @@ export function runSelfTest() {
     return !sensitiveNumber.test(text) && !personal && metricsNull;
   });
   check("system_info_private_transport_pending", () => integration.systemInfo().privateTransport === "pending");
+  check("mapping_comes_from_contract_table", () => {
+    const info = integration.systemInfo();
+    return info.mappingSource.file === "integration/contract/mapping.mjs" &&
+      info.mappingSource.buildings === 10 &&
+      info.mappingSource.staff === 6 &&
+      info.mappingSource.goalsPerYear === 64 &&
+      info.mappingSource.buckets === 40;
+  });
+  check("auth_gate_starts_signed_out", () => {
+    const state = integration.authState();
+    return state.state === "signed_out" && state.signedIn === false && state.hasPrivate === false;
+  });
+  check("auth_end_clears_state_without_touching_public_view", () => {
+    const before = integration.officeSnapshot().status;
+    integration.endSession("token_expired");
+    const state = integration.authState();
+    const after = integration.officeSnapshot().status;
+    return state.state === "expired" && state.reason === "token_expired" && before === after;
+  });
+  check("briefing_is_private_flagged", () => {
+    const briefing = integration.officeSnapshot().briefing;
+    return Boolean(briefing) && briefing.private === true;
+  });
+  check("data_office_link_uses_guard", () => {
+    const link = integration.systemInfo().dataOfficeLink;
+    return typeof link.guardVersion === "string" && link.guardVersion.length > 0;
+  });
 
   integration.dispose();
   return {

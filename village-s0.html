@@ -823,6 +823,8 @@ const SYSTEM_READY = (async () => {
       systemInfo: () => SYSTEM.api.systemInfo(),
       snapshot: () => SYSTEM.api.officeSnapshot(),
       summary: () => SYSTEM.api.summaryView(),
+      authState: () => SYSTEM.api.authState(),
+      onAuthChange: (fn) => SYSTEM.api.onAuthChange(fn),
       selfTest: () => mod.runSelfTest()
     };
     SYSTEM.api.subscribe(() => { try { refreshSystemUI(); } catch (e) { } });
@@ -833,6 +835,13 @@ const SYSTEM_READY = (async () => {
   try { refreshSystemUI(); } catch (e) { }
   return SYSTEM;
 })();
+
+/* 로그아웃·인증 만료 신호 처리(연결 준비). 비공개 연결은 승인 전이므로 지금은
+   열려 있는 창을 닫고 상태 배지만 갱신한다. 실제 로그인은 이 페이지가 하지 않는다. */
+document.addEventListener('pickle:auth-cleared', () => {
+  try { closeModal(); } catch (e) { }
+  try { refreshSystemUI(); } catch (e) { }
+});
 
 /* ------------------------------------------------------------
    0. 데이터 — 공개 가능한 조직 정보만 담는다.
@@ -3790,6 +3799,16 @@ function officeSection(b) {
   return head + rows + counts +
     '<p class="sysline">업무 상태는 비서 보고 기반이며, 3D 캐릭터 연출 행동과 별개입니다.</p>';
 }
+function sysAuthLine() {
+  const api = sysApi();
+  if (!api || typeof api.authState !== 'function') return '';
+  const s = api.authState();
+  const label = s.state === 'signed_in' ? '로그인됨(비공개 값은 승인 후)'
+    : s.state === 'expired' ? '만료 · 비공개 화면·메모리 정리됨'
+      : s.state === 'pending' ? '인증 확인 중'
+        : '승인 전 · 세션 없음';
+  return `<p class="sysline">비공개 연결: ${label}</p>`;
+}
 function dataSection(b) {
   const head = '<div class="sec-h">데이터 연동 <span class="num">Data</span></div>';
   const api = sysApi();
@@ -3821,7 +3840,8 @@ function dataSection(b) {
     ? `Data→Office 경로: ${info.dataOfficeLink.accepted ? '적용(공개)' : '대기'}`
     : '';
   return head + mods + connRow + src + demo +
-    `<p class="sysline">${mapping}${linkLine ? linkLine + ' · ' : ''}공개 화면에는 실제 값이 나가지 않습니다(비공개 전송 대기).</p>`;
+    `<p class="sysline">${mapping}${linkLine ? linkLine + ' · ' : ''}공개 화면에는 실제 값이 나가지 않습니다(비공개 전송 대기).</p>` +
+    sysAuthLine();
 }
 function sysSummaryLine() {
   const api = sysApi();
