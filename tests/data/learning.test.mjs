@@ -220,6 +220,19 @@ test('same book is de-duplicated', () => {
   assert.ok(result.warnings.some(item => item.code === 'BOOK_DUPLICATE'));
 });
 
+test('the same book read again keeps both readings (QA-55)', () => {
+  const result = normalizeBooks([
+    book({ id: 'R1', started_at: '2027-01-05', finished_at: '2027-02-01' }),
+    book({ id: 'R2', started_at: '2027-06-01', finished_at: '2027-06-20' })
+  ]);
+  assert.equal(result.items.length, 2);
+  assert.equal(result.items[0].readingNumber, 1);
+  assert.equal(result.items[1].readingNumber, 2);
+  const summary = summarizeBooks(result.items);
+  assert.equal(summary.distinctBooks, 1);
+  assert.equal(summary.rereads, 1);
+});
+
 test('book dates and status are validated', () => {
   const result = normalizeBooks([
     book({ status: 'magic' }),

@@ -137,12 +137,21 @@ export function bookKey(book) {
   return `${title}|${author}`;
 }
 
-function sessionGoalIds(sessions) {
-  return new Set(
-    sessions
-      .map(session => session.goalId)
-      .filter(Boolean)
-  );
+/**
+ * Reading de-duplication key.
+ * The same book may be read again: a re-read has its own dates, so the key
+ * includes the reading period. Only an identical imported record collapses.
+ */
+export function readingRecordKey(book) {
+  const identity = bookKey(book);
+  if (!identity) {
+    return null;
+  }
+  const cycle = [
+    String(book?.started_at ?? "").trim(),
+    String(book?.finished_at ?? "").trim()
+  ].join("→");
+  return `${identity}#${cycle}`;
 }
 
 /** Minutes that belong to the user's own verified study only. */
@@ -279,6 +288,7 @@ export function normalizeBooks(books, options = {}) {
   const push = (code, path, detail = null) => errors.push({ code, path, detail });
   const seenIds = new Set();
   const seenKeys = new Map();
+  const identityReadings = new Map();
 
   if (books === undefined || books === null) {
     return { ok: true, errors, warnings, items };
@@ -324,22 +334,31 @@ export function normalizeBooks(books, options = {}) {
     if (!isFiniteNumber(book.minutes) || book.minutes < 0) {
       push(LEARNING_ERROR.BOOK_MINUTES_INVALID, `${path}.minutes`, book.minutes ?? null);
     }
-    const key = bookKey(book);
+    const identity = bookKey(book);
+    const key = readingRecordKey(book);
     const duplicate = key ? seenKeys.get(key) : null;
     if (duplicate) {
       warnings.push({
         code: "BOOK_DUPLICATE",
         path,
-        detail: `같은 책으로 판단되어 기존 기록을 유지합니다: ${duplicate.id}`
+        detail: `같은 독서 기록으로 판단되어 기존 기록을 유지합니다: ${duplicate.id}`
       });
       return;
     }
     if (key) {
       seenKeys.set(key, { id });
     }
+    const readingNumber = identity
+      ? (identityReadings.get(identity) ?? 0) + 1
+      : 1;
+    if (identity) {
+      identityReadings.set(identity, readingNumber);
+    }
     items.push({
       id: id || null,
-      bookKey: key,
+      bookKey: identity,
+      readingKey: key,
+      readingNumber,
       title: String(book.title ?? ""),
       author: isText(book.author) ? String(book.author) : null,
       status: book.status,
@@ -370,6 +389,8 @@ export function summarizeBooks(items) {
   }
   return {
     total: items.length,
+    distinctBooks: new Set(items.map(book => book.bookKey).filter(Boolean)).size,
+    rereads: items.filter(book => book.readingNumber > 1).length,
     byStatus,
     minutes: items.reduce((total, book) => total + book.minutes, 0),
     finished: items.filter(book => book.status === BOOK_STATUS.FINISHED).length,
