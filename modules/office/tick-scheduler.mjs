@@ -46,6 +46,8 @@ export function createTickScheduler({
 
   let timer = null;
   let running = false;
+  // SC-QA-11: 실행 세대. stop 이전에 만들어진 콜백은 재시작 뒤에도 실행되지 않는다.
+  let generation = 0;
   let hidden = Boolean(isHidden());
   let ticks = 0;
   let skipped = 0;
@@ -76,10 +78,14 @@ export function createTickScheduler({
     }
   }
 
-  function scheduledTick() {
-    // SC-QA-08: 종료된 타이머 콜백이 남아 있어도 실행하지 않는다.
+  function scheduledTick(gen) {
+    // SC-QA-08/11: 종료되었거나 이전 세대의 타이머 콜백은 실행하지 않는다.
     if (!running) {
       return { ok: false, reason: "NOT_RUNNING" };
+    }
+
+    if (gen !== generation) {
+      return { ok: false, reason: "STALE_GENERATION" };
     }
 
     // 주기 실행마다 현재 가시성을 다시 확인한다.
@@ -99,8 +105,13 @@ export function createTickScheduler({
     }
 
     running = true;
+    generation++;
+    const activeGeneration = generation;
     hidden = Boolean(isHidden());
-    timer = setIntervalFn(scheduledTick, intervalMs);
+    timer = setIntervalFn(
+      () => scheduledTick(activeGeneration),
+      intervalMs
+    );
 
     return true;
   }
@@ -111,6 +122,7 @@ export function createTickScheduler({
     }
 
     running = false;
+    generation++;
 
     if (timer !== null) {
       clearIntervalFn(timer);

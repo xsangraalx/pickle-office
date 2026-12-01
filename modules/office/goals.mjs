@@ -19,8 +19,12 @@ import { validateGoal } from "../../contracts/shared-contract.mjs";
 
 const LEGACY_GOAL_ID = /^M0[1-8](?:[-_.][A-Za-z0-9]+)*$/;
 
-// 이 모듈 밖에서 같은 모양의 객체를 만들어 검증을 우회하지 못하게 하는 표식.
-const REGISTRY_BRAND = Symbol("pickle.goal-registry");
+// 이 모듈이 만든 레지스트리만 식별한다(SC-QA-10).
+// 복사·위조가 불가능한 WeakSet 동일성 검사만 사용한다.
+const REGISTRIES = new WeakSet();
+
+// 승인 일시는 실제 ISO 날짜·시각이어야 한다(SC-QA-09).
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 export const GOAL_ID_ERROR = Object.freeze({
   INVALID: "INVALID_GOAL_ID",
@@ -74,28 +78,42 @@ export function createGoalRegistry({
   const frozen = Object.freeze([...new Set(source.map(String))].sort());
   const index = new Set(frozen);
 
-  const approved = Boolean(
-    approvedAt &&
-    evidenceRef &&
-    (approvalRef ?? version)
-  );
+  const approvedAtText = typeof approvedAt === "string" ? approvedAt.trim() : "";
+  const evidenceText = typeof evidenceRef === "string" ? evidenceRef.trim() : "";
+  const approvalText = typeof approvalRef === "string" && approvalRef.trim()
+    ? approvalRef.trim()
+    : version.trim();
 
-  return Object.freeze({
-    [REGISTRY_BRAND]: true,
+  const approvedAtValid = ISO_DATE_TIME.test(approvedAtText) &&
+    Number.isFinite(Date.parse(approvedAtText));
+
+  // 잘못된 승인 메타데이터는 예외 대신 "미승인"으로 처리한다(SC-QA-09).
+  const approved = Boolean(approvedAtValid && evidenceText && approvalText);
+
+  const registry = Object.freeze({
     version: version.trim(),
-    approvalRef: (approvalRef ?? version).toString().trim(),
-    approvedAt,
-    evidenceRef,
+    approvalRef: approvalText,
+    approvedAt: approvedAtText || null,
+    evidenceRef: evidenceText || null,
     approved,
+    approvedAtValid,
     size: frozen.length,
     has: id => index.has(String(id ?? "").trim()),
     list: () => [...frozen]
   });
+
+  REGISTRIES.add(registry);
+
+  return registry;
 }
 
-/** 이 모듈이 만든 레지스트리인지 확인한다(임의 has()/version 객체 차단). */
+/** 이 모듈이 만든 레지스트리인지 확인한다(복사·위조 객체 차단). */
 export function isGoalRegistry(value) {
-  return Boolean(value && value[REGISTRY_BRAND] === true);
+  return Boolean(
+    value &&
+    typeof value === "object" &&
+    REGISTRIES.has(value)
+  );
 }
 
 /** 승인 메타데이터까지 갖춘 레지스트리인지 확인한다. */

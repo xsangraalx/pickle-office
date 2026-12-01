@@ -1,0 +1,191 @@
+{
+  "schemaVersion": "0.1.0",
+  "contractVersion": "1.0.0",
+  "mode": "local_prototype",
+  "label": "합성 데이터 · 로컬 프로토타입",
+  "synthetic": true,
+  "generatedAt": "2026-12-01T09:00:00.000Z",
+  "revision": 14,
+  "characters": [
+    {
+      "staffId": "chatty",
+      "name": "채티",
+      "department": "strategy",
+      "effectiveStatus": "idle",
+      "statusLabel": "업무 대기",
+      "animationHint": "idle_activity",
+      "currentTaskId": null,
+      "buildingId": "meeting",
+      "lastReportedAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "staffId": "porori",
+      "name": "포로리 피클",
+      "department": "3d_development",
+      "effectiveStatus": "working",
+      "statusLabel": "업무 중",
+      "animationHint": "desk_work",
+      "currentTaskId": null,
+      "buildingId": "automation",
+      "lastReportedAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "staffId": "kkomi",
+      "name": "꼬미 피클",
+      "department": "data_integration",
+      "effectiveStatus": "reviewing",
+      "statusLabel": "검토 중",
+      "animationHint": "reading",
+      "currentTaskId": null,
+      "buildingId": "revenue",
+      "lastReportedAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+      "staffId": "gomdeng",
+      "name": "곰뎅 피클",
+      "department": "office_system",
+      "effectiveStatus": "working",
+      "statusLabel": "업무 중",
+      "animationHint": "desk_work",
+      "currentTaskId": null,
+      "buildingId": "hq",
+      "lastReportedAt": "2026-12-01T09:00:00.000Z"
+    }
+  ],
+  "offices": [
+    {
+      "buildingId": "automation",
+      "staffIds": [
+        "porori"
+      ],
+      "activeTaskCount": 0
+    },
+    {
+      "buildingId": "hq",
+      "staffIds": [
+        "gomdeng"
+      ],
+      "activeTaskCount": 1
+    },
+    {
+      "buildingId": "meeting",
+      "staffIds": [
+        "chatty"
+      ],
+      "activeTaskCount": 0
+    },
+    {
+      "buildingId": "revenue",
+      "staffIds": [
+        "kkomi"
+      ],
+      "activeTaskCount": 0
+    }
+  ],
+  "work": {
+    "summary": {
+      "activeTasks": 1,
+      "pendingApprovals": 1,
+      "unresolvedNotifications": 1,
+      "unreadNotifications": 1,
+      "pendingHandoffs": 0
+    },
+    "tasks": [
+      {
+        "id": "7643c51d-152a-46f1-b852-9c05823f466f",
+        "assigneeId": "gomdeng",
+        "projectId": "ai-village",
+        "status": "approval_pending",
+        "priority": "high",
+        "dueAt": "2026-12-01T12:00:00.000Z",
+        "updatedAt": "2026-12-01T08:26:48.020Z",
+        "verifiedGoalCount": 0,
+        "unverifiedGoalCount": 0
+      }
+    ],
+    "approvals": [
+      {
+        "id": "e5265693-d502-4b4d-b8ac-77ab313e8ce6",
+        "taskId": "7643c51d-152a-46f1-b852-9c05823f466f",
+        "category": "task_completion",
+        "status": "pending",
+        "requestedBy": "gomdeng",
+        "createdAt": "2026-12-01T08:26:48.020Z"
+      }
+    ],
+    "handoffs": []
+  },
+  "alerts": {
+    "unread": 1,
+    "unresolved": 1,
+    "items": [
+      {
+        "id": "bd3a2805-2a1e-46e3-bf15-b62c4c28b65d",
+        "type": "approval_request",
+        "priority": "high",
+        "taskId": "7643c51d-152a-46f1-b852-9c05823f466f",
+        "staffId": "gomdeng",
+        "createdAt": "2026-12-01T09:00:00.000Z"
+      }
+    ]
+  },
+  "briefing": {
+    "available": true,
+    "private": true,
+    "generatedAt": "2026-12-01T09:00:00.000Z",
+    "summary": {
+      "activeTasks": 1,
+      "pendingApprovals": 1,
+      "urgentNotifications": 0,
+      "unreadNotifications": 1,
+      "unresolvedNotifications": 1,
+      "overdueTasks": 0,
+      "dueTodayTasks": 1,
+      "blockedTasks": 0,
+      "completedTodayTasks": 0,
+      "unknownStaff": 0,
+      "priorityItems": 1
+    },
+    "topPriorities": [
+      {
+        "type": "approval_pending",
+        "title": "샘플 업무 (합성 데이터)",
+        "taskId": "7643c51d-152a-46f1-b852-9c05823f466f",
+        "staffId": "gomdeng",
+        "createdAt": "2026-12-01T08:26:48.020Z"
+      }
+    ],
+    "additionalPriorityCount": 0
+  },
+  "data": {
+    "adapterVersion": "1.0.0",
+    "contractVersion": "1.0.0",
+    "status": "connected",
+    "checkedAt": "2026-12-01T08:55:00.000Z",
+    "appliedAt": "2026-12-01T09:00:00.000Z",
+    "freshness": "fresh",
+    "counts": {
+      "business": 2,
+      "personal": null,
+      "total": 2,
+      "duplicates": 0,
+      "rejected": 0
+    },
+    "metrics": [],
+    "flags": {
+      "transport": "pending",
+      "productionAuthorization": false,
+      "persistentStorage": false,
+      "privateIncluded": false
+    },
+    "notes": []
+  },
+  "flags": {
+    "mode": "local_prototype",
+    "synthetic": true,
+    "liveAgentConnection": false,
+    "persistentStorage": false,
+    "productionAuthorization": false,
+    "buildingMappingStatus": "pending"
+  }
+}

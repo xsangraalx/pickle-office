@@ -47,7 +47,9 @@ export function createBriefingService({
   staffStore,
   approvalStore,
   notificationStore,
-  clock = () => Date.now()
+  clock = () => Date.now(),
+  // OFFICE-INTEGRATION: Data 어댑터 연결 상태(선택). 없으면 기존 출력 그대로.
+  dataStatusProvider = null
 } = {}) {
 
   requireStore(taskStore, "TASK_STORE");
@@ -59,6 +61,18 @@ export function createBriefingService({
     throw new Error("INVALID_CLOCK");
   }
 
+  function readDataStatus() {
+    if (typeof dataStatusProvider !== "function") return null;
+
+    try {
+      const status = dataStatusProvider();
+      if (!status || typeof status !== "object") return null;
+      return status;
+    } catch (error) {
+      return null;
+    }
+  }
+
   function generate() {
     const currentTime = clock();
 
@@ -68,6 +82,8 @@ export function createBriefingService({
 
     const generatedAt =
       new Date(currentTime).toISOString();
+
+    const dataStatus = readDataStatus();
 
     const date = localDate(currentTime);
 
@@ -342,7 +358,7 @@ export function createBriefingService({
         mode: "local_prototype",
         officeStores: "loaded",
         realAgentActivity: "report_based",
-        businessMetrics: "not_connected",
+        businessMetrics: dataStatus?.status ?? "not_connected",
         personalMetrics: "not_connected"
       },
 
@@ -380,12 +396,15 @@ export function createBriefingService({
       completedTodayTasks,
       departments,
 
+      // 금액은 추정하지 않는다. 연결 상태와 실측 지표 수만 노출하고 값은 null 로 둔다.
       businessMetrics: {
-        status: "not_connected",
+        status: dataStatus?.status ?? "not_connected",
+        freshness: dataStatus?.freshness ?? "unknown",
+        metricCount: dataStatus?.counts?.business ?? null,
         monthlyRevenue: null,
         monthlyNetProfit: null,
         affiliateRevenue: null,
-        lastUpdatedAt: null
+        lastUpdatedAt: dataStatus?.checkedAt ?? null
       },
 
       personalMetrics: {
