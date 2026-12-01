@@ -367,6 +367,7 @@ a{color:inherit}
 .pl-links{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
 .staff[data-staff]{cursor:pointer}
 .staff[data-staff]:hover{background:#FFFDF7}
+.staff .sfle{flex:none;align-self:center;font-size:14px;font-weight:800;color:var(--ink4);margin-left:2px}
 @media (max-width:900px){
   .planner{padding:8px}
   .planner-card{width:100%;max-height:94vh;border-radius:16px}
@@ -3459,6 +3460,7 @@ function renderInfo(id) {
         <div class="si"><b>${s.name}</b><span class="role">${s.role}</span>
           <small>${s.dept} · ${s.room}${visit ? ' · 방문' : ''}</small>
           <small style="color:var(--ink4)">화면 연출 · <b class="cact" data-act="${s.id}">${actorStatusText(s.id)}</b></small></div>
+        <span class="sfle" aria-hidden="true">›</span>
         ${visit ? `<button class="sgo" type="button" data-home="${s.home}">이동</button>` : ''}
       </div>`;
     }).join('') : `<div class="block"><div class="bt">상주 직원 없음 <span class="pending">공용 공간</span></div><p>이 건물은 상주 없이 필요할 때 방문하는 공간입니다. 빈 건물을 직원으로 채우지 않습니다.</p></div>`}
