@@ -4007,6 +4007,9 @@ setTimeout(() => {
   setTimeout(() => { loading.style.display = 'none'; }, 600);
   const { pos, tgt } = focusPoint(buildingById.hq);
   camMode = 'BUILDING';
+  S0.view = 'INTERIOR';
+  prefs.view = 'INTERIOR'; savePrefs();
+  updateS0UI();
   flyTo(pos, tgt, 2.0);
 }, 420);
 
