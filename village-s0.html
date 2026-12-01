@@ -3750,7 +3750,8 @@ function doorTarget() { return S0.view === 'INTERIOR' ? -1.45 : 0; }
 
 /* ---------- 초기화 ---------- */
 function initS0() {
-  buildS0UI();
+  const devMode = new URLSearchParams(window.location.search).get('dev') === '1';
+  if (devMode) { buildS0UI(); }
   rendererEnv.toneMapping = 'ACESFilmic';
   applyTone(S0.tone);
   applyExposure(S0.exposure);
