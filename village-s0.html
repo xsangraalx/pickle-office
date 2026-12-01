@@ -1322,6 +1322,23 @@ let SKY_U = null;
   SKY_U = mat.uniforms;
 })();
 
+/* 별 — 밤에만 보이는 점 광원 (draw call 1) */
+let STAR_MAT = null;
+(function stars() {
+  const N = 420;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 0.85 + 0.1, Math.random() * 2 - 1).normalize().multiplyScalar(300);
+    pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  STAR_MAT = new THREE.PointsMaterial({ color: 0xEAF2FF, size: 1.8, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, fog: false });
+  const pts = new THREE.Points(g, STAR_MAT);
+  pts.name = 'stars';
+  scene.add(pts);
+})();
+
 /* lights */
 /* S0-04 조명 균형 — IBL 병용 기준. 태양광이 주광원, 실시간 그림자 광원 1개 */
 const hemi = new THREE.HemisphereLight(0xDCEAF6, 0x9DB18C, 0.58);
@@ -1449,12 +1466,14 @@ for (let i = 0; i < 4; i++) {
 }
 
 /* 가로등 */
+const POOL_MAT = new THREE.MeshBasicMaterial({ color: 0xFFD79A, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
 [[...Array(8)].map((_, i) => { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; return [Math.sin(a) * 16.9, Math.cos(a) * 16.9]; }),
  [...Array(4)].map((_, i) => { const a = (i / 4) * Math.PI * 2; return [Math.sin(a) * 10.2, Math.cos(a) * 10.2]; })].flat().forEach(([x, z]) => {
   const B = batchEnvironment;
   B.add(new THREE.CylinderGeometry(0.09, 0.12, 2.1, 8), DARK(), { x, y: GROUND_Y + 1.05, z });
   B.add(new THREE.SphereGeometry(0.19, 12, 10), LAMP(), { x, y: GROUND_Y + 2.16, z });
   B.add(new THREE.CylinderGeometry(0.2, 0.14, 0.1, 10), DARK(), { x, y: GROUND_Y + 2.32, z });
+  B.add(new THREE.CircleGeometry(1.15, 24), POOL_MAT, { x, y: GROUND_Y + 0.036, z, rx: -Math.PI / 2 });
 });
 
 /* 화단 */
@@ -4889,11 +4908,11 @@ const TIME_PRESETS = {
   },
   NIGHT: {
     label: '밤',
-    sun: { color: 0xA9BFE8, intensity: 0.42, dir: [-0.35, 0.72, -0.55] },
-    hemi: { sky: 0x24304C, ground: 0x23262A, intensity: 0.19 },
-    amb: 0.04,
-    fill: { color: 0x7F98C8, intensity: 0.09 },
-    sky: { top: 0x131C33, mid: 0x24324C, bot: 0x2C3648 },
+    sun: { color: 0xA9BFE8, intensity: 0.55, dir: [-0.35, 0.72, -0.55] },
+    hemi: { sky: 0x28405F, ground: 0x24282C, intensity: 0.26 },
+    amb: 0.06,
+    fill: { color: 0x8AA2D2, intensity: 0.13 },
+    sky: { top: 0x16203A, mid: 0x2A3A5A, bot: 0x33405A },
     fog: { color: 0x22304A, near: 82, far: 245 },
     exposure: 1.14,
     lamp: 1.85,
@@ -4937,6 +4956,8 @@ function applyTimePreset(name, opts = {}) {
   }
   renderer.toneMappingExposure = S0.exposure * T.exposure;
   LAMP().emissiveIntensity = T.lamp;
+  if (STAR_MAT) STAR_MAT.opacity = name === 'NIGHT' ? 0.9 : name === 'EVENING' ? 0.18 : 0;
+  POOL_MAT.opacity = name === 'NIGHT' ? 0.16 : name === 'EVENING' ? 0.07 : 0;
   SCREEN().emissiveIntensity = 0.35 + T.window * 0.45;
   SCREEN().needsUpdate = false;
   /* 밤에는 창이 은은하게 밝아진다(실내 조명 대체, 광원 추가 없음) */
