@@ -342,6 +342,33 @@ a{color:inherit}
 .loading .bar i{display:block;height:100%;width:40%;background:var(--sage);border-radius:2px;animation:load 1.3s ease-in-out infinite}
 @keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
 
+/* ---------- 시스템 연동 (Office · Data) ---------- */
+.chip.sys{font-weight:800;color:#6B6157;background:rgba(255,253,248,.9);border:1px solid #E7DAC6}
+.chip.sys.is-demo{color:#8A5A12;background:#FFF7E8;border-color:#E7CFA0}
+.chip.sys .sd{width:6px;height:6px;border-radius:50%;background:#C9B79A;display:inline-block;margin-right:5px}
+.chip.sys.is-demo .sd{background:#D9A05B}
+.sysrow{display:flex;align-items:flex-start;gap:7px;font-size:10.5px;font-weight:700;color:var(--ink2);padding:5px 0;border-bottom:1px dotted var(--line2)}
+.sysrow:last-child{border-bottom:0}
+.sysrow .sk{width:44px;flex:none;font-weight:800;color:var(--ink)}
+.sysrow .sv{flex:1;min-width:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.sysrow .sv b{font-weight:800}
+.sysrow .sn{flex:none;max-width:104px;font-size:9px;font-weight:650;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sysun{color:#8A6A22}
+.syssyn{font-size:8px;font-weight:800;color:#8A5A12;background:#FBF1DC;border:1px solid #EAD6AF;border-radius:4px;padding:0 3px}
+.sysmods{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.sysmods .sm{font-size:9px;font-weight:800;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:rgba(255,255,255,.75)}
+.sysmods .sm.on{color:#2F5A3A;border-color:#CFE0CF;background:#F1F7EF}
+.sysdemo{margin:0 0 10px;padding:8px 9px;border-radius:10px;background:#FFF7E8;border:1px dashed #E7CFA0;font-size:9.5px;font-weight:650;color:#7A5A1E;line-height:1.55}
+.sysdemo b{font-weight:800;color:#8A5A12}
+.sysdemo .kv{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
+.sysdemo .kv span{font-variant-numeric:tabular-nums}
+.sysline{font-size:9px;font-weight:650;color:var(--ink4);line-height:1.5;margin:-3px 0 10px}
+.sysbadge{position:absolute;left:16px;bottom:calc(var(--dock) + 22px);z-index:25;font:800 9.5px/1 Pretendard,system-ui,sans-serif;color:#8C8073;
+  background:rgba(255,253,248,.92);border:1px solid #E7DAC6;border-radius:9px;padding:6px 8px;box-shadow:var(--shadow-s)}
+.sysbadge.is-demo{color:#8A5A12;background:#FFF7E8;border-color:#E7CFA0}
+@media (max-width:1080px){.chip.sys{display:none}}
+@media (max-width:900px){.sysbadge{display:none}}
+
 /* ---------- responsive ---------- */
 @media (max-width:1240px){
   #panel-left{width:268px}
@@ -454,6 +481,7 @@ a{color:inherit}
 
     <div class="hdr-tools">
       <div class="mobile-status"><span id="mSeason">겨울</span><span class="sep">·</span><b id="mClock">--:--</b></div>
+      <div class="chip sys" id="sysChip" title="Office · Data 연동 상태"><span class="sd"></span><span id="sysChipText">시스템 확인 중</span></div>
       <div class="chip weather" id="weatherChip" title="인천 기준 · Open-Meteo">
         <span id="weatherIcon"></span><span id="weatherText">인천 확인 중</span>
       </div>
@@ -536,6 +564,7 @@ a{color:inherit}
   <footer id="dock">
     <div class="dock-in" id="dockIn"></div>
   </footer>
+  <div class="sysbadge" id="sysBadge" hidden>Office · Data 연동 대기</div>
 
   <div id="scrim" class="scrim" hidden></div>
   <aside id="drawer" class="drawer" hidden aria-label="알림과 설정"></aside>
@@ -592,6 +621,37 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 window.__pavErrors = window.__pavErrors || [];
 window.addEventListener('error', (e) => { try { window.__pavErrors.push(String(e.message || e.error)); } catch (_) { } });
 window.addEventListener('unhandledrejection', (e) => { try { window.__pavErrors.push('promise: ' + String(e.reason)); } catch (_) { } });
+
+/* ------------------------------------------------------------
+   시스템 연동 (Office · Data) — 실패해도 3D 화면은 계속 동작한다
+   ?demo=1 : 고정 합성 fixture로 Office·Data 모듈 경로를 실제로 통과시킨다.
+   기본(공개) : 연결·최신성 상태만 표시하고 실제 업무·수익 값은 받지 않는다.
+   ------------------------------------------------------------ */
+const SYSTEM_DEMO = new URLSearchParams(location.search).get('demo') === '1';
+const SYSTEM = { ready: false, api: null, error: null, demo: SYSTEM_DEMO };
+const SYSTEM_READY = (async () => {
+  try {
+    const mod = await import('./js/village-integration.js');
+    SYSTEM.api = mod.createVillageIntegration({ demo: SYSTEM_DEMO });
+    SYSTEM.ready = true;
+    window.PAV_SYSTEM = {
+      demo: SYSTEM_DEMO,
+      contractVersion: mod.CONTRACT_VERSION,
+      buildingMap: mod.BUILDING_ID_MAP,
+      staffMap: mod.STAFF_ID_MAP,
+      systemInfo: () => SYSTEM.api.systemInfo(),
+      snapshot: () => SYSTEM.api.officeSnapshot(),
+      summary: () => SYSTEM.api.summaryView(),
+      selfTest: () => mod.runSelfTest()
+    };
+    SYSTEM.api.subscribe(() => { try { refreshSystemUI(); } catch (e) { } });
+  } catch (e) {
+    SYSTEM.error = String((e && e.message) || e);
+    window.__pavErrors.push('system: ' + SYSTEM.error);
+  }
+  try { refreshSystemUI(); } catch (e) { }
+  return SYSTEM;
+})();
 
 /* ------------------------------------------------------------
    0. 데이터 — 공개 가능한 조직 정보만 담는다.
@@ -3168,6 +3228,139 @@ function updateMiniCam() {
   if (arrow) arrow.setAttribute('transform', `rotate(${ang.toFixed(1)})`);
 }
 
+/* ------------------------------------------------------------
+   시스템 연동 뷰 (Office · Data) — 실제 상태와 화면 연출을 분리해 보여준다
+   ------------------------------------------------------------ */
+function sysApi() { return SYSTEM.ready ? SYSTEM.api : null; }
+function sysDemo() { return Boolean(SYSTEM.ready && SYSTEM.demo); }
+function contractStaffName(id) {
+  if (!id) return '';
+  if (STAFF[id]) return STAFF[id].name;
+  const map = SYSTEM.api ? SYSTEM.api.staffMap : {};
+  const pageId = Object.keys(map).find(k => map[k] === id);
+  return pageId && STAFF[pageId] ? STAFF[pageId].name : id;
+}
+function officeStaffCell(s) {
+  const linked = s.linkState === 'linked';
+  const demo = sysDemo();
+  const state = linked
+    ? (demo || s.status !== 'unknown' ? s.statusLabel : '상태 미확인')
+    : '미연결';
+  const chip = linked && demo ? '<span class="syssyn">합성</span>' : '';
+  const cls = linked ? '' : ' class="sysun"';
+  return `<b${cls}>${state}</b>${chip}`;
+}
+function officeSection(b) {
+  const head = '<div class="sec-h">업무 연동 <span class="num">Office</span></div>';
+  const api = sysApi();
+  if (!api) {
+    return head + `<div class="block"><div class="bt">Office 모듈 <span class="pending">${SYSTEM.error ? '연결 실패' : '확인 중'}</span></div><p>업무·직원 상태 모듈을 화면에 연결하는 중입니다.</p></div>`;
+  }
+  const pageIds = (b.rooms || []).map(([sid]) => sid);
+  const view = api.buildingOfficeView(b.id, pageIds);
+  const demo = view.status === 'demo';
+  const rows = view.staff.length
+    ? view.staff.map(s => `<div class="sysrow">
+        <span class="sk">${STAFF[s.pageId] ? STAFF[s.pageId].name : s.pageId}</span>
+        <span class="sv">${officeStaffCell(s)}</span>
+        <span class="sn">${s.contractId ? '계약 ' + s.contractId : (s.note || '계약 미등록')}</span>
+      </div>`).join('')
+    : '<p class="sysline">이 건물에 상주·방문 직원이 없습니다.</p>';
+  const counts = demo
+    ? `<div class="sysrow"><span class="sk">업무</span><span class="sv"><b>진행 ${view.activeTaskCount}</b> · 전체 ${view.taskCount} <span class="syssyn">합성</span></span></div>
+       <div class="sysrow"><span class="sk">승인</span><span class="sv"><b>대기 ${view.pendingApprovals}</b> <span class="syssyn">합성</span></span></div>`
+    : `<div class="sysrow"><span class="sk">업무</span><span class="sv"><b class="sysun">—</b> 연동 대기</span><span class="sn">비공개 전송 대기</span></div>
+       <div class="sysrow"><span class="sk">승인</span><span class="sv"><b class="sysun">—</b> 연동 대기</span></div>`;
+  return head + rows + counts +
+    '<p class="sysline">업무 상태는 비서 보고 기반이며, 3D 캐릭터 연출 행동과 별개입니다.</p>';
+}
+function dataSection(b) {
+  const head = '<div class="sec-h">데이터 연동 <span class="num">Data</span></div>';
+  const api = sysApi();
+  if (!api) {
+    return head + `<div class="block"><div class="bt">Data 모듈 <span class="pending">${SYSTEM.error ? '연결 실패' : '확인 중'}</span></div><p>건물별 데이터 연결 상태를 확인하는 중입니다.</p></div>`;
+  }
+  const view = api.buildingDataView(b.id);
+  if (!view) {
+    return head + '<div class="block"><div class="bt">계약 매핑 없음 <span class="pending">미연결</span></div><p>이 건물은 공통 계약 건물 ID와 매핑되지 않았습니다.</p></div>';
+  }
+  const mods = view.modules.length
+    ? `<div class="sysmods">${view.modules.map(m => `<span class="sm">${m.label}</span>`).join('')}</div>`
+    : '<p class="sysline">이 건물은 성과 데이터 연결이 없습니다 (NO_PERFORMANCE_LINK).</p>';
+  if (view.hold) {
+    return head + mods + `<div class="block"><div class="bt">포니크 데이터 <span class="pending">보류</span></div><p>계약 확정 전까지 포니크 데이터 연결을 보류합니다. 값은 표시하지 않습니다.</p></div>`;
+  }
+  const connRow = `<div class="sysrow"><span class="sk">연결</span><span class="sv"><b class="${view.connection === 'connected' ? '' : 'sysun'}">${view.connectionLabel}</b></span><span class="sn">최신성 ${view.freshnessLabel}</span></div>`;
+  const src = view.sources.length
+    ? `<div class="sysrow"><span class="sk">출처</span><span class="sv">${view.sources.map(x => `<span class="sm ${x.status === 'connected' ? 'on' : ''}">${x.id} ${x.status === 'connected' ? '✓' : '–'}</span>`).join(' ')}</span></div>`
+    : '';
+  const demo = view.demo
+    ? `<div class="sysdemo"><b>합성 데모 값</b> · 실제 실적이 아닙니다.<div class="kv">${Object.entries(view.demo.values).map(([k, val]) => `<span>${k} <b>${val}</b></span>`).join('')}</div></div>`
+    : '';
+  const mapping = view.mappingStatus === 'mapped'
+    ? `계약 ID 매핑: ${b.id} → ${view.contractId}. `
+    : '';
+  return head + mods + connRow + src + demo +
+    `<p class="sysline">${mapping}공개 화면에는 실제 값이 나가지 않습니다(비공개 전송 대기).</p>`;
+}
+function sysSummaryLine() {
+  const api = sysApi();
+  if (!api) return '확인 중';
+  const sm = api.summaryView();
+  if (sm.mode === 'demo') {
+    return `진행 ${sm.activeTasks} · 승인 대기 ${sm.pendingApprovals} · 알림 ${sm.unresolvedNotifications}`;
+  }
+  return '— · 연동 대기';
+}
+function openActivityModal() {
+  const api = sysApi();
+  const snap = api ? api.officeSnapshot() : null;
+  const demo = Boolean(snap && snap.status === 'demo');
+  const body = demo && snap.activity.length
+    ? snap.activity.map(a => `${a.label} · ${a.staffId ? contractStaffName(a.staffId) : '시스템'} · ${a.occurredAt}`).join('<br>')
+    : '활동 기록은 Office 연동 후 표시됩니다. 지금은 실제 기록이 연결되지 않아 표시하지 않습니다.';
+  openModal({
+    title: '활동 기록', sub: demo ? 'Office · 활동 로그 (합성 데모)' : 'Office · 연동 대기',
+    body,
+    note: demo ? '합성 데모 기록입니다. 저장·전송되지 않습니다.' : '3D 캐릭터 연출 행동은 업무 실적으로 기록하지 않습니다.',
+    actions: [{ label: '닫기', kind: 'primary' }]
+  });
+}
+function refreshSystemUI() {
+  const demo = sysDemo();
+  const chip = el('sysChip');
+  const chipText = el('sysChipText');
+  if (chip && chipText) {
+    chip.classList.toggle('is-demo', demo);
+    chipText.textContent = demo ? '합성 데모' : (SYSTEM.ready ? 'Office·Data 연동 대기' : '시스템 확인 중');
+    chip.title = demo
+      ? '고정 합성 데이터로 Office · Data 모듈 연결을 검증하는 모드입니다.'
+      : 'Office · Data 모듈은 연결되어 있고, 실제 값은 비공개 전송 확정 전까지 표시하지 않습니다.';
+  }
+  const badge = el('sysBadge');
+  if (badge) {
+    badge.hidden = false;
+    badge.classList.toggle('is-demo', demo);
+    badge.textContent = demo ? 'Office · Data · 합성 데모' : 'Office · Data · 연동 대기';
+  }
+  const api = sysApi();
+  const snap = api ? api.officeSnapshot() : null;
+  const demoSnap = Boolean(snap && snap.status === 'demo');
+  const pending = demoSnap ? snap.approvals.filter(a => a.status === 'pending').length : null;
+  const ab = el('approvalBadge');
+  if (ab) ab.textContent = pending === null ? '—' : String(pending);
+  const btn = el('btnApproval');
+  if (btn) btn.title = pending === null ? '승인 요청 — Office 연동 대기' : `승인 요청 — 대기 ${pending}건 (합성 데모)`;
+  const unread = demoSnap ? snap.notifications.filter(n => !n.readAt && !n.resolvedAt).length : 0;
+  const dot = el('bellDot');
+  if (dot) dot.classList.toggle('has-dot', demoSnap && unread > 0);
+  const briefPane = el('tab-brief');
+  if (briefPane && !briefPane.hidden) renderBrief();
+  const infoPane = el('tab-info');
+  if (infoPane && !infoPane.hidden) renderInfo(selectedId || 'hq');
+  if (drawerOpen && (drawerKind === 'notes' || drawerKind === 'approve')) openDrawer(drawerKind);
+}
+
 /* 오른쪽 패널 — 건물 · 직원 */
 function renderInfo(id) {
   const b = buildingById[id];
@@ -3189,13 +3382,12 @@ function renderInfo(id) {
         <span class="savatar">${s.initial}</span>
         <div class="si"><b>${s.name}</b><span class="role">${s.role}</span>
           <small>${s.dept} · ${s.room}${visit ? ' · 방문' : ''}</small>
-          <small style="color:var(--ink4)">업무 상태(연출) · <b class="cact" data-act="${s.id}">${actorStatusText(s.id)}</b></small></div>
+          <small style="color:var(--ink4)">화면 연출 · <b class="cact" data-act="${s.id}">${actorStatusText(s.id)}</b> <span class="syssyn">연출</span></small></div>
         ${visit ? `<button class="sgo" type="button" data-home="${s.home}">이동</button>` : ''}
       </div>`;
     }).join('') : `<div class="block"><div class="bt">상주 직원 없음 <span class="pending">공용 공간</span></div><p>이 건물은 상주 없이 필요할 때 방문하는 공간입니다. 빈 건물을 직원으로 채우지 않습니다.</p></div>`}
-    <div class="sec-h">연결 예정 데이터</div>
-    <div class="chiprow">${b.next.map(t => `<span class="mchip"><span class="led"></span>${t}</span>`).join('')}</div>
-    <div class="block"><div class="bt">건물 상태 <span class="pending">연동 대기</span></div><p>화면 구조는 완성되었고, 업무·직원 상태 데이터는 아직 연결되지 않았습니다.</p></div>
+    ${officeSection(b)}
+    ${dataSection(b)}
     <p class="fine">직책은 AI 비서 내부 역할 구분 명칭이며, 최종 의사결정권과 승인 권한은 대표님에게 있습니다. 이 페이지는 공개 정보만 담고, 건강·가족·자산·보유수량·매입단가·API 키는 넣지 않습니다.</p>`;
   el('tab-info').innerHTML = html;
   el('tab-info').querySelectorAll('.sgo').forEach(btn => {
@@ -3209,6 +3401,19 @@ function renderBrief() {
   const w = weatherState.ok
     ? `인천 ${weatherState.temp}° · ${WEATHER_TEXT[weatherState.code] || '날씨'}`
     : '인천 · 기상 연동 대기';
+  const sysApiRef = sysApi();
+  const sysSummary = sysApiRef ? sysApiRef.summaryView() : null;
+  const sysInfo = sysApiRef ? sysApiRef.systemInfo() : null;
+  const demo = Boolean(sysSummary && sysSummary.mode === 'demo');
+  const valApproval = demo ? `${sysSummary.pendingApprovals}건` : '— · 연동 대기';
+  const valTasks = demo ? `진행 ${sysSummary.activeTasks} · 오늘 완료 ${sysSummary.completedToday}` : '연동 대기';
+  const valData = sysInfo ? `${sysInfo.dataStatusLabel}${demo ? ' · 합성' : ' · 값 비공개'}` : '확인 중';
+  const heroText = demo
+    ? '합성 데모 브리핑입니다. Office 모듈이 실제 업무 상태·승인·알림 경로로 집계했고, 값은 전부 고정 합성 데이터입니다.'
+    : '브리핑은 실제 업무·승인 데이터가 연결되면 매일 아침 자동으로 취합됩니다. 지금은 값이 연결되지 않아 숫자를 표시하지 않습니다.';
+  const heroSmall = demo
+    ? '실제 업무 데이터가 아닙니다. 저장·전송되지 않으며, 3D 연출 행동은 실적으로 집계하지 않습니다.'
+    : 'Phase 1에서는 연결 상태만 표시합니다. 확인할 수 없는 값은 만들지 않습니다.';
   el('tab-brief').innerHTML = `
     <div class="brief-h">
       <span class="bm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg></span>
@@ -3217,15 +3422,16 @@ function renderBrief() {
     </div>
     <div class="brief-hero">
       <div class="bh-top"><span class="dot"></span>오늘의 핵심</div>
-      <p>브리핑은 업무·루틴 데이터가 연결되면 매일 아침 자동으로 취합됩니다.</p>
-      <small>Phase 1에서는 화면 구조만 제공합니다. 숫자는 연동 후에만 표시하고, 확인할 수 없는 값은 만들지 않습니다.</small>
+      <p>${heroText}</p>
+      <small>${heroSmall}</small>
     </div>
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>승인 대기</span><span class="val amber">— · 연동 대기</span></div>
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span>루틴 · 마감</span><span class="val">연동 대기</span></div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>승인 대기</span><span class="val amber">${valApproval}</span></div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span>업무 · 루틴</span><span class="val">${valTasks}</span></div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg></span><span>데이터 연결</span><span class="val">${valData}</span></div>
     <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></span><span>통합 일정</span><span class="val">연동 대기</span></div>
     <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/></svg></span><span>계절 · 날씨</span><span class="val">${w}</span></div>
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg></span><span>발행 · 수익</span><span class="val">연동 대기</span></div>
-    <div class="brief-note">Phase 1 · 기본 3D 빌리지<br>건물 10동 · 구역 4개 · 직원 6명의 조직 정보는 공개된 내용만 표시합니다. 실데이터 연동은 Phase 3~4에서 진행됩니다.</div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span><span>발행 · 수익</span><span class="val">${demo ? '비공개 (합성 데모)' : '비공개 · 전송 대기'}</span></div>
+    <div class="brief-note">Phase 1 · 기본 3D 빌리지<br>건물 10동 · 구역 4개 · 직원 6명의 조직 정보는 공개된 내용만 표시합니다. ${demo ? '지금은 합성 데모(?demo=1) 화면입니다.' : 'Office · Data 모듈은 연결되어 있고 실제 값은 비공개 전송 확정 전까지 표시하지 않습니다.'}</div>
     <div class="brief-note" style="background:#F5F1E6">건강·가족·자산·보유수량·매입단가·API 키는 공개 페이지에 넣지 않습니다.</div>`;
   const tab = document.querySelector('[data-tab="brief"]');
   if (tab) tab.classList.toggle('has-dot', !weatherState.ok);
@@ -3247,6 +3453,7 @@ const FEATURES = [
   { label: 'CEO 모닝 브리핑', hint: '패널', run: () => { showTab('brief'); openSheet('right'); } },
   { label: '통합 업무 지시', hint: '지시', run: () => focusCmd() },
   { label: '알림센터', hint: '알림', run: () => openDrawer('notes') },
+  { label: '활동 기록', hint: 'Office', run: openActivityModal },
   { label: '승인 요청', hint: '승인', run: () => openDrawer('approve') },
   { label: '통합 일정', hint: '바로가기', run: () => openInfoModal('schedule') },
   { label: '만다라트', hint: '바로가기', run: () => openInfoModal('mandalart') },
@@ -3314,7 +3521,18 @@ document.addEventListener('keydown', (e) => {
 function cmdSubmit(text) {
   const t = (text || '').trim();
   if (!t) return false;
-  showToast('Phase 1 · 지시 전송은 아직 연결되지 않았습니다. 입력한 내용은 저장되거나 전송되지 않았어요.');
+  const api = sysApi();
+  if (api && SYSTEM.demo) {
+    const b = buildingById[selectedId] || buildingById.hq;
+    const out = api.submitInstruction(t, b.id, (b.rooms || []).map(([sid]) => sid));
+    if (out.ok) showToast('합성 데모 · 업무가 생성되었습니다. 실제 저장·전송은 없습니다.');
+    else showToast('합성 데모 · 업무를 만들지 못했습니다 (' + out.reason + ').');
+    refreshSystemUI();
+  } else if (SYSTEM.error) {
+    showToast('Office 모듈을 불러오지 못했습니다. 지시는 전송되지 않았습니다.');
+  } else {
+    showToast('Office 연동 대기 · 지시는 아직 전송되지 않습니다. (합성 데모는 주소에 ?demo=1)');
+  }
   return true;
 }
 el('cmdForm').addEventListener('submit', (e) => {
@@ -3445,17 +3663,32 @@ function openDrawer(kind) {
     { t: '루틴 · 마감 알림 연동 대기', tag: '연동 대기', p: '루틴 신호등과 체험단 마감 알림은 Phase 3에서 연결됩니다.', i: 'clock' },
     { t: '개인정보 보호', tag: '원칙', p: '건강·가족·자산·보유수량·매입단가·API 키는 이 공개 페이지에 담지 않습니다.', i: 'lock' }
   ];
-  const noteItems = notes.map(n => `<div class="note-item"><span class="ni">${n.i === 'v' ? '✓' : n.i === 'check' ? '◻' : n.i === 'lock' ? '⚿' : '◷'}</span>
+  const sysNow = sysApi();
+  const sysSnap = sysNow ? sysNow.officeSnapshot() : null;
+  const sysDemoOn = Boolean(sysSnap && sysSnap.status === 'demo');
+  const staticNoteItems = notes.map(n => `<div class="note-item"><span class="ni">${n.i === 'v' ? '✓' : n.i === 'check' ? '◻' : n.i === 'lock' ? '⚿' : '◷'}</span>
     <div class="nt"><b>${n.t} <span class="mini">${n.tag}</span></b><p>${n.p}</p></div></div>`).join('');
+  const noteItems = sysDemoOn
+    ? (sysSnap.notifications.length
+      ? sysSnap.notifications.map(n => `<div class="note-item"><span class="ni">${n.resolvedAt ? '✓' : n.readAt ? '◻' : '◷'}</span>
+          <div class="nt"><b>${n.title} <span class="mini">${n.typeLabel}${n.resolvedAt ? ' · 해소' : n.readAt ? ' · 확인' : ''}</span></b><p>${n.message || '알림 내용이 없습니다.'}</p><p style="color:var(--ink4)">${n.createdAt} · 합성 데모</p></div></div>`).join('')
+      : '<div class="block"><div class="bt">알림 없음 <span class="pending">합성 데모</span></div><p>Office 모듈에 미해결 알림이 없습니다.</p></div>')
+    : staticNoteItems;
+  const approvalBlock = sysDemoOn
+    ? `<div class="block" style="margin-bottom:10px"><div class="bt">승인 대기 ${sysSnap.approvals.filter(a => a.status === 'pending').length}건 <span class="pending">합성 데모</span></div>
+        <p>Office 승인 모듈에 접수된 요청입니다. 승인·반려 실행은 대표님 권한이며, 이 페이지는 읽기 전용입니다.</p></div>
+       ${sysSnap.approvals.length ? sysSnap.approvals.map(a => `<div class="note-item"><span class="ni">◻</span><div class="nt"><b>${contractStaffName(a.requestedBy)} · ${a.statusLabel} <span class="mini">${a.category}</span></b><p>${a.createdAt} · 합성 데모</p></div></div>`).join('') : ''}`
+    : `<div class="block" style="margin-bottom:10px"><div class="bt">승인 대기 <span class="pending">연동 대기</span></div>
+        <p>승인 요청 수는 아직 연결되지 않았습니다. 확인할 수 없는 숫자를 만들지 않기 위해 ‘—’로 표시합니다.</p></div>`;
   const settings = `
     <div class="set-row"><div class="sl"><b>자동 회전</b><small>마을 전체 보기에서 천천히 회전합니다.</small></div><button class="switch ${prefs.autoRotate ? 'is-on' : ''}" data-pref="autoRotate" type="button" aria-label="자동 회전"></button></div>
     <div class="set-row"><div class="sl"><b>건물 라벨</b><small>3D 위에 건물 이름표를 표시합니다.</small></div><button class="switch ${prefs.labels ? 'is-on' : ''}" data-pref="labels" type="button" aria-label="건물 라벨"></button></div>
     <div class="set-row"><div class="sl"><b>그림자</b><small>끄면 저사양 기기에서 더 부드럽게 동작합니다.</small></div><button class="switch ${prefs.shadows ? 'is-on' : ''}" data-pref="shadows" type="button" aria-label="그림자"></button></div>
     <div class="set-row"><div class="sl"><b>기본 화면으로</b><small>본사 CEO실 + 모닝 브리핑으로 돌아갑니다.</small></div><button class="btn" id="resetView" type="button">초기화</button></div>
-    <div class="set-foot">Pickle AI Village · Phase 1<br>Three.js r161 · 절차적 지오메트리 · 외부 유료 에셋 없음<br>GitHub Pages · xsangraalx/pickle-office/village.html</div>`;
+    <div class="set-foot">Pickle AI Village · Phase 1<br>Three.js r161 · 절차적 지오메트리 · 외부 유료 에셋 없음<br>GitHub Pages · xsangraalx/pickle-office/village.html</div>
+    <div class="set-foot" style="border-top:1px solid var(--line2);margin-top:8px">시스템 연동 · ${sysDemo() ? '합성 데모 (?demo=1)' : '공개 모드 · 값 비공개'}<br>공통 계약 v${(sysApi() ? sysApi().contractVersion : '1.0.0')} · 건물 ID 매핑 완료(life → lifehouse) · 직원 4명 연결 / 2명 미연결<br>비공개 데이터 전송 · 인증: 대기</div>`;
   const approve = `
-    <div class="block" style="margin-bottom:10px"><div class="bt">승인 대기 <span class="pending">연동 대기</span></div>
-      <p>승인 요청 수는 아직 연결되지 않았습니다. 확인할 수 없는 숫자를 만들지 않기 위해 ‘—’로 표시합니다.</p></div>
+    ${approvalBlock}
     <div class="note-item"><span class="ni">◻</span><div class="nt"><b>승인 처리는 대표님만 <span class="mini">원칙</span></b><p>결제·게시·삭제 같은 되돌리기 어려운 실행은 대표님 승인 후에만 진행됩니다. 이 페이지는 읽기 전용입니다.</p></div></div>
     <div class="note-item"><span class="ni">→</span><div class="nt"><b>기존 승인 대기함</b><p>현재 승인 항목은 index.html의 ‘01 대표 필수 확인’에서 확인할 수 있습니다.</p></div></div>
     <div style="margin-top:12px"><button class="btn primary" id="goBoard" type="button">기존 현황판 열기</button></div>`;
@@ -3546,6 +3779,7 @@ const DOCK = [
   { id: 'brief', label: 'CEO 모닝 브리핑', icon: 'sun', run: () => { showTab('brief'); openSheet('right'); } },
   { id: 'cmd', label: '통합 업무 지시', icon: 'prompt', run: focusCmd },
   { id: 'bell', label: '알림센터', icon: 'bell', run: () => openDrawer('notes') },
+  { id: 'log', label: '활동 기록', icon: 'log', run: openActivityModal },
   { sep: true },
   { id: 'cal', label: '통합 일정', icon: 'calendar', run: () => openInfoModal('schedule') },
   { id: 'mandalart', label: '만다라트', icon: 'grid', run: () => openInfoModal('mandalart') },
@@ -3557,6 +3791,7 @@ const ICONS = {
   sun: '<circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5"/>',
   prompt: '<path d="M4 7h8.5M4 12h6M4 17h9"/><path d="M16 9.5l4 3.2-4 3.2"/>',
   bell: '<path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4 1.3 5.4 1.8 6.1.3.4 0 .9-.5.9H5.2c-.5 0-.8-.5-.5-.9.5-.7 1.8-2.1 1.8-6.1z"/><path d="M10 19.5a2.1 2.1 0 0 0 4 0"/>',
+  log: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/>',
   grid: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>',
   star: '<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z"/>',

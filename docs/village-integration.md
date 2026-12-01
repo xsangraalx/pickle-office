@@ -1,0 +1,109 @@
+# VILLAGE-INTEGRATION — Office · Data 모듈 연동
+
+`village-s0.html`(3D 마을)와 Office 모듈(`modules/office`, 곰뎅) · Data 모듈(`modules/data`, 꼬미)을 잇는 계층.
+화면은 **`js/village-integration.js` 파사드 하나**만 호출하고, 모듈 내부는 건드리지 않는다.
+
+- 소스: `js/village-integration.src.js`
+- 번들: `js/village-integration.js` (esbuild, ESM, 외부 의존 0)
+- 자체 점검: `node scripts/village-integration-selftest.mjs` → 15/15
+- 기준 커밋: `9a3d8e7` (S1-B~D) 위에서 작업, `main`·`village.html` 무수정
+
+```bash
+# 번들 재생성 (소스 수정 시)
+npx esbuild js/village-integration.src.js --bundle --format=esm --target=es2020 --minify \
+  --outfile=js/village-integration.js
+```
+
+## 1. 건물 ID 매핑 (`BUILDING_ID_MAP`)
+
+공통 계약 `contracts/shared-schema.json`의 `buildingIds` 10개와 3D 화면 `BUILDINGS` 10개를 대조했다.
+9개는 그대로 일치하고, Life House만 다르다.
+
+| 3D 화면 ID | 계약 ID | 상태 |
+| --- | --- | --- |
+| `hq` | `hq` | 일치 |
+| `meeting` | `meeting` | 일치 |
+| `poniq` | `poniq` | 일치 |
+| `automation` | `automation` | 일치 |
+| `revenue` | `revenue` | 일치 |
+| `learning` | `learning` | 일치 |
+| `investment` | `investment` | 일치 |
+| `cafe` | `cafe` | 일치 |
+| `residence` | `residence` | 일치 |
+| `life` | `lifehouse` | **매핑** (3D ID `life` → 계약 `lifehouse`) |
+
+3D 화면 ID는 그대로 두고 파사드에서 매핑한다(기존 앵커·NAV·저장된 선택 상태 보존).
+Data 브리지의 `BUILDING_MODULES`는 계약 ID 기준으로 조회한다.
+
+## 2. 직원 ID 매핑 (`STAFF_ID_MAP`)
+
+| 3D 화면 ID | 계약 직원 ID | 상태 |
+| --- | --- | --- |
+| `gomdeng` (곰뎅) | `gomdeng` | 연결 |
+| `chati` (채티) | `chatty` | 연결 |
+| `kkoomi` (꼬미) | `kkomi` | 연결 |
+| `porori` (포로리) | `porori` | 연결 |
+| `mungchi` (뭉치) | — | **미연결** (계약 직원 ID 미등록) |
+| `buffett` (버핏) | — | **미연결** (계약 예약 ID `reservedStaffIds`) |
+
+계약 미등록 캐릭터는 Office 상태를 만들지 않고 `미연결`로만 표기한다. 3D 캐릭터는 계속 움직인다(연출).
+
+## 3. Office 연결
+
+| 기능 | 연결 방식 | 공개 모드 | 합성 데모(`?demo=1`) |
+| --- | --- | --- | --- |
+| 직원 현황 | `staffStore` → `bridge.getCharacters()` | 상태 미확인 / 미연결 | 합성 보고 상태 + `합성` 배지 |
+| 실제 업무 상태 | `staff.status_reported` 보고 기반 | `unknown` | 보고 상태(합성) |
+| 업무 지시 | `taskStore.create` + `ready` | 전송 안 함(연동 대기) | 인메모리 업무 생성(저장 없음) |
+| 승인 대기 | `approvalStore.request` / `bridge.getSnapshot().approvals` | `—` | 대기 건수(합성) |
+| 알림 | `notificationStore` | 연동 대기 | 알림 목록(합성) |
+| 모닝 브리핑 | `briefingService.generate()` | 값 없음(연동 대기) | 합성 요약 |
+| 활동 기록 | `activityLog` (bridge가 이벤트로 기록) | 표시 안 함 | 최근 기록(합성) |
+
+우측 패널(건물·직원 / CEO 모닝 브리핑), 알림 드로어, 승인 드로어, 하단 독(활동 기록)을 그대로 재사용한다.
+
+## 4. Data 연결
+
+| 건물 | 모듈 | 화면 |
+| --- | --- | --- |
+| `hq` | registry · validation · kpi · revenue | 연결 상태·출처만, 값 비공개 |
+| `meeting` | kpi · validation | 연결 상태·출처만 |
+| `poniq` | kpi | **보류** (계약 전까지 데이터 미연결) |
+| `automation` | blog | 연결 상태·출처만 |
+| `revenue` | revenue · crm | 연결 상태·출처만 |
+| `learning` | learning | 연결 상태·출처만 |
+| `investment` | investment | 읽기 전용 표기 |
+| `cafe` · `residence` | — | `NO_PERFORMANCE_LINK` |
+| `life` → `lifehouse` | mandalart · kpi | 연결 상태·출처만 (매핑 표기) |
+
+공개 화면은 Data 브리지의 `snapshot({audience:'public'})`만 쓴다 — 값은 항상 `null`, 연결·최신성 상태만 온다.
+합성 데모는 `demoData`(고정 스칼라)로만 값을 넣고 `{synthetic:true}`로 표시한다. 실제 데이터에서 만들지 않는다.
+
+## 5. 실제 상태 vs 캐릭터 연출
+
+- 3D 캐릭터 라벨·행동은 항상 `연출` 배지가 붙은 더미다(`ACTOR_ROUTINE`, `dummy:true`).
+- 패널의 `화면 연출` 값과 `업무 상태(Office)` 값을 분리해 표시한다.
+- 캐릭터 행동은 `activityLog`에 기록하지 않는다 — 연출은 실적이 아니다.
+- Office 상태가 `unknown`이면 `상태 미확인`으로 표기하고, 임의의 진행률을 만들지 않는다.
+
+## 6. 보안 경계
+
+- 공개 모드: 업무 제목·건수·알림·승인·수익 값은 파사드가 화면으로 내보내지 않는다(`null`).
+- 비공개 전송(`PRIVATE_AUTH_TRANSPORT`)과 서버 인증은 아직 없다 → 값은 `비공개 · 전송 대기`.
+- 합성 데모 값은 코드에 고정된 상수이며 개인정보·금액·토큰을 포함하지 않는다.
+- 화면은 `localStorage`에 데모 업무를 저장하지 않는다(새로고침 시 초기화).
+- 포니크 데이터는 보류 상태로만 표시한다.
+
+## 7. 검증
+
+- `node scripts/village-integration-selftest.mjs` → 15/15 PASS
+  (건물 매핑 10, 직원 매핑 6/연결 4, 미연결 unknown, 데모 업무·승인·알림·활동, 공개 값 없음, 지시 차단/생성, 민감 키 없음)
+- 기존 모듈 회귀: `tests/office` 15파일 · `tests/data` 13파일 · `tests/contracts` 1파일 전부 exit 0
+- 브라우저 E2E(PC 1920 · 모바일 390): 공개/합성 데모 양쪽, 콘솔 오류 0건, 3D·카메라·보기 전환·`?dev=1` 회귀 — 실행 결과는 커밋 후 기록.
+
+## 8. 남은 것 (CONTRACT_PENDING / BLOCKERS)
+
+- `PRIVATE_AUTH_TRANSPORT` — 비공개 데이터 전송·서버 인증 없음. 실제 값 표시 불가.
+- `buildingMappingStatus` — 이 문서의 매핑표로 3D↔계약 ID를 확정했으나, 계약 원본의 상태 값은 `pending`(계약 소유자 갱신 필요).
+- Data→Office 어댑터(`office-link.mjs`, 꼬미 보고 dca8047)는 현재 원격 브랜치에 없어 연결하지 않았다. Data 브리지 공개 스냅샷과 Office 브리지를 화면에서 각각 연결했다.
+- 예약 이벤트(`office_05` 브리핑, `system_monitor`, `data_integration source.checked`)는 어댑터 계약 전까지 비활성.
