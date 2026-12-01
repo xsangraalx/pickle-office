@@ -81,3 +81,15 @@
 4. 완료 숨김의 RTDB 반영(`weeklyScheduleHidden` PATCH) — 지금은 브라우저 로컬
 5. 수익·입금(원장 파이프라인, W4c) · 아이디어 보관함(W3) · 전사 칸반(W4b) · 퇴근 브리핑 자동 게시(W4a)
 6. 마감 `kind`·`projectKey`의 파트 JSON 원본 반영(소유자 협의 후)
+
+## 8. Office 패치 0001 적용 (2026-12-01, 채티 기술 승인)
+
+채티 판정에 따라 **공통 계약 FINAL이 적용된 이 통합 브랜치에서만** Office 패치 0001을 적용했습니다
+(곰뎅 원본 브랜치 `8dc3ce1`은 동결 유지, 중복 적용 없음).
+
+- 변경: `modules/office/village-view.mjs` — 하드코딩 `buildingMappingStatus: "pending"` → 계약 값 `BUILDING_MAPPING_STATUS` 읽기
+- 검증: 계약 `contracts/shared-schema.json`의 `buildingMappingStatus = confirmed` + 확정표(`integration/contract/mapping.mjs`)에서 건물 10개가 모두 매핑(`life`→`lifehouse`)임을 확인 → `confirmed`가 사실과 일치
+- 적합성: KNOWN **2 → 1** (남은 1건은 Data 미러 `12608d3` 동결의 `pending`, 꼬미 소관)
+- 테스트 갱신: `tests/integration/conformance.test.mjs`(KNOWN 1·플래그 confirmed·이미 적용 상태 검사), `tests/office/office-integration.test.mjs`(confirmed)
+- `integration/scripts/verify-patch.mjs`: 이미 적용된 트리에서는 `PATCH-ALREADY-APPLIED OK`로 통과
+- 되돌리기: `git apply -R integration/patches/0001-office-mapping-flag.patch` (테스트 2곳의 기대값도 함께 원복)

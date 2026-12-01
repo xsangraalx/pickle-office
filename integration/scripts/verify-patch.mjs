@@ -36,6 +36,12 @@ function git(args) {
 
 let code = 0;
 try {
+  /* 이미 적용된 트리(포로리 통합 브랜치)에서는 그 상태를 확인하고 끝낸다. */
+  const live = fs.readFileSync(path.join(repo, 'modules/office/village-view.mjs'), 'utf8');
+  if (live.includes('buildingMappingStatus: BUILDING_MAPPING_STATUS')) {
+    console.log('PATCH-ALREADY-APPLIED OK: 이 트리는 패치 0001이 적용된 상태입니다(계약 값을 읽음).');
+    process.exit(0);
+  }
   git(['apply', '--check', patch]);
   console.log('PATCH-CHECK OK: 패치가 현재 Office 소스에 그대로 적용됩니다.');
 

@@ -234,7 +234,7 @@ await system.tick();
 
   assert.equal(chati.buildingId, null, "형식이 어긋난 건물 ID 는 null");
   assert.equal(chati.effectiveStatus, "meeting");
-  assert.equal(view.flags.buildingMappingStatus, "pending");
+  assert.equal(view.flags.buildingMappingStatus, "confirmed", "통합 브랜치는 계약(FINAL) 값을 읽는다 — 패치 0001 적용");
   assert.equal(view.offices.some(office => office.buildingId === "unknown-building"), false);
 
   console.log("  INT-04 건물 ID 추측 금지 PASS");

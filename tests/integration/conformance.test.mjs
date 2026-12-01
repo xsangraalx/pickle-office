@@ -45,7 +45,7 @@ let count = 0;
 const queued = [];
 const test = (name, fn) => queued.push([name, fn]);
 
-test('CONF-01 적합성 검사 — FAIL 0, KNOWN 은 소유자 대기 2건뿐', () => {
+test('CONF-01 적합성 검사 — FAIL 0, KNOWN 은 소유자 대기 1건뿐', () => {
   const office = system();
   const pushed = guardedPush(office.dataBridge, bridge(), { clock: () => NOW, audience: 'private' });
   assert.equal(pushed.accepted, true, pushed.code ?? '');
@@ -61,9 +61,10 @@ test('CONF-01 적합성 검사 — FAIL 0, KNOWN 은 소유자 대기 2건뿐', 
   assert.equal(report.ok, true, JSON.stringify(report.checks.filter(item => item.status === 'FAIL')));
   assert.equal(report.summary.fail, 0);
   assert.equal(report.summary.skip, 0);
-  assert.equal(report.summary.known, 2, 'Data 미러 pending(동결) + Office 뷰 하드코딩 pending');
+  /* 통합 브랜치에는 Office 패치 0001을 적용했으므로(계약 FINAL 확인 후) 남은 KNOWN 은 Data 미러 동결 1건뿐이다. */
+  assert.equal(report.summary.known, 1, 'Data 미러 pending(동결)만 남음 — Office 뷰는 계약 값을 읽는다');
   const known = report.checks.filter(item => item.status === 'KNOWN').map(item => item.id);
-  assert.deepEqual(known.sort(), ['C11 data mirror mapping status', 'C16 office view building flag']);
+  assert.deepEqual(known.sort(), ['C11 data mirror mapping status']);
 });
 
 test('CONF-02 건물·직원·목표·버킷 개수가 확정표와 같다', () => {
@@ -85,7 +86,7 @@ test('CONF-03 Office 3D 뷰에 Data 상태가 실제로 도착한다', () => {
   assert.equal(view.data.status, 'partial');
   assert.equal(view.data.freshness, 'fresh');
   assert.equal(view.data.counts.personal, null, '개인 지표는 뷰에 실리지 않음');
-  assert.equal(view.flags.buildingMappingStatus, 'pending');
+  assert.equal(view.flags.buildingMappingStatus, 'confirmed', '계약 매핑 확정(FINAL)을 그대로 읽는다');
   assert.equal(view.flags.liveAgentConnection, false);
   assert.equal(view.flags.productionAuthorization, false);
 });
@@ -127,17 +128,17 @@ test('CONF-06 Office 어댑터는 계약 스냅샷을 손실 없이 받는다(GA
   assert.equal(view.data.freshness, 'unknown', '장애 중에는 최신 확정값으로 두지 않음(unknown/stale)');
 });
 
-test('CONF-07 패치 파일이 현재 Office 소스에 그대로 적용 가능한 형태다', () => {
+test('CONF-07 패치 0001이 적용된 상태로 계약 값을 읽는다(하드코딩 없음)', () => {
   const patch = fs.readFileSync(resolve(repo, 'integration/patches/0001-office-mapping-flag.patch'), 'utf8');
   const source = fs.readFileSync(resolve(repo, 'modules/office/village-view.mjs'), 'utf8');
   assert.ok(patch.includes('a/modules/office/village-view.mjs'));
   assert.ok(patch.includes('b/modules/office/village-view.mjs'));
+  /* 패치 파일은 "무엇을 바꾸는지"를 그대로 보존하고, 소스는 적용된 상태여야 한다. */
   assert.ok(patch.includes('-        buildingMappingStatus: "pending"'));
   assert.ok(patch.includes('+        buildingMappingStatus: BUILDING_MAPPING_STATUS'));
-  for (const contextLine of ['        liveAgentConnection: false,', '        persistentStorage: false,', '        productionAuthorization: false,', '        buildingMappingStatus: "pending"']) {
-    assert.ok(source.includes(contextLine), `패치 문맥이 소스에 있음: ${contextLine}`);
-  }
-  assert.ok(source.includes('import { CONTRACT_VERSION } from "../../contracts/shared-contract.mjs";'));
+  assert.ok(source.includes('import { CONTRACT_VERSION, BUILDING_MAPPING_STATUS } from "../../contracts/shared-contract.mjs";'));
+  assert.ok(source.includes('buildingMappingStatus: BUILDING_MAPPING_STATUS'));
+  assert.ok(!source.includes('buildingMappingStatus: "pending"'), '하드코딩 pending 이 남아 있지 않음');
 });
 
 test('CONF-08 계약 확정으로 Office 계약 테스트가 깨지지 않는다(이벤트 카탈로그 동일)', () => {
