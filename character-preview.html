@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Pickle Village — 캐릭터 6종 디자인 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --cream:#FBF6EC; --cream2:#F4EBDC; --ink:#2C2721; --ink2:#6B6156;
+    --green:#2F4A3C; --sage:#8FA98B; --gold:#C9A24B; --line:rgba(44,39,33,.12);
+    --shadow:0 18px 40px -28px rgba(44,39,33,.55);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:
+      radial-gradient(120% 90% at 50% -10%, #FFFDF7 0%, #F6F0E2 38%, #E9EEDF 68%, #DCE6D6 100%);
+    color:var(--ink); font-family:'Noto Sans KR', system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+    -webkit-font-smoothing:antialiased; overflow:hidden;
+  }
+  body::after{
+    content:''; position:fixed; inset:0; pointer-events:none;
+    background:radial-gradient(75% 60% at 50% 42%, transparent 55%, rgba(58,74,55,.10) 100%);
+  }
+  #app{position:relative; display:grid; grid-template-columns:286px minmax(0,1fr) 336px; height:100dvh; gap:0;}
+  body.no-chrome #app{display:block; height:100dvh}
+  body.no-chrome #stage{position:absolute; inset:0}
+  body.no-chrome #rail, body.no-chrome #panel, body.no-chrome #stage-top, body.no-chrome #hint, body.no-chrome #hud{display:none}
+
+  /* ---------- 좌측 레일 ---------- */
+  #rail{
+    padding:22px 18px 18px; display:flex; flex-direction:column; gap:14px; min-height:0;
+    background:linear-gradient(180deg, rgba(255,253,247,.86), rgba(247,242,231,.72));
+    border-right:1px solid var(--line); backdrop-filter:blur(6px); z-index:3;
+  }
+  .brand{display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.12em; color:var(--ink2); text-transform:uppercase}
+  .brand b{color:var(--green)}
+  .brand .dot{width:8px; height:8px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 3px rgba(201,162,75,.18)}
+  h1{font-family:'Jua', 'Noto Sans KR', sans-serif; font-weight:400; font-size:27px; line-height:1.24; margin:2px 0 0; letter-spacing:-.01em}
+  h1 em{font-style:normal; color:#C4673F}
+  .lede{margin:0; font-size:12.5px; line-height:1.62; color:var(--ink2)}
+  #roster{display:flex; flex-direction:column; gap:7px; overflow:auto; padding-right:2px; min-height:0}
+  .card{
+    --c:#ccc; display:grid; grid-template-columns:34px 1fr 12px; align-items:center; gap:9px;
+    padding:8px 10px; border-radius:13px; border:1px solid var(--line);
+    background:rgba(255,255,255,.62); cursor:pointer; text-align:left; font:inherit; color:inherit;
+    transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+  }
+  .card:hover{transform:translateX(2px); border-color:color-mix(in srgb, var(--c) 45%, transparent); box-shadow:var(--shadow)}
+  .card.is-active{border-color:var(--c); background:#fff; box-shadow:0 0 0 2px color-mix(in srgb, var(--c) 22%, transparent)}
+  .card-avatar{
+    width:34px; height:34px; border-radius:11px; display:grid; place-items:center; font-size:17px;
+    background:color-mix(in srgb, var(--c) 18%, #fff); border:1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  }
+  .card-txt{display:flex; flex-direction:column; line-height:1.25; min-width:0}
+  .card-txt b{font-size:13.5px; font-weight:700}
+  .card-txt i{font-style:normal; font-size:11px; color:var(--ink2)}
+  .card-go{color:var(--ink2); font-size:13px; opacity:.5}
+  .rail-foot{margin-top:auto; font-size:11px; color:var(--ink2); line-height:1.6; border-top:1px dashed var(--line); padding-top:10px}
+  .rail-foot b{color:var(--green)}
+
+  /* ---------- 무대 ---------- */
+  #stage{position:relative; min-width:0; overflow:hidden}
+  #stage-canvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none}
+  #labels{position:absolute; inset:0; pointer-events:none; z-index:2}
+  .tag{
+    position:absolute; left:0; top:0; display:flex; align-items:center; gap:7px;
+    padding:5px 11px 5px 8px; border-radius:999px; white-space:nowrap;
+    background:rgba(255,253,247,.9); border:1px solid rgba(44,39,33,.1);
+    box-shadow:0 8px 18px -14px rgba(44,39,33,.8); backdrop-filter:blur(3px);
+  }
+  .tag-dot{width:7px; height:7px; border-radius:50%; background:var(--c, #999)}
+  .tag-name{font-size:12.5px; font-weight:700; letter-spacing:-.01em}
+  .tag-name em{font-style:normal; font-weight:500; font-size:10.5px; color:var(--ink2); margin-left:4px}
+  .tag-sub{font-size:10.5px; color:var(--ink2)}
+  .tag.single{padding:6px 14px 6px 10px}
+  .tag.single .tag-name{font-size:14px}
+
+  #stage-top{position:absolute; top:16px; left:18px; right:18px; display:flex; align-items:center; gap:8px; z-index:4}
+  .seg{display:flex; padding:3px; gap:2px; border-radius:999px; background:rgba(255,253,247,.82); border:1px solid var(--line); box-shadow:var(--shadow)}
+  .seg button{
+    font:inherit; font-size:11.5px; padding:6px 12px; border-radius:999px; border:0; background:transparent;
+    color:var(--ink2); cursor:pointer;
+  }
+  .seg button.is-on{background:var(--green); color:#fff}
+  .ghost{
+    font:inherit; font-size:11.5px; padding:8px 13px; border-radius:999px; cursor:pointer; color:var(--ink2);
+    background:rgba(255,253,247,.82); border:1px solid var(--line);
+  }
+  .ghost.is-on{background:var(--gold); border-color:var(--gold); color:#fff}
+  .tag-badge{
+    font-size:10px; padding:2px 7px; border-radius:999px; margin-left:2px;
+    background:#EFE7D8; color:#6B6156; border:1px solid rgba(44,39,33,.12);
+  }
+  .tag-badge[data-kind="unknown"]{background:#F4EDE1; color:#8A7F6E; border-style:dashed}
+  .tag-badge[data-kind="working"]{background:#E4F0E0; color:#3E6B3A; border-color:#BCD3B6}
+  .tag-badge[data-kind="meeting"]{background:#E3ECFA; color:#33538A; border-color:#BCCEEC}
+  .tag-badge[data-kind="waiting"]{background:#FBF0D8; color:#8A6A1E; border-color:#EBD9A9}
+  .tag-badge[data-kind="rest"]{background:#F1E9F7; color:#6B4E8E; border-color:#DCCBE9}
+  .tag-badge[data-kind="offline"]{background:#E7E9EF; color:#596274; border-color:#CBD1DE}
+  .tag-badge[data-kind="blocked"]{background:#FBE6E2; color:#9B4436; border-color:#EFC8C1}
+  .mode-card{display:flex; flex-direction:column; gap:5px; font-size:11.5px; line-height:1.6; color:var(--ink2);
+    background:rgba(201,162,75,.1); border:1px solid rgba(201,162,75,.35); border-radius:10px; padding:10px 12px}
+  .mode-card b{color:#8A5A3B}
+  .mode-card code{font-size:10.5px; background:rgba(44,39,33,.06); padding:1px 4px; border-radius:4px}
+  .result-card dl{margin:0; display:grid; grid-template-columns:64px 1fr; gap:5px 10px; font-size:11.5px}
+  .result-card dt{color:var(--ink2)}
+  .result-card dd{margin:0}
+  .result-card .warn{margin:8px 0 0; font-size:11px; color:#9B4436}
+  .rules{margin:0; padding-left:16px; font-size:11.5px; line-height:1.6; color:var(--ink2)}
+  .rules li{margin-bottom:3px}
+  #hud{
+    position:absolute; right:18px; bottom:16px; z-index:4; font-size:10.5px; color:var(--ink2);
+    padding:5px 10px; border-radius:999px; background:rgba(255,253,247,.7); border:1px solid var(--line);
+    font-variant-numeric:tabular-nums;
+  }
+  #hint{
+    position:absolute; left:50%; bottom:16px; transform:translateX(-50%); z-index:4;
+    font-size:11px; color:var(--ink2); padding:5px 12px; border-radius:999px;
+    background:rgba(255,253,247,.66); border:1px solid var(--line);
+  }
+
+  /* ---------- 우측 패널 ---------- */
+  #panel{
+    border-left:1px solid var(--line); background:linear-gradient(180deg, rgba(255,253,247,.9), rgba(247,242,231,.78));
+    backdrop-filter:blur(6px); overflow:auto; z-index:3;
+  }
+  #panel-body{padding:20px 18px 26px; display:flex; flex-direction:column; gap:13px}
+  #panel h2{font-family:'Jua', sans-serif; font-weight:400; font-size:20px; margin:0; letter-spacing:-.01em}
+  .panel-lede{margin:2px 0 4px; font-size:12px; line-height:1.6; color:var(--ink2)}
+  .who{display:flex; align-items:center; gap:11px}
+  .who-emoji{
+    width:44px; height:44px; border-radius:14px; display:grid; place-items:center; font-size:23px;
+    background:#fff; border:1px solid var(--line); box-shadow:var(--shadow);
+  }
+  .role{font-family:'Noto Sans KR'; font-size:11px; font-weight:700; color:#fff; background:var(--green); padding:2px 7px; border-radius:6px; vertical-align:middle; margin-left:4px}
+  .dept{margin:2px 0 0; font-size:11.5px; color:var(--ink2)}
+  .tagline{margin:0; font-size:12.5px; color:#8A5A3B; background:rgba(201,162,75,.1); border-left:2px solid var(--gold); padding:8px 10px; border-radius:0 8px 8px 0; line-height:1.55}
+  .block h3{margin:0 0 7px; font-size:12px; letter-spacing:.02em; color:var(--green); display:flex; align-items:center; gap:6px}
+  .block h3 small{font-weight:500; color:var(--ink2); font-size:10.5px}
+  .btn-row{display:flex; gap:5px; flex-wrap:wrap}
+  .btn-row button{
+    font:inherit; font-size:11.5px; padding:6px 10px; border-radius:9px; cursor:pointer;
+    border:1px solid var(--line); background:rgba(255,255,255,.7); color:var(--ink2);
+    transition:all .12s ease;
+  }
+  .btn-row button:hover{border-color:var(--sage); color:var(--ink)}
+  .btn-row button.is-on{background:var(--green); border-color:var(--green); color:#fff}
+  .spec dl{margin:0; display:grid; grid-template-columns:64px 1fr; gap:6px 10px; font-size:11.5px; line-height:1.55}
+  .spec dt{color:var(--ink2)}
+  .spec dd{margin:0}
+  .chips{display:flex; gap:4px; align-items:center}
+  .chip{width:15px; height:15px; border-radius:5px; background:var(--c, #ccc); border:1px solid rgba(0,0,0,.12); display:inline-block}
+  .cmp{width:100%; border-collapse:collapse; font-size:11.5px}
+  .cmp th{text-align:left; color:var(--ink2); font-weight:500; font-size:10.5px; padding:0 0 5px; border-bottom:1px solid var(--line)}
+  .cmp td{padding:8px 0; vertical-align:top; line-height:1.5; border-bottom:1px dashed var(--line)}
+  .cmp td:first-child{width:88px; padding-right:8px}
+  .cmp-name{font-weight:700; color:#fff; background:var(--c); padding:1px 7px; border-radius:6px; display:inline-block}
+  .cmp td small{display:block; color:var(--ink2); font-size:10px; margin-top:3px}
+  .note{font-size:11.5px; line-height:1.62; color:var(--ink2); background:rgba(143,169,139,.12); border-radius:10px; padding:10px 12px}
+  .note b{color:var(--green)}
+  .outfit-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+  .outfit-list li{display:grid; grid-template-columns:16px 60px 1fr; gap:8px; align-items:center; font-size:11.5px; padding:8px 10px; background:rgba(255,255,255,.62); border:1px solid var(--line); border-radius:10px}
+  .outfit-list small{color:var(--ink2); font-size:10.5px}
+
+  /* ---------- 스크린샷 모드 ---------- */
+  body.shot, body.shot #app{background:transparent}
+  body.shot .tag{background:rgba(255,253,247,.94)}
+
+  @media (max-width: 1080px){
+    #app{grid-template-columns:236px minmax(0,1fr) 300px}
+    h1{font-size:23px}
+  }
+  @media (max-width: 860px){
+    body{overflow:auto}
+    #app{grid-template-columns:minmax(0,1fr); grid-template-rows:auto 52vh auto; height:auto; min-height:100dvh; overflow-x:hidden}
+    #rail,#stage,#panel{min-width:0; max-width:100vw}
+    #roster{min-width:0}
+    #rail{order:0; border-right:0; border-bottom:1px solid var(--line); padding:14px 14px 10px}
+    #rail h1{font-size:21px}
+    .lede{display:none}
+    #roster{flex-direction:row; overflow-x:auto; gap:6px; padding-bottom:4px}
+    .card{min-width:132px; grid-template-columns:28px 1fr}
+    .card-avatar{width:28px;height:28px;font-size:14px}
+    .card-go{display:none}
+    #stage{order:1; height:58vh}
+    #panel{order:2; border-left:0; border-top:1px solid var(--line); overflow:visible}
+    #hint{display:none}
+    .rail-foot{display:none}
+    .tag{padding:4px 9px 4px 7px; gap:5px}
+    .tag-name{font-size:11.5px}
+    .tag-name em, .tag-sub{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="rail">
+    <div class="brand"><span class="dot"></span><b>Pickle Village</b> · character design</div>
+    <h1>마을 캐릭터 6종<br><em>디자인 시안 v1</em></h1>
+    <p class="lede">동물의 숲처럼 정이 가는 힐링 게임 캐릭터. 6명이 한 줄로 서도 실루엣으로 구분되도록 귀·꼬리·털·체형을 각기 다르게 설계했습니다.</p>
+    <div id="roster"></div>
+    <div class="rail-foot">
+      <b>절차적 모델</b> · 외부 에셋 0개<br>
+      Three.js r161 · 추가 비용 0원<br>
+      <span style="opacity:.7">클릭: 개별 검토 · 드래그: 360° 회전</span>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <canvas id="stage-canvas"></canvas>
+    <div id="labels"></div>
+    <div id="stage-top">
+      <div class="seg">
+        <button data-view="lineup">라인업</button>
+        <button data-view="detail">개별 보기</button>
+        <button data-view="outfits">의상 4종</button>
+        <button data-view="behavior">상태 연결</button>
+      </div>
+      <button class="ghost" id="btn-rotate">360° 자동 회전</button>
+      <button class="ghost" id="btn-reset">시점 초기화</button>
+    </div>
+    <div id="hud"></div>
+    <div id="hint">드래그로 회전 · 스크롤로 확대 · 캐릭터를 눌러 개별 보기</div>
+  </main>
+
+  <aside id="panel"><div id="panel-body"></div></aside>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+  import './modules/characters/preview-app.mjs';
+</script>
+</body>
+</html>
