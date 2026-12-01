@@ -1408,11 +1408,15 @@ function buildDynamicWalls(ctx, opt = {}) {
   });
   const sideWall = (side) => mkWall(side, (B) => {
     const sx = side === 'left' ? -1 : 1;
-    B.add(new THREE.BoxGeometry(0.28, H0, D - 0.28), col, { x: sx * (W / 2 - 0.14), y: B0 + H0 / 2 });
-    B.add(new THREE.BoxGeometry(0.06, H0 - 0.08, D - 0.34), liner, { x: sx * (W / 2 - 0.31), y: B0 + H0 / 2 });
+    const wx = sx * (W / 2 - 0.14), span = D - 0.28;
+    const solid = (h,d,y,z=0) => B.add(new THREE.BoxGeometry(0.28,h,d),col,{x:wx,y:B0+y,z});
+    solid(0.65,span,0.325); solid(0.35,span,H0-0.175);
+    solid(H0-1,1.05,(H0+0.3)/2,-span/2+0.525);
+    solid(H0-1,1.05,(H0+0.3)/2,span/2-0.525);
+    B.add(new THREE.BoxGeometry(0.065,H0-1,span-2.1),glass,{x:wx,y:B0+(H0+0.3)/2});
+    for(let i=0;i<5;i++) B.add(new THREE.BoxGeometry(0.18,H0-1,0.075),trim,{x:wx,y:B0+(H0+0.3)/2,z:(span-2.1)*(i/4-0.5)});
+    B.add(new THREE.BoxGeometry(0.18,0.09,span-2.1),trim,{x:wx,y:B0+2.35});
     B.add(new THREE.BoxGeometry(0.3, 0.26, D + 0.04), baseBand, { x: sx * (W / 2 - 0.14), y: B0 + 0.05 });
-    windowInto(B, sx * (W / 2 - 0.01), B0 + H0 * 0.55, 0, Math.PI / 2, 1.2, 0.95, trim, glass, sx);
-    windowInto(B, sx * (W / 2 - 0.35), B0 + H0 * 0.55, 0, -Math.PI / 2, 1.2, 0.95, trim, glass, sx);
   });
   sideWall('left');
   sideWall('right');
@@ -1424,7 +1428,7 @@ function buildDynamicWalls(ctx, opt = {}) {
   ctx.g.add(fg);
   const FB = new Batch();
   FB.floors = [B0];
-  const pierW = 1.2, lintelH = 0.6, zf = D / 2 - 0.14;
+  const pierW = 1.2, lintelH = 0.22, zf = D / 2 - 0.14;
   const frontCol = MAT('WALL', b.color, { rough: 0.86 });
   FB.add(new THREE.BoxGeometry(pierW, H0, 0.28), frontCol, { x: -W / 2 + pierW / 2, y: B0 + H0 / 2, z: zf });
   FB.add(new THREE.BoxGeometry(pierW, H0, 0.28), frontCol, { x: W / 2 - pierW / 2, y: B0 + H0 / 2, z: zf });
@@ -1442,7 +1446,7 @@ function buildDynamicWalls(ctx, opt = {}) {
   const pivot = new THREE.Group();
   pivot.name = 'hq-door';
   pivot.position.set(doorX - doorW / 2, B0, zf);
-  const leaf = new THREE.Mesh(rboxGeo(doorW - 0.06, doorH - 0.04, 0.06, 0.012), MAT('WOOD', 0xC79A66));
+  const leaf = new THREE.Mesh(rboxGeo(doorW - 0.06, doorH - 0.04, 0.06, 0.012), MAT('WOOD', 0xB99A77));
   leaf.position.set(doorW / 2, doorH / 2, 0);
   leaf.castShadow = true; leaf.receiveShadow = true;
   pivot.add(leaf);
@@ -1463,13 +1467,18 @@ function buildDynamicWalls(ctx, opt = {}) {
   const dL = doorX - doorW / 2 - 0.09, dR = doorX + doorW / 2 + 0.09;
   const addPanel = (x0, x1, y0, y1) => {
     if (x1 - x0 < 0.04 || y1 - y0 < 0.04) return;
-    IB.add(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.24), frontCol, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: zf });
+    IB.add(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.06), glass, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: zf });
   };
   addPanel(leftEdge, dL, B0, B0 + H0);
   addPanel(dR, rightEdge, B0, B0 + H0);
   addPanel(dL, dR, B0 + doorH + 0.2, B0 + H0);
   // 채움벽 창 (오른쪽 패널)
-  windowInto(IB, (dR + rightEdge) / 2, B0 + 1.55, zf + 0.12, 0, 1.5, 1.15, trim, glass, 1);
+  const frame = MAT('METAL', 0x706C62, { rough: 0.65 });
+  for (const [lo, hi] of [[leftEdge,dL],[dR,rightEdge]]) {
+    const n = Math.max(1, Math.ceil((hi-lo)/1.45));
+    for (let i=0;i<=n;i++) IB.add(new THREE.BoxGeometry(0.065,H0,0.12),frame,{x:lo+(hi-lo)*i/n,y:B0+H0/2,z:zf});
+  }
+  IB.add(new THREE.BoxGeometry(rightEdge-leftEdge,0.09,0.12),frame,{y:B0+2.35,z:zf});
   flushBatchTo(IB, infill);
   fac.infill = infill;
 }
@@ -1546,11 +1555,13 @@ function shell(ctx, opt = {}) {
     box(0.28, H0, D - 0.28, col, { y: B0 + H0 / 2, x: -W / 2 + 0.14 });
     box(0.28, H0, D - 0.28, col, { y: B0 + H0 / 2, x: W / 2 - 0.14 });
   }
+  if (!opt.cleanFront) {
   // 앞 기둥 · 보
   box(0.36, H0, 0.36, trim, { x: -W / 2 + 0.24, y: B0 + H0 / 2, z: D / 2 - 0.24 });
   box(0.36, H0, 0.36, trim, { x: W / 2 - 0.24, y: B0 + H0 / 2, z: D / 2 - 0.24 });
   box(W, 0.34, 0.34, colD, { y: B0 + H0 - 0.17, z: D / 2 - 0.24 });
   box(W - 0.5, 0.16, 0.22, trim, { y: B0 + 0.14, z: D / 2 - 0.14 });
+  }
   if (!opt.dynamicWalls) {
     // 벽 하단 띠
     box(W + 0.04, 0.26, 0.3, M(tint(b.color, 0.55), { rough: 0.85 }), { y: B0 + 0.05, z: -D / 2 + 0.14 });
@@ -1933,9 +1944,9 @@ function wallPanel(ctx, x, y, z, ry, w, h, title, sub, accent) {
 
 /* ------------------------------------------------------------ */
 function buildHq(def) {
-  const ctx = makeCtx(def);
+  const ctx = makeCtx({...def, color: 0xE8DFD0, roof: 'flat'});
   const { box, B, W, D, H } = ctx;
-  shell(ctx, { dynamicWalls: true });
+  shell(ctx, { dynamicWalls: true, cleanFront: true, noLamp: true });
   B.floors = [B0, B0 + 2.35];
   const mz = 2.35;                         // 2층 높이
   const mw = W * 0.66, mx = -W * 0.17;     // 2층 면적(왼쪽 2/3)
@@ -1956,8 +1967,8 @@ function buildHq(def) {
   box(0.07, 0.07, 3.5, ctx.trim, { x: -W / 2 + 0.7, y: B0 + mz + 0.42, z: 1.2, rx: -0.52 });
   box(0.08, 1.05, 0.08, ctx.trim, { x: -W / 2 + 1.3, y: B0 + mz + 0.5, z: mzFront - 0.15 });
   // 1층 다운라이트 (emissive, 실제 광원 아님)
-  [[-3.2, 2.2], [-0.4, 2.2], [2.6, 2.2], [3.6, -0.6]].forEach(([lx, lz]) => {
-    ctx.cyl(0.14, 0.16, 0.05, LAMP(), { x: lx, y: B0 + mz - 0.12, z: lz }, 12);
+  [[-3.2, -2.0], [-0.4, -2.0]].forEach(([lx, lz]) => {
+    ctx.cyl(0.14, 0.16, 0.05, LAMP(), { x: lx, y: B0 + mz - 0.145, z: lz }, 12);
   });
 
   // 1층 — 더블하이트 로비 · 리셉션
@@ -1970,58 +1981,44 @@ function buildHq(def) {
   chair(ctx, 4.25, 1.65, Math.PI, 0xE7DCC6);
   plant(ctx, -4.4, 3.15, 1.15);
   plant(ctx, 4.4, -3.05, 1.0);
-  pendant(ctx, -2.55, 1.4, 2.0);
-  pendant(ctx, 2.9, 1.1, 2.0);
+  // Wall-mounted sconces remain attached in cutaway views.
+  box(0.12,0.32,0.08,ctx.woodD,{x:0.8,y:B0+2.1,z:-D/2+0.37});
+  box(0.10,0.24,0.08,LAMP(),{x:0.8,y:B0+2.1,z:-D/2+0.45});
+  // Reception desk cladding, preserving its original position.
+  box(2.3,0.66,0.12,ctx.woodD,{x:-2.55,y:B0+0.39,z:1.78});
+  box(2.3,0.055,0.13,LAMP(),{x:-2.55,y:B0+0.69,z:1.79});
+  chair(ctx,-2.55,0.55,0,0xD9CDBB);
+  desk(ctx,2.45,-3.15,0,{w:2.4,monitors:0,chair:false,papers:true});
+  chair(ctx,1.9,-2.6,Math.PI,0xD9CDBB);
+  chair(ctx,3.0,-2.6,Math.PI,0xD9CDBB);
 
   // 2층 — CEO실
   B.dy = mz;
   rug(ctx, mx, -2.55, 3.8, 2.5, 0xE7E0CF);
-  desk(ctx, mx, -2.9, 0, { w: 2.6, monitors: 2, papers: true, mug: true });
-  chair(ctx, mx, -2.05, Math.PI, 0xD9CDBB);
+  desk(ctx, mx, -2.9, 0, { w: 2.6, monitors: 2, papers: true, mug: true, color: 0xC5A47E, chair: false });
+
   bookshelf(ctx, -W / 2 + 0.65, -2.9, Math.PI / 2, { w: 2.0, h: 1.6 });
   sofa(ctx, 0.75, -2.55, -Math.PI / 2, { w: 1.6, color: 0xDED3BE, color2: 0xEFE7D6 });
   plant(ctx, 1.15, -0.95, 0.85);
-  pendant(ctx, mx, -2.8, B0 + 1.5);
+  chair(ctx, mx, -2.05, Math.PI, 0xD9CDBB);
   B.dy = 0;
   roomTag(ctx, 'CEO실', mx, B0 + mz + 1.14, mzBack + 0.42, 0, 1.5);
   // CEO 데스크 명패
   box(0.52, 0.1, 0.06, M(0xD9B36A, { metal: 0.4, rough: 0.4 }), { x: mx + 0.55, y: B0 + mz + 0.86, z: -2.6 });
 
-  // 옥상 깃대
-  box(0.06, 2.2, 0.06, METAL(), { x: W / 2 - 0.5, y: B0 + H + 1.4, z: -D / 2 + 0.4 });
-  box(0.9, 0.55, 0.04, ctx.col, { x: W / 2 - 0.05, y: B0 + H + 2.25, z: -D / 2 + 0.4 });
-
-  // 뒷지붕 — 내부 보기에서 숨긴다
-  (function rearRoof() {
-    const grp = new THREE.Group();
-    grp.name = 'hq-roof-rear';
-    roofGableDyn(ctx, grp, 0.95, 0.4);
-    ctx.g.add(grp);
-    ctx.g.userData.facade.roofRear = grp;
-  })();
-  // 정면 지붕(앞 절반) — 내부 보기에서 숨긴다
-  (function frontRoof() {
-    const ov = 0.62, pitch = 0.4;
-    const half = D / 2 + ov;
-    const ridgeH = half * Math.tan(pitch);
-    const slopeLen = half / Math.cos(pitch);
-    const fy = B0 + H;
-    const grp = new THREE.Group();
-    grp.name = 'hq-roof-front';
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(W + ov * 2, 0.22, slopeLen), MAT('WALL', dark(def.color, 0.06), { rough: 0.82 }));
-    slab.position.set(0, fy + ridgeH / 2, half / 2);
-    slab.rotation.x = pitch;
-    slab.castShadow = true; slab.receiveShadow = true;
-    grp.add(slab);
-    const eave = new THREE.Mesh(new THREE.BoxGeometry(W + ov * 2 + 0.1, 0.14, 0.26), ctx.trim);
-    eave.position.set(0, fy + 0.03, half - 0.02);
-    eave.castShadow = true;
-    grp.add(eave);
-    ctx.g.add(grp);
-    ctx.g.userData.facade.roofFront = grp;
-  })();
+  // Flat roof split into existing visibility groups; no new runtime lights.
+  for (const [key,sign] of [['roofRear',-1],['roofFront',1]]) {
+    const grp = new THREE.Group(); grp.name = 'hq-' + key;
+    const RB = new Batch();
+    const roofMat = MAT('WALL',0xE9E4D9,{rough:0.82});
+    const edgeMat = MAT('WOOD',0xB99A77,{rough:0.7});
+    RB.add(new THREE.BoxGeometry(W+0.65,0.22,D/2+0.325),roofMat,{y:B0+H+0.11,z:sign*(D/4+0.1625)});
+    RB.add(new THREE.BoxGeometry(W+0.65,0.10,0.12),edgeMat,{y:B0+H+0.04,z:sign*(D/2+0.27)});
+    flushBatchTo(RB,grp); ctx.g.add(grp); ctx.g.userData.facade[key]=grp;
+  }
   B.build(ctx.g);
-  buildingSign(ctx, def.w * 0.26);
+  ctx.g.userData.def = def;
+  buildingSign({...ctx, b: def});
 }
 
 function buildMeeting(def) {
@@ -3500,6 +3497,7 @@ function updateFacade(camPos) {
   if (f.infill) f.infill.visible = mode !== 'INTERIOR';
   if (f.door) f.door.rotation.y = mode === 'INTERIOR' ? -1.45 : 0;
   if (mode !== 'INTERIOR') {
+    if (f.door) f.door.visible = true;
     ['front', 'back', 'left', 'right'].forEach(side => {
       const grp = side === 'front' ? f.front : (f.walls ? f.walls[side] : null);
       if (grp) grp.visible = true;
@@ -3522,6 +3520,7 @@ function updateFacade(camPos) {
       grp.visible = true; st[side] = true;
     }
   });
+  if (f.door) f.door.visible = mode !== 'INTERIOR' || st.front;
 }
 
 /* ---------- S0-16 Phase 2 데이터 구조 (설계만) ---------- */
