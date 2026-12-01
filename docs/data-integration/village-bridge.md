@@ -12,12 +12,12 @@ DATA-01~09 모듈을 **다시 계산하지 않고** 3D Village(포로리)와 Off
 const bridge = createVillageDataBridge({
   dataset,                    // 승인된 만다라트 (없으면 NOT_CONNECTED)
   now: Date.now(),
-  authenticated: false,       // 비공개 스냅샷은 true일 때만
+  authorize: () => session.isTrusted(),   // 비공개 읽기의 유일한 통로
+  connections: { blog: 'connected', crm: 'not_connected' },
   kpiContext: { events, plans, evidence },
   learningContext: { sessions, books },
   revenueInput: { ledgerRows },
   blogReport, crmReport,      // 각 모듈이 이미 만든 결과
-  registryStatuses,
   staleAfterMs: 24 * 60 * 60 * 1000
 });
 
@@ -69,9 +69,29 @@ bridge.buildingData('hq', { audience: 'private' });
 
 ## 5. 공개·비공개 경계
 
-- 공개 스냅샷은 공개 뷰(개수·비율·상태)만 담습니다. 제목·금액·달성률은 없습니다.
-- 비공개 스냅샷은 `authenticated: true`가 없으면 `AUTH_REQUIRED`를 돌려줍니다.
-- UI에서 숨기는 것은 접근 제어가 아닙니다. 인증 경로가 없으면 비공개 운영 연결은 비활성입니다.
+- 공개 스냅샷은 **명시적 허용 필드만 새 객체로 다시 만들어** 담습니다.
+  외부 모듈의 `public` 객체를 그대로 넘기지 않습니다.
+- 비공개 읽기는 `authorize()` 콜백이 `true`를 돌려줄 때만 열립니다.
+  `authenticated: true` 같은 boolean은 인증으로 보지 않습니다.
+- `authorize`가 없으면 `goalReferences()`는 빈 배열, `businessMetrics()`·`personalMetrics()`는
+  `AUTH_REQUIRED`, `subscribe()`는 예외, `pushEvent()`는 `false`입니다.
+- UI에서 숨기는 것은 접근 제어가 아닙니다. 신뢰할 수 있는 인증 경계가 없으면
+  실제 비공개 데이터 연결은 비활성입니다.
+
+## 5-1. 최신성과 연결 상태
+
+- 최신성은 **원본 기준 시각**(`sourceObservedAt`)으로 판단합니다.
+  최근에 수집했다는 이유로 오래된 원본을 `fresh`로 표시하지 않습니다.
+- 원본 기준 시각이 없거나 잘못됐거나 미래면 `unknown`입니다.
+- 데이터 객체가 있다고 `connected`가 아닙니다. 외부 데이터(블로그·CRM·수익)는
+  `connections`에 상태를 명시해야 하며, 명시가 없으면 `manual`입니다.
+- `refresh()`로 장시간 실행 중에도 최신성·연결 상태를 다시 계산합니다.
+
+## 5-2. 이벤트 안전장치
+
+- `pushEvent()`는 확정된 6개 타입만 받습니다(미확정 타입은 `pendingEventTypes`).
+- 문자열 필드는 64자로 자르고, 코드는 `^[A-Z][A-Z0-9_]{0,40}$`만 통과시킵니다.
+- 중복 저장소는 최대 500건이며 오래된 것부터 버립니다.
 
 ## 6. 실행
 
