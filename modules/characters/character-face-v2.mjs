@@ -66,7 +66,7 @@ export function buildFaceV2(def, head) {
 
   /* ---------------- 눈 ---------------- */
   for (const side of [-1, 1]) {
-    const p = surf(side * eyeX, eyeY, 1.0);
+    const p = surf(side * eyeX, eyeY, 0.992);
     const eyeGroup = new THREE.Group();
     eyeGroup.position.copy(p);
     eyeGroup.quaternion.copy(faceQuat(p));
@@ -77,9 +77,9 @@ export function buildFaceV2(def, head) {
     const open = new THREE.Group();
     open.name = 'open';
     eyeGroup.add(open);
-    const disc = new THREE.Mesh(v2EyeDisc(36, 0.32), eyeMat);
+    const disc = new THREE.Mesh(v2EyeDisc(36, 0.10), eyeMat);
     disc.scale.set(eyeR, eyeR * 1.06, eyeR);
-    disc.position.z = 0.004;
+    disc.position.z = 0.006;
     disc.castShadow = false;
     open.add(disc);
 

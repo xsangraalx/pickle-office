@@ -214,9 +214,9 @@ function buildBearV2(def) {
     ear.position.set(s * 0.240, 0.228, -0.020);
     ear.rotation.z = s * 0.22;
     head.add(ear);
-    add(ear, v2FluffySphere(0.098, 20, 16, 0.035, 41 + s), fur, { scale: [1, 1, 0.58] });
+    add(ear, v2FluffySphere(0.098, 20, 16, 0.035, 41 + s), fur, { scale: [1, 1, 0.74] });
     add(ear, v2FluffySphere(0.060, 16, 12, 0.02, 43 + s), inner, {
-      pos: [0, 0.002, 0.048], scale: [0.92, 0.92, 0.26], cast: false
+      pos: [0, 0.002, 0.052], scale: [0.92, 0.92, 0.24], cast: false
     });
     ears.push(ear);
   }
@@ -396,8 +396,8 @@ function buildPoodleV2(def) {
   const ears = [];
   for (const s of [-1, 1]) {
     const ear = new THREE.Group();
-    ear.position.set(s * 0.232, 0.070, 0.005);
-    ear.rotation.z = s * 0.14;
+    ear.position.set(s * 0.246, 0.062, -0.028);
+    ear.rotation.z = s * 0.16;
     head.add(ear);
     puffBatch(ear, curl, [
       { pos: [s * 0.006, 0.004, 0], seed: 86 + s, scale: [0.086, 0.090, 0.080] },
