@@ -1,0 +1,17 @@
+--- a/village-s0.html
++++ b/village-s0.html
+@@ -823,8 +823,14 @@
+   "three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+ }}
+ </script>
++<!-- VILLAGE-ACCESS-CONTROL-FINAL (패치 0001) — 승인된 Google 계정 전용 진입 게이트.
++     운영 호스트에서는 데모 파라미터 진입을 닫고, 로그인 전에는 잠금 화면만 보여 줍니다.
++     이 세 줄이 없으면 AI Village 는 잠금 없이 열립니다. -->
++<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
++<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
++<script type="module" src="js/village-access-boot.js"></script>
+ <script type="module">
+ /* ============================================================
+    PICKLE AI VILLAGE — Phase 1
+    풀 3D WebGL · 절차적 지오메트리 · 공개 데이터만

@@ -1,0 +1,31 @@
+{
+  "_상태": "제안(PROPOSAL) v3 — Firebase 콘솔에 아직 반영하지 않았습니다. 반영은 사용자 승인 후에만 합니다.",
+  "_변경(v3)": "채티 승인 후속 4-2 반영 — 기존 운영 규칙을 이 파일로 **덮어쓰지 않습니다**. 콘솔의 현재 규칙 JSON 안에 아래 `private` 노드만 추가합니다. 기존 `messages`·`meta`·`officeData`·`syncRequests`·`syncState`·`learningHub` 는 콘솔에 있는 그대로 둡니다.",
+  "_적용절차": [
+    "1) 사용자 승인",
+    "2) Firebase 콘솔 → Realtime Database → 규칙에서 **현재 JSON 전체를 복사해 보관**(되돌리기용)",
+    "3) 현재 규칙의 rules 객체 안에 이 파일의 private 노드를 그대로 추가(다른 키는 건드리지 않음)",
+    "4) Authentication → Users 에서 본인 UID 확인 → <OWNER_UID> 자리 교체",
+    "5) 붙여 넣기 → 비로그인 GET /private/mandalart.json → 401",
+    "6) 본인 계정 로그인 브라우저 → 200, 다른 계정 → 401",
+    "7) 문제 시 2)에서 보관한 JSON 으로 복원"
+  ],
+  "_왜": "만다라트 v3.0·실적·KPI 스냅샷은 서버 규칙으로 막아야 합니다. 화면 숨김은 인증이 아닙니다. 쓰기는 워커(서비스 계정 = 규칙 우회)만 하고 브라우저에는 쓰기 권한을 주지 않습니다.",
+  "_주의": "이 파일은 '전체 규칙'이 아니라 '추가할 조각'입니다. 전체 규칙 파일로 착각해 콘솔에 통째로 붙여 넣으면 기존 운영 노드가 사라집니다.",
+  "private": {
+    ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+    ".write": false,
+    "mandalart": {
+      ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+      ".write": false
+    },
+    "metrics": {
+      ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+      ".write": false
+    },
+    "meta": {
+      ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+      ".write": false
+    }
+  }
+}

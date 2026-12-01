@@ -7,6 +7,9 @@
 <meta name="description" content="피클 AI 빌리지 — 숲속 힐링 리조트형 3D AI 마을. 4개 구역 10개 건물, 인형의 집 구조로 내부가 보이는 웹 3D 공간." />
 <meta name="theme-color" content="#F7F1E6" />
 <meta name="color-scheme" content="light" />
+<link rel="stylesheet" href="integration/functional-upgrade/panel/panel.css" />
+<link rel="stylesheet" href="integration/investment-center/interior/interior.css" />
+<link rel="stylesheet" href="js/village-final.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FFFDF9'/%3E%3Cpath d='M32 10l9 13h-5l8 11h-6l8 12H22l8-12h-6l8-11h-5z' fill='%235E7C60'/%3E%3Crect x='20' y='44' width='24' height='9' rx='3' fill='%23D9A05B'/%3E%3C/svg%3E" />
 <style>
 :root{
@@ -838,7 +841,12 @@ a{color:inherit}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <div class="sb-body" id="staffBody"></div>
+    <div class="sb-tabs" role="tablist" aria-label="AI 직원 관리 탭">
+      <button class="sb-tab is-on" type="button" role="tab" aria-selected="true" data-sbtab="chat">실시간 지시</button>
+      <button class="sb-tab" type="button" role="tab" aria-selected="false" data-sbtab="staff">직원 현황</button>
+    </div>
+    <div id="sbChat" class="vd-chat" role="tabpanel" aria-label="실시간 업무 지시"></div>
+    <div class="sb-body" id="staffBody" hidden></div>
   </aside>
 
   <div class="stage-tools" aria-label="화면 조작">
@@ -908,6 +916,12 @@ a{color:inherit}
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
 }}
 </script>
+<!-- VILLAGE-ACCESS-CONTROL-FINAL (패치 0001) — 승인된 Google 계정 전용 진입 게이트.
+     운영 호스트에서는 데모 파라미터 진입을 닫고, 로그인 전에는 잠금 화면만 보여 줍니다.
+     이 세 줄이 없으면 AI Village 는 잠금 없이 열립니다. -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script type="module" src="js/village-access-boot.js"></script>
 <script type="module">
 /* ============================================================
    PICKLE AI VILLAGE — Phase 1
@@ -3633,6 +3647,8 @@ function selectBuilding(id, opts = {}) {
   else selRing.position.set(b.x, GROUND_Y + 0.27, b.z);
   // 건물을 고르면 우측 정보 패널을 함께 연다(데스크톱·모바일 공통)
   if (opts.fly !== false || opts.openPanel) openSheet('right');
+  // VILLAGE-FINAL-INTEGRATION — 선택한 건물의 부서를 업무 지시 대상으로 자동 선택한다.
+  try { document.dispatchEvent(new CustomEvent('pav:building-select', { detail: { id } })); } catch (e) { }
 }
 
 /* 라벨 투영 */
@@ -5035,7 +5051,8 @@ function openStaffModal(staffId) {
     note: '직원 상태는 비서 보고 기반이며 3D 캐릭터 연출과 별개입니다. 실제 업무·목표 연결은 비공개 전송 확정 후 표시됩니다.',
     actions: [
       { label: '닫기' },
-      { label: '업무 지시', kind: 'primary', run: () => openStaffBoard({ target: staffId, focus: true }) }
+      { label: '업무 지시', kind: 'primary', run: () => openStaffBoard({ target: staffId, focus: true }) },
+      { label: '프로필 · 4메뉴', run: () => { try { document.dispatchEvent(new CustomEvent('pav:staff-profile', { detail: { staffId } })); } catch (e) { } } }
     ]
   });
 }
@@ -5222,7 +5239,7 @@ const ICONS = {
 function renderDock() {
   el('dockIn').innerHTML = DOCK.map((d, i) => {
     if (d.sep) return '<span class="dsep"></span>';
-    return `<button class="dbtn ${d.id === 'brief' || d.id === 'cmd' ? 'is-key' : ''} ${d.ext ? 'ext' : ''}" type="button" data-d="${i}">
+    return `<button class="dbtn ${d.id === 'brief' || d.id === 'cmd' ? 'is-key' : ''} ${d.ext ? 'ext' : ''}" type="button" data-d="${i}" data-dock="${d.id}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[d.icon]}</svg><span class="t-full">${d.label}</span><span class="t-short">${d.short || d.label}</span></button>`;
   }).join('');
   el('dockIn').querySelectorAll('[data-d]').forEach(btn => {
@@ -5256,6 +5273,8 @@ function openStaffBoard(opts = {}) {
   scrimOn('staff');
   if (opts.focus) setTimeout(() => { const i = el('sbInput'); if (i) { i.focus(); i.select(); } }, 90);
   hideHint();
+  // VILLAGE-FINAL-INTEGRATION — 캐릭터/건물에서 들어온 대상으로 실시간 지시 대상을 맞춘다.
+  try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: true, target: SB.target } })); } catch (e) { }
 }
 function closeStaffBoard() {
   if (!SB.open) return;
@@ -5265,6 +5284,7 @@ function closeStaffBoard() {
   root.classList.remove('is-open');
   app.classList.remove('board-open');
   scrimOff('staff');
+  try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: false } })); } catch (e) { }
 }
 function sbLabel(target) {
   if (!target || target === 'all') return '전체 직원';
@@ -5357,7 +5377,11 @@ function renderStaffBoard() {
     <div class="sec-h">활동 기록</div>
     ${activity}
   `;
-  root.querySelectorAll('[data-sbtarget]').forEach(b => b.addEventListener('click', () => { SB.target = b.dataset.sbtarget; renderStaffBoard(); }));
+  root.querySelectorAll('[data-sbtarget]').forEach(b => b.addEventListener('click', () => {
+    SB.target = b.dataset.sbtarget;
+    renderStaffBoard();
+    try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: true, target: SB.target } })); } catch (e) { }
+  }));
   root.querySelectorAll('[data-staff]').forEach(b => b.addEventListener('click', () => openStaffModal(b.dataset.staff)));
   root.querySelectorAll('[data-sb-go]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.sbGo;
@@ -6750,6 +6774,21 @@ window.PICKLE_VILLAGE = {
   metrics: () => Object.assign({}, METRICS),
   facade: () => Object.assign({}, S0.facadeState)
 };
+</script>
+
+<!-- VILLAGE-FINAL-INTEGRATION — 접근제어 세션 위에서 공통 업무 패널 · 실시간 지시 · 주식연구소를 연결한다.
+     실데이터·RTDB 규칙·배포는 승인 전이므로 값이 없으면 '미연결'로 표시한다. -->
+<script type="module">
+  (function bootFinal() {
+    const demo = new URLSearchParams(location.search).get('demo') === '1';
+    const start = () => {
+      import('./js/village-final.js')
+        .then(mod => { try { mod.mountVillageFinal({ demo }); } catch (e) { window.__pavErrors.push('final: ' + (e && e.message ? e.message : e)); } })
+        .catch(e => { window.__pavErrors.push('final-load: ' + (e && e.message ? e.message : e)); });
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+  })();
 </script>
 </body>
 </html>

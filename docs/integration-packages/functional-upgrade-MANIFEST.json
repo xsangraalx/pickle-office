@@ -1,0 +1,671 @@
+{
+  "package": "pickle-village-functional-upgrade",
+  "version": "1.0.0",
+  "task": "VILLAGE-FUNCTIONAL-UPGRADE & INVESTMENT-CENTER",
+  "builtAt": "2026-12-01T12:00:00.000Z",
+  "contractVersion": "1.0.0",
+  "contractRevision": "FINAL",
+  "base": {
+    "branch": "feature/village-functional-upgrade",
+    "parent": "feature/village-access-control@b591326",
+    "main": "6e9bf5e (변경 없음)"
+  },
+  "runtime": "Node v20.18.1 · 브라우저 의존성 0",
+  "entryPoints": {
+    "functional": "integration/functional-upgrade/index.mjs",
+    "investment": "integration/investment-center/index.mjs",
+    "chat": "integration/functional-upgrade/directives/chat-bridge.mjs",
+    "previews": [
+      "integration/preview/village-functional-preview.html",
+      "integration/preview/investment-center-preview.html"
+    ]
+  },
+  "fileCount": 129,
+  "files": [
+    {
+      "path": "contracts/README.md",
+      "bytes": 4996,
+      "sha256": "06dc5472f7a3de7ef8cbb95ef28a086b861f7048770f886927144e292c03998c"
+    },
+    {
+      "path": "contracts/shared-contract.mjs",
+      "bytes": 16127,
+      "sha256": "708f0e441190c65ab9613111a4bf6eaaa4a11f16b27fe7d6323172cfa6fc1363"
+    },
+    {
+      "path": "contracts/shared-schema.json",
+      "bytes": 3608,
+      "sha256": "adf0e91128ef3f5a87dbb2b7bddb137f7cc6aba58442fdf0c57707356c85407d"
+    },
+    {
+      "path": "docs/chat-room.md",
+      "bytes": 17564,
+      "sha256": "81a5611458b8f783a79d88b9db32a81dc0054b290fb875226c895bd1cc79973e"
+    },
+    {
+      "path": "docs/investment-center.md",
+      "bytes": 3472,
+      "sha256": "1cd85d2131604663822a2ed76a844eaa35f03031427f977943bb80c81e4d057e"
+    },
+    {
+      "path": "docs/village-functional-upgrade.md",
+      "bytes": 2807,
+      "sha256": "3a2e8d0056d78b8d92a2dada8d6f7828cfa0f3132cc9a348e8e68baafa76a4a3"
+    },
+    {
+      "path": "integration/access-control/README.md",
+      "bytes": 5512,
+      "sha256": "c1ae4e456ea73922fee1962372aa3ba870fa422059531ba0455fbe9ef12d93b1"
+    },
+    {
+      "path": "integration/access-control/access-control.mjs",
+      "bytes": 11693,
+      "sha256": "383cbf7951f72752bac756914f7fdddc0cb1218d86f2b55cef4a83729196321d"
+    },
+    {
+      "path": "integration/access-control/clear-private.mjs",
+      "bytes": 6068,
+      "sha256": "6c434ce921b3af8946d88a5517dd2ed63f1380626ed101a757f2fecbf192130f"
+    },
+    {
+      "path": "integration/access-control/config.mjs",
+      "bytes": 5121,
+      "sha256": "8576d3427c167ad5075673870cb80b692d4e04b6cc73f1414ecd8afc20e944e6"
+    },
+    {
+      "path": "integration/access-control/demo-guard.mjs",
+      "bytes": 7124,
+      "sha256": "8ae8fcbf20cd016dd36aca917f14546dec136f97a271a4bcf90896947ab7c368"
+    },
+    {
+      "path": "integration/access-control/dom-gate.mjs",
+      "bytes": 6888,
+      "sha256": "615c0d702d880ba1f43c1650557af775a4b70b6e68c2c421993a5ac4372c833f"
+    },
+    {
+      "path": "integration/access-control/hash.mjs",
+      "bytes": 2002,
+      "sha256": "52a5a415b9ad82337966e7e52065ff139026be7506068353424bef0e9c38d293"
+    },
+    {
+      "path": "integration/access-control/patches/0001-village-s0-access-gate.patch",
+      "bytes": 982,
+      "sha256": "786294ec2f0ba4e6ca278c70b5e0c557efdec5bc5105ebba5abad6fcc4cdd03c"
+    },
+    {
+      "path": "integration/access-control/policy.mjs",
+      "bytes": 12037,
+      "sha256": "493db365aaf319a65eb83193bb574c1bf7d2150ab06c40877506a1288932c4ea"
+    },
+    {
+      "path": "integration/access-control/rules.mjs",
+      "bytes": 6116,
+      "sha256": "0d8beb4628ff26e2a746c70930f0abf24dcf2993dae25d6f2664f0deaae03ea9"
+    },
+    {
+      "path": "integration/access-control/rules/village-rules.proposal.json",
+      "bytes": 2016,
+      "sha256": "b258699e20c73a8bbbce668ce229407538ca19a9a8a9602000df11c8c03f9dc4"
+    },
+    {
+      "path": "integration/access-control/scripts/build-package.mjs",
+      "bytes": 6605,
+      "sha256": "07d2f83c850c71a78b4573c20e0b9aa1724ef85921df70ce5e099c72c8795105"
+    },
+    {
+      "path": "integration/access-control/scripts/check-privacy.mjs",
+      "bytes": 5456,
+      "sha256": "c337336bb95a2c95dd52f2d3fb5391916f15bb57201100d60c0b85607c23bb99"
+    },
+    {
+      "path": "integration/access-control/session.mjs",
+      "bytes": 10231,
+      "sha256": "1345d1b186fb19214a9434fbd8cad591af1ff100c3b9ddf16b9785c0a9c9072e"
+    },
+    {
+      "path": "integration/access-control/village-adapter.mjs",
+      "bytes": 3587,
+      "sha256": "0849c549959bf3a9c517bec0abb2d01f0517a65d3276de4d4df12177e2454238"
+    },
+    {
+      "path": "integration/contract/mapping.mjs",
+      "bytes": 10427,
+      "sha256": "598b2ec0cf986014a9cb10bb7006db26c03d091a482e96376b8dc8987a04149f"
+    },
+    {
+      "path": "integration/contract/scene-scan.mjs",
+      "bytes": 1976,
+      "sha256": "317854c7f62075b5b82be8a714bbba799b0a397bf86b4ef75660ca1da922c08d"
+    },
+    {
+      "path": "integration/docs/DATA-CONNECTION.md",
+      "bytes": 6828,
+      "sha256": "4889c530e21a7593e96ca87e431afab155513cbe8f40cf757dbae06c0d183d49"
+    },
+    {
+      "path": "integration/docs/DEPLOYMENT-CHECKS.md",
+      "bytes": 7066,
+      "sha256": "3cb58b8af932bfc8a64a58d07702cca5171d475c358cde1dbd782915cf7dd14e"
+    },
+    {
+      "path": "integration/docs/EXECUTION-LINK.md",
+      "bytes": 6605,
+      "sha256": "5e64e0d30e6bef3d2365dc26721059c7c3e208378a6b95986ef01c17f3bea4d9"
+    },
+    {
+      "path": "integration/docs/INTEGRATION-GUIDE.md",
+      "bytes": 8185,
+      "sha256": "bfb3859e2ca380b69d539076233983b9cd9ee176bd803adfcf9c1c82deb1517e"
+    },
+    {
+      "path": "integration/docs/PRIVATE-AUTH-SPEC.md",
+      "bytes": 13521,
+      "sha256": "5193783e6286de1fc9bed6fdcce5a88c95dc770687761985dc894ecabe645a1b"
+    },
+    {
+      "path": "integration/docs/SECURITY-VERIFICATION.md",
+      "bytes": 6947,
+      "sha256": "0d13e56e81cb8bf19c2db9af3f8353b2ab779b00a7c954fc82c5cf1cfe8e2c91"
+    },
+    {
+      "path": "integration/docs/SHARED-CONTRACT-FINAL.md",
+      "bytes": 8268,
+      "sha256": "4f438907decaa23411cc3d92749fc12247ea6ae0eb9eccf91e973a4d62e881f2"
+    },
+    {
+      "path": "integration/docs/VILLAGE-ACCESS-CONTROL.md",
+      "bytes": 10425,
+      "sha256": "a06805130ff2fac41ff761e8f73892057a223981af6baddb279ed7386cf0b543"
+    },
+    {
+      "path": "integration/functional-upgrade/README.md",
+      "bytes": 3414,
+      "sha256": "d529b11d35108d87eb37009e3d80304a75c2388625d366f9ece590037e0f3c74"
+    },
+    {
+      "path": "integration/functional-upgrade/VERSION.mjs",
+      "bytes": 908,
+      "sha256": "7a68af34b1ecad08f140431f935567d61f27f438644f63de2e39a256c963d92b"
+    },
+    {
+      "path": "integration/functional-upgrade/catalog/buildings.mjs",
+      "bytes": 8909,
+      "sha256": "4a3bbf0af73375f46f9628b279ffbf628d7d6a4a13a6ec313e3b761117c98a28"
+    },
+    {
+      "path": "integration/functional-upgrade/catalog/items.mjs",
+      "bytes": 4513,
+      "sha256": "814718a868d722ae102c7972a867db1dd455efc59ce68efa3cab59c5e40829b5"
+    },
+    {
+      "path": "integration/functional-upgrade/compose/office-compose.mjs",
+      "bytes": 25424,
+      "sha256": "2f732532f8fb2d30260632fc0e33d81d6ac0e6da760f6911a6cfaaf9ac77667c"
+    },
+    {
+      "path": "integration/functional-upgrade/directives/chat-bridge.mjs",
+      "bytes": 7832,
+      "sha256": "2be1454273d00332a239cbb8a5b1266f5f985b8262e3eb18a76227c0db69fde0"
+    },
+    {
+      "path": "integration/functional-upgrade/directives/directive-bridge.mjs",
+      "bytes": 9019,
+      "sha256": "997aa1b43cf857b061a2b32e1caee5c011d7009b76c8f9d59c351c334c22d6cb"
+    },
+    {
+      "path": "integration/functional-upgrade/index.mjs",
+      "bytes": 4475,
+      "sha256": "6f7ac5f090213e443ff3f5071c96e6cb1eea55013000f6f72af14c09f3eb7f81"
+    },
+    {
+      "path": "integration/functional-upgrade/panel/panel-core.mjs",
+      "bytes": 8649,
+      "sha256": "27ce302c0989e30aaf160bf31e0cd23d350c5dd61600d6fbdaf0659b108516ab"
+    },
+    {
+      "path": "integration/functional-upgrade/panel/panel-mount.mjs",
+      "bytes": 10315,
+      "sha256": "d79a22aebb560e64e1aa29810152834a6a75b5156545b810f8a7cd7325940b43"
+    },
+    {
+      "path": "integration/functional-upgrade/panel/panel-render.mjs",
+      "bytes": 18885,
+      "sha256": "fe172d4244e7b6f3967167673666e91b40117a3cd4e326d81181b9f5558fb6ab"
+    },
+    {
+      "path": "integration/functional-upgrade/panel/panel.css",
+      "bytes": 9954,
+      "sha256": "639a0dc52b9d55c7488c98f1f87088cb79407f3d456491199713b65e7cb92477"
+    },
+    {
+      "path": "integration/functional-upgrade/preview/entry.mjs",
+      "bytes": 3730,
+      "sha256": "119556605b464443f00c13432e0e24c364fb9fff9c76ed8e5312808c79d0cb84"
+    },
+    {
+      "path": "integration/functional-upgrade/preview/preview-data.mjs",
+      "bytes": 12965,
+      "sha256": "c1db49a7f8c909539cd37be0424b603b847bf0c8e190ffe5f8fe8e85490c507f"
+    },
+    {
+      "path": "integration/functional-upgrade/scripts/build-preview.mjs",
+      "bytes": 10896,
+      "sha256": "086b3b8436c91649fa42c20d8a49bce8f41602f0f355558d19b7191897c9a155"
+    },
+    {
+      "path": "integration/functional-upgrade/staff/staff-profile.mjs",
+      "bytes": 2371,
+      "sha256": "c32d9bf767879c9b935f993d2d733862d389b7d74a3efdbdec2f02452564250d"
+    },
+    {
+      "path": "integration/functional-upgrade/tasks/result-links.mjs",
+      "bytes": 5299,
+      "sha256": "cee47bc44b4c49fe00882911ad4d6fe8485ee5c817c159aae30ed5d6f665a0cb"
+    },
+    {
+      "path": "integration/functional-upgrade/tasks/task-detail.mjs",
+      "bytes": 2366,
+      "sha256": "2a2c3903f08e1be03e2c7cd75dbb9f9f3fa95c5148956a2388509a2f07719939"
+    },
+    {
+      "path": "integration/investment-center/README.md",
+      "bytes": 2791,
+      "sha256": "bacbdefd8d4902b86fd38deaee918f683cf38e55d0c431a9dbb8f6d654547030"
+    },
+    {
+      "path": "integration/investment-center/extra.mjs",
+      "bytes": 6241,
+      "sha256": "ca6c0dc465d924525ddc1a68364ee73dd5b6b43315c67ebea4b49eee976e7ec4"
+    },
+    {
+      "path": "integration/investment-center/holdings.mjs",
+      "bytes": 5404,
+      "sha256": "b2cc6ca08814bbf29264e6785f7d137b1677062909993dcd3d1e147b951bd7bd"
+    },
+    {
+      "path": "integration/investment-center/index.mjs",
+      "bytes": 8781,
+      "sha256": "3d10a2946bf85d32c08663d108d82219c903a7d0cc56497b7b6573adec7e44f3"
+    },
+    {
+      "path": "integration/investment-center/interior/interior-model.mjs",
+      "bytes": 9125,
+      "sha256": "aea9b2f60ded49de0fe2c2edc1a2558a27fc438d8c549cc7904148dd763f450b"
+    },
+    {
+      "path": "integration/investment-center/interior/interior-render.mjs",
+      "bytes": 12259,
+      "sha256": "ce992e5c43fd7aff27858a7a35545181652976b35b36017191ce96d7cc10b06c"
+    },
+    {
+      "path": "integration/investment-center/interior/interior.css",
+      "bytes": 15880,
+      "sha256": "369478c940be3706282bb8170232029c940b65d61c2ae9798306c985998e951d"
+    },
+    {
+      "path": "integration/investment-center/market.mjs",
+      "bytes": 4907,
+      "sha256": "d4d2dc2e31699fd52448452f5b9bb8118d8bd7d9547d040f1c96000a2249d3cb"
+    },
+    {
+      "path": "integration/investment-center/panel-view.mjs",
+      "bytes": 15628,
+      "sha256": "a9feedd79a08c7bac00d484b69144dc6b616c413b199bcaf4a2dae6f14671dfb"
+    },
+    {
+      "path": "integration/investment-center/performance.mjs",
+      "bytes": 9879,
+      "sha256": "9b20a67ea794d38748e048e0d2ea428df656b8a7d17d706846cf8085b1e8e625"
+    },
+    {
+      "path": "integration/investment-center/preview/entry.mjs",
+      "bytes": 5016,
+      "sha256": "b0e15c7c76336c3f81abb56819f8f056572ac20883e199530e643e6266919781"
+    },
+    {
+      "path": "integration/investment-center/quotes.mjs",
+      "bytes": 6502,
+      "sha256": "5d5dfba7b9c149e7daf83a32a2f7aa082aa8daa3b9d47f395f57852375367d7a"
+    },
+    {
+      "path": "integration/investment-center/reports.mjs",
+      "bytes": 4464,
+      "sha256": "5601689b075e39d0d16027e025c8cb2fad6d40dd059fbbca79afa8e0a88c0ebb"
+    },
+    {
+      "path": "integration/investment-center/schema.mjs",
+      "bytes": 11970,
+      "sha256": "b3dee9f345866ea1dcbf4039a4500e14666dea2be3fc625eaf7e0fad5d70cc37"
+    },
+    {
+      "path": "integration/preview/investment-center-preview.html",
+      "bytes": 310591,
+      "sha256": "6074fa68145236319d59d1bf0270bed68a64ac7e10fff0126bc21c624214cd18"
+    },
+    {
+      "path": "integration/preview/preview.css",
+      "bytes": 9965,
+      "sha256": "c7368c12f975eddba2617418cdac4b41776e12e18823cd8bb53a65437599fc2f"
+    },
+    {
+      "path": "integration/preview/village-functional-preview.html",
+      "bytes": 196429,
+      "sha256": "ff78fa1833e7b7231516beada63d9d0cfbadc0daee1d669b81c1e51f63810b48"
+    },
+    {
+      "path": "integration/scripts/build-functional-package.mjs",
+      "bytes": 13848,
+      "sha256": "448a1890ddddf6e089d00e0aff778ad52471e0eb518c3e0dcc6b158ad95daeba"
+    },
+    {
+      "path": "integration/scripts/run-tests.mjs",
+      "bytes": 3564,
+      "sha256": "a403d9c9647fdfe43a0d47a3b7dc2bfe50c08ff9cc3dbf0f2154dd667b73c3c6"
+    },
+    {
+      "path": "js/village-firebase-config.mjs",
+      "bytes": 1404,
+      "sha256": "51f6d11b78ae1a133a6397b7f78f550516de6482eb45d7b1476817326b85e7fa"
+    },
+    {
+      "path": "modules/data/blog.mjs",
+      "bytes": 17629,
+      "sha256": "fe67ba4f36c0133292cb888110c4b338add833feefda69f2091e1bd7789871ba"
+    },
+    {
+      "path": "modules/data/connector.mjs",
+      "bytes": 6931,
+      "sha256": "fb285a0fe793101121c6d5f05db6b6f82fdd30caa9723fc148ca15faa2151638"
+    },
+    {
+      "path": "modules/data/crm-channels.mjs",
+      "bytes": 30878,
+      "sha256": "31ebf191532c0a6804f697921fe535bbaad00a9d5f31571b73642a6360be1c81"
+    },
+    {
+      "path": "modules/data/crm-products.mjs",
+      "bytes": 24424,
+      "sha256": "5ea5e55e54c3d50c4615155125f0286f2eadb9bee31dbcef44b464357bdde5ec"
+    },
+    {
+      "path": "modules/data/crm.mjs",
+      "bytes": 20951,
+      "sha256": "c6583840520a0397f2ee7678f11d50ac109550c3b1e115a7f3fa0c07d0666c75"
+    },
+    {
+      "path": "modules/data/kpi.mjs",
+      "bytes": 25692,
+      "sha256": "176ecfe3d7fe445526396346a452ae26816d21b7b778480cf86b83fddd9e880e"
+    },
+    {
+      "path": "modules/data/learning.mjs",
+      "bytes": 22735,
+      "sha256": "931373f012e4e2c2381b8a4be03b7f351128ef23a7d6c279068ba7a2b0d556b3"
+    },
+    {
+      "path": "modules/data/mandalart.mjs",
+      "bytes": 58682,
+      "sha256": "ab1d3bc3764b1b02ec4c36bb0a8c0bc4d38ec889f5115fd43b36659a1a410e85"
+    },
+    {
+      "path": "modules/data/office-link.mjs",
+      "bytes": 41132,
+      "sha256": "97d6022b8a37aa29ff050bdb83d5c64c0de3ae38104ba6669090b89548fb0b52"
+    },
+    {
+      "path": "modules/data/registry.mjs",
+      "bytes": 5052,
+      "sha256": "798c273eeedd4cc18198c6b09f95af0459accc3cfb6ac1b1c39e8da0f14896a4"
+    },
+    {
+      "path": "modules/data/revenue.mjs",
+      "bytes": 4900,
+      "sha256": "bf2d2c71cccd3d8401482407cdffce47d9df1ce62b4a198bb261650fe80294e9"
+    },
+    {
+      "path": "modules/data/validation.mjs",
+      "bytes": 33254,
+      "sha256": "b2b737b3b8b43fd2a58f4de5ff2719b00d4b6ff9ddc85ef9790833bade3ab88e"
+    },
+    {
+      "path": "modules/data/village-bridge.mjs",
+      "bytes": 35500,
+      "sha256": "fc3adc823325fd6c88e07d9bfe15f9751543eb312681f71b5373653db0256a66"
+    },
+    {
+      "path": "modules/office/activity-log.mjs",
+      "bytes": 16677,
+      "sha256": "4330027331f816f9aae6766cb464ed937439b0d55964319667d5afb51404bcc0"
+    },
+    {
+      "path": "modules/office/approvals.mjs",
+      "bytes": 8150,
+      "sha256": "b291e296481b25d15280bf554e43e5670aa0a2a563cd768f2a05b7db0198b766"
+    },
+    {
+      "path": "modules/office/briefing.mjs",
+      "bytes": 10413,
+      "sha256": "9d4871bce9ea239e43f4faebe231cce642acca8243ce2699de37020892f3881a"
+    },
+    {
+      "path": "modules/office/contract-public-view.mjs",
+      "bytes": 884,
+      "sha256": "ac3445f8aadffd7722f094740999f8112e86973b9cf772130e7829ba09149142"
+    },
+    {
+      "path": "modules/office/data-bridge.mjs",
+      "bytes": 15351,
+      "sha256": "bebfa09af842138846754c447184e3fc8095b2b734056f2e64cd81024492522d"
+    },
+    {
+      "path": "modules/office/goals.mjs",
+      "bytes": 7830,
+      "sha256": "d8713f967182b43ce40c62b54f9d61acd5479c253d30b34434378ba37289d3ed"
+    },
+    {
+      "path": "modules/office/handoff.mjs",
+      "bytes": 8783,
+      "sha256": "1c404931e205ebccc7b900f8bd50e5b8308cc953d3b9d20f76fea6bfa589313f"
+    },
+    {
+      "path": "modules/office/integration.mjs",
+      "bytes": 4064,
+      "sha256": "53011bd9d528004a1168ef972ce02238297e3bd6d8c7875390d6581e4b187a24"
+    },
+    {
+      "path": "modules/office/notifications.mjs",
+      "bytes": 7180,
+      "sha256": "1e7319cb3813f9b6e3e30a1724191529a412c91ce93a0f0bf91b589bad4f5045"
+    },
+    {
+      "path": "modules/office/office-system.mjs",
+      "bytes": 1262,
+      "sha256": "51ef31ab5d9e17489b918e135df9406773cbcdf8ba6d6073c9d6bfbd5fa97d2e"
+    },
+    {
+      "path": "modules/office/staff-status.mjs",
+      "bytes": 6043,
+      "sha256": "ccc791e3670bfcbcce347af0107459e4c88f55faaddd8b62491621974e36e432"
+    },
+    {
+      "path": "modules/office/tasks.mjs",
+      "bytes": 8769,
+      "sha256": "d47bc9cbb01a2100d4dfde609e3df135004ff484037bb3531e577059cff3cec5"
+    },
+    {
+      "path": "modules/office/tick-scheduler.mjs",
+      "bytes": 4360,
+      "sha256": "860267518b9d17e7f6e565f67df88f44579e9a6eee936864c1724837653c56f1"
+    },
+    {
+      "path": "modules/office/village-bridge.mjs",
+      "bytes": 28990,
+      "sha256": "1ac650a610c9ffa18a2ff2d53f6a4c0af59b0f778c8cda4870c5cdceac895a7c"
+    },
+    {
+      "path": "modules/office/village-view.mjs",
+      "bytes": 8536,
+      "sha256": "64c61733a48c7f3e3378932ddaadbb04fbf2c0aa365b40951e56dd91a0ab8883"
+    },
+    {
+      "path": "tests/access-control/access-control.test.mjs",
+      "bytes": 12676,
+      "sha256": "a7a8c18f447115620402dd70548740be0789e582ea9f40fcc644b2e8542b09c5"
+    },
+    {
+      "path": "tests/access-control/adapter.test.mjs",
+      "bytes": 7022,
+      "sha256": "30e1025030082ca5fc65afb3c7a546c326b7386ae0e2ffdbff2ad9627beee14f"
+    },
+    {
+      "path": "tests/access-control/allowlist.test.mjs",
+      "bytes": 9113,
+      "sha256": "5af2e71361353d69cf3d47b1850a3c1033ed4536637b9ca3f035997b5080ac47"
+    },
+    {
+      "path": "tests/access-control/boot-runner.mjs",
+      "bytes": 5535,
+      "sha256": "3232b9de1b956a6f19be1860ade5ce0dd69d8c074030cae93d03388112673bc3"
+    },
+    {
+      "path": "tests/access-control/boot.test.mjs",
+      "bytes": 4589,
+      "sha256": "42d14b4bc1d82c3b0fd6c2248c39f319fc63b9a9faac91eb73b87e3a7e216870"
+    },
+    {
+      "path": "tests/access-control/clear-private.test.mjs",
+      "bytes": 5998,
+      "sha256": "b0c15d9c11ba81287002b96fb310992e5e54894a8202160b1a137b1dd442a317"
+    },
+    {
+      "path": "tests/access-control/demo-guard.test.mjs",
+      "bytes": 5595,
+      "sha256": "cb23a1417fb784fdc8cc02ecb57927ad990f22df85ffd4aa610794a3963446d6"
+    },
+    {
+      "path": "tests/access-control/dom-gate.test.mjs",
+      "bytes": 4708,
+      "sha256": "03859742eaaff8bbfb46df08feb3f65f4c8251f021c42679abdd78df6568d4fe"
+    },
+    {
+      "path": "tests/access-control/fake-dom.mjs",
+      "bytes": 3328,
+      "sha256": "eb505a67c0a6508a8ba36cb1cf37a17c3ac1d368cc02975741fc6e72a5b64fce"
+    },
+    {
+      "path": "tests/access-control/privacy.test.mjs",
+      "bytes": 4374,
+      "sha256": "5fc7dd6f4dcb4406e6e2bcef25f07d9b386d75038d7ce8dfb630478825df577f"
+    },
+    {
+      "path": "tests/access-control/rules.test.mjs",
+      "bytes": 5213,
+      "sha256": "cbbf6ab1cfad22f6f0b7ed10c320ab03cc645fc2c986037f7c83c183920ae0de"
+    },
+    {
+      "path": "tests/access-control/server-gate.test.mjs",
+      "bytes": 6986,
+      "sha256": "46693dd4487f9970d0b52b23cb7ee5050bb18d1ed0ec003daa4970491c98d82a"
+    },
+    {
+      "path": "tests/access-control/session.test.mjs",
+      "bytes": 10750,
+      "sha256": "79d3c85da9f5fc65250f623e1037ebab0fa8337c86f7877db9d899a633dff5e9"
+    },
+    {
+      "path": "tests/access-control/village-patch.test.mjs",
+      "bytes": 5506,
+      "sha256": "c5d9c23e0e080e7bd781fb5ea9d7f2cc1f792a8456d2cb510ba59a32ddbed6ae"
+    },
+    {
+      "path": "tests/functional-upgrade/buildings.test.mjs",
+      "bytes": 9312,
+      "sha256": "c15cdaa564ee4555a8e605f986a5eeba31651944b8cd9e6829d085eefe61137b"
+    },
+    {
+      "path": "tests/functional-upgrade/chat.test.mjs",
+      "bytes": 5791,
+      "sha256": "94e6164826c34d90f03828656c1a4fb82820c92aafedb0a0597e0190ab00380a"
+    },
+    {
+      "path": "tests/functional-upgrade/directives.test.mjs",
+      "bytes": 6180,
+      "sha256": "8de9ba986985daa35f5cf0730202980f804f79c0a92820c41df6de571ffb997c"
+    },
+    {
+      "path": "tests/functional-upgrade/fake-dom.mjs",
+      "bytes": 5849,
+      "sha256": "85f40834e262134020609b63d1f6d2e788f20304369a76efb99568aaa02be324"
+    },
+    {
+      "path": "tests/functional-upgrade/panel.test.mjs",
+      "bytes": 5879,
+      "sha256": "ca1bf12bc1fd2b32abf829a2030ebe888f03d8af1fffc1f7c13673d5c0f4437e"
+    },
+    {
+      "path": "tests/functional-upgrade/preview.test.mjs",
+      "bytes": 8445,
+      "sha256": "8ff4a92ad0312c50557ca9f08260e8edbda93fa350809bc83a9a4a003d274f25"
+    },
+    {
+      "path": "tests/functional-upgrade/privacy.test.mjs",
+      "bytes": 4640,
+      "sha256": "8ebaf80764bfc4fd71c2954f0a0557e7717a3cee54e425ef4d24826fb39e662a"
+    },
+    {
+      "path": "tests/functional-upgrade/render.test.mjs",
+      "bytes": 6732,
+      "sha256": "c950024a4c27a11f4b24de08d3f5008cc443b1e4885f0712707219d4b6c2c59a"
+    },
+    {
+      "path": "tests/functional-upgrade/staff.test.mjs",
+      "bytes": 8122,
+      "sha256": "20b7458610ef4beeb26c04a64848058d3b0382333c797df3abe465cef882bd40"
+    },
+    {
+      "path": "tests/functional-upgrade/task-detail.test.mjs",
+      "bytes": 8594,
+      "sha256": "da5a9cc941d8d8fa01266a8656183001cd030695cdf7c6ab29c976072a09bec7"
+    },
+    {
+      "path": "tests/functional-upgrade/ui.test.mjs",
+      "bytes": 7915,
+      "sha256": "03e6a27e836062d1aca790a67e3baf5ac32c56966ae0721b647bf0ca76a20db7"
+    },
+    {
+      "path": "tests/investment-center/center.test.mjs",
+      "bytes": 5630,
+      "sha256": "46d4d8dbf1f81c956bdb0efbbaa7f9f93e5e94895cb9ba8b2923836a1b8584ec"
+    },
+    {
+      "path": "tests/investment-center/holdings.test.mjs",
+      "bytes": 6893,
+      "sha256": "386a347de0ffb4de389e0a713dfd34233e060f76b79807b5c032884bd9217913"
+    },
+    {
+      "path": "tests/investment-center/interior.test.mjs",
+      "bytes": 6170,
+      "sha256": "b67adfeccf67568d97a3ead2988c8b5b847e3a11fc4e09b083845f5cad86f46d"
+    },
+    {
+      "path": "tests/investment-center/market-reports.test.mjs",
+      "bytes": 8373,
+      "sha256": "437b1393fa7ed850c74b379d653c274f61e5845d230622fefaa850d1914003d0"
+    },
+    {
+      "path": "tests/investment-center/performance.test.mjs",
+      "bytes": 5685,
+      "sha256": "81588b46f13208f209fd84d4c05b5be0a3072292175a2acceceb11c901199364"
+    },
+    {
+      "path": "tests/investment-center/quotes.test.mjs",
+      "bytes": 5822,
+      "sha256": "92fd31c6a38064bbc9ff793ab6bd91741fa46314c8c1e9b9f16077d6fffd1f93"
+    },
+    {
+      "path": "tests/investment-center/schema.test.mjs",
+      "bytes": 5744,
+      "sha256": "b356c4d99a4b3a93581ad105ad9b784ae2fbcf0a33e32d6e5f316d6b875428f2"
+    }
+  ]
+}

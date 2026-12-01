@@ -1,0 +1,194 @@
+{
+  "name": "pickle-village-access-control",
+  "version": "1.0.0",
+  "task": "VILLAGE-ACCESS-CONTROL-FINAL",
+  "base": "feature/master-integration@038dd78",
+  "builtAt": "2026-12-01T12:59:39.791Z",
+  "files": [
+    {
+      "path": "integration/access-control/README.md",
+      "bytes": 5512,
+      "sha256": "c1ae4e456ea73922fee1962372aa3ba870fa422059531ba0455fbe9ef12d93b1"
+    },
+    {
+      "path": "integration/access-control/access-control.mjs",
+      "bytes": 11693,
+      "sha256": "383cbf7951f72752bac756914f7fdddc0cb1218d86f2b55cef4a83729196321d"
+    },
+    {
+      "path": "integration/access-control/clear-private.mjs",
+      "bytes": 6068,
+      "sha256": "6c434ce921b3af8946d88a5517dd2ed63f1380626ed101a757f2fecbf192130f"
+    },
+    {
+      "path": "integration/access-control/config.mjs",
+      "bytes": 5121,
+      "sha256": "8576d3427c167ad5075673870cb80b692d4e04b6cc73f1414ecd8afc20e944e6"
+    },
+    {
+      "path": "integration/access-control/demo-guard.mjs",
+      "bytes": 7124,
+      "sha256": "8ae8fcbf20cd016dd36aca917f14546dec136f97a271a4bcf90896947ab7c368"
+    },
+    {
+      "path": "integration/access-control/dom-gate.mjs",
+      "bytes": 6888,
+      "sha256": "615c0d702d880ba1f43c1650557af775a4b70b6e68c2c421993a5ac4372c833f"
+    },
+    {
+      "path": "integration/access-control/hash.mjs",
+      "bytes": 2002,
+      "sha256": "52a5a415b9ad82337966e7e52065ff139026be7506068353424bef0e9c38d293"
+    },
+    {
+      "path": "integration/access-control/patches/0001-village-s0-access-gate.patch",
+      "bytes": 982,
+      "sha256": "786294ec2f0ba4e6ca278c70b5e0c557efdec5bc5105ebba5abad6fcc4cdd03c"
+    },
+    {
+      "path": "integration/access-control/policy.mjs",
+      "bytes": 12037,
+      "sha256": "493db365aaf319a65eb83193bb574c1bf7d2150ab06c40877506a1288932c4ea"
+    },
+    {
+      "path": "integration/access-control/rules/village-rules.proposal.json",
+      "bytes": 2016,
+      "sha256": "b258699e20c73a8bbbce668ce229407538ca19a9a8a9602000df11c8c03f9dc4"
+    },
+    {
+      "path": "integration/access-control/rules.mjs",
+      "bytes": 6116,
+      "sha256": "0d8beb4628ff26e2a746c70930f0abf24dcf2993dae25d6f2664f0deaae03ea9"
+    },
+    {
+      "path": "integration/access-control/scripts/build-package.mjs",
+      "bytes": 6605,
+      "sha256": "07d2f83c850c71a78b4573c20e0b9aa1724ef85921df70ce5e099c72c8795105"
+    },
+    {
+      "path": "integration/access-control/scripts/check-privacy.mjs",
+      "bytes": 5178,
+      "sha256": "ab103b57379b6dfa988129c9a08eff40a5bf1f886337c6b0ebeb66eca658d618"
+    },
+    {
+      "path": "integration/access-control/session.mjs",
+      "bytes": 10231,
+      "sha256": "1345d1b186fb19214a9434fbd8cad591af1ff100c3b9ddf16b9785c0a9c9072e"
+    },
+    {
+      "path": "integration/access-control/village-adapter.mjs",
+      "bytes": 3587,
+      "sha256": "0849c549959bf3a9c517bec0abb2d01f0517a65d3276de4d4df12177e2454238"
+    },
+    {
+      "path": "integration/auth/id-token.mjs",
+      "bytes": 10120,
+      "sha256": "919c5405c9910f2d8db2643f0770250aa4fc83178efbf0eca18be7c0c7fb65b9"
+    },
+    {
+      "path": "integration/auth/private-gate.mjs",
+      "bytes": 3778,
+      "sha256": "1e05101db9182be52984856c84d35157163be70b2ceaba54451252684f1af7e6"
+    },
+    {
+      "path": "integration/auth/rules.proposal.json",
+      "bytes": 1966,
+      "sha256": "c34fa8aa7135dd609b75ada91be0edf0945e752abe6d578a3bceb5ff00f5fb60"
+    },
+    {
+      "path": "integration/docs/VILLAGE-ACCESS-CONTROL.md",
+      "bytes": 10425,
+      "sha256": "a06805130ff2fac41ff761e8f73892057a223981af6baddb279ed7386cf0b543"
+    },
+    {
+      "path": "contracts/shared-contract.mjs",
+      "bytes": 16127,
+      "sha256": "708f0e441190c65ab9613111a4bf6eaaa4a11f16b27fe7d6323172cfa6fc1363"
+    },
+    {
+      "path": "js/village-access-boot.js",
+      "bytes": 7403,
+      "sha256": "a138ac584f70444c9f52b177368b7605e5e7a6063493f1f22b1b5a7c38098d4b"
+    },
+    {
+      "path": "js/village-firebase-config.mjs",
+      "bytes": 1404,
+      "sha256": "51f6d11b78ae1a133a6397b7f78f550516de6482eb45d7b1476817326b85e7fa"
+    },
+    {
+      "path": "tests/access-control/access-control.test.mjs",
+      "bytes": 12676,
+      "sha256": "a7a8c18f447115620402dd70548740be0789e582ea9f40fcc644b2e8542b09c5"
+    },
+    {
+      "path": "tests/access-control/adapter.test.mjs",
+      "bytes": 7022,
+      "sha256": "30e1025030082ca5fc65afb3c7a546c326b7386ae0e2ffdbff2ad9627beee14f"
+    },
+    {
+      "path": "tests/access-control/allowlist.test.mjs",
+      "bytes": 9113,
+      "sha256": "5af2e71361353d69cf3d47b1850a3c1033ed4536637b9ca3f035997b5080ac47"
+    },
+    {
+      "path": "tests/access-control/boot-runner.mjs",
+      "bytes": 5337,
+      "sha256": "431eb88fd29847210f266222b9d04ff4160d7eadcb84925fda059b75d960d9c1"
+    },
+    {
+      "path": "tests/access-control/boot.test.mjs",
+      "bytes": 4589,
+      "sha256": "42d14b4bc1d82c3b0fd6c2248c39f319fc63b9a9faac91eb73b87e3a7e216870"
+    },
+    {
+      "path": "tests/access-control/clear-private.test.mjs",
+      "bytes": 5998,
+      "sha256": "b0c15d9c11ba81287002b96fb310992e5e54894a8202160b1a137b1dd442a317"
+    },
+    {
+      "path": "tests/access-control/demo-guard.test.mjs",
+      "bytes": 5595,
+      "sha256": "cb23a1417fb784fdc8cc02ecb57927ad990f22df85ffd4aa610794a3963446d6"
+    },
+    {
+      "path": "tests/access-control/dom-gate.test.mjs",
+      "bytes": 4708,
+      "sha256": "03859742eaaff8bbfb46df08feb3f65f4c8251f021c42679abdd78df6568d4fe"
+    },
+    {
+      "path": "tests/access-control/fake-dom.mjs",
+      "bytes": 3328,
+      "sha256": "eb505a67c0a6508a8ba36cb1cf37a17c3ac1d368cc02975741fc6e72a5b64fce"
+    },
+    {
+      "path": "tests/access-control/privacy.test.mjs",
+      "bytes": 4374,
+      "sha256": "5fc7dd6f4dcb4406e6e2bcef25f07d9b386d75038d7ce8dfb630478825df577f"
+    },
+    {
+      "path": "tests/access-control/rules.test.mjs",
+      "bytes": 5213,
+      "sha256": "cbbf6ab1cfad22f6f0b7ed10c320ab03cc645fc2c986037f7c83c183920ae0de"
+    },
+    {
+      "path": "tests/access-control/server-gate.test.mjs",
+      "bytes": 6986,
+      "sha256": "46693dd4487f9970d0b52b23cb7ee5050bb18d1ed0ec003daa4970491c98d82a"
+    },
+    {
+      "path": "tests/access-control/session.test.mjs",
+      "bytes": 10750,
+      "sha256": "79d3c85da9f5fc65250f623e1037ebab0fa8337c86f7877db9d899a633dff5e9"
+    },
+    {
+      "path": "tests/access-control/village-patch.test.mjs",
+      "bytes": 5506,
+      "sha256": "c5d9c23e0e080e7bd781fb5ea9d7f2cc1f792a8456d2cb510ba59a32ddbed6ae"
+    }
+  ],
+  "survival": {
+    "rules": "not applied (approval required)",
+    "deployment": "not deployed (approval required)",
+    "ownerScope": "placeholder only (<OWNER_UID>, null)"
+  }
+}
