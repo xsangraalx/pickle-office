@@ -2846,8 +2846,8 @@ function overviewPose() {
   const aspect = Math.max(0.2, camera.aspect);
   const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
   const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-  const radius = 42;
-  const margin = 1.06;
+  const radius = 39;
+  const margin = 1.05;
   const dist = radius * margin / Math.sin(Math.min(vHalf, hHalf));
   const dir = new THREE.Vector3(0, 0.92, 0.98).normalize();
   const tgt = new THREE.Vector3(0, 1.4, 0);
