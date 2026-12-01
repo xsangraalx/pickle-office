@@ -201,6 +201,13 @@ await system.tick();
   assert.equal(system.getVillageView().data.status, "error");
   assert.equal(system.getBriefing().businessMetrics.status, "error");
   assert.equal(system.getVillageView().data.counts.business, 2, "장애 보고가 마지막 지표를 지우지 않는다");
+  assert.notEqual(system.getVillageView().data.freshness, "fresh", "장애 중 유지된 지표를 최신 확정값으로 보이지 않는다");
+  assert.equal(system.getVillageView().data.freshness, "unknown");
+  assert.equal(
+    system.dataBridge.listMetrics().find(item => item.sourceRecordId === "r2").sourceObservedAt,
+    "2026-12-01T08:40:00.000Z",
+    "장애 보고가 지표의 관측 시각을 덮지 않는다"
+  );
 
   system.dataBridge.applySnapshot({
     interfaceVersion: "1.0.0",
@@ -213,6 +220,7 @@ await system.tick();
     ]
   });
   assert.equal(system.getVillageView().data.status, "connected");
+  assert.equal(system.getVillageView().data.freshness, "fresh", "정상 보고로 회복되면 최신성도 돌아온다");
 
   console.log("  INT-03 Data 어댑터 → 브리핑·뷰 반영 PASS");
 }

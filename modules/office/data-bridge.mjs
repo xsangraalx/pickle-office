@@ -11,8 +11,12 @@
  * 계약 경계(contracts/README.md):
  *  - connection(연결)과 freshness(최신성)는 별개다.
  *  - null 은 "모름", 0 은 "실측 0" 이다. 서로 바꾸지 않는다.
- *  - GAP2: 금액 지표의 음수(취소·차감·손실 등)는 실측값이므로 0 으로 자르거나 거부하지 않는다.
+ *  - GAP2(unit 기준): 금액 단위(MONEY_UNITS) 지표의 음수(취소·차감·손실 등)는 실측값이므로
+ *    0 으로 자르거나 거부하지 않는다. 건수·시간·달성률·미등록 단위의 음수는 거부한다.
+ *    지표 이름(metric)은 금액 여부 판정에 쓰지 않는다 — 이름으로 부호 규칙을 추정하지 않는다.
  *  - GAP1: 생산자가 보고한 연결 장애(error)는 보존해 뷰·브리핑에 그대로 드러낸다. 정상 상태로 덮지 않는다.
+ *    장애 보고가 지표를 싣지 않으면 마지막 정상 지표를 유지하되, 그 지표의 관측 시각·최신성은
+ *    그대로 보존하고 장애 중에는 최신 확정값(fresh)으로 표시하지 않는다.
  *  - 세금·순이익 추정치는 만들지 않는다.
  *  - 지표 증거는 sourceId/sourceRecordId/metric/period 로 중복 제거한다.
  *  - 비공개 데이터·목표 레지스트리는 공개 저장소에 올리지 않는다(public 뷰에서 제외).
@@ -49,6 +53,18 @@ const SCOPES = Object.freeze([
   DATA_SCOPE.BUSINESS,
   DATA_SCOPE.PERSONAL
 ]);
+
+// GAP2: 음수를 허용하는 금액 단위의 명시적 허용 목록. 이름(metric)으로 금액 여부를 추정하지 않는다.
+// 목록에 없는 단위(건수·시간·달성률·unknown 등)는 음수를 받지 않는다.
+export const MONEY_UNITS = Object.freeze(["krw", "원", "usd"]);
+
+function normalizeUnit(unit) {
+  return typeof unit === "string" ? unit.trim().toLowerCase() : "";
+}
+
+function isMoneyUnit(unit) {
+  return MONEY_UNITS.includes(normalizeUnit(unit));
+}
 
 // 고정 코드만 남긴다. 원문 값·payload 는 진단에 넣지 않는다.
 export const DATA_ERROR = Object.freeze({
@@ -174,10 +190,15 @@ export function createDataBridgeAdapter({
     }
 
     // null = 모름. 숫자 0 = 실측 0. 문자열·NaN 은 거부한다.
-    // GAP2: 금액 지표의 음수(취소·차감·손실 등)는 실측값이므로 0으로 자르거나 거부하지 않는다.
     const value = raw.value;
 
     if (value !== null && !(typeof value === "number" && Number.isFinite(value))) {
+      return { error: DATA_ERROR.INVALID_METRIC_VALUE, index };
+    }
+
+    // GAP2: 음수는 금액 단위(MONEY_UNITS)에서만 실측값(취소·차감·손실)으로 받는다.
+    // 건수·시간·달성률·미등록 단위의 음수는 거부하고, 0/양수와 null 처리는 그대로 둔다.
+    if (typeof value === "number" && value < 0 && !isMoneyUnit(raw.unit)) {
       return { error: DATA_ERROR.INVALID_METRIC_VALUE, index };
     }
 
@@ -356,6 +377,9 @@ export function createDataBridgeAdapter({
     const states = metrics.map(metricFreshness);
 
     if (states.some(state => state === DATA_FRESHNESS.STALE)) return DATA_FRESHNESS.STALE;
+    // GAP1: 장애 중에는 유지한 마지막 정상 지표를 최신 확정값으로 표시하지 않는다.
+    // 지표별 관측 시각·최신성은 그대로 두고, 전체 최신성만 "미확인"으로 낮춘다.
+    if (status === DATA_STATUS.ERROR) return DATA_FRESHNESS.UNKNOWN;
     if (states.every(state => state === DATA_FRESHNESS.FRESH)) return DATA_FRESHNESS.FRESH;
 
     return DATA_FRESHNESS.UNKNOWN;
