@@ -295,6 +295,60 @@ export function createTaskStore() {
     return copy(task);
   }
 
+  function applyHandoff(id, input = {}) {
+    const task = tasks.get(id);
+
+    if (!task) {
+      throw new Error("TASK_NOT_FOUND");
+    }
+
+    if (!["pending", "ready", "in_progress", "blocked"]
+      .includes(task.status)) {
+      throw new Error("TASK_NOT_TRANSFERABLE");
+    }
+
+    const handoffId = String(
+      input.handoffId ?? ""
+    ).trim();
+
+    if (!handoffId) {
+      throw new Error("HANDOFF_ID_REQUIRED");
+    }
+
+    if (task.assigneeId !== input.fromStaffId) {
+      throw new Error("HANDOFF_ASSIGNEE_CHANGED");
+    }
+
+    if (!STAFF_IDS.includes(input.toStaffId)) {
+      throw new Error("INVALID_ASSIGNEE");
+    }
+
+    if (input.fromStaffId === input.toStaffId) {
+      throw new Error("SAME_ASSIGNEE");
+    }
+
+    const timestamp = now();
+    const previousAssignee = task.assigneeId;
+
+    task.assigneeId = input.toStaffId;
+    task.updatedAt = timestamp;
+
+    task.history.push({
+      type: "handoff",
+      handoffId,
+      fromStaffId: previousAssignee,
+      toStaffId: input.toStaffId,
+      from: task.status,
+      to: task.status,
+      note: String(input.note ?? ""),
+      timestamp
+    });
+
+    emit("task.handoff_applied", task);
+
+    return copy(task);
+  }
+
   return Object.freeze({
     create,
     get,
@@ -302,6 +356,7 @@ export function createTaskStore() {
     transition,
     addEvidence,
     applyApprovalDecision,
+    applyHandoff,
     summary,
     subscribe
   });
