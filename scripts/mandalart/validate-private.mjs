@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import {
   validateDataset,
   buildLifePlannerView,
@@ -39,12 +40,27 @@ if (!Number.isFinite(now)) {
   usage('INVALID_CLOCK');
 }
 const publicOnly = args.includes('--public');
+const expectedHashArgument = args.find(argument => argument.startsWith('--sha256='));
+const expectedHash = expectedHashArgument
+  ? expectedHashArgument.slice('--sha256='.length).trim().toLowerCase()
+  : null;
 
+let bytes;
 let raw;
 try {
-  raw = JSON.parse(fs.readFileSync(path.resolve(filePath), 'utf8'));
+  bytes = fs.readFileSync(path.resolve(filePath));
+  raw = JSON.parse(bytes.toString('utf8'));
 } catch (error) {
   console.log(JSON.stringify({ ok: false, code: 'DATASET_UNREADABLE' }));
+  process.exit(1);
+}
+const datasetSha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+if (expectedHash && expectedHash !== datasetSha256) {
+  console.log(JSON.stringify({
+    ok: false,
+    code: 'DATASET_HASH_MISMATCH',
+    datasetSha256
+  }));
   process.exit(1);
 }
 
@@ -64,6 +80,8 @@ const summary = {
   task: view.task,
   year: view.year,
   datasetVersion: view.datasetVersion,
+  datasetSha256,
+  hashVerified: expectedHash ? expectedHash === datasetSha256 : null,
   approval: view.approval,
   integrity: report.stats,
   warnings: report.warnings.length,

@@ -13,6 +13,8 @@ import {
   createYearRegistry,
   connectionFromRegistryStatus,
   sourceGoalIndex,
+  createApprovalRecord,
+  verifyApprovalRecord,
   METHOD,
   PROGRESS_REASON,
   DATA_INTEGRATION,
@@ -500,7 +502,7 @@ test('ratio percent is not scaled twice', () => {
   const result = computeGoalProgress(goal, {
     now: NOW,
     year: 2027,
-    inputs: { [goal.id]: { component: 15, total: 100 } }
+    inputs: { [goal.id]: { component: 15, total: 100, verified: true } }
   });
   assert.equal(result.actual, 15);
   assert.equal(result.progress, 50);
@@ -511,6 +513,19 @@ test('ratio percent is not scaled twice', () => {
   assert.equal(missing.reason, PROGRESS_REASON.FORMULA_NEEDS_REVIEW);
 });
 
+test('ratio stays null when the classification is unverified', () => {
+  const dataset = syntheticDataset();
+  const goal = goalWithMethod(dataset, 'ratio');
+  goal.target = 30;
+  const result = computeGoalProgress(goal, {
+    now: NOW,
+    year: 2027,
+    inputs: { [goal.id]: { component: 15, total: 100 } }
+  });
+  assert.equal(result.progress, null);
+  assert.equal(result.reason, PROGRESS_REASON.EVIDENCE_REQUIRED);
+});
+
 test('ratio with zero total returns null', () => {
   const dataset = syntheticDataset();
   const goal = goalWithMethod(dataset, 'ratio');
@@ -518,9 +533,10 @@ test('ratio with zero total returns null', () => {
   const result = computeGoalProgress(goal, {
     now: NOW,
     year: 2027,
-    inputs: { [goal.id]: { component: 15, total: 0 } }
+    inputs: { [goal.id]: { component: 15, total: 0, verified: true } }
   });
   assert.equal(result.progress, null);
+  assert.equal(result.reason, PROGRESS_REASON.INVALID_INPUT);
 });
 
 test('reserve months', () => {
@@ -574,18 +590,21 @@ test('quarterly without roadmap approval keeps half of the score', () => {
   assert.equal(result.progress, 25);
 });
 
-test('weekly count is met weeks over observed weeks', () => {
+test('weekly count uses the per-week threshold', () => {
   const dataset = syntheticDataset();
   const goal = goalWithMethod(dataset, 'weekly_count');
+  goal.target = 3;
   const result = computeGoalProgress(goal, {
     events: normalizeEvents([
-      event({ goal_id: goal.id, period: '2027-W01', value: 1, source_record_id: 'w1' }),
-      event({ goal_id: goal.id, period: '2027-W02', value: 1, source_record_id: 'w2' })
+      event({ goal_id: goal.id, period: '2027-W01', value: 3, source_record_id: 'w1' }),
+      event({ goal_id: goal.id, period: '2027-W02', value: 2, source_record_id: 'w2' }),
+      event({ goal_id: goal.id, period: '2027-W03', value: 4, source_record_id: 'w3' })
     ], { year: 2027, now: NOW }),
     now: NOW,
     year: 2027
   });
   assert.equal(result.detail.metWeeks, 2);
+  assert.equal(result.detail.weeklyThreshold, 3);
   close(result.progress, (2 / result.expectedPeriods) * 100);
 });
 
@@ -759,6 +778,76 @@ test('registry bridge maps DATA-01 statuses without mutation', () => {
   const view = buildLifePlannerView(dataset, { now: NOW, registryStatuses: statuses });
   assert.equal(view.dataIntegration, DATA_INTEGRATION.CONNECTED);
   assert.equal(JSON.stringify(dataset), before);
+});
+
+test('weeks use the Asia/Seoul Monday to Sunday window', () => {
+  const dataset = syntheticDataset();
+  const goal = goalWithMethod(dataset, 'weekly_count');
+  goal.target = 1;
+  // 2027-01-03 23:00 KST is still Sunday of week 2026-W53; the first full
+  // Seoul week of 2027 starts Monday 2027-01-04 00:00 KST.
+  const week1 = parsePeriod('2027-W01');
+  assert.equal(new Date(week1.start).toISOString(), '2027-01-03T15:00:00.000Z');
+  const result = computeGoalProgress(goal, {
+    events: normalizeEvents([
+      event({
+        goal_id: goal.id,
+        period: '2027-W01',
+        value: 1,
+        source_record_id: 'k1',
+        observed_at: '2027-01-04T00:30:00+09:00'
+      })
+    ], { year: 2027, now: Date.UTC(2027, 0, 11) }),
+    now: Date.UTC(2027, 0, 11),
+    year: 2027
+  });
+  assert.equal(result.detail.metWeeks, 1);
+  assert.equal(result.expectedPeriods, 1);
+});
+
+test('a week is not observed when it crosses the year boundary', () => {
+  const dataset = syntheticDataset();
+  const goal = goalWithMethod(dataset, 'weekly_count');
+  const result = computeGoalProgress(goal, {
+    now: Date.UTC(2027, 11, 31),
+    year: 2027
+  });
+  // 2027-W52 ends on 2028-01-03 KST, so it is not an observed week of 2027.
+  const last = parsePeriod('2027-W52');
+  assert.ok(new Date(last.end).toISOString() > '2027-12-31T15:00:00.000Z');
+  assert.equal(result.expectedPeriods, 51);
+});
+
+test('approval record binds the message to the file hash', () => {
+  const hash = 'a'.repeat(64);
+  const record = createApprovalRecord({
+    datasetVersion: '3.0-proposed',
+    datasetHash: hash,
+    approvalMessage: '합성 승인 메시지',
+    approvedAt: '2026-12-01T15:43:00+09:00'
+  });
+  assert.equal(record.datasetHash, hash);
+  assert.equal(verifyApprovalRecord(record, hash), true);
+  assert.equal(verifyApprovalRecord(record, 'b'.repeat(64)), false);
+  assert.throws(
+    () => createApprovalRecord({ datasetVersion: '3.0', datasetHash: 'short', approvalMessage: 'x', approvedAt: '2026-12-01' }),
+    /APPROVAL_HASH_INVALID/
+  );
+});
+
+test('registry keeps the approval hash and message', () => {
+  const registry = createYearRegistry();
+  const dataset = syntheticDataset(2027);
+  registry.register(dataset, { revision: 'r1', now: NOW });
+  const hash = 'c'.repeat(64);
+  const history = registry.setApproval(2027, 'r1', 'approved', {
+    datasetHash: hash,
+    approvalMessage: '합성 승인 메시지',
+    approvedAt: '2026-12-01T15:43:00+09:00'
+  });
+  assert.equal(history[0].datasetHash, hash);
+  assert.equal(history[0].approvalMessage, '합성 승인 메시지');
+  assert.equal(history[0].approval, 'approved');
 });
 
 test('indexes resolve buckets both ways', () => {

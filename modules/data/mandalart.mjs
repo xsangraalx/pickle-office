@@ -57,6 +57,7 @@ export const PROGRESS_REASON = Object.freeze({
   NO_VERIFIED_DATA: "no_verified_data",
   EVIDENCE_REQUIRED: "evidence_required",
   FORMULA_NEEDS_REVIEW: "formula_needs_review",
+  INVALID_INPUT: "invalid_input",
   NOT_STARTED: "not_started"
 });
 
@@ -117,11 +118,17 @@ export const METHOD_POLICY = Object.freeze({
   streak3: { period: "month", mode: "automatic", inputs: [] },
   q4_monthly_min: { period: "month", mode: "automatic", inputs: [] },
   lower: { period: "month", mode: "automatic", inputs: [] },
-  ratio: { period: "year", mode: "needs_input", inputs: ["component", "total"] },
+  ratio: {
+    period: "year",
+    mode: "needs_input",
+    inputs: ["component", "total"],
+    note: "분자와 분모는 같은 기간의 검증된 값. verified:true가 없으면 null"
+  },
   reserve_months: {
     period: "year",
     mode: "needs_input",
-    inputs: ["liquidAssets", "monthlyEssentialCost"]
+    inputs: ["liquidAssets", "monthlyEssentialCost"],
+    note: "비공개 수동 입력. 분모 0 이하이면 null"
   },
   milestone: { period: "year", mode: "evidence", inputs: ["verified", "complete"] },
   validation: { period: "year", mode: "evidence", inputs: ["verified"] },
@@ -149,6 +156,13 @@ const PERIOD_PATTERNS = [
   [/^(\d{4})$/, "year"]
 ];
 const DAY = 86400000;
+/** Asia/Seoul has no DST, so a fixed offset keeps periods deterministic. */
+export const TIMEZONE_OFFSET_MS = 9 * 3600000;
+
+/** UTC ms for a Seoul local midnight. */
+function localStart(year, month, day) {
+  return Date.UTC(year, month, day) - TIMEZONE_OFFSET_MS;
+}
 
 const isObject = value =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -232,8 +246,8 @@ export function parsePeriod(period) {
         kind,
         year,
         month,
-        start: Date.UTC(year, month - 1, 1),
-        end: Date.UTC(year, month, 1)
+        start: localStart(year, month - 1, 1),
+        end: localStart(year, month, 1)
       };
     }
     if (kind === "week") {
@@ -241,14 +255,14 @@ export function parsePeriod(period) {
       if (week < 1 || week > 53) {
         return null;
       }
-      const start = isoWeekStart(year, week);
+      const start = isoWeekStart(year, week) - TIMEZONE_OFFSET_MS;
       return { kind, year, week, start, end: start + 7 * DAY };
     }
     if (kind === "day") {
       const month = Number(match[2]);
       const day = Number(match[3]);
-      const start = Date.UTC(year, month - 1, day);
-      const probe = new Date(start);
+      const start = localStart(year, month - 1, day);
+      const probe = new Date(Date.UTC(year, month - 1, day));
       if (
         probe.getUTCFullYear() !== year ||
         probe.getUTCMonth() !== month - 1 ||
@@ -264,29 +278,29 @@ export function parsePeriod(period) {
         kind,
         year,
         quarter,
-        start: Date.UTC(year, (quarter - 1) * 3, 1),
-        end: Date.UTC(year, quarter * 3, 1)
+        start: localStart(year, (quarter - 1) * 3, 1),
+        end: localStart(year, quarter * 3, 1)
       };
     }
     return {
       kind,
       year,
-      start: Date.UTC(year, 0, 1),
-      end: Date.UTC(year + 1, 0, 1)
+      start: localStart(year, 0, 1),
+      end: localStart(year + 1, 0, 1)
     };
   }
   return null;
 }
 
 function yearStart(year) {
-  return Date.UTC(year, 0, 1);
+  return localStart(year, 0, 1);
 }
 
 function yearEnd(year) {
-  return Date.UTC(year + 1, 0, 1);
+  return localStart(year + 1, 0, 1);
 }
 
-/** Closed windows that have already elapsed inside the year. */
+/** Closed windows that have already elapsed inside the year (Asia/Seoul). */
 function elapsedPeriods(kind, year, now) {
   if (!["month", "week", "day", "quarter", "year"].includes(kind)) {
     return 0;
@@ -298,7 +312,9 @@ function elapsedPeriods(kind, year, now) {
   if (kind === "month") {
     let count = 0;
     for (let month = 1; month <= 12; month++) {
-      if (Date.UTC(year, month, 1) <= limit) {
+      const start = localStart(year, month - 1, 1);
+      const end = localStart(year, month, 1);
+      if (start >= yearStart(year) && end <= limit) {
         count++;
       }
     }
@@ -307,7 +323,9 @@ function elapsedPeriods(kind, year, now) {
   if (kind === "quarter") {
     let count = 0;
     for (let quarter = 1; quarter <= 4; quarter++) {
-      if (Date.UTC(year, quarter * 3, 1) <= limit) {
+      const start = localStart(year, (quarter - 1) * 3, 1);
+      const end = localStart(year, quarter * 3, 1);
+      if (start >= yearStart(year) && end <= limit) {
         count++;
       }
     }
@@ -316,19 +334,21 @@ function elapsedPeriods(kind, year, now) {
   if (kind === "week") {
     let count = 0;
     for (let week = 1; week <= 53; week++) {
-      const start = isoWeekStart(year, week);
-      const thursday = start + 3 * DAY;
-      if (new Date(thursday).getUTCFullYear() !== year) {
+      const start = isoWeekStart(year, week) - TIMEZONE_OFFSET_MS;
+      const end = start + 7 * DAY;
+      // A week counts only when Monday to Sunday lies inside the year.
+      if (start < yearStart(year) || end > yearEnd(year)) {
         continue;
       }
-      if (start + 7 * DAY <= limit) {
+      if (end <= limit) {
         count++;
       }
     }
     return count;
   }
   if (kind === "day") {
-    return Math.floor((limit - yearStart(year)) / DAY);
+    const firstDay = yearStart(year);
+    return Math.max(0, Math.floor((limit - firstDay) / DAY));
   }
   return limit >= yearEnd(year) ? 1 : 0;
 }
@@ -1061,10 +1081,20 @@ export function computeGoalProgress(goal, context = {}) {
       });
     }
     if (goal.method === METHOD.RATIO) {
-      if (input.total <= 0) {
+      // The confirmed criterion: ratio needs verified component and total for
+      // the same period. An unverified classification or cost allocation stays
+      // null instead of producing a plausible number.
+      if (input.verified !== true) {
         return progressResult(goal, {
           ...base,
-          reason: PROGRESS_REASON.OK,
+          reason: PROGRESS_REASON.EVIDENCE_REQUIRED,
+          detail: { required: [...policy.inputs, "verified"] }
+        });
+      }
+      if (!(input.total > 0) || input.component < 0) {
+        return progressResult(goal, {
+          ...base,
+          reason: PROGRESS_REASON.INVALID_INPUT,
           detail: { note: "total_not_positive" }
         });
       }
@@ -1080,10 +1110,10 @@ export function computeGoalProgress(goal, context = {}) {
         detail: { percentAlreadyScaled: true }
       });
     }
-    if (input.monthlyEssentialCost <= 0) {
+    if (input.monthlyEssentialCost <= 0 || input.liquidAssets < 0) {
       return progressResult(goal, {
         ...base,
-        reason: PROGRESS_REASON.OK,
+        reason: PROGRESS_REASON.INVALID_INPUT,
         detail: { note: "essential_cost_not_positive" }
       });
     }
@@ -1262,13 +1292,16 @@ export function computeGoalProgress(goal, context = {}) {
     }
     case METHOD.WEEKLY_COUNT:
     case METHOD.WEEKLY_HOURS: {
+      // Confirmed criterion: target is the weekly threshold (hours or count per
+      // week), and progress is met weeks over observed closed weeks.
       const observedWeeks = expectedPeriods;
       if (!observedWeeks) {
         return progressResult(goal, base);
       }
+      const threshold = goal.target;
       const metWeeks = new Set(
         closedEvents
-          .filter(item => item.value >= (goal.method === METHOD.WEEKLY_COUNT ? 1 : goal.target))
+          .filter(item => item.value >= threshold)
           .map(item => item.period)
       ).size;
       const progress = clampPercent((metWeeks / observedWeeks) * 100);
@@ -1278,11 +1311,12 @@ export function computeGoalProgress(goal, context = {}) {
         actual: metWeeks,
         status: statusFor(goal, progress),
         reason: PROGRESS_REASON.OK,
-        provisional: metWeeks < goal.target,
+        provisional: metWeeks < observedWeeks,
         detail: {
           metWeeks,
           observedWeeks,
-          targetSemantics: "weeks_required_or_hours_per_week"
+          weeklyThreshold: threshold,
+          targetSemantics: "per_week_threshold"
         }
       });
     }
@@ -1569,6 +1603,57 @@ export function computeGrowthLevel(overall, options = {}) {
 }
 
 /* ---------------------------------------------------------------------------
+ * Approval record (private governance file, never committed)
+ * ------------------------------------------------------------------------- */
+
+const SHA256_PATTERN = /^[0-9a-f]{64}$/;
+
+/**
+ * Build an immutable approval record: the approval message plus the SHA-256 of
+ * the exact dataset file that was approved. Store it outside this repository.
+ */
+export function createApprovalRecord(input = {}) {
+  const datasetVersion = String(input.datasetVersion ?? "").trim();
+  const datasetHash = String(input.datasetHash ?? "").trim().toLowerCase();
+  const approvalMessage = String(input.approvalMessage ?? "").trim();
+  const approvedAt = String(input.approvedAt ?? "").trim();
+  if (!datasetVersion) {
+    throw new Error("APPROVAL_VERSION_REQUIRED");
+  }
+  if (!SHA256_PATTERN.test(datasetHash)) {
+    throw new Error("APPROVAL_HASH_INVALID");
+  }
+  if (!approvalMessage) {
+    throw new Error("APPROVAL_MESSAGE_REQUIRED");
+  }
+  if (!approvedAt || !Number.isFinite(Date.parse(approvedAt))) {
+    throw new Error("APPROVAL_TIME_INVALID");
+  }
+  const approval = input.approval ?? "pending";
+  if (!["pending", "approved", "rejected"].includes(approval)) {
+    throw new Error("APPROVAL_STATE_INVALID");
+  }
+  return deepFreeze({
+    schemaVersion: SCHEMA_VERSION,
+    task: TASK_ID,
+    datasetVersion,
+    datasetHash,
+    approval,
+    approver: String(input.approver ?? "사용자"),
+    approvedAt,
+    approvalMessage
+  });
+}
+
+/** Check that an approval record belongs to this exact dataset file. */
+export function verifyApprovalRecord(record, datasetHash) {
+  if (!isObject(record) || !SHA256_PATTERN.test(String(datasetHash ?? "").toLowerCase())) {
+    return false;
+  }
+  return String(record.datasetHash).toLowerCase() === String(datasetHash).toLowerCase();
+}
+
+/* ---------------------------------------------------------------------------
  * Year registry (2028+ expands by adding a yearly dataset only)
  * ------------------------------------------------------------------------- */
 
@@ -1616,15 +1701,21 @@ export function createYearRegistry() {
   }
 
   function history(year) {
-    return (store.get(year) ?? []).map(entry => ({
-      year: entry.year,
-      revision: entry.revision,
-      registeredAt: entry.registeredAt,
-      approval: approvals.get(`${year}:${entry.revision}`) ?? entry.dataset.approval
-    }));
+    return (store.get(year) ?? []).map(entry => {
+      const approval = approvals.get(`${year}:${entry.revision}`);
+      return {
+        year: entry.year,
+        revision: entry.revision,
+        registeredAt: entry.registeredAt,
+        approval: approval?.state ?? entry.dataset.approval,
+        datasetHash: approval?.datasetHash ?? null,
+        approvalMessage: approval?.approvalMessage ?? null,
+        approvedAt: approval?.approvedAt ?? null
+      };
+    });
   }
 
-  function setApproval(year, revision, state) {
+  function setApproval(year, revision, state, details = {}) {
     const entry = (store.get(year) ?? []).find(item => item.revision === revision);
     if (!entry) {
       throw new Error("MANDALART_REVISION_NOT_FOUND");
@@ -1632,7 +1723,18 @@ export function createYearRegistry() {
     if (!["pending", "approved", "rejected"].includes(state)) {
       throw new Error("MANDALART_APPROVAL_INVALID");
     }
-    approvals.set(`${year}:${revision}`, state);
+    const datasetHash = details.datasetHash === undefined
+      ? null
+      : String(details.datasetHash).toLowerCase();
+    if (datasetHash !== null && !SHA256_PATTERN.test(datasetHash)) {
+      throw new Error("APPROVAL_HASH_INVALID");
+    }
+    approvals.set(`${year}:${revision}`, {
+      state,
+      datasetHash,
+      approvalMessage: details.approvalMessage ?? null,
+      approvedAt: details.approvedAt ?? null
+    });
     return history(year);
   }
 
