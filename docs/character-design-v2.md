@@ -97,8 +97,10 @@ character-defs.mjs       곰뎅·꼬미 비율·눈 사양·니트 색 갱신
 
 ## 3. 검증
 
-- 헤드리스 캡처 19컷: 정면·3/4·측면·후면, 표정 5종, 동작 3종(type/greet/sit), 라인업, 의상 4종(2종) — **콘솔 에러 0**
+- 헤드리스 캡처 21컷: 정면·3/4·측면·후면(곰뎅), 정면·3/4·측면(꼬미), 표정 4종, 동작 3종(type/greet/sit), 라인업, 의상 4종×2 — **콘솔 에러 0**
 - 스크린샷: `downloads/character-v2.1-step3/` (`v21-*`, `v21b-*`, `v21c-*`, `v21d-*`, `standalone-*`)
+- 원격 미리보기(원격 브라우저에서 실제 렌더 확인): `https://raw.githack.com/xsangraalx/pickle-office/feature/village-character-design/preview/character-preview.standalone.html`
+  (jsDelivr 는 .html 을 text/plain 으로 내려 소스가 보이므로 쓰지 않는다)
 - 비교 이미지: `downloads/character-v2.1-step3/compare-v1-v2-v21.png` (레퍼런스 / V1 / V2 / V2.1),
   `compare-v2-v21-kkoomi.png`
 - `preview/character-preview.standalone.html` 재빌드 후 동일 수치·에러 0 확인
