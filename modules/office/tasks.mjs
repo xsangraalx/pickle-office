@@ -1,0 +1,253 @@
+/**
+ * Pickle AI Village
+ * OFFICE-01 | Task Management Core
+ * Version: 0.1.0
+ * Dependencies: None
+ */
+
+export const SCHEMA_VERSION = "0.1.0";
+
+export const STAFF_IDS = Object.freeze([
+  "chatty",
+  "porori",
+  "kkomi",
+  "gomdeng"
+]);
+
+export const TASK_STATUS = Object.freeze({
+  PENDING: "pending",
+  READY: "ready",
+  IN_PROGRESS: "in_progress",
+  BLOCKED: "blocked",
+  REVIEW: "review",
+  APPROVAL_PENDING: "approval_pending",
+  COMPLETED: "completed",
+  CANCELLED: "cancelled"
+});
+
+export const PRIORITY = Object.freeze({
+  LOW: "low",
+  NORMAL: "normal",
+  HIGH: "high",
+  URGENT: "urgent"
+});
+
+const TRANSITIONS = {
+  pending: ["ready", "cancelled"],
+  ready: ["in_progress", "blocked", "cancelled"],
+  in_progress: ["blocked", "review", "cancelled"],
+  blocked: ["ready", "in_progress", "cancelled"],
+  review: ["in_progress", "approval_pending"],
+  approval_pending: ["review", "in_progress"],
+  completed: [],
+  cancelled: []
+};
+
+const copy = value => JSON.parse(JSON.stringify(value));
+const now = () => new Date().toISOString();
+
+export function createTaskStore() {
+  const tasks = new Map();
+  const listeners = new Set();
+
+  function emit(type, task) {
+    const event = {
+      type,
+      task: copy(task),
+      timestamp: now()
+    };
+
+    for (const listener of listeners) {
+      try {
+        listener(copy(event));
+      } catch (error) {
+        console.error("[OFFICE-01 listener]", error);
+      }
+    }
+  }
+
+  function create(input = {}) {
+    const title = String(input.title ?? "").trim();
+
+    if (!title) {
+      throw new Error("TASK_TITLE_REQUIRED");
+    }
+
+    if (!STAFF_IDS.includes(input.assigneeId)) {
+      throw new Error("INVALID_ASSIGNEE");
+    }
+
+    const priority = input.priority ?? PRIORITY.NORMAL;
+
+    if (!Object.values(PRIORITY).includes(priority)) {
+      throw new Error("INVALID_PRIORITY");
+    }
+
+    const dueDate = input.dueAt == null
+      ? null
+      : new Date(input.dueAt);
+
+    if (dueDate && Number.isNaN(dueDate.getTime())) {
+      throw new Error("INVALID_DUE_DATE");
+    }
+
+    const timestamp = now();
+
+    const task = {
+      schemaVersion: SCHEMA_VERSION,
+      id: globalThis.crypto.randomUUID(),
+      title,
+      description: String(input.description ?? ""),
+      assigneeId: input.assigneeId,
+      projectId: String(input.projectId ?? "ai-village"),
+      goalIds: Array.isArray(input.goalIds)
+        ? [...new Set(input.goalIds.map(String))]
+        : [],
+      priority,
+      status: TASK_STATUS.PENDING,
+      dueAt: dueDate ? dueDate.toISOString() : null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      completedAt: null,
+      approvalRequired: true,
+      evidenceRefs: [],
+      history: [{
+        from: null,
+        to: TASK_STATUS.PENDING,
+        timestamp
+      }]
+    };
+
+    tasks.set(task.id, task);
+    emit("task.created", task);
+
+    return copy(task);
+  }
+
+  function get(id) {
+    const task = tasks.get(id);
+    return task ? copy(task) : null;
+  }
+
+  function list(filters = {}) {
+    return [...tasks.values()]
+      .filter(task =>
+        (!filters.assigneeId ||
+          task.assigneeId === filters.assigneeId) &&
+        (!filters.status ||
+          task.status === filters.status) &&
+        (!filters.projectId ||
+          task.projectId === filters.projectId)
+      )
+      .map(copy);
+  }
+
+  function transition(id, nextStatus, note = "") {
+    const task = tasks.get(id);
+
+    if (!task) {
+      throw new Error("TASK_NOT_FOUND");
+    }
+
+    if (!TRANSITIONS[task.status]?.includes(nextStatus)) {
+      throw new Error("INVALID_STATUS_TRANSITION");
+    }
+
+    const previous = task.status;
+    const timestamp = now();
+
+    task.status = nextStatus;
+    task.updatedAt = timestamp;
+
+    task.history.push({
+      from: previous,
+      to: nextStatus,
+      note: String(note),
+      timestamp
+    });
+
+    emit("task.status_changed", task);
+
+    return copy(task);
+  }
+
+  function addEvidence(id, reference) {
+    const task = tasks.get(id);
+
+    if (!task) {
+      throw new Error("TASK_NOT_FOUND");
+    }
+
+    if (["completed", "cancelled"].includes(task.status)) {
+      throw new Error("TASK_CLOSED");
+    }
+
+    const ref = String(reference ?? "").trim();
+
+    if (!ref) {
+      throw new Error("EVIDENCE_REQUIRED");
+    }
+
+    if (!task.evidenceRefs.includes(ref)) {
+      task.evidenceRefs.push(ref);
+      task.updatedAt = now();
+      emit("task.evidence_added", task);
+    }
+
+    return copy(task);
+  }
+
+  function summary() {
+    const result = {
+      total: tasks.size,
+      byStatus: {},
+      byStaff: {},
+      overdue: 0
+    };
+
+    for (const status of Object.values(TASK_STATUS)) {
+      result.byStatus[status] = 0;
+    }
+
+    for (const staffId of STAFF_IDS) {
+      result.byStaff[staffId] = 0;
+    }
+
+    for (const task of tasks.values()) {
+      result.byStatus[task.status]++;
+      result.byStaff[task.assigneeId]++;
+
+      const closed = ["completed", "cancelled"]
+        .includes(task.status);
+
+      if (
+        !closed &&
+        task.dueAt &&
+        Date.parse(task.dueAt) < Date.now()
+      ) {
+        result.overdue++;
+      }
+    }
+
+    return result;
+  }
+
+  function subscribe(listener) {
+    if (typeof listener !== "function") {
+      throw new Error("INVALID_LISTENER");
+    }
+
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }
+
+  return Object.freeze({
+    create,
+    get,
+    list,
+    transition,
+    addEvidence,
+    summary,
+    subscribe
+  });
+}
