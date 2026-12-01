@@ -247,6 +247,52 @@ test('summary counts and severities are consistent', () => {
   assert.equal(summary.byModule['DATA-08'].WARNING, 1);
 });
 
+test('year extension is verified with synthetic data when no file is given', () => {
+  const report = runIntegratedValidation({ now: NOW });
+  const check = report.results.find(item => item.id === 'D06-05');
+  assert.equal(check.result, RESULT.PASS);
+  assert.equal(check.detail.synthetic, true);
+});
+
+test('QA-56 proves the KPI does not increase twice', () => {
+  const report = runIntegratedValidation({ dataset: syntheticDataset(), now: NOW });
+  const check = report.results.find(item => item.id === 'QA-56');
+  assert.equal(check.result, RESULT.PASS);
+  const shared = runIntegratedValidation({
+    dataset: syntheticDataset(),
+    now: NOW,
+    evidence: [{
+      evidence_id: 'E-SHARED', goal_id: 'M27-01-01', type: 'record',
+      verification_status: 'verified'
+    }],
+    sessions: [{
+      id: 'S1', type: 'study', topic: 'validation',
+      started_at: '2027-01-01T10:00:00+09:00', minutes: 10,
+      status: 'completed', source: 'manual', actor: 'user',
+      verification_status: 'verified', evidence_id: 'E-SHARED'
+    }]
+  });
+  const warned = shared.results.find(item => item.id === 'QA-56');
+  assert.equal(warned.result, RESULT.WARNING);
+  assert.equal(warned.code, 'SHARED_EVIDENCE_NO_DOUBLE_INCREASE');
+});
+
+test('contracts separate internal and external states', () => {
+  const report = runIntegratedValidation({ dataset: syntheticDataset(), now: NOW });
+  assert.ok(report.contracts.internal.every(item => item.status === 'CONFIRMED'));
+  assert.deepEqual(report.contractPending, [
+    'SHARED-CONTRACT', 'BUILDING_ID_MAP', 'OFFICE_EVENT_TYPES', 'PRIVATE_AUTH_TRANSPORT'
+  ]);
+});
+
+test('QA table keeps undefined items UNKNOWN', () => {
+  const report = runIntegratedValidation({ dataset: syntheticDataset(), now: NOW });
+  assert.equal(report.qaStatusTable.length, 56);
+  assert.equal(report.qaStatusTable.filter(row => row.status === 'UNKNOWN').length, 49);
+  assert.equal(report.results.find(item => item.id === 'QA-55').result, RESULT.PASS);
+  assert.equal(report.qaStatusTable.find(row => row.id === 'QA-55').status, 'PASS');
+});
+
 for (const [name, fn] of queued) {
   await fn();
   count++;

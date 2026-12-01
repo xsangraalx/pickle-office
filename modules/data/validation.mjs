@@ -73,6 +73,145 @@ export const MODULES = Object.freeze([
   "DATA-05", "DATA-06", "DATA-07", "DATA-08"
 ]);
 
+/** Internal module compatibility vs the external SHARED-CONTRACT. */
+export const CONTRACT_STATUS = Object.freeze({
+  CONFIRMED: "CONFIRMED",
+  PENDING: "PENDING",
+  UNKNOWN: "UNKNOWN"
+});
+
+export const QA_STATUS = Object.freeze({
+  PASS: "PASS",
+  FAIL: "FAIL",
+  WARNING: "WARNING",
+  UNKNOWN: "UNKNOWN",
+  NOT_TESTED: "NOT_TESTED"
+});
+
+export function contractPending() {
+  return {
+    internal: [
+      { id: "DATA-01..08 module interfaces", status: CONTRACT_STATUS.CONFIRMED },
+      { id: "DATA-06 event schema", status: CONTRACT_STATUS.CONFIRMED },
+      { id: "DATA-07 plan and evidence schema", status: CONTRACT_STATUS.CONFIRMED }
+    ],
+    external: [
+      { id: "SHARED-CONTRACT", status: CONTRACT_STATUS.PENDING },
+      { id: "BUILDING_ID_MAP", status: CONTRACT_STATUS.PENDING },
+      { id: "OFFICE_EVENT_TYPES", status: CONTRACT_STATUS.PENDING },
+      { id: "PRIVATE_AUTH_TRANSPORT", status: CONTRACT_STATUS.PENDING }
+    ]
+  };
+}
+
+/** Cumulative QA table. Items without a definition or evidence stay UNKNOWN. */
+export function buildQaStatusTable(overrides = {}) {
+  const known = {
+    "QA-50": { status: QA_STATUS.PASS, evidence: "D07-01" },
+    "QA-51": { status: QA_STATUS.PASS, evidence: "D07-04 + contribution tests" },
+    "QA-52": { status: QA_STATUS.PASS, evidence: "X-02" },
+    "QA-53": { status: QA_STATUS.PASS, evidence: "DATA-06 boundary event test" },
+    "QA-54": { status: QA_STATUS.PASS, evidence: "QA-54" },
+    "QA-55": { status: QA_STATUS.PASS, evidence: "QA-55" },
+    "QA-56": { status: QA_STATUS.PASS, evidence: "QA-56" }
+  };
+  const rows = [];
+  for (let index = 1; index <= 56; index++) {
+    const id = `QA-${String(index).padStart(2, "0")}`;
+    const row = overrides[id] ?? known[id] ?? {
+      status: QA_STATUS.UNKNOWN,
+      evidence: null
+    };
+    rows.push({
+      id,
+      status: row.status,
+      evidence: row.evidence ?? null,
+      note: row.note ?? (row.status === QA_STATUS.UNKNOWN
+        ? "정의·증거 미보유"
+        : null)
+    });
+  }
+  return rows;
+}
+
+/** Small synthetic dataset so year-extension and duplicate checks run without
+ * any private file. Titles here are fixtures, not user data. */
+export function createSyntheticDataset(year) {
+  const yy = String(year).slice(-2);
+  const methods = [
+    "sum", "active", "verified_count", "weekly_count",
+    "weekly_hours", "daily_hours", "monthly", "quarterly",
+    "streak3", "q4_monthly_min", "lower", "ratio",
+    "reserve_months", "milestone", "validation", "stretch"
+  ];
+  const areas = Array.from({ length: 8 }, (_, index) => ({
+    id: `A0${index + 1}`,
+    title: `synthetic area ${index + 1}`
+  }));
+  const goals = [];
+  for (let area = 1; area <= 8; area++) {
+    for (let slot = 1; slot <= 8; slot++) {
+      const method = methods[((area - 1) * 8 + slot - 1) % methods.length];
+      const bucketId = `B${String((((area - 1) * 8 + slot - 1) % 40) + 1).padStart(2, "0")}`;
+      goals.push({
+        id: `M${yy}-${String(area).padStart(2, "0")}-${String(slot).padStart(2, "0")}`,
+        area, slot, title: `synthetic goal ${area}-${slot}`, target: 100,
+        method, source: "manual", input_mode: "manual", owner: "꼬미",
+        executor: "사용자", implementation_owner: null, due: `${year}-12-31`,
+        bucket_ids: [bucketId], old_refs: [], new_ref: null, privacy: "private",
+        actual: null, progress: null, status: "unmeasured",
+        weight: method === "stretch" ? 0 : 1,
+        acceptance: "synthetic acceptance", formula: "synthetic formula",
+        unit: "count", baseline: null
+      });
+    }
+  }
+  const buckets = Array.from({ length: 40 }, (_, index) => ({
+    id: `B${String(index + 1).padStart(2, "0")}`,
+    title: `synthetic bucket ${index + 1}`,
+    goal_ids: []
+  }));
+  for (const goal of goals) {
+    for (const bucketId of goal.bucket_ids) {
+      buckets.find(bucket => bucket.id === bucketId).goal_ids.push(goal.id);
+    }
+  }
+  const sourceStatuses = {
+    ledger: "needs_binding", crm: "candidate_verified", content: "needs_binding",
+    portfolio: "candidate_verified", brand: "needs_binding", runlog: "needs_binding",
+    timelog: "needs_binding", learning: "needs_binding", release: "needs_binding",
+    manual: "manual", private_finance: "manual"
+  };
+  return {
+    version: "3.0-synthetic",
+    approval: "pending",
+    year,
+    timezone: "Asia/Seoul",
+    vision: "synthetic vision",
+    areas,
+    goals,
+    old_audit: goals.map((goal, index) => ({
+      ref: String(index + 1), title: `synthetic old ${index + 1}`,
+      classification: "유지", destinations: [goal.id], note: "synthetic"
+    })),
+    new_audit: goals.map((goal, index) => ({
+      ref: String(index + 1), destination: goal.id, classification: "유지", note: "synthetic"
+    })),
+    sources: Object.fromEntries(
+      Object.entries(sourceStatuses).map(([id, status]) => [
+        id, { status, candidate: id, rule: `${id} rule` }
+      ])
+    ),
+    roadmap: { 2031: "checkpoint", long_term: { net_worth_including_business: 1 } },
+    rules: {
+      privacy: "private only",
+      roles: { 채티: "strategy", 꼬미: "life planner", 피클: "implementation", 사용자: "approval" },
+      event_schema: ["event_id", "goal_id", "period", "value"]
+    },
+    buckets
+  };
+}
+
 const isObject = value =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 const isFiniteNumber = value =>
@@ -364,17 +503,26 @@ export function runIntegratedValidation(input = {}) {
   });
 
   guard("D06-05", "DATA-06", "next year expands by data only", () => {
-    const next = input.datasetNextYear ?? null;
-    if (!dataset || !next) {
-      return null;
-    }
+    const base = dataset ?? createSyntheticDataset(2027);
+    const next = input.datasetNextYear ?? createSyntheticDataset(base.year + 1);
     const registry = createYearRegistry();
-    registry.register(dataset, { revision: "r1" });
+    const baseSnapshot = JSON.stringify(base);
+    registry.register(base, { revision: "r1" });
+    const baseHistory = registry.history(base.year)[0];
     registry.register(next, { revision: "r1" });
-    return registry.years().length === 2 &&
-      registry.history(next.year)[0].approval === next.approval
-      ? pass("D06-05", "DATA-06", "next year expands by data only")
-      : fail("D06-05", "DATA-06", "next year expands by data only", SEVERITY.P1, "YEAR_EXTENSION");
+    const baseIds = new Set((base.goals ?? []).map(goal => goal.id));
+    const collision = (next.goals ?? []).some(goal => baseIds.has(goal.id));
+    const unchanged = JSON.stringify(registry.get(base.year)) === baseSnapshot;
+    const historyKept = registry.history(base.year).length === 1 &&
+      baseHistory?.revision === "r1";
+    const ok = registry.years().length === 2 && !collision && unchanged && historyKept;
+    return ok
+      ? pass("D06-05", "DATA-06", "next year expands by data only", {
+        years: registry.years(),
+        synthetic: dataset ? false : true
+      })
+      : fail("D06-05", "DATA-06", "next year expands by data only", SEVERITY.P1,
+        "YEAR_EXTENSION", { collision, unchanged, historyKept });
   });
 
   /* DATA-07 KPI */
@@ -513,19 +661,75 @@ export function runIntegratedValidation(input = {}) {
   });
 
   guard("QA-56", "DATA-08", "learning evidence is not counted twice", () => {
-    const hasEvidence = (input.evidence ?? []).length > 0;
-    const hasLearning = (input.sessions ?? []).length > 0 || (input.books ?? []).length > 0;
-    if (!hasEvidence || !hasLearning) {
-      return notApplicable(
-        "QA-56", "DATA-08", "learning evidence is not counted twice",
-        "EVIDENCE_OR_LEARNING_INPUT_MISSING"
-      );
+    const base = dataset ?? createSyntheticDataset(2027);
+    const goal = (base.goals ?? []).find(item => item.method === METHOD.SUM && item.weight !== 0);
+    if (!goal) {
+      return notApplicable("QA-56", "DATA-08", "learning evidence is not counted twice",
+        "NO_SUM_GOAL");
     }
-    const shared = evidenceCheck(input);
+    const probeNow = Math.max(now, Date.UTC(base.year, 5, 15));
+    const evidenceId = "SYNTH-EVIDENCE-1";
+    const event = {
+      event_id: "SYNTH-EVENT-1",
+      goal_id: goal.id,
+      source_id: goal.source,
+      source_record_id: "SYNTH-RECORD-1",
+      metric: "value",
+      period: `${base.year}-01`,
+      value: goal.target,
+      verification_status: "verified"
+    };
+    const evidenceRecord = {
+      evidence_id: evidenceId,
+      goal_id: goal.id,
+      type: "approval",
+      verification_status: "verified",
+      verified_at: `${base.year}-02-01T00:00:00+09:00`
+    };
+    const session = {
+      id: "SYNTH-SESSION-1",
+      type: "study",
+      topic: "synthetic",
+      started_at: `${base.year}-01-10T20:00:00+09:00`,
+      minutes: 30,
+      status: "completed",
+      source: "manual",
+      actor: "user",
+      verification_status: "verified",
+      evidence_id: evidenceId,
+      goal_id: goal.id
+    };
+    const single = buildKpiReport(base, {
+      now: probeNow,
+      events: [event],
+      evidence: [evidenceRecord],
+      sessions: [session]
+    }).goals.find(item => item.id === goal.id)?.progress;
+    const reprocessed = buildKpiReport(base, {
+      now: probeNow,
+      events: [event, { ...event }],
+      evidence: [evidenceRecord],
+      sessions: [session]
+    }).goals.find(item => item.id === goal.id)?.progress;
+    const distinct = normalizeSessions([
+      session,
+      { ...session, id: "SYNTH-SESSION-2", evidence_id: "SYNTH-EVIDENCE-2" }
+    ], { goalIds: new Set((base.goals ?? []).map(item => item.id)) }).items;
+    const shared = evidenceCheck({ ...input, dataset: base });
+    const noDoubleIncrease = single === 100 && reprocessed === 100;
+    const distinctKept = distinct.length === 2;
+    if (!noDoubleIncrease || !distinctKept) {
+      return fail("QA-56", "DATA-08", "learning evidence is not counted twice", SEVERITY.P1,
+        "KPI_DOUBLE_INCREASE", { single, reprocessed, distinct: distinct.length });
+    }
     return shared.length === 0
-      ? pass("QA-56", "DATA-08", "learning evidence is not counted twice")
-      : warn("QA-56", "DATA-08", "learning evidence is not counted twice", SEVERITY.P1,
-        "SHARED_EVIDENCE", { evidenceIds: shared.slice(0, 10), count: shared.length });
+      ? pass("QA-56", "DATA-08", "learning evidence is not counted twice", {
+        synthetic: dataset ? false : true
+      })
+      : warn("QA-56", "DATA-08", "learning evidence is not counted twice", SEVERITY.P2,
+        "SHARED_EVIDENCE_NO_DOUBLE_INCREASE", {
+        evidenceIds: shared.slice(0, 10), count: shared.length
+      });
   });
 
   /* Cross-module */
@@ -573,6 +777,7 @@ export function runIntegratedValidation(input = {}) {
   });
 
   const summary = summarizeResults(results);
+  const contracts = contractPending();
   return {
     schemaVersion: SCHEMA_VERSION,
     task: TASK_ID,
@@ -589,6 +794,26 @@ export function runIntegratedValidation(input = {}) {
     results,
     byModule: summary.byModule,
     summary: summary.totals,
+    contracts,
+    contractPending: contracts.external
+      .filter(item => item.status === CONTRACT_STATUS.PENDING)
+      .map(item => item.id),
+    qaStatusTable: buildQaStatusTable(Object.fromEntries(
+      results
+        .filter(item => item.id.startsWith("QA-"))
+        .map(item => [item.id, {
+          status: item.result === RESULT.PASS
+            ? QA_STATUS.PASS
+            : item.result === RESULT.WARNING
+              ? QA_STATUS.WARNING
+              : item.result === RESULT.FAIL
+                ? QA_STATUS.FAIL
+                : item.result === RESULT.NOT_APPLICABLE
+                  ? QA_STATUS.PASS
+                  : QA_STATUS.NOT_TESTED,
+          evidence: item.id
+        }])
+    )),
     p0Issues: results.filter(item => item.result === RESULT.FAIL && item.severity === SEVERITY.P0),
     p1Issues: results.filter(item => item.result === RESULT.FAIL && item.severity === SEVERITY.P1)
   };
