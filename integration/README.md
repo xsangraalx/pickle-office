@@ -15,6 +15,7 @@
 | 6. 구글시트·만다라트 v3.0 비공개 연결 | [`docs/DATA-CONNECTION.md`](docs/DATA-CONNECTION.md) · [`auth/appsscript/Code.gs`](auth/appsscript/Code.gs) | 읽기 전용 경로·규칙 제안 완료, 실제 연결은 승인 대기 |
 | 7. AI 직원 지시·실행·결과 수신 | [`docs/EXECUTION-LINK.md`](docs/EXECUTION-LINK.md) · [`execution/task-flow.mjs`](execution/task-flow.mjs) | 운영 중인 흐름 확인(처리 30건·실행 24회) + 계약 고정 |
 | 8. 포로리 적용 패키지 | [`docs/INTEGRATION-GUIDE.md`](docs/INTEGRATION-GUIDE.md) · `pickle-integration-public-v1.0.0.zip`(공개·합성) · `pickle-integration-package-v1.0.0.zip`(전체) | 공개 4파일 · 전체 41파일 exit 0 (압축본만으로 재현) |
+| 9. AI Village 접근제어(VILLAGE-ACCESS-CONTROL-FINAL) | [`docs/VILLAGE-ACCESS-CONTROL.md`](docs/VILLAGE-ACCESS-CONTROL.md) · [`access-control/`](access-control/) · `access-control/patches/0001-village-s0-access-gate.patch` | 허용 계정 전용 게이트 + 소유자 2단계 + 데모 차단. 접근제어 12파일 110그룹 통과, 규칙·배포는 승인 대기 |
 
 ## 실행
 

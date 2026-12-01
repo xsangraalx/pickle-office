@@ -1,0 +1,27 @@
+{
+  "_상태": "제안(PROPOSAL) — Firebase 콘솔에 반영하지 않았습니다. 반영은 사용자 승인 후에만 합니다.",
+  "_무엇": "AI Village(/village) 노드의 접근 규칙 조각입니다. 개인 전용(/private) 조각은 integration/auth/rules.proposal.json 을 그대로 씁니다(중복 정의 금지).",
+  "_왜": "화면 잠금은 인증이 아닙니다. 최종 차단은 규칙이 합니다. 허용 계정만 /village 를 읽고, 쓰기는 워커(서비스 계정)만 합니다.",
+  "_적용절차": [
+    "1) 사용자 승인",
+    "2) Firebase 콘솔 → Realtime Database → 규칙에서 현재 JSON 전체를 복사해 보관(되돌리기용)",
+    "3) 현재 rules 객체 안에 이 파일의 village 노드만 추가(다른 키는 건드리지 않음)",
+    "4) <ALLOWED_EMAIL_1..3> 자리에 허용 계정 이메일 원문을 콘솔에서만 입력(저장소에는 해시만)",
+    "5) 붙여 넣기 → 비로그인 GET /village.json → 401",
+    "6) 허용 계정 로그인 브라우저 → 200, 다른 계정 → 401",
+    "7) 문제 시 2)에서 보관한 JSON 으로 복원"
+  ],
+  "_주의": "이 파일은 '전체 규칙'이 아니라 '추가할 조각'입니다. 통째로 붙여 넣으면 기존 운영 노드가 사라집니다.",
+  "village": {
+    ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+    ".write": false,
+    "design": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": false
+    },
+    "meta": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": false
+    }
+  }
+}

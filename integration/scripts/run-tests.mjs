@@ -1,7 +1,7 @@
 /**
  * MASTER-INTEGRATION 테스트 실행기 (의존성 없음)
  *
- *   node integration/scripts/run-tests.mjs          # 통합 테스트 7파일
+ *   node integration/scripts/run-tests.mjs          # 통합 7파일 + 접근제어 9파일
  *   node integration/scripts/run-tests.mjs --all    # + Data 16 · Office 18 · 계약 1 회귀
  *
  * 각 파일은 마지막 줄에 `ALL n TEST GROUPS PASSED` 를 찍고 exit 0 이어야 합니다.
@@ -19,6 +19,12 @@ const integration = fs.readdirSync(path.join(repo, 'tests/integration'))
   .filter(name => name.endsWith('.test.mjs')).sort()
   .map(name => `tests/integration/${name}`);
 
+/* VILLAGE-ACCESS-CONTROL-FINAL — 접근제어 테스트. 패키지에 폴더가 없으면 건너뜁니다. */
+const accessControlDir = path.join(repo, 'tests/access-control');
+const accessControl = fs.existsSync(accessControlDir)
+  ? fs.readdirSync(accessControlDir).filter(name => name.endsWith('.test.mjs')).sort().map(name => `tests/access-control/${name}`)
+  : [];
+
 const extra = all
   ? [
     ...fs.readdirSync(path.join(repo, 'tests/data')).filter(name => name.endsWith('.test.mjs')).sort().map(name => `tests/data/${name}`),
@@ -27,7 +33,7 @@ const extra = all
   ]
   : [];
 
-const files = [...integration, ...extra];
+const files = [...integration, ...accessControl, ...extra];
 let failed = 0;
 const rows = [];
 
