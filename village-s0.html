@@ -856,6 +856,7 @@ const SYSTEM_READY = (async () => {
     const mod = await import('./js/village-integration.js');
     SYSTEM.api = mod.createVillageIntegration({ demo: SYSTEM_DEMO });
     SYSTEM.ready = true;
+    try { updateSocChip(); } catch (e) { }
     window.PAV_SYSTEM = {
       demo: SYSTEM_DEMO,
       contractVersion: mod.CONTRACT_VERSION,
@@ -881,7 +882,7 @@ const SYSTEM_READY = (async () => {
     SYSTEM.error = String((e && e.message) || e);
     window.__pavErrors.push('system: ' + SYSTEM.error);
   }
-  try { refreshSystemUI(); } catch (e) { }
+  try { refreshSystemUI(); } catch (e) { window.__pavErrors.push('refresh: ' + String((e && e.message) || e)); }
   return SYSTEM;
 })();
 
