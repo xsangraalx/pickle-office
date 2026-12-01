@@ -524,8 +524,13 @@ export function createVillageDataBridge(options = {}) {
     return list;
   }
 
-  function events() {
-    const visible = canReadPrivate();
+  /**
+   * Private events are only returned when the caller has private access AND
+   * asks for the private stream. The public audience never receives them, even
+   * on an authorized call.
+   */
+  function events(request = {}) {
+    const visible = request.includePrivate === true && canReadPrivate();
     const seen = new Map();
     const pool = visible
       ? [...computedEvents(), ...pushedEvents.values()]
@@ -777,7 +782,7 @@ export function createVillageDataBridge(options = {}) {
       dataStatus: dataStatus(),
       sources: sourceStatus(),
       buildings: BUILDING_IDS.map(id => buildingData(id, { audience: AUDIENCE.PRIVATE })),
-      events: events(),
+      events: events({ includePrivate: true }),
       pendingEventTypes: [...PENDING_EVENT_TYPES]
     };
   }

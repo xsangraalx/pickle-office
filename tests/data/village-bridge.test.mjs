@@ -123,7 +123,9 @@ test('private events disappear when authorization ends', () => {
     data.pushEvent({ type: OFFICE_EVENT.GOAL_REFERENCE, sourceId: 'kpi', code: 'UNKNOWN_ERROR' }),
     true
   );
-  assert.ok(data.events().some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  assert.ok(data.events({ includePrivate: true })
+    .some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  assert.ok(!data.events().some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
   allowed = false;
   assert.ok(!data.events().some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
   assert.ok(data.snapshot().events.every(event => event.goalId === null));
@@ -145,6 +147,19 @@ test('subscribers stop receiving private events after authorization ends', () =>
   assert.equal(seen.length, 1);
 });
 
+test('an authorized public snapshot still hides private events', () => {
+  const data = bridge();
+  data.pushEvent({ type: OFFICE_EVENT.GOAL_REFERENCE, sourceId: 'kpi', goalId: 'M27-01-01' });
+  const publicSnapshot = data.snapshot({ audience: AUDIENCE.PUBLIC });
+  assert.ok(!publicSnapshot.events.some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  assert.ok(!JSON.stringify(publicSnapshot).includes('M27-01-01'));
+  const privateSnapshot = data.snapshot({ audience: AUDIENCE.PRIVATE });
+  assert.ok(privateSnapshot.events.some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  const explicit = data.events({ includePrivate: true });
+  assert.ok(explicit.some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+  assert.ok(!data.events().some(event => event.type === OFFICE_EVENT.GOAL_REFERENCE));
+});
+
 test('unknown source ids and codes are refused', () => {
   const data = bridge();
   assert.equal(
@@ -155,7 +170,7 @@ test('unknown source ids and codes are refused', () => {
     data.pushEvent({ type: OFFICE_EVENT.DATA_ERROR, sourceId: 'crm', code: 'PRIVATE_CODE' }),
     true
   );
-  const event = data.events().find(item => item.sourceId === 'crm' &&
+  const event = data.events({ includePrivate: true }).find(item => item.sourceId === 'crm' &&
     item.type === OFFICE_EVENT.DATA_ERROR);
   assert.equal(event.code, null);
   assert.ok(SOURCE_IDS.includes('crm'));
