@@ -631,7 +631,7 @@ const BUILDINGS = [
     x: 9.8, z: -23, w: 9.4, d: 8.4, H: 3.1, color: 0xEAE2D4, accent: 0xD98C6A, roof: 'dome',
     desc: '전 직원이 모이는 공용 회의 공간입니다. 라운드 테이블과 대형 화면으로 전략 회의를 엽니다.',
     tags: ['대회의실', '전략 회의', '협업 기록'],
-    rooms: [],
+    rooms: [['gomdeng', '전략 회의 (연출)'], ['chati', '전략 회의 (연출)']],
     next: ['통합 일정', '회의 기록']
   },
   {
@@ -655,7 +655,7 @@ const BUILDINGS = [
     x: 21.5, z: 15.5, w: 8.4, d: 7.2, H: 3.3, color: 0xF0E6D5, accent: 0xE5A21C, roof: 'flat',
     desc: '수익 현황과 정산을 한눈에 보는 센터입니다. 채널별 집계는 원본 데이터 연동 후 표시됩니다.',
     tags: ['수익 현황', '정산', '채널별 집계'],
-    rooms: [],
+    rooms: [['mungchi', '정산 확인 (연출)']],
     next: ['수익 데이터 (읽기 전용)']
   },
   {
@@ -679,7 +679,7 @@ const BUILDINGS = [
     x: -12.5, z: 22.5, w: 9.2, d: 7.4, H: 2.9, color: 0xF2E8D9, accent: 0xE9735A, roof: 'pergola',
     desc: '대기 중인 직원이 쉬어 가는 카페입니다. 바 카운터와 소파, 야외 테라스가 있습니다.',
     tags: ['휴식', '티타임', '비공식 대화'],
-    rooms: [],
+    rooms: [['porori', '테라스 (연출)'], ['kkoomi', '커피 브레이크 (연출)']],
     next: ['방문 기록 (연출)']
   },
   {
@@ -687,7 +687,7 @@ const BUILDINGS = [
     x: 0, z: 25.5, w: 8.6, d: 7.2, H: 3.0, color: 0xEDE7DE, accent: 0x7A6BD0, roof: 'gable',
     desc: '교대 근무와 비상 대기를 위한 휴게 공간입니다. 침상과 사물함, 작은 소파가 있습니다.',
     tags: ['휴게', '교대', '비상 대기'],
-    rooms: [],
+    rooms: [['mungchi', '대기 휴게 (연출)']],
     next: ['토큰 소진 시 대기']
   },
   {
@@ -695,7 +695,7 @@ const BUILDINGS = [
     x: 12.5, z: 22.5, w: 8.2, d: 7.2, H: 3.1, color: 0xE8E7E0, accent: 0x2FA3A8, roof: 'butterfly',
     desc: '대표님의 개인 기록을 위한 비공개 공간입니다. 이 페이지에는 어떤 개인 정보도 담지 않습니다.',
     tags: ['대표 전용', '개인 기록', '비공개'],
-    rooms: [],
+    rooms: [['buffett', '기록 정리 (연출)']],
     next: ['비공개 노드 (별도 권한)']
   }
 ];
