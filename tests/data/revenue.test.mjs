@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {HEADERS,normalizeLegacy,normalizeLedger,summarizeLedger,buildRevenueReport} from '../../modules/data/revenue.mjs';
+const now=Date.parse('2027-12-01T00:00:00Z');
+const table=(...rows)=>[...Array.from({length:129},()=>[]),HEADERS,...rows];
+const row=(kind='매출',source='콘텐츠',value=100,state='확정',day='2027-01-01')=>[day,source,kind,value,state,'PRIVATE-SOURCE','PRIVATE-NOTE'];
+let n=0;function test(name,fn){fn();n++;console.log('PASS',name);}
+test('empty ledger',()=>assert.equal(normalizeLedger(table(),{now}).coverage,'not_registered'));
+test('header',()=>assert.throws(()=>normalizeLedger([]),/HEADER/));
+test('invalid enum',()=>assert.equal(normalizeLedger(table(row('x')),{now}).issues[0].code,'INVALID_ENUM'));
+test('invalid date',()=>assert.equal(normalizeLedger(table(row('매출','콘텐츠',100,'확정','2027-02-30')),{now}).issues[0].code,'INVALID_DATE'));
+test('wrong year',()=>assert.equal(normalizeLedger(table(row('매출','콘텐츠',100,'확정','2026-01-01')),{now}).issues[0].code,'WRONG_YEAR'));
+test('future actual',()=>assert.equal(normalizeLedger(table(row('매출','콘텐츠',100,'확정','2027-12-31')),{now}).issues[0].code,'FUTURE_ACTUAL'));
+test('future plan',()=>assert.equal(normalizeLedger(table(row('매출','콘텐츠',100,'예상','2027-12-31')),{now}).records.length,1));
+test('zero',()=>assert.equal(normalizeLedger(table(row('매출','콘텐츠',0)),{now}).records[0].amount,0));
+test('blank',()=>assert.equal(normalizeLedger(table(row('매출','콘텐츠','')),{now}).issues[0].code,'INVALID_AMOUNT'));
+test('negative quarantined',()=>assert.equal(normalizeLedger(table(row('매출','콘텐츠',-1)),{now}).issues[0].code,'INVALID_AMOUNT'));
+test('duplicate quarantine',()=>assert.equal(normalizeLedger(table(row(),row()),{now}).records.length,0));
+test('common cost once',()=>{const s=summarizeLedger(normalizeLedger(table(row(),row('직접비','콘텐츠',20),row('공통고정비','공통',10),row('매출','근로',200)),{now}))[0];assert.equal(s.observedBalance,70);assert.equal(s.observedEmploymentIncome,200);assert.equal(s.netIncome,null);});
+test('invalid common cost',()=>assert.equal(normalizeLedger(table(row('공통고정비','콘텐츠')),{now}).issues[0].code,'INVALID_COMMON_COST'));
+test('states separated',()=>assert.equal(summarizeLedger(normalizeLedger(table(row(),row('매출','콘텐츠',100,'예상')),{now})).length,2));
+test('legacy rows only',()=>{const a=Array.from({length:38},()=>[]);for(const i of [10,11,12,13,14,18,19,20,21,22,26,27,28,33,34,35,36,37])a[i-1]=['','TEST',999,0];a[6]=['','TOTAL',999,999];const r=normalizeLegacy(a);assert.equal(r.records.length,216);assert.equal(r.records.filter(x=>x.employment).length,12);assert.equal(r.records[0].recordedAmount,0);assert.equal(r.records[1].recordedAmount,null);assert.equal(r.netIncome,null);});
+test('CRM excluded',()=>assert.equal(buildRevenueReport({crmReport:{amount:999}}).crmComparison.includedInTotals,false));
+test('private fields excluded',()=>assert.ok(!JSON.stringify(buildRevenueReport({ledgerRows:table(row()),now})).includes('PRIVATE-')));
+test('no mutation',()=>{const a=table(row());const b=JSON.stringify(a);buildRevenueReport({ledgerRows:a,now});assert.equal(JSON.stringify(a),b);});
+test('unknown metrics',()=>assert.equal(buildRevenueReport().metrics.independentIncome,null));
+console.log(`DATA-05: ALL ${n} TEST GROUPS PASSED`);
