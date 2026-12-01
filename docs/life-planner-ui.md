@@ -41,11 +41,11 @@
 
 | 항목 | 결과 |
 | --- | --- |
-| 미리보기 | `https://rawcdn.githack.com/xsangraalx/pickle-office/<commit>/village-s0.html?dev=1` (데모: `&demo=1`) |
+| 미리보기 | `https://rawcdn.githack.com/xsangraalx/pickle-office/ba8d7fd/village-s0.html?dev=1` (데모: `&demo=1`) |
 | PC 1920×993 | 콘솔 오류 0건, 4탭·목표 모달·연도 변경(2027–2036)·53주(2032)·장기 로드맵/월별 실행계획 분리·검색 진입·Esc 닫기 PASS |
 | 모바일 390×844 | 콘솔 오류 0건, 가로 넘침 없음(390/390), 9×9 격자·탭 스크롤·닫기 버튼·독 2행 PASS |
 | 공개/데모 | 공개 모드 목표 모달에 담당자·실행자·측정 방식 없음, 데모에서만 합성 값 + '합성 데모' 표기 |
-| 성능 | draw call 130 (월드) · 77 (본사) · tri 181k, 기존 127 대비 +3 — 220 이하 유지 |
+| 성능 | draw call 132 (월드) · 77 (본사) · tri 179.8k, 기존 127 대비 +5 — 220 이하 유지 |
 | 회귀 | 좌우 패널·보기 전환·직원 프로필·건물 패널 링크 PASS, `main`·`village.html` 무변경 |
 
 ## 5. 남은 것 (포로리 범위 밖)
