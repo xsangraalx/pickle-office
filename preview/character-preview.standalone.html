@@ -75,6 +75,7 @@
   .tag-dot{width:7px; height:7px; border-radius:50%; background:var(--c, #999)}
   .tag-name{font-size:12.5px; font-weight:700; letter-spacing:-.01em}
   .tag-name em{font-style:normal; font-weight:500; font-size:10.5px; color:var(--ink2); margin-left:4px}
+  .tag-v2{display:inline-block; margin-left:5px; padding:1px 5px; border-radius:5px; font-size:9.5px; font-weight:700; letter-spacing:.04em; background:#C4673F; color:#fff; vertical-align:middle}
   .tag-sub{font-size:10.5px; color:var(--ink2)}
   .tag.single{padding:6px 14px 6px 10px}
   .tag.single .tag-name{font-size:14px}
@@ -200,8 +201,8 @@
 <div id="app">
   <aside id="rail">
     <div class="brand"><span class="dot"></span><b>Pickle Village</b> · character design</div>
-    <h1>마을 캐릭터 6종<br><em>디자인 시안 v1</em></h1>
-    <p class="lede">동물의 숲처럼 정이 가는 힐링 게임 캐릭터. 6명이 한 줄로 서도 실루엣으로 구분되도록 귀·꼬리·털·체형을 각기 다르게 설계했습니다.</p>
+    <h1>마을 캐릭터 6종<br><em>디자인 V2 · 곰뎅 · 꼬미</em></h1>
+    <p class="lede">힐링 게임 캐릭터 기준으로 다시 지은 2종입니다. 큰 머리·도톰한 볼살·매트한 플러시 털·자연스러운 표정으로 V1의 플라스틱 느낌을 걷어냈습니다. (V1 4종은 승인 전까지 그대로)</p>
     <div id="roster"></div>
     <div class="rail-foot">
       <b>절차적 모델</b> · 외부 에셋 0개<br>
@@ -563,6 +564,580 @@ function makeContactShadow(radius = 0.6) {
 }
 
 
+/* ===================== character-materials.mjs ===================== */
+/**
+ * Pickle AI Village — DESIGN V2 재질 · 절차적 텍스처
+ * VILLAGE-CHARACTER-DESIGN-V2 | v2.0.0
+ *
+ * V1 의 '플라스틱 장난감' 질감을 없애기 위한 전용 도구 모음.
+ *  - 털 : 매트 + sheen(벨벳/플러시 림라이트) + 미세 털결 범프. 광택 0.
+ *  - 니트: 코바늘 짜임 + 페어아일(사슴·눈꽃) 패턴을 캔버스로 생성.
+ *  - 눈 : 홍채 그라데이션 + 하이라이트를 텍스처로 구워 과한 반사(검은 유리구슬)를 제거.
+ *  - 볼터치: 방사형 그라데이션 알파 — 딱딱한 타원 경계 없이 은은하게.
+ *
+ * 외부 이미지 파일 0개. 모든 텍스처는 실행 시 canvas 로 그린다(추가 비용 0원).
+ * 재질/텍스처는 키로 캐시해 draw call 과 GPU 메모리를 공유한다.
+ */
+
+
+/* ------------------------------------------------------------
+   0. 결정적 난수 — 같은 시드는 항상 같은 텍스처/배치(스크린샷 재현성)
+   ------------------------------------------------------------ */
+function v2Rand(seed = 1) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function canvas2d(w, h) {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  return { cv, ctx: cv.getContext('2d') };
+}
+
+function toTexture(cv, { srgb = false, repeat = [1, 1] } = {}) {
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat[0], repeat[1]);
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/* ------------------------------------------------------------
+   1. 털 텍스처 — 결(범프) 과 색 얼룩
+   ------------------------------------------------------------ */
+let _furBump = null;
+/** 미세 털결 — 회색조 높이맵(범프). 짧은 털가닥을 방향을 조금씩 돌려 그린다. */
+function v2FurBump() {
+  if (_furBump) return _furBump;
+  const S = 256;
+  const { cv, ctx } = canvas2d(S, S);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, S, S);
+  const rnd = v2Rand(77);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5200; i += 1) {
+    const x = rnd() * S;
+    const y = rnd() * S;
+    const ang = -Math.PI / 2 + (rnd() - 0.5) * 1.1; // 대체로 아래로 흐르는 결
+    const len = 2.2 + rnd() * 4.6;
+    const v = 92 + rnd() * 92;
+    ctx.strokeStyle = `rgba(${v | 0},${v | 0},${v | 0},0.5)`;
+    ctx.lineWidth = 0.8 + rnd() * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+  // 큰 결(솜 뭉침) — 아주 옅게
+  for (let i = 0; i < 90; i += 1) {
+    const x = rnd() * S;
+    const y = rnd() * S;
+    const r = 8 + rnd() * 26;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(160,160,160,0.16)');
+    g.addColorStop(1, 'rgba(128,128,128,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  _furBump = toTexture(cv, { repeat: [3, 3] });
+  return _furBump;
+}
+
+const _furMats = new Map();
+/**
+ * 플러시 털 재질 — roughness 1, metalness 0, sheen 으로 가장자리만 부드럽게 밝힌다.
+ * V1 의 furMat(roughness .94 + bump .09) 은 하이라이트가 남아 플라스틱처럼 보였다.
+ */
+function v2FurMat(color, opt = {}) {
+  const sheenColor = opt.sheenColor ?? '#FFF6E9';
+  const key = `v2fur|${color}|${opt.bump ?? 0.022}|${sheenColor}|${opt.sheen ?? 1}`;
+  if (_furMats.has(key)) return _furMats.get(key);
+  const m = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(color),
+    roughness: 1,
+    metalness: 0,
+    sheen: opt.sheen ?? 1,
+    sheenRoughness: 0.72,
+    sheenColor: new THREE.Color(sheenColor),
+    bumpMap: v2FurBump(),
+    bumpScale: opt.bump ?? 0.022,
+    envMapIntensity: 0.25
+  });
+  _furMats.set(key, m);
+  return m;
+}
+
+/* ------------------------------------------------------------
+   2. 니트 — 짜임 + 페어아일 패턴 (캔버스)
+   ------------------------------------------------------------ */
+let _ribBump = null;
+/** 고무단(rib) 세로 골 — 목·소매·밑단에 쓴다. */
+function v2RibBump() {
+  if (_ribBump) return _ribBump;
+  const S = 128;
+  const { cv, ctx } = canvas2d(S, S);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, S, S);
+  for (let x = 0; x < S; x += 8) {
+    const g = ctx.createLinearGradient(x, 0, x + 8, 0);
+    g.addColorStop(0, 'rgba(60,60,60,0.55)');
+    g.addColorStop(0.45, 'rgba(150,150,150,0.5)');
+    g.addColorStop(1, 'rgba(60,60,60,0.55)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, 8, S);
+  }
+  _ribBump = toTexture(cv, { repeat: [1, 1] });
+  return _ribBump;
+}
+
+/** 사슴 실루엣 — 작은 캔버스에 그리고 확대해 페어아일 특유의 각진 점묘로 만든다. */
+let _deerSprite = null;
+function deerSprite(color) {
+  const key = `deer|${color}`;
+  if (_deerSprite && _deerSprite.key === key) return _deerSprite.cv;
+  const G = 22;
+  const { cv, ctx } = canvas2d(G, G);
+  ctx.clearRect(0, 0, G, G);
+  ctx.fillStyle = color;
+  const px = (x, y, w = 1, h = 1) => ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  // 뿔 (antler)
+  px(13, 1); px(12, 2); px(14, 2); px(11, 1); px(15, 1);
+  px(13, 3); px(14, 3); px(12, 3);
+  px(10, 2); px(16, 2); px(9, 3); px(17, 3);
+  // 머리 + 주둥이
+  px(12, 4, 4, 3); px(11, 5, 1, 2); px(16, 5, 2, 1);
+  // 목
+  px(12, 7, 3, 2); px(11, 8, 1, 1);
+  // 몸통
+  px(6, 9, 9, 4); px(5, 10, 1, 3); px(15, 10, 2, 2);
+  // 다리
+  px(6, 13, 1, 5); px(8, 13, 1, 5); px(12, 13, 1, 5); px(14, 13, 1, 4);
+  px(6, 17, 2, 1); px(12, 17, 2, 1);
+  // 꼬리
+  px(4, 9, 2, 1); px(4, 8, 1, 1);
+  _deerSprite = { key, cv };
+  return cv;
+}
+
+/** 눈꽃(작은 다이아몬드) — 페어아일 사이 장식 */
+function sprinkleMotif(ctx, x, y, s, color) {
+  ctx.fillStyle = color;
+  const u = s / 5;
+  ctx.fillRect(x + 2 * u, y, u, 5 * u);
+  ctx.fillRect(x, y + 2 * u, 5 * u, u);
+  ctx.fillRect(x + u, y + u, u, u);
+  ctx.fillRect(x + 3 * u, y + u, u, u);
+  ctx.fillRect(x + u, y + 3 * u, u, u);
+  ctx.fillRect(x + 3 * u, y + 3 * u, u, u);
+}
+
+const _knitMats = new Map();
+
+/**
+ * 니트 재질.
+ * @param {object} spec { base, pattern, motif:'deer'|'cable', repeatX, seed, aspect }
+ *   base    바탕실 색
+ *   pattern 무늬실 색
+ *   motif   'deer' | 'cable'
+ *   repeatX 몸통을 한 바퀴 도는 무늬 반복 수
+ *   aspect  몸통 둘레 / 높이 — 캔버스에 그릴 때 무늬가 찌그러지지 않게 보정
+ */
+function v2KnitMat(spec) {
+  const key = `v2knit|${spec.base}|${spec.pattern}|${spec.motif}|${spec.repeatX ?? 4}|${spec.seed ?? 3}|${(spec.aspect ?? 3.6).toFixed(2)}`;
+  if (_knitMats.has(key)) return _knitMats.get(key);
+
+  const W = 512;
+  const H = 512;
+  const { cv, ctx } = canvas2d(W, H);
+  const rnd = v2Rand(spec.seed ?? 3);
+  const aspect = spec.aspect ?? 3.6;
+
+  // 바탕
+  ctx.fillStyle = spec.base;
+  ctx.fillRect(0, 0, W, H);
+
+  // 1) 짜임(V 스티치) — 한 줄씩 엇갈리게
+  const cw = 8;   // 코 간격
+  const ch = 7;   // 단 간격
+  for (let row = 0; row * ch < H + ch; row += 1) {
+    const off = row % 2 ? cw / 2 : 0;
+    for (let col = -1; col * cw < W + cw; col += 1) {
+      const x = col * cw + off;
+      const y = row * ch;
+      const l = 0.5 + rnd() * 0.5;
+      ctx.strokeStyle = `rgba(255,255,255,${0.05 + 0.05 * l})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y + ch * 0.85);
+      ctx.lineTo(x + cw * 0.5, y + ch * 0.15);
+      ctx.lineTo(x + cw, y + ch * 0.85);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(90,70,50,${0.05 + 0.05 * l})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 0.8, y + ch * 0.95);
+      ctx.lineTo(x + cw * 0.5, y + ch * 0.25);
+      ctx.stroke();
+    }
+  }
+
+  const bandTop = H * 0.165;
+  const bandBot = H * 0.520;
+  const bandH = bandBot - bandTop;
+
+  // 2) 위·아래 경계 점선
+  const dotRow = (y) => {
+    ctx.fillStyle = spec.pattern;
+    for (let x = 0; x < W; x += 8) ctx.fillRect(x, y, 3.2, 3.2);
+  };
+  dotRow(bandTop - 9);
+  dotRow(bandBot + 5);
+
+  // 3) 무늬 밴드 — 원통에 감싸질 때 무늬가 찌그러지지 않도록
+  //    '모델 비례' 캔버스(가로:둘레, 세로:밴드 높이)에 그린 뒤 늘여 붙인다.
+  const Hb = bandH / H;                       // 텍스처 대비 밴드 높이
+  const bw = 2048;
+  const bh = Math.max(24, Math.round((bw * Hb) / aspect));
+  const band = canvas2d(bw, bh);
+  band.ctx.clearRect(0, 0, bw, bh);
+
+  if (spec.motif === 'deer') {
+    const sprite = deerSprite(spec.pattern);
+    const repeats = spec.repeatX ?? 10;
+    const cellW = bw / repeats;
+    const deerH = bh * 0.90;
+    const deerW = deerH;
+    band.ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < repeats; i += 1) {
+      const cx = cellW * (i + 0.5);
+      band.ctx.drawImage(sprite, cx - deerW / 2, (bh - deerH) * 0.5, deerW, deerH);
+      sprinkleMotif(band.ctx, cx - cellW * 0.5 - 4, bh * 0.10, 9, spec.pattern);
+      sprinkleMotif(band.ctx, cx - cellW * 0.5 - 4, bh * 0.74, 7, spec.pattern);
+    }
+  } else if (spec.motif === 'dots') {
+    // 작은 마름모/하트 점무늬 — 잔잔한 페어아일
+    const cols = Math.max(10, Math.round((spec.repeatX ?? 10) * 1.4));
+    const pitch = bw / cols;
+    for (let i = 0; i < cols; i += 1) {
+      sprinkleMotif(band.ctx, pitch * (i + 0.5) - pitch * 0.18, bh * 0.16, pitch * 0.36, spec.pattern);
+      sprinkleMotif(band.ctx, pitch * i - pitch * 0.18, bh * 0.62, pitch * 0.26, spec.pattern);
+    }
+  } else {
+    const cols = Math.max(8, Math.round((spec.repeatX ?? 10) * 1.1));
+    const pitch = bw / cols;
+    band.ctx.lineWidth = pitch * 0.26;
+    for (let i = 0; i < cols; i += 1) {
+      const cx = pitch * (i + 0.5);
+      band.ctx.strokeStyle = spec.pattern;
+      for (let y = 4; y < bh - 4; y += 2) {
+        const t = y / bh;
+        const sway = Math.sin(t * Math.PI * 5 + i * 1.7) * pitch * 0.18;
+        band.ctx.beginPath();
+        band.ctx.moveTo(cx + sway, y);
+        band.ctx.lineTo(cx - sway, y + 2);
+        band.ctx.stroke();
+      }
+      // 하트
+      const hy = bh * 0.5;
+      band.ctx.fillStyle = spec.pattern;
+      band.ctx.beginPath();
+      band.ctx.arc(cx - pitch * 0.13, hy, pitch * 0.12, 0, Math.PI * 2);
+      band.ctx.arc(cx + pitch * 0.13, hy, pitch * 0.12, 0, Math.PI * 2);
+      band.ctx.fill();
+      band.ctx.beginPath();
+      band.ctx.moveTo(cx - pitch * 0.25, hy + pitch * 0.02);
+      band.ctx.lineTo(cx, hy + pitch * 0.34);
+      band.ctx.lineTo(cx + pitch * 0.25, hy + pitch * 0.02);
+      band.ctx.closePath();
+      band.ctx.fill();
+    }
+  }
+
+  ctx.drawImage(band.cv, 0, bandTop, W, bandH);
+
+  const map = toTexture(cv, { srgb: true, repeat: [1, 1] });
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xFFFFFF,
+    map,
+    roughness: 0.95,
+    metalness: 0,
+    sheen: 0.55,
+    sheenRoughness: 0.85,
+    sheenColor: new THREE.Color('#FFF3E2'),
+    bumpMap: v2RibBump(),
+    bumpScale: 0.012,
+    envMapIntensity: 0.2
+  });
+  _knitMats.set(key, m);
+  return m;
+}
+
+/** 고무단(rib) 단색 재질 — 목·소매·밑단 */
+const _ribMats = new Map();
+function v2RibMat(color, opt = {}) {
+  const key = `v2rib|${color}|${opt.rough ?? 0.96}`;
+  if (_ribMats.has(key)) return _ribMats.get(key);
+  const m = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(color),
+    roughness: opt.rough ?? 0.96,
+    metalness: 0,
+    sheen: 0.7,
+    sheenRoughness: 0.8,
+    sheenColor: new THREE.Color('#FFF1E0'),
+    bumpMap: v2RibBump(),
+    bumpScale: 0.03,
+    envMapIntensity: 0.2
+  });
+  _ribMats.set(key, m);
+  return m;
+}
+
+/* ------------------------------------------------------------
+   3. 얼굴 파츠 재질
+   ------------------------------------------------------------ */
+/** 코 — 가죽 느낌(광택은 아주 약하게) */
+function v2NoseMat(color = '#2A211D') {
+  return v2Cached(`v2nose|${color}`, () => new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(color),
+    roughness: 0.42,
+    metalness: 0,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.5,
+    envMapIntensity: 0.4
+  }));
+}
+
+/** 입·눈썹 선 — 무광 잉크색(광택 없는 실처럼) */
+function v2LineMat(color = '#4A342C') {
+  return v2Cached(`v2line|${color}`, () => new THREE.MeshStandardMaterial({
+    color: new THREE.Color(color),
+    roughness: 0.75,
+    metalness: 0
+  }));
+}
+
+const _matBag = new Map();
+function v2Cached(key, make) {
+  if (!_matBag.has(key)) _matBag.set(key, make());
+  return _matBag.get(key);
+}
+
+/* ------------------------------------------------------------
+   4. 눈 텍스처 — 홍채 그라데이션 + 하이라이트를 구워 넣는다
+   ------------------------------------------------------------ */
+const _eyeTex = new Map();
+/**
+ * @param {object} spec { irisTop, irisBottom, pupil, rim, glow }
+ * @returns {THREE.CanvasTexture}
+ */
+function v2EyeTexture(spec) {
+  const key = JSON.stringify(spec);
+  if (_eyeTex.has(key)) return _eyeTex.get(key);
+  const S = 256;
+  const { cv, ctx } = canvas2d(S, S);
+  const c = S / 2;
+  const R = S * 0.5 - 2;
+
+  // 바깥 테두리 — 눈꺼풀에 닿는 부드러운 어두운 선
+  ctx.beginPath();
+  ctx.arc(c, c, R, 0, Math.PI * 2);
+  ctx.fillStyle = spec.rim ?? '#2C3A45';
+  ctx.fill();
+
+  // 홍채 — 위는 짙고 아래는 맑은 색 (수정 같은 눈)
+  const g = ctx.createLinearGradient(0, c - R, 0, c + R);
+  g.addColorStop(0, spec.irisTop ?? '#2E4A60');
+  g.addColorStop(0.42, spec.irisBottom ?? '#7FA8C4');
+  g.addColorStop(0.78, spec.irisBottom ?? '#7FA8C4');
+  g.addColorStop(1, spec.irisTop ?? '#2E4A60');
+  ctx.beginPath();
+  ctx.arc(c, c, R * 0.90, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  // 아래쪽 반사광(물기)
+  const gl = ctx.createRadialGradient(c, c + R * 0.34, R * 0.05, c, c + R * 0.34, R * 0.62);
+  gl.addColorStop(0, 'rgba(226,244,255,0.55)');
+  gl.addColorStop(1, 'rgba(226,244,255,0)');
+  ctx.beginPath();
+  ctx.arc(c, c, R * 0.90, 0, Math.PI * 2);
+  ctx.fillStyle = gl;
+  ctx.fill();
+
+  // 동공
+  ctx.beginPath();
+  ctx.arc(c, c + R * 0.06, R * 0.40, 0, Math.PI * 2);
+  ctx.fillStyle = spec.pupil ?? 'rgba(18,24,32,0.92)';
+  ctx.fill();
+
+  // 하이라이트 2점 — 크고 또렷한 위쪽 + 작은 아래쪽
+  ctx.beginPath();
+  ctx.arc(c - R * 0.30, c - R * 0.34, R * 0.26, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(c + R * 0.22, c + R * 0.30, R * 0.12, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fill();
+  // 작은 점
+  ctx.beginPath();
+  ctx.arc(c + R * 0.36, c - R * 0.40, R * 0.06, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  _eyeTex.set(key, tex);
+  return tex;
+}
+
+const _eyeMats = new Map();
+function v2EyeMat(spec) {
+  const key = JSON.stringify(spec);
+  if (_eyeMats.has(key)) return _eyeMats.get(key);
+  const m = new THREE.MeshPhysicalMaterial({
+    map: v2EyeTexture(spec),
+    roughness: 0.30,
+    metalness: 0,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.22,
+    envMapIntensity: 0.55
+  });
+  _eyeMats.set(key, m);
+  return m;
+}
+
+/* ------------------------------------------------------------
+   5. 볼터치 — 방사형 그라데이션(경계 없이 은은하게)
+   ------------------------------------------------------------ */
+let _blushTex = null;
+function v2BlushTexture() {
+  if (_blushTex) return _blushTex;
+  const S = 128;
+  const { cv, ctx } = canvas2d(S, S);
+  const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.75)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  _blushTex = toTexture(cv, { srgb: true });
+  return _blushTex;
+}
+function v2BlushMat(color = '#F59AA6', opacity = 0.5) {
+  return v2Cached(`v2blush|${color}|${opacity}`, () => new THREE.MeshBasicMaterial({
+    color: new THREE.Color(color),
+    map: v2BlushTexture(),
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  }));
+}
+
+/* ------------------------------------------------------------
+   6. 지오메트리 — 솜뭉치 실루엣(정점 변위) 과 곡면 눈알
+   ------------------------------------------------------------ */
+const _geo = new Map();
+
+/**
+ * 솜뭉치 구 — 정점을 노이즈로 밀어 완전한 구의 '비누방울' 느낌을 없앤다.
+ * 큰 결(볼·이마)과 잔결을 겹쳐 털 인형 특유의 울퉁불퉁한 실루엣을 만든다.
+ */
+function v2FluffySphere(r = 1, w = 40, h = 28, amp = 0.03, seed = 1) {
+  const key = `fluff|${r}|${w}|${h}|${amp}|${seed}`;
+  if (_geo.has(key)) return _geo.get(key);
+  const g = new THREE.SphereGeometry(r, w, h);
+  const pos = g.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 1) {
+    v.fromBufferAttribute(pos, i);
+    const n = v.clone().normalize();
+    const p = n.clone().multiplyScalar(r);
+    const big =
+      Math.sin(p.x * 7.1 + seed) * Math.sin(p.y * 5.7 + seed * 1.7) * Math.sin(p.z * 6.3 + seed * 2.3);
+    const mid =
+      Math.sin(p.x * 15.3 + seed * 3) * Math.sin(p.y * 13.1 + seed) * Math.sin(p.z * 14.7 + seed * 2);
+    const fine = Math.sin(p.x * 33.1) * Math.sin(p.y * 29.7) * Math.sin(p.z * 31.3);
+    const d = r * amp * (big * 0.75 + mid * 0.45 + fine * 0.18);
+    v.addScaledVector(n, d);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  _geo.set(key, g);
+  return g;
+}
+
+/** 라테(회전체) 프로필을 살짝 흔든다 — 몸통·팔다리의 매끈한 원통 느낌 제거 */
+function v2FluffyLathe(profile, seg = 32, amp = 0.012, seed = 1) {
+  const key = `fluffL|${seg}|${amp}|${seed}|${profile.map((p) => p.join(':')).join(',')}`;
+  if (_geo.has(key)) return _geo.get(key);
+  const pts = profile.map(([rad, y]) => new THREE.Vector2(Math.max(0.0001, rad), y));
+  const g = new THREE.LatheGeometry(pts, seg);
+  const pos = g.attributes.position;
+  const v = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 1) {
+    v.fromBufferAttribute(pos, i);
+    const rr = Math.hypot(v.x, v.z);
+    if (rr < 1e-5) continue;
+    const n = tmp.set(v.x / rr, 0, v.z / rr).clone();
+    const d = Math.sin(v.y * 26 + seed) * Math.cos(Math.atan2(v.z, v.x) * 7 + seed) * amp
+      + Math.sin(v.y * 58 + seed * 2) * amp * 0.35;
+    v.x += n.x * d;
+    v.z += n.z * d;
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  _geo.set(key, g);
+  return g;
+}
+
+/** 살짝 볼록한 원판 — 눈알(구슬이 아니라 눈꺼풀에 붙은 렌즈처럼) */
+function v2EyeDisc(seg = 32, bulge = 0.22) {
+  const key = `eyedisc|${seg}|${bulge}`;
+  if (_geo.has(key)) return _geo.get(key);
+  const g = new THREE.CircleGeometry(1, seg);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const d = Math.min(1, Math.hypot(x, y));
+    pos.setZ(i, bulge * (1 - d * d));
+  }
+  g.computeVertexNormals();
+  _geo.set(key, g);
+  return g;
+}
+
+/** 곡선 튜브 — 입·눈썹처럼 가는 선을 자연스럽게 */
+function v2Tube(points, radius = 0.004, seg = 24, radial = 6) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2] ?? 0)));
+  return new THREE.TubeGeometry(curve, seg, radius, radial, false);
+}
+
+/** 캐시된 지오메트리 조회 (다른 모듈에서 재사용) */
+function v2Geo(key, make) {
+  if (!_geo.has(key)) _geo.set(key, make());
+  return _geo.get(key);
+}
+
+
 /* ===================== character-defs.mjs ===================== */
 /**
  * Pickle AI Village — 캐릭터 6종 정의
@@ -623,20 +1198,41 @@ const CHARACTERS = Object.freeze([
     animal: '곰',
     animalEmoji: '🐻',
     species: 'bear',
-    tagline: '다정한 결재자, 마을의 중심',
-    silhouette: '넓은 어깨의 배 모양 몸통 + 동그란 귀 두 개 + 빨간 목도리',
-    signature: '빨간 니트 목도리',
-    palette: { body: '#C98A4B', bodyDark: '#B3743B', belly: '#F3DCC0', inner: '#E9C69E', nose: '#4A3327', accent: '#D94F3D' },
+    design: 'v2',
+    tagline: '포근한 결재자, 마을의 중심',
+    silhouette: '큰 둥근 머리 + 도톰한 볼살 + 짧은 팔다리 · 크림·코랄 사슴 니트',
+    signature: '크림·코랄 사슴 패턴 니트',
+    palette: { body: '#FFFCF2', bodyDark: '#F0E7D9', belly: '#FFF9EF', inner: '#F3B7BD', nose: '#2A211D', accent: '#D9776A' },
     ...BASE,
-    scale: 1.08,
-    head: { r: 0.36, squashY: 0.95 },
-    face: { eyeGap: 0.27, eyeY: 0.10, eyeSize: 0.064, eyeShape: 'round', brow: 0.022, mouth: 0.17 },
-    build: { bodyW: 0.5, bodyH: 0.56, shoulder: 0.34, waist: 0.36, bellyOut: 1.06 },
+    scale: 1.22,
+    head: { r: 0.30, squashY: 0.95, scale: [1.15, 0.95, 1.06] },
+    face: { eyeGap: 0.40, eyeY: -0.005, eyeSize: 0.073, eyeShape: 'round', brow: 0.010, mouth: 0.112, mouthY: -0.142, mouthZ: 0.303 },
+    eye: { irisTop: '#2E4A60', irisBottom: '#7FA8C4', pupil: 'rgba(16,22,30,0.92)', rim: '#2C3A45' },
+    blushColor: '#F2919B',
+    lineColor: '#4A342C',
+    hipY: 0.225,
+    neckY: 0.585,
+    headLift: 0.262,
+    armX: 0.218,
+    shoulderY: 0.470,
+    build: { bodyW: 0.42, bodyH: 0.40, shoulder: 0.20, waist: 0.40, bellyOut: 1.02 },
     outfits: {
-      office: { color: '#2F3B59', trim: '#C9A24B', style: 'blazer', head: null },
-      casual: { color: '#EFE1C9', trim: '#C98A4B', style: 'hoodie', head: null },
-      pajama: { color: '#AFC6E8', trim: '#F3DCC0', style: 'pajama', head: 'nightcap' },
-      season: { color: '#6E4530', trim: '#D94F3D', style: 'coat', head: 'earmuffs' }
+      office: {
+        color: '#F3E7CF', trim: '#D9776A', style: 'knit', head: null, rib: '#DE8B7C',
+        knit: { base: '#F4E9D3', pattern: '#D3746A', motif: 'deer', repeatX: 4, seed: 3 }
+      },
+      casual: {
+        color: '#EDE3CF', trim: '#8FA98B', style: 'knit', head: null, rib: '#9CB193',
+        knit: { base: '#EEE5D3', pattern: '#7E9A7B', motif: 'deer', repeatX: 5, seed: 11 }
+      },
+      pajama: {
+        color: '#DCE5F1', trim: '#8FA8CE', style: 'knit', head: null, rib: '#A8BEDC',
+        knit: { base: '#E3EAF4', pattern: '#8AA3C9', motif: 'dots', repeatX: 9, seed: 5 }
+      },
+      season: {
+        color: '#F0D9D0', trim: '#B4574C', style: 'knit', head: null, rib: '#C06B5C',
+        knit: { base: '#F2DED2', pattern: '#AE574C', motif: 'deer', repeatX: 4, seed: 7 }
+      }
     },
     props: { signature: 'stamp', alt: ['briefcase', 'clipboard'] },
     propLabel: '결재 도장',
@@ -713,20 +1309,41 @@ const CHARACTERS = Object.freeze([
     animal: '푸들',
     animalEmoji: '🐩',
     species: 'poodle',
+    design: 'v2',
     tagline: '카메라를 든 콘텐츠 요정',
-    silhouette: '곱슬 털 뭉치 + 축 처진 긴 귀 + 폼폼 꼬리 (가장 작은 키)',
-    signature: '파란 목걸이 · 분홍 리본',
-    palette: { body: '#F7E8D7', bodyDark: '#E3CFB6', belly: '#FFF7EA', inner: '#F0B9C4', nose: '#5C4033', accent: '#E08AA6' },
+    silhouette: '몽글몽글한 곱슬털 + 처진 긴 귀 + 폼폼 꼬리 · 파스텔 핑크 니트',
+    signature: '파스텔 핑크 니트 · 곱슬 왕관',
+    palette: { body: '#FFFCF6', bodyDark: '#F6ECDC', curl: '#F8F0E2', belly: '#FFFDF8', inner: '#F2B6BE', nose: '#4A342C', accent: '#E08AA6' },
     ...BASE,
-    scale: 0.96,
-    head: { r: 0.335, squashY: 0.94 },
-    face: { eyeGap: 0.245, eyeY: 0.065, eyeSize: 0.065, eyeShape: 'round', brow: 0.015, mouth: 0.13 },
-    build: { bodyW: 0.44, bodyH: 0.42, shoulder: 0.29, waist: 0.3 },
+    scale: 1.10,
+    head: { r: 0.290, squashY: 1.0, scale: [1.07, 1.0, 1.03] },
+    face: { eyeGap: 0.40, eyeY: -0.005, eyeSize: 0.066, eyeShape: 'round', brow: 0.009, mouth: 0.092, mouthY: -0.122, mouthZ: 0.262 },
+    eye: { irisTop: '#3A2618', irisBottom: '#A9784F', pupil: 'rgba(20,12,8,0.92)', rim: '#3A2A1F' },
+    blushColor: '#F39BAB',
+    lineColor: '#4A342C',
+    hipY: 0.215,
+    neckY: 0.570,
+    headLift: 0.250,
+    armX: 0.200,
+    shoulderY: 0.455,
+    build: { bodyW: 0.38, bodyH: 0.36, shoulder: 0.18, waist: 0.36, bellyOut: 1.0 },
     outfits: {
-      office: { color: '#E08AA6', trim: '#FFF7EA', style: 'jacket', head: 'ribbon' },
-      casual: { color: '#6C8EBF', trim: '#F7E8D7', style: 'overalls', head: 'cap' },
-      pajama: { color: '#F3C9D8', trim: '#FFF7EA', style: 'pajama', head: 'nightcap' },
-      season: { color: '#B9718A', trim: '#F7E8D7', style: 'coat', head: 'earmuffs' }
+      office: {
+        color: '#F7D9DE', trim: '#E293A6', style: 'knit', head: null, rib: '#E39FAF',
+        knit: { base: '#F9DCE1', pattern: '#E79CAF', motif: 'dots', repeatX: 9, seed: 21 }
+      },
+      casual: {
+        color: '#F6E3D8', trim: '#D8A98C', style: 'knit', head: null, rib: '#E0B49B',
+        knit: { base: '#F8E7DC', pattern: '#DFAF92', motif: 'dots', repeatX: 8, seed: 23 }
+      },
+      pajama: {
+        color: '#DCE6F2', trim: '#A9BFD9', style: 'knit', head: null, rib: '#B6C9DF',
+        knit: { base: '#E4ECF6', pattern: '#A9BFD9', motif: 'dots', repeatX: 9, seed: 25 }
+      },
+      season: {
+        color: '#F0C9D2', trim: '#C8798E', style: 'knit', head: null, rib: '#D08A9C',
+        knit: { base: '#F3D2D9', pattern: '#C8798E', motif: 'deer', repeatX: 4, seed: 27 }
+      }
     },
     props: { signature: 'camera', alt: ['phone', 'cup'] },
     propLabel: '촬영 카메라',
@@ -1100,6 +1717,272 @@ function buildVisorFace(def, head) {
 
   parts.mouth = { group: mouthGroup, smile, open: openMouth, flat: flatMouth, o: oMouth, cat: openMouth };
 
+  return parts;
+}
+
+
+/* ===================== character-face-v2.mjs ===================== */
+/**
+ * Pickle AI Village — DESIGN V2 표정 파츠
+ * VILLAGE-CHARACTER-DESIGN-V2 | v2.0.0
+ *
+ * V1 의 문제(번쩍이는 검은 유리구슬 눈, 인위적인 U자 입)를 없애고,
+ * 큰 맑은 홍채 + 자연스러운 미소선 + 은은한 볼터치로 다시 만들었다.
+ * 인터페이스는 V1 과 동일하다(builder/animation 코드를 고치지 않기 위해):
+ *   { group, eyes:[{group,open,happy,closed,lid,side}], openEyes, happyEyes, closedEyes,
+ *     sleepyLids, brows, mouth:{group,smile,open,flat,o,cat}, blush }
+ */
+
+
+/**
+ * @param {object} def 캐릭터 정의
+ * @param {THREE.Group} head 머리 그룹(원점 = 머리 중심)
+ */
+function buildFaceV2(def, head) {
+  const f = def.face;
+  const pal = def.palette;
+  const r = def.head.r;
+  const S = def.head.scale ?? [1, 1, 1];
+  const rx = r * S[0];
+  const ry = r * S[1];
+  const rz = r * S[2];
+
+  /** 타원체 표면 위의 점과 바깥 법선 */
+  const surf = (x, y, inset = 1) => {
+    const t = 1 - (x / rx) ** 2 - (y / ry) ** 2;
+    const z = rz * Math.sqrt(Math.max(0.0004, t)) * inset;
+    return new THREE.Vector3(x, y, z);
+  };
+  const normalAt = (p) => new THREE.Vector3(p.x / (rx * rx), p.y / (ry * ry), p.z / (rz * rz)).normalize();
+  const faceQuat = (p) => {
+    const q = new THREE.Quaternion();
+    q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normalAt(p));
+    return q;
+  };
+
+  const g = new THREE.Group();
+  g.name = 'face';
+  head.add(g);
+
+  const eyeR = f.eyeSize;
+  const eyeX = f.eyeGap * rx;
+  const eyeY = (f.eyeY ?? 0) * ry;
+  const mouthY = f.mouthY ?? -0.16;
+  const mouthZ = f.mouthZ ?? surf(0, mouthY, 1).z;
+  const mouthW = f.mouth ?? 0.10;
+
+  const eyeSpec = def.eye ?? {
+    irisTop: '#2E4A60', irisBottom: '#7FA8C4', pupil: 'rgba(16,22,30,0.92)', rim: '#2C3A45'
+  };
+  const eyeMat = v2EyeMat(eyeSpec);
+  const lineMat = v2LineMat(def.lineColor ?? '#4A342C');
+  const furColor = pal.body;
+
+  const parts = {
+    eyes: [], brows: [], mouth: {}, blush: [],
+    openEyes: [], happyEyes: [], closedEyes: [], sleepyLids: []
+  };
+
+  /* ---------------- 눈 ---------------- */
+  for (const side of [-1, 1]) {
+    const p = surf(side * eyeX, eyeY, 1.0);
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.copy(p);
+    eyeGroup.quaternion.copy(faceQuat(p));
+    eyeGroup.name = `eye-${side < 0 ? 'L' : 'R'}`;
+    g.add(eyeGroup);
+
+    // 뜬 눈 — 홍채 텍스처를 구운 볼록 렌즈
+    const open = new THREE.Group();
+    open.name = 'open';
+    eyeGroup.add(open);
+    const disc = new THREE.Mesh(v2EyeDisc(36, 0.32), eyeMat);
+    disc.scale.set(eyeR, eyeR * 1.06, eyeR);
+    disc.position.z = 0.004;
+    disc.castShadow = false;
+    open.add(disc);
+
+    // 기쁨 눈 — 부드러운 ∩ 아치
+    const happy = new THREE.Group();
+    happy.name = 'happy';
+    happy.visible = false;
+    eyeGroup.add(happy);
+    const arc = new THREE.Mesh(
+      v2Tube([
+        [-eyeR * 0.95, -eyeR * 0.06, 0.01],
+        [-eyeR * 0.55, eyeR * 0.46, 0.012],
+        [0, eyeR * 0.60, 0.012],
+        [eyeR * 0.55, eyeR * 0.46, 0.012],
+        [eyeR * 0.95, -eyeR * 0.06, 0.01]
+      ], eyeR * 0.15, 20, 6),
+      lineMat
+    );
+    arc.castShadow = false;
+    happy.add(arc);
+
+    // 감은 눈 — 짧은 선
+    const closed = new THREE.Group();
+    closed.name = 'closed';
+    closed.visible = false;
+    eyeGroup.add(closed);
+    const cl = new THREE.Mesh(
+      v2Tube([[-eyeR * 0.85, 0, 0.01], [0, -eyeR * 0.10, 0.012], [eyeR * 0.85, 0, 0.01]], eyeR * 0.13, 14, 6),
+      lineMat
+    );
+    cl.castShadow = false;
+    closed.add(cl);
+
+    // 졸린 눈 — 위쪽 눈꺼풀(털색 반원)로 절반을 덮는다
+    const lid = new THREE.Group();
+    lid.name = 'lid';
+    lid.visible = false;
+    eyeGroup.add(lid);
+    const lidGeo = new THREE.CircleGeometry(1, 26, 0, Math.PI);
+    const lidMesh = new THREE.Mesh(lidGeo, v2FurMat(furColor, { bump: 0.014, sheen: 0.9 }));
+    lidMesh.scale.set(eyeR * 1.06, eyeR * 1.10, 1);
+    lidMesh.position.set(0, eyeR * 0.34, eyeR * 0.06);
+    lidMesh.castShadow = false;
+    lid.add(lidMesh);
+
+    parts.eyes.push({ group: eyeGroup, open, happy, closed, lid, side });
+    parts.openEyes.push(open);
+    parts.happyEyes.push(happy);
+    parts.closedEyes.push(closed);
+    parts.sleepyLids.push(lid);
+
+    /* ---------------- 눈썹 ---------------- */
+    if (f.brow > 0) {
+      const bp = surf(side * eyeX * 1.03, eyeY + eyeR * 1.55, 1.0);
+      const holder = new THREE.Group();
+      holder.position.copy(bp);
+      holder.quaternion.copy(faceQuat(bp));
+      head.add(holder);
+      const inner = new THREE.Group();
+      holder.add(inner);
+      const browMesh = new THREE.Mesh(
+        v2Tube([
+          [-eyeR * 0.42, -eyeR * 0.10 * (side < 0 ? 1 : -1), 0.008],
+          [-eyeR * 0.05, eyeR * 0.06, 0.01],
+          [eyeR * 0.34, -eyeR * 0.04 * (side < 0 ? 1 : -1), 0.008]
+        ], f.brow, 10, 5),
+        lineMat
+      );
+      browMesh.castShadow = false;
+      inner.add(browMesh);
+      inner.userData.baseZ = 0;
+      parts.brows.push(inner);
+    }
+  }
+
+  /* ---------------- 입 ---------------- */
+  const mouthGroup = new THREE.Group();
+  mouthGroup.position.set(0, mouthY, mouthZ);
+  g.add(mouthGroup);
+  const mw = mouthW / 2;
+  const mr = Math.max(0.0032, mouthW * 0.045);
+
+  // 기본 — 자연스러운 미소(가는 선, 끝이 살짝 올라감)
+  const smile = new THREE.Group();
+  smile.name = 'smile';
+  mouthGroup.add(smile);
+  const smileMesh = new THREE.Mesh(
+    v2Tube([
+      [-mw, 0.008, 0.004],
+      [-mw * 0.45, -0.012, 0.008],
+      [0, -0.017, 0.009],
+      [mw * 0.45, -0.012, 0.008],
+      [mw, 0.008, 0.004]
+    ], mr, 22, 6),
+    lineMat
+  );
+  smileMesh.castShadow = false;
+  smile.add(smileMesh);
+
+  // 기쁨 — 작게 벌린 입 + 혀
+  const openMouth = new THREE.Group();
+  openMouth.name = 'open';
+  openMouth.visible = false;
+  mouthGroup.add(openMouth);
+  add(openMouth, v2FluffySphere(1, 18, 14, 0.02, 5), v2LineMat('#7A4446'), {
+    pos: [0, -0.006, 0.002], scale: [mw * 0.82, mouthW * 0.56, mouthW * 0.20], cast: false
+  });
+  add(openMouth, new THREE.SphereGeometry(1, 14, 10), v2LineMat('#E48E96'), {
+    pos: [0, -mouthW * 0.26, 0.016], scale: [mw * 0.52, mouthW * 0.20, mouthW * 0.10], cast: false
+  });
+
+  // 집중 — 짧은 일자 입
+  const flatMouth = new THREE.Group();
+  flatMouth.name = 'flat';
+  flatMouth.visible = false;
+  mouthGroup.add(flatMouth);
+  const flatMesh = new THREE.Mesh(
+    v2Tube([[-mw * 0.62, 0, 0.006], [0, -0.002, 0.008], [mw * 0.62, 0, 0.006]], mr, 12, 6),
+    lineMat
+  );
+  flatMesh.castShadow = false;
+  flatMouth.add(flatMesh);
+
+  // 졸림 — 작은 o
+  const oMouth = new THREE.Group();
+  oMouth.name = 'o';
+  oMouth.visible = false;
+  mouthGroup.add(oMouth);
+  add(oMouth, new THREE.SphereGeometry(1, 14, 12), v2LineMat('#7A4446'), {
+    scale: [mouthW * 0.14, mouthW * 0.17, mouthW * 0.10], cast: false
+  });
+
+  // 인사 — 고양이 입(ω)
+  const catMouth = new THREE.Group();
+  catMouth.name = 'cat';
+  catMouth.visible = false;
+  mouthGroup.add(catMouth);
+  for (const s of [-1, 1]) {
+    const half = new THREE.Mesh(
+      v2Tube([
+        [s * mw * 0.04, 0.004, 0.008],
+        [s * mw * 0.30, -0.026, 0.008],
+        [s * mw * 0.60, 0.002, 0.006]
+      ], mr, 10, 6),
+      lineMat
+    );
+    half.castShadow = false;
+    catMouth.add(half);
+  }
+
+  parts.mouth = { group: mouthGroup, smile, open: openMouth, flat: flatMouth, o: oMouth, cat: catMouth };
+
+  /* ---------------- 코밑 세로선 ---------------- */
+  if (f.philtrum !== false && f.noseY !== undefined) {
+    // mouthGroup 원점 기준 좌표 (0 = 입 높이)
+    const yTop = f.noseY - 0.010 - mouthY;
+    const yBot = 0.006;
+    if (yTop > yBot) {
+      const ph = new THREE.Mesh(
+        v2Tube([[0, yTop, 0.004], [0, (yTop + yBot) / 2, 0.006], [0, yBot, 0.008]], mr * 0.85, 10, 5),
+        lineMat
+      );
+      ph.castShadow = false;
+      mouthGroup.add(ph);
+    }
+  }
+
+  /* ---------------- 볼터치 ---------------- */
+  const blushMat = v2BlushMat(def.blushColor ?? '#F2919B', 0.5).clone();
+  for (const side of [-1, 1]) {
+    const bp = surf(side * eyeX * 1.52, eyeY - eyeR * 2.05, 0.995);
+    const holder = new THREE.Group();
+    holder.position.copy(bp);
+    holder.quaternion.copy(faceQuat(bp));
+    g.add(holder);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blushMat);
+    m.scale.set(eyeR * 2.5, eyeR * 1.7, 1);
+    m.castShadow = false;
+    m.renderOrder = 2;
+    holder.add(m);
+    parts.blush.push(m);
+  }
+
+  parts.group = g;
   return parts;
 }
 
@@ -1669,10 +2552,458 @@ const BUILDERS = {
   owl: buildOwl
 };
 function buildSpecies(def) {
+  // DESIGN V2 (곰뎅·꼬미) — 전용 빌더로 분기. V1 6종은 그대로 둔다.
+  if (def.design === 'v2') return buildSpeciesV2(def);
   const fn = BUILDERS[def.species];
   if (!fn) throw new Error(`UNKNOWN_SPECIES:${def.species}`);
   return fn(def);
 }
+
+
+/* ===================== species-v2.mjs ===================== */
+/**
+ * Pickle AI Village — DESIGN V2 실루엣 빌더 (곰뎅 · 꼬미)
+ * VILLAGE-CHARACTER-DESIGN-V2 | v2.0.0
+ *
+ * V1(species.mjs) 의 '원통 + 조립 관절 + 플라스틱' 을 버리고,
+ * 큰 머리 · 작고 통통한 몸 · 짧은 팔다리 · 솜뭉치 실루엣으로 다시 지었다.
+ * V1 6종과 인터페이스가 같아 표정 5종 · 동작 11종 · 의상 4종 · 좌석/이동 계약이 그대로 돈다.
+ */
+
+
+/* ------------------------------------------------------------
+   공통 부품
+   ------------------------------------------------------------ */
+
+/** 라테 프로필을 높이로 보간해 실제 몸통 반지름을 돌려준다(옷 셸이 몸에 딱 붙게). */
+function profileRadius(profile, y) {
+  if (y <= profile[0][1]) return profile[0][0];
+  for (let i = 0; i < profile.length - 1; i += 1) {
+    const [r0, y0] = profile[i];
+    const [r1, y1] = profile[i + 1];
+    if (y >= y0 && y <= y1) {
+      const t = y1 === y0 ? 0 : (y - y0) / (y1 - y0);
+      return r0 + (r1 - r0) * t;
+    }
+  }
+  return profile[profile.length - 1][0];
+}
+
+/**
+ * 머리 전용 지오메트리 — 구를 그대로 쓰면 '공'처럼 보인다.
+ * 볼을 앞·옆으로 도톰하게 밀어내고 턱을 살짝 조여 아기 동물 얼굴의 단면을 만든다.
+ */
+const _headGeoCache = new Map();
+function headGeo(r, seed, opt = {}) {
+  const key = `hg|${r}|${seed}|${opt.cheek ?? 0.13}|${opt.cheekY ?? -0.33}|${opt.chin ?? 0.06}|${opt.amp ?? 0.024}|${opt.squashBottom ?? 0.78}`;
+  if (_headGeoCache.has(key)) return _headGeoCache.get(key);
+  const g = v2FluffySphere(r, 50, 38, opt.amp ?? 0.024, seed).clone();
+  const pos = g.attributes.position;
+  const cheek = opt.cheek ?? 0.13;
+  const cheekY = opt.cheekY ?? -0.33;
+  const chin = opt.chin ?? 0.06;
+  const squash = opt.squashBottom ?? 0.78;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    let y = pos.getY(i);
+    const z = pos.getZ(i);
+    const ny = y / r;
+    const nz = z / r;
+    const c = Math.exp(-Math.pow((ny - cheekY) / 0.30, 2)) * Math.pow(Math.max(0, nz), 1.1);
+    const ch = Math.exp(-Math.pow((ny + 1.0) / 0.38, 2));
+    // 턱 — 아래 반구를 눌러 납작하게: 머리가 목도리·어깨를 덮는 솜인형 머리 모양
+    if (y < 0) y *= squash;
+    pos.setX(i, x * (1 + cheek * c) * (1 - chin * ch));
+    pos.setY(i, y);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  _headGeoCache.set(key, g);
+  return g;
+}
+
+/** 솜뭉치 목록을 재질별로 하나의 메시로 병합한다(장식용 정적 파츠). */
+function puffBatch(parent, mat, items, castShadow = true) {
+  const b = new Batch();
+  for (const it of items) {
+    b.add(v2FluffySphere(1, it.w ?? 14, it.h ?? 10, it.amp ?? 0.07, it.seed ?? 1), mat, {
+      pos: it.pos, rot: it.rot, scale: it.scale
+    });
+  }
+  return b.flush(parent, castShadow);
+}
+
+/** 실루엣을 흐트러뜨리는 잔털 뭉치 — 정면 얼굴은 비운다. */function silhouetteTufts(count, rx, ry, rz, seed, sizeRange = [0.042, 0.075]) {
+  const rnd = v2Rand(seed);
+  const items = [];
+  for (let i = 0; i < count; i += 1) {
+    const az = rnd() * Math.PI * 2;
+    const yy = rnd() * 2 - 1;
+    const s = Math.sqrt(Math.max(0, 1 - yy * yy));
+    const px = Math.sin(az) * s * rx;
+    const py = yy * ry;
+    const pz = Math.cos(az) * s * rz;
+    if (pz > 0.42 * rz && Math.abs(px) < 0.74 * rx) continue;   // 얼굴 앞면 제외
+    const size = sizeRange[0] + rnd() * (sizeRange[1] - sizeRange[0]);
+    items.push({
+      pos: [px, py, pz],
+      scale: [size * (1.0 + rnd() * 0.25), size * (0.85 + rnd() * 0.2), size * (0.95 + rnd() * 0.25)],
+      rot: [rnd() * 3, rnd() * 3, rnd() * 3],
+      seed: i + 2,
+      w: 12,
+      h: 9,
+      amp: 0.10
+    });
+  }
+  return items;
+}
+
+/* ============================================================
+   1. 곰뎅 — 하얀 아기 곰 (CEO)
+   ============================================================ */
+function buildBearV2(def) {
+  const p = def.palette;
+  const fur = v2FurMat(p.body, { bump: 0.026 });
+  const furSoft = v2FurMat(p.belly, { bump: 0.016, sheen: 0.85 });
+  const inner = v2FurMat(p.inner, { bump: 0.014, sheen: 0.8 });
+
+  const r = def.head.r;
+  const S = def.head.scale;
+  const rx = r * S[0];
+  const ry = r * S[1];
+  const rz = r * S[2];
+
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const hipY = def.hipY ?? 0.24;
+  const neckY = def.neckY ?? 0.585;
+  const headLift = def.headLift ?? 0.27;
+
+  const torso = new THREE.Group();
+  bodyPivot.add(torso);
+
+  /* 몸통 — 니트 밖으로 나오는 목·밑단만 보인다 */
+  const bodyProfile = [
+    [0.001, 0.238], [0.108, 0.242], [0.150, 0.262], [0.178, 0.300],
+    [0.198, 0.356], [0.203, 0.420], [0.195, 0.470], [0.177, 0.512],
+    [0.147, 0.548], [0.098, 0.575], [0.001, 0.592]
+  ];
+  add(torso, v2FluffyLathe(bodyProfile, 40, 0.006, 3), fur);
+
+  /* 다리 — 짧고 통통, 발가락 3개 */
+  function leg(side) {
+    const g = new THREE.Group();
+    g.position.set(side * 0.112, hipY, 0.010);
+    bodyPivot.add(g);
+    const b = new Batch();
+    b.add(v2FluffyLathe([
+      [0.001, 0.020], [0.072, 0.012], [0.084, -0.030], [0.082, -0.110],
+      [0.078, -0.165], [0.076, -0.200], [0.046, -0.220], [0.001, -0.224]
+    ], 22, 0.005, 4), fur, {});
+    // 발 — 앞으로 나온 통통한 발
+    b.add(v2FluffySphere(0.088, 20, 14, 0.055, 8), fur, {
+      pos: [0, -0.168, 0.042], scale: [1.02, 0.62, 1.36]
+    });
+    for (const k of [-1, 0, 1]) {
+      b.add(v2FluffySphere(0.020, 10, 8, 0.12, 9 + k), fur, {
+        pos: [k * 0.030, -0.200, 0.112], scale: [1, 0.9, 1]
+      });
+    }
+    b.flush(g);
+    return g;
+  }
+  const legL = leg(-1);
+  const legR = leg(1);
+
+  /* 팔 — 어깨에서 앞·바깥으로 살짝 벌어진 짧은 팔, 끝은 둥근 앞발 */
+  function arm(side) {
+    const g = new THREE.Group();                     // 애니메이션이 회전시키는 pivot
+    g.position.set(side * def.armX, def.shoulderY, 0.01);
+    bodyPivot.add(g);
+    const inner = new THREE.Group();                  // 기본 자세(아주 살짝 앞·바깥)
+    inner.rotation.set(-0.12, 0, side * 0.14);
+    g.add(inner);
+    const b = new Batch();
+    b.add(v2FluffyLathe([
+      [0.001, -0.017], [0.050, -0.025], [0.058, -0.073], [0.056, -0.130],
+      [0.060, -0.160], [0.068, -0.185], [0.070, -0.200], [0.058, -0.217],
+      [0.032, -0.225], [0.001, -0.228]
+    ], 22, 0.005, 12), fur, {});
+    // 앞발 — 손목보다 도톰한 둥근 덩어리
+    b.add(v2FluffySphere(0.070, 18, 14, 0.05, 17), fur, {
+      pos: [0, -0.195, 0.012], scale: [1.0, 0.94, 1.02]
+    });
+    b.flush(inner);
+    const hand = new THREE.Group();
+    hand.position.set(0, -0.203, 0.030);
+    inner.add(hand);
+    g.userData.hand = hand;
+    g.userData.inner = inner;
+    return g;
+  }
+  const armL = arm(-1);
+  const armR = arm(1);
+
+  /* 꼬리 */
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.30, -0.205);
+  bodyPivot.add(tail);
+  add(tail, v2FluffySphere(0.050, 14, 10, 0.12, 6), fur);
+
+  /* 머리 — 큰 둥근 머리 + 볼살 + 잔털 (한 메시로 병합) */
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, neckY, 0);
+  bodyPivot.add(headPivot);
+  const head = new THREE.Group();
+  head.position.set(0, headLift, 0);
+  headPivot.add(head);
+
+  const hb = new Batch();
+  hb.add(headGeo(r, 5, { cheek: 0.12, cheekY: -0.30, chin: 0.04, squashBottom: 0.82 }), fur, { scale: [S[0], S[1], S[2]] });
+  hb.flush(head);
+
+  /* 귀 — 둥글고 살짝 바깥으로, 안쪽은 분홍 */
+  const ears = [];
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Group();
+    ear.position.set(s * 0.240, 0.228, -0.020);
+    ear.rotation.z = s * 0.22;
+    head.add(ear);
+    add(ear, v2FluffySphere(0.098, 20, 16, 0.035, 41 + s), fur, { scale: [1, 1, 0.58] });
+    add(ear, v2FluffySphere(0.060, 16, 12, 0.02, 43 + s), inner, {
+      pos: [0, 0.002, 0.048], scale: [0.92, 0.92, 0.26], cast: false
+    });
+    ears.push(ear);
+  }
+
+  /* 주둥이 · 코 */
+  add(head, v2FluffySphere(0.138, 26, 20, 0.024, 51), furSoft, {
+    pos: [0, -0.095, 0.248], scale: [1.06, 0.64, 0.55], cast: false
+  });
+  const noseY = -0.072;
+  add(head, v2FluffySphere(0.039, 20, 16, 0.02, 53), v2NoseMat(p.nose), {
+    pos: [0, noseY, 0.312], scale: [1.04, 0.76, 0.58], cast: false
+  });
+
+  /* 얼굴 파츠 */
+  def.face.noseY = noseY;
+  const face = buildFaceV2(def, head);
+
+  return {
+    root, bodyPivot, torso, headPivot, head, face,
+    armL, armR, legL, legR, tail,
+    ears,
+    extras: {},
+    dims: {
+      hipY, neckY, shoulderY: def.shoulderY, shoulderX: def.armX,
+      torsoTop: 0.592, torsoBottom: 0.255, chestR: 0.203, waistR: 0.198,
+      headY: neckY + headLift,
+      bodyRadius: (y) => profileRadius(bodyProfile, y)
+    },
+    totalHeight: neckY + headLift + ry + 0.02
+  };
+}
+
+/* ============================================================
+   2. 꼬미 — 화이트 푸들 (CMO)
+   ============================================================ */
+function buildPoodleV2(def) {
+  const p = def.palette;
+  const fur = v2FurMat(p.body, { bump: 0.030, sheen: 1 });
+  const curl = v2FurMat(p.curl ?? p.bodyDark, { bump: 0.042, sheen: 1 });
+  const furSoft = v2FurMat(p.belly, { bump: 0.016, sheen: 0.85 });
+  const inner = v2FurMat(p.inner, { bump: 0.014, sheen: 0.8 });
+
+  const r = def.head.r;
+  const S = def.head.scale;
+  const rx = r * S[0];
+  const ry = r * S[1];
+  const rz = r * S[2];
+
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const hipY = def.hipY ?? 0.215;
+  const neckY = def.neckY ?? 0.570;
+  const headLift = def.headLift ?? 0.250;
+
+  const torso = new THREE.Group();
+  bodyPivot.add(torso);
+
+  /* 몸통 — 곰뎅보다 한 뼘 작은 체구 */
+  const bodyProfile = [
+    [0.001, 0.222], [0.100, 0.226], [0.140, 0.248], [0.170, 0.288],
+    [0.190, 0.345], [0.194, 0.405], [0.186, 0.452], [0.168, 0.495],
+    [0.140, 0.532], [0.094, 0.560], [0.001, 0.578]
+  ];
+  add(torso, v2FluffyLathe(bodyProfile, 40, 0.006, 7), fur);
+
+  /* 등·엉덩이 곱슬 뭉치 — 매끈한 배럴 느낌 제거 */
+  puffBatch(torso, curl, [
+    { pos: [-0.135, 0.325, -0.105], seed: 3, scale: [0.082, 0.076, 0.078] },
+    { pos: [0.135, 0.325, -0.105], seed: 4, scale: [0.082, 0.076, 0.078] },
+    { pos: [0, 0.345, -0.165], seed: 5, scale: [0.088, 0.080, 0.074] },
+    { pos: [-0.120, 0.250, -0.120], seed: 6, scale: [0.072, 0.068, 0.068] },
+    { pos: [0.120, 0.250, -0.120], seed: 7, scale: [0.072, 0.068, 0.068] }
+  ]);
+
+  /* 다리 — 발목에 곱슬 링 */
+  function leg(side) {
+    const g = new THREE.Group();
+    g.position.set(side * 0.098, hipY, 0.010);
+    bodyPivot.add(g);
+    const b = new Batch();
+    b.add(v2FluffyLathe([
+      [0.001, 0.018], [0.064, 0.012], [0.076, -0.028], [0.074, -0.100],
+      [0.070, -0.150], [0.068, -0.185], [0.042, -0.204], [0.001, -0.208]
+    ], 22, 0.005, 14), fur, {});
+    b.add(v2FluffySphere(0.080, 20, 14, 0.055, 15), fur, {
+      pos: [0, -0.152, 0.040], scale: [1.02, 0.62, 1.32]
+    });
+    for (const k of [-1, 0, 1]) {
+      b.add(v2FluffySphere(0.018, 10, 8, 0.12, 16 + k), fur, {
+        pos: [k * 0.028, -0.184, 0.104], scale: [1, 0.9, 1]
+      });
+    }
+    b.flush(g);
+    puffBatch(g, curl, [
+      { pos: [0, -0.026, 0.006], seed: 21, scale: [0.070, 0.034, 0.072] },
+      { pos: [0, -0.048, -0.012], seed: 22, scale: [0.062, 0.030, 0.064] }
+    ], false);
+    return g;
+  }
+  const legL = leg(-1);
+  const legR = leg(1);
+
+  /* 팔 */
+  function arm(side) {
+    const g = new THREE.Group();
+    g.position.set(side * def.armX, def.shoulderY, 0.01);
+    bodyPivot.add(g);
+    const inner2 = new THREE.Group();
+    inner2.rotation.set(-0.12, 0, side * 0.15);
+    g.add(inner2);
+    const b = new Batch();
+    b.add(v2FluffyLathe([
+      [0.001, -0.019], [0.046, -0.027], [0.054, -0.071], [0.052, -0.123],
+      [0.056, -0.151], [0.064, -0.175], [0.066, -0.189], [0.054, -0.205],
+      [0.030, -0.213], [0.001, -0.216]
+    ], 22, 0.005, 16), fur, {});
+    b.add(v2FluffySphere(0.064, 18, 14, 0.05, 18), fur, {
+      pos: [0, -0.185, 0.010], scale: [1.0, 0.94, 1.02]
+    });
+    b.flush(inner2);
+    const hand = new THREE.Group();
+    hand.position.set(0, -0.193, 0.028);
+    inner2.add(hand);
+    g.userData.hand = hand;
+    g.userData.inner = inner2;
+    return g;
+  }
+  const armL = arm(-1);
+  const armR = arm(1);
+
+  /* 꼬리 — 폼폼 */
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.255, -0.170);
+  bodyPivot.add(tail);
+  puffBatch(tail, curl, [
+    { pos: [0, 0.015, 0], seed: 31, scale: [0.058, 0.056, 0.054] },
+    { pos: [0.026, 0.042, -0.008], seed: 32, scale: [0.042, 0.040, 0.040] },
+    { pos: [-0.024, 0.038, 0.004], seed: 33, scale: [0.040, 0.038, 0.038] }
+  ]);
+
+  /* 머리 */
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, neckY, 0);
+  bodyPivot.add(headPivot);
+  const head = new THREE.Group();
+  head.position.set(0, headLift, 0);
+  headPivot.add(head);
+
+  const hb = new Batch();
+  hb.add(headGeo(r, 9, { cheek: 0.10, cheekY: -0.30, chin: 0.04, squashBottom: 0.82 }), fur, {
+    scale: [S[0], S[1], S[2]]
+  });
+  hb.flush(head);
+
+  // 정수리 곱슬 왕관 — 푸들 특유의 몽글몽글한 머리
+  puffBatch(head, curl, [
+    { pos: [0, 0.252, -0.010], seed: 71, scale: [0.104, 0.088, 0.100] },
+    { pos: [-0.112, 0.222, 0.014], seed: 72, scale: [0.084, 0.076, 0.082] },
+    { pos: [0.112, 0.222, 0.014], seed: 73, scale: [0.084, 0.076, 0.082] },
+    { pos: [-0.062, 0.268, -0.086], seed: 74, scale: [0.072, 0.066, 0.070] },
+    { pos: [0.062, 0.268, -0.086], seed: 75, scale: [0.072, 0.066, 0.070] },
+    { pos: [0, 0.196, 0.190], seed: 76, scale: [0.062, 0.052, 0.050] },
+    { pos: [-0.168, 0.168, 0.062], seed: 77, scale: [0.058, 0.052, 0.056] },
+    { pos: [0.168, 0.168, 0.062], seed: 78, scale: [0.058, 0.052, 0.056] }
+  ]);
+  // 볼 옆 곱슬 — 털 뭉치 실루엣
+  puffBatch(head, curl, [
+    { pos: [-0.212, -0.052, 0.086], seed: 81, scale: [0.062, 0.058, 0.058] },
+    { pos: [0.212, -0.052, 0.086], seed: 82, scale: [0.062, 0.058, 0.058] },
+    { pos: [-0.196, -0.140, 0.052], seed: 83, scale: [0.050, 0.046, 0.048] },
+    { pos: [0.196, -0.140, 0.052], seed: 84, scale: [0.050, 0.046, 0.048] }
+  ], false);
+
+  /* 귀 — 처진 긴 곱슬귀(뭉치 사슬) */
+  const ears = [];
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Group();
+    ear.position.set(s * 0.232, 0.070, 0.005);
+    ear.rotation.z = s * 0.14;
+    head.add(ear);
+    puffBatch(ear, curl, [
+      { pos: [s * 0.006, 0.004, 0], seed: 86 + s, scale: [0.086, 0.090, 0.080] },
+      { pos: [s * 0.014, -0.052, 0.002], seed: 88 + s, scale: [0.086, 0.088, 0.078] },
+      { pos: [s * 0.022, -0.108, 0.006], seed: 90 + s, scale: [0.082, 0.086, 0.074] },
+      { pos: [s * 0.026, -0.160, 0.010], seed: 92 + s, scale: [0.074, 0.080, 0.066] },
+      { pos: [s * 0.028, -0.208, 0.014], seed: 94 + s, scale: [0.062, 0.070, 0.056] },
+      { pos: [s * 0.026, -0.248, 0.016], seed: 96 + s, scale: [0.046, 0.052, 0.042] }
+    ]);
+    ears.push(ear);
+  }
+
+  /* 주둥이 · 코 */
+  add(head, v2FluffySphere(0.112, 24, 18, 0.03, 91), furSoft, {
+    pos: [0, -0.092, 0.212], scale: [1.02, 0.64, 0.56], cast: false
+  });
+  const noseY = -0.068;
+  add(head, v2FluffySphere(0.030, 18, 14, 0.02, 93), v2NoseMat(p.nose), {
+    pos: [0, noseY, 0.268], scale: [1.05, 0.80, 0.60], cast: false
+  });
+
+  def.face.noseY = noseY;
+  const face = buildFaceV2(def, head);
+
+  return {
+    root, bodyPivot, torso, headPivot, head, face,
+    armL, armR, legL, legR, tail,
+    ears,
+    extras: {},
+    dims: {
+      hipY, neckY, shoulderY: def.shoulderY, shoulderX: def.armX,
+      torsoTop: 0.578, torsoBottom: 0.240, chestR: 0.194, waistR: 0.190,
+      headY: neckY + headLift,
+      bodyRadius: (y) => profileRadius(bodyProfile, y)
+    },
+    totalHeight: neckY + headLift + ry + 0.03
+  };
+}
+
+const BUILDERS_V2 = {
+  bear: buildBearV2,
+  poodle: buildPoodleV2
+};
+function buildSpeciesV2(def) {
+  const fn = BUILDERS_V2[def.species];
+  if (!fn) throw new Error(`UNKNOWN_SPECIES_V2:${def.species}`);
+  return fn(def);
+}
+const V2_SPECIES = Object.keys(BUILDERS_V2);
 
 
 /* ===================== character-wardrobe.mjs ===================== */
@@ -1718,9 +3049,79 @@ function shellGeometry(dims, yBot, yTop, pad = 0.018, flare = 1.02) {
 }
 
 /* ============================================================
-   의상
+   DESIGN V2 — 니트 스웨터 (기본 의상 1종, 색·무늬만 교체)
+   ============================================================ */
+function knitShellGeo(dims, yBot, yTop, pad = 0.020) {
+  const steps = 20;
+  const pts = [];
+  const at = (y) => (dims.bodyRadius ? dims.bodyRadius(y) : radiusAt(dims, y));
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const y = yBot + (yTop - yBot) * t;
+    // 밑단·어깨는 살짝 조이고 가슴은 넉넉하게(몸통 곡선을 그대로 따른다)
+    const ease = pad * (0.55 + 0.45 * Math.min(1, Math.abs(t - 0.5) * 3.2 + 0.35));
+    pts.push([Math.max(0.02, at(y) + ease), y]);
+  }
+  return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 44);
+}
+function buildKnitOutfit(rig, def, outfitId) {
+  const out = def.outfits[outfitId] ?? def.outfits.office;
+  const knit = out.knit ?? def.outfits.office.knit;
+  const dims = rig.dims;
+
+  const g = new THREE.Group();
+  g.name = `outfit-${outfitId}`;
+  rig.torso.add(g);
+
+  const shellMat = v2KnitMat(knit);
+  shellMat.side = THREE.DoubleSide;          // 목·밑단 안쪽이 비쳐 보이지 않게
+  const ribMat = v2RibMat(out.rib ?? knit.pattern);
+
+  const yBot = dims.torsoBottom - 0.008;
+  const yTop = (dims.neckY ?? dims.torsoTop) - 0.012;
+  const at = (y) => (dims.bodyRadius ? dims.bodyRadius(y) : radiusAt(dims, y));
+  // 몸통 둘레/높이 비율 — 니트 무늬가 원통에서 찌그러지지 않게 텍스처에 전달
+  const circ = 2 * Math.PI * at(yBot + (yTop - yBot) * 0.55);
+  const spec = { ...knit, aspect: circ / Math.max(0.05, yTop - yBot) };
+  const knitMat = v2KnitMat(spec);
+  knitMat.side = THREE.DoubleSide;
+
+  const shell = new THREE.Mesh(knitShellGeo(dims, yBot, yTop, knit.pad ?? 0.020), knitMat);
+  shell.castShadow = true;
+  shell.receiveShadow = false;
+  g.add(shell);
+
+  /* 고무단 — 밑단 · 목 */
+  const hemY = yBot + 0.004;
+  const hemR = Math.max(0.05, at(yBot + 0.040) + 0.016);
+  add(g, torusGeo(hemR, 0.023, Math.PI * 2, 10, 44), ribMat, {
+    pos: [0, hemY, 0], rot: [Math.PI / 2, 0, 0]
+  });
+  add(g, torusGeo(Math.max(0.055, at(yTop) + 0.012), 0.032, Math.PI * 2, 10, 40), ribMat, {
+    pos: [0, yTop + 0.004, 0], rot: [Math.PI / 2, 0, 0]
+  });
+
+  /* 소매 — 니트 조끼라 소매는 없다. 어깨에 고무단을 둘러 암홀을 마감한다. */
+  for (const arm of [rig.armL, rig.armR]) {
+    if (!arm) continue;
+    const holder = arm.userData?.inner ?? arm;
+    add(holder, torusGeo(0.056, 0.017, Math.PI * 2, 10, 26), ribMat, {
+      pos: [0, -0.020, 0], rot: [Math.PI / 2, 0, 0]
+    });
+  }
+
+  return { group: g, headGear: null, outfit: out };
+}
+
+/* ============================================================
+   의상 (V1 4종 — 그대로 보존)
    ============================================================ */
 function buildOutfit(rig, def, outfitId) {
+  // DESIGN V2 — 니트 한 벌로 간다(기본 업무복 집중). V1 코드는 buildOutfitV1 에 보존.
+  if (def.design === 'v2') return buildKnitOutfit(rig, def, outfitId);
+  return buildOutfitV1(rig, def, outfitId);
+}
+function buildOutfitV1(rig, def, outfitId) {
   const out = def.outfits[outfitId] ?? def.outfits.office;
   const dims = rig.dims;
   const g = new THREE.Group();
@@ -2759,9 +4160,10 @@ function propFor(def) {
 function makeLabel(def, cls = '') {
   const el = document.createElement('div');
   el.className = `tag ${cls}`;
+  const v2 = def.design === 'v2' ? '<span class="tag-v2">V2</span>' : '';
   el.innerHTML = `
     <span class="tag-dot" style="--c:${def.color}"></span>
-    <span class="tag-name">${def.name}<em>${def.role}</em></span>
+    <span class="tag-name">${def.name}<em>${def.role}</em>${v2}</span>
     <span class="tag-sub">${def.animalEmoji} ${def.animal}</span>`;
   labelsEl.appendChild(el);
   return el;
@@ -3292,6 +4694,9 @@ setInterval(updateHud, 500);
 frame();
 
 window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length ?? null });
+// 검토용 디버그 훅(읽기 전용) — 파츠별 draw call·재질 확인
+window.__scene = scene;
+window.__THREE = THREE;
 window.__dbg = () => ({ camPos: camera.position.toArray().map(n=>+n.toFixed(2)), target: controls.target.toArray().map(n=>+n.toFixed(2)), fov: camera.fov, aspect: +camera.aspect.toFixed(3), box: fitBox ? [fitBox.min.toArray().map(n=>+n.toFixed(2)), fitBox.max.toArray().map(n=>+n.toFixed(2))] : null });
 window.__preview = {
   setView: (v) => { P.view = v; rebuild(); },

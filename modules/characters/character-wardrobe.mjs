@@ -11,6 +11,7 @@ import {
   add, sphereGeo, capsuleGeo, cylinderGeo, coneGeo, torusGeo, boxGeo,
   clothMat, furMat, metalMat, glowMat, glossyMat, shade
 } from './character-kit.mjs';
+import { v2KnitMat, v2RibMat } from './character-materials.mjs';
 
 /* 몸통 반지름 근사 — 의상 셸·무늬 배치용 */
 function radiusAt(dims, y) {
@@ -45,9 +46,81 @@ function shellGeometry(dims, yBot, yTop, pad = 0.018, flare = 1.02) {
 }
 
 /* ============================================================
-   의상
+   DESIGN V2 — 니트 스웨터 (기본 의상 1종, 색·무늬만 교체)
+   ============================================================ */
+function knitShellGeo(dims, yBot, yTop, pad = 0.020) {
+  const steps = 20;
+  const pts = [];
+  const at = (y) => (dims.bodyRadius ? dims.bodyRadius(y) : radiusAt(dims, y));
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const y = yBot + (yTop - yBot) * t;
+    // 밑단·어깨는 살짝 조이고 가슴은 넉넉하게(몸통 곡선을 그대로 따른다)
+    const ease = pad * (0.55 + 0.45 * Math.min(1, Math.abs(t - 0.5) * 3.2 + 0.35));
+    pts.push([Math.max(0.02, at(y) + ease), y]);
+  }
+  return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 44);
+}
+
+export function buildKnitOutfit(rig, def, outfitId) {
+  const out = def.outfits[outfitId] ?? def.outfits.office;
+  const knit = out.knit ?? def.outfits.office.knit;
+  const dims = rig.dims;
+
+  const g = new THREE.Group();
+  g.name = `outfit-${outfitId}`;
+  rig.torso.add(g);
+
+  const shellMat = v2KnitMat(knit);
+  shellMat.side = THREE.DoubleSide;          // 목·밑단 안쪽이 비쳐 보이지 않게
+  const ribMat = v2RibMat(out.rib ?? knit.pattern);
+
+  const yBot = dims.torsoBottom - 0.008;
+  const yTop = (dims.neckY ?? dims.torsoTop) - 0.012;
+  const at = (y) => (dims.bodyRadius ? dims.bodyRadius(y) : radiusAt(dims, y));
+  // 몸통 둘레/높이 비율 — 니트 무늬가 원통에서 찌그러지지 않게 텍스처에 전달
+  const circ = 2 * Math.PI * at(yBot + (yTop - yBot) * 0.55);
+  const spec = { ...knit, aspect: circ / Math.max(0.05, yTop - yBot) };
+  const knitMat = v2KnitMat(spec);
+  knitMat.side = THREE.DoubleSide;
+
+  const shell = new THREE.Mesh(knitShellGeo(dims, yBot, yTop, knit.pad ?? 0.020), knitMat);
+  shell.castShadow = true;
+  shell.receiveShadow = false;
+  g.add(shell);
+
+  /* 고무단 — 밑단 · 목 */
+  const hemY = yBot + 0.004;
+  const hemR = Math.max(0.05, at(yBot + 0.040) + 0.016);
+  add(g, torusGeo(hemR, 0.023, Math.PI * 2, 10, 44), ribMat, {
+    pos: [0, hemY, 0], rot: [Math.PI / 2, 0, 0]
+  });
+  add(g, torusGeo(Math.max(0.055, at(yTop) + 0.012), 0.032, Math.PI * 2, 10, 40), ribMat, {
+    pos: [0, yTop + 0.004, 0], rot: [Math.PI / 2, 0, 0]
+  });
+
+  /* 소매 — 니트 조끼라 소매는 없다. 어깨에 고무단을 둘러 암홀을 마감한다. */
+  for (const arm of [rig.armL, rig.armR]) {
+    if (!arm) continue;
+    const holder = arm.userData?.inner ?? arm;
+    add(holder, torusGeo(0.056, 0.017, Math.PI * 2, 10, 26), ribMat, {
+      pos: [0, -0.020, 0], rot: [Math.PI / 2, 0, 0]
+    });
+  }
+
+  return { group: g, headGear: null, outfit: out };
+}
+
+/* ============================================================
+   의상 (V1 4종 — 그대로 보존)
    ============================================================ */
 export function buildOutfit(rig, def, outfitId) {
+  // DESIGN V2 — 니트 한 벌로 간다(기본 업무복 집중). V1 코드는 buildOutfitV1 에 보존.
+  if (def.design === 'v2') return buildKnitOutfit(rig, def, outfitId);
+  return buildOutfitV1(rig, def, outfitId);
+}
+
+export function buildOutfitV1(rig, def, outfitId) {
   const out = def.outfits[outfitId] ?? def.outfits.office;
   const dims = rig.dims;
   const g = new THREE.Group();

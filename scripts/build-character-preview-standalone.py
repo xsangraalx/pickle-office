@@ -11,9 +11,12 @@ import re, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ORDER = [
     "character-kit.mjs",
+    "character-materials.mjs",
     "character-defs.mjs",
     "character-face.mjs",
+    "character-face-v2.mjs",
     "species.mjs",
+    "species-v2.mjs",
     "character-wardrobe.mjs",
     "character-builder.mjs",
     "character-animator.mjs",

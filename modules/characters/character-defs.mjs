@@ -60,20 +60,41 @@ export const CHARACTERS = Object.freeze([
     animal: '곰',
     animalEmoji: '🐻',
     species: 'bear',
-    tagline: '다정한 결재자, 마을의 중심',
-    silhouette: '넓은 어깨의 배 모양 몸통 + 동그란 귀 두 개 + 빨간 목도리',
-    signature: '빨간 니트 목도리',
-    palette: { body: '#C98A4B', bodyDark: '#B3743B', belly: '#F3DCC0', inner: '#E9C69E', nose: '#4A3327', accent: '#D94F3D' },
+    design: 'v2',
+    tagline: '포근한 결재자, 마을의 중심',
+    silhouette: '큰 둥근 머리 + 도톰한 볼살 + 짧은 팔다리 · 크림·코랄 사슴 니트',
+    signature: '크림·코랄 사슴 패턴 니트',
+    palette: { body: '#FFFCF2', bodyDark: '#F0E7D9', belly: '#FFF9EF', inner: '#F3B7BD', nose: '#2A211D', accent: '#D9776A' },
     ...BASE,
-    scale: 1.08,
-    head: { r: 0.36, squashY: 0.95 },
-    face: { eyeGap: 0.27, eyeY: 0.10, eyeSize: 0.064, eyeShape: 'round', brow: 0.022, mouth: 0.17 },
-    build: { bodyW: 0.5, bodyH: 0.56, shoulder: 0.34, waist: 0.36, bellyOut: 1.06 },
+    scale: 1.22,
+    head: { r: 0.30, squashY: 0.95, scale: [1.15, 0.95, 1.06] },
+    face: { eyeGap: 0.40, eyeY: -0.005, eyeSize: 0.073, eyeShape: 'round', brow: 0.010, mouth: 0.112, mouthY: -0.142, mouthZ: 0.303 },
+    eye: { irisTop: '#2E4A60', irisBottom: '#7FA8C4', pupil: 'rgba(16,22,30,0.92)', rim: '#2C3A45' },
+    blushColor: '#F2919B',
+    lineColor: '#4A342C',
+    hipY: 0.225,
+    neckY: 0.585,
+    headLift: 0.262,
+    armX: 0.218,
+    shoulderY: 0.470,
+    build: { bodyW: 0.42, bodyH: 0.40, shoulder: 0.20, waist: 0.40, bellyOut: 1.02 },
     outfits: {
-      office: { color: '#2F3B59', trim: '#C9A24B', style: 'blazer', head: null },
-      casual: { color: '#EFE1C9', trim: '#C98A4B', style: 'hoodie', head: null },
-      pajama: { color: '#AFC6E8', trim: '#F3DCC0', style: 'pajama', head: 'nightcap' },
-      season: { color: '#6E4530', trim: '#D94F3D', style: 'coat', head: 'earmuffs' }
+      office: {
+        color: '#F3E7CF', trim: '#D9776A', style: 'knit', head: null, rib: '#DE8B7C',
+        knit: { base: '#F4E9D3', pattern: '#D3746A', motif: 'deer', repeatX: 4, seed: 3 }
+      },
+      casual: {
+        color: '#EDE3CF', trim: '#8FA98B', style: 'knit', head: null, rib: '#9CB193',
+        knit: { base: '#EEE5D3', pattern: '#7E9A7B', motif: 'deer', repeatX: 5, seed: 11 }
+      },
+      pajama: {
+        color: '#DCE5F1', trim: '#8FA8CE', style: 'knit', head: null, rib: '#A8BEDC',
+        knit: { base: '#E3EAF4', pattern: '#8AA3C9', motif: 'dots', repeatX: 9, seed: 5 }
+      },
+      season: {
+        color: '#F0D9D0', trim: '#B4574C', style: 'knit', head: null, rib: '#C06B5C',
+        knit: { base: '#F2DED2', pattern: '#AE574C', motif: 'deer', repeatX: 4, seed: 7 }
+      }
     },
     props: { signature: 'stamp', alt: ['briefcase', 'clipboard'] },
     propLabel: '결재 도장',
@@ -150,20 +171,41 @@ export const CHARACTERS = Object.freeze([
     animal: '푸들',
     animalEmoji: '🐩',
     species: 'poodle',
+    design: 'v2',
     tagline: '카메라를 든 콘텐츠 요정',
-    silhouette: '곱슬 털 뭉치 + 축 처진 긴 귀 + 폼폼 꼬리 (가장 작은 키)',
-    signature: '파란 목걸이 · 분홍 리본',
-    palette: { body: '#F7E8D7', bodyDark: '#E3CFB6', belly: '#FFF7EA', inner: '#F0B9C4', nose: '#5C4033', accent: '#E08AA6' },
+    silhouette: '몽글몽글한 곱슬털 + 처진 긴 귀 + 폼폼 꼬리 · 파스텔 핑크 니트',
+    signature: '파스텔 핑크 니트 · 곱슬 왕관',
+    palette: { body: '#FFFCF6', bodyDark: '#F6ECDC', curl: '#F8F0E2', belly: '#FFFDF8', inner: '#F2B6BE', nose: '#4A342C', accent: '#E08AA6' },
     ...BASE,
-    scale: 0.96,
-    head: { r: 0.335, squashY: 0.94 },
-    face: { eyeGap: 0.245, eyeY: 0.065, eyeSize: 0.065, eyeShape: 'round', brow: 0.015, mouth: 0.13 },
-    build: { bodyW: 0.44, bodyH: 0.42, shoulder: 0.29, waist: 0.3 },
+    scale: 1.10,
+    head: { r: 0.290, squashY: 1.0, scale: [1.07, 1.0, 1.03] },
+    face: { eyeGap: 0.40, eyeY: -0.005, eyeSize: 0.066, eyeShape: 'round', brow: 0.009, mouth: 0.092, mouthY: -0.122, mouthZ: 0.262 },
+    eye: { irisTop: '#3A2618', irisBottom: '#A9784F', pupil: 'rgba(20,12,8,0.92)', rim: '#3A2A1F' },
+    blushColor: '#F39BAB',
+    lineColor: '#4A342C',
+    hipY: 0.215,
+    neckY: 0.570,
+    headLift: 0.250,
+    armX: 0.200,
+    shoulderY: 0.455,
+    build: { bodyW: 0.38, bodyH: 0.36, shoulder: 0.18, waist: 0.36, bellyOut: 1.0 },
     outfits: {
-      office: { color: '#E08AA6', trim: '#FFF7EA', style: 'jacket', head: 'ribbon' },
-      casual: { color: '#6C8EBF', trim: '#F7E8D7', style: 'overalls', head: 'cap' },
-      pajama: { color: '#F3C9D8', trim: '#FFF7EA', style: 'pajama', head: 'nightcap' },
-      season: { color: '#B9718A', trim: '#F7E8D7', style: 'coat', head: 'earmuffs' }
+      office: {
+        color: '#F7D9DE', trim: '#E293A6', style: 'knit', head: null, rib: '#E39FAF',
+        knit: { base: '#F9DCE1', pattern: '#E79CAF', motif: 'dots', repeatX: 9, seed: 21 }
+      },
+      casual: {
+        color: '#F6E3D8', trim: '#D8A98C', style: 'knit', head: null, rib: '#E0B49B',
+        knit: { base: '#F8E7DC', pattern: '#DFAF92', motif: 'dots', repeatX: 8, seed: 23 }
+      },
+      pajama: {
+        color: '#DCE6F2', trim: '#A9BFD9', style: 'knit', head: null, rib: '#B6C9DF',
+        knit: { base: '#E4ECF6', pattern: '#A9BFD9', motif: 'dots', repeatX: 9, seed: 25 }
+      },
+      season: {
+        color: '#F0C9D2', trim: '#C8798E', style: 'knit', head: null, rib: '#D08A9C',
+        knit: { base: '#F3D2D9', pattern: '#C8798E', motif: 'deer', repeatX: 4, seed: 27 }
+      }
     },
     props: { signature: 'camera', alt: ['phone', 'cup'] },
     propLabel: '촬영 카메라',

@@ -20,6 +20,7 @@ import {
   furMat, glossyMat, glowMat, metalMat, shellMat
 } from './character-kit.mjs';
 import { buildFace, buildVisorFace } from './character-face.mjs';
+import { buildSpeciesV2 } from './species-v2.mjs';
 
 /* ---------- 공통 부품 ---------- */
 function limbPivot(parent, x, y, z, r, len, mat, opts = {}) {
@@ -569,6 +570,8 @@ const BUILDERS = {
 };
 
 export function buildSpecies(def) {
+  // DESIGN V2 (곰뎅·꼬미) — 전용 빌더로 분기. V1 6종은 그대로 둔다.
+  if (def.design === 'v2') return buildSpeciesV2(def);
   const fn = BUILDERS[def.species];
   if (!fn) throw new Error(`UNKNOWN_SPECIES:${def.species}`);
   return fn(def);

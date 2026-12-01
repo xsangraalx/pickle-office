@@ -172,9 +172,10 @@ function propFor(def) {
 function makeLabel(def, cls = '') {
   const el = document.createElement('div');
   el.className = `tag ${cls}`;
+  const v2 = def.design === 'v2' ? '<span class="tag-v2">V2</span>' : '';
   el.innerHTML = `
     <span class="tag-dot" style="--c:${def.color}"></span>
-    <span class="tag-name">${def.name}<em>${def.role}</em></span>
+    <span class="tag-name">${def.name}<em>${def.role}</em>${v2}</span>
     <span class="tag-sub">${def.animalEmoji} ${def.animal}</span>`;
   labelsEl.appendChild(el);
   return el;
@@ -705,6 +706,9 @@ setInterval(updateHud, 500);
 frame();
 
 window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length ?? null });
+// 검토용 디버그 훅(읽기 전용) — 파츠별 draw call·재질 확인
+window.__scene = scene;
+window.__THREE = THREE;
 window.__dbg = () => ({ camPos: camera.position.toArray().map(n=>+n.toFixed(2)), target: controls.target.toArray().map(n=>+n.toFixed(2)), fov: camera.fov, aspect: +camera.aspect.toFixed(3), box: fitBox ? [fitBox.min.toArray().map(n=>+n.toFixed(2)), fitBox.max.toArray().map(n=>+n.toFixed(2))] : null });
 window.__preview = {
   setView: (v) => { P.view = v; rebuild(); },
