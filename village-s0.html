@@ -2846,8 +2846,8 @@ function overviewPose() {
   const aspect = Math.max(0.2, camera.aspect);
   const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
   const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-  const radius = 46;
-  const margin = 1.08;
+  const radius = 42;
+  const margin = 1.06;
   const dist = radius * margin / Math.sin(Math.min(vHalf, hHalf));
   const dir = new THREE.Vector3(0, 0.92, 0.98).normalize();
   const tgt = new THREE.Vector3(0, 1.4, 0);
@@ -4054,6 +4054,30 @@ function perfTick(now) {
   perf.frames.push(dt);
   if (now - perf.start >= perf.seconds * 1000) perfStop();
 }
+/* DRAW_CALL_WORLD · DRAW_CALL_HQ 계측 (보기 전환 후 자동 기록) */
+const METRICS = {
+  DRAW_CALL_WORLD: null, TRIANGLES_WORLD: null, DRAW_CALL_WORLD_AT: null,
+  DRAW_CALL_HQ: null, TRIANGLES_HQ: null, DRAW_CALL_HQ_AT: null,
+  DRAW_CALL_NOW: null, TRIANGLES_NOW: null, GEOMETRIES: null, TEXTURES: null, PROGRAMS: null
+};
+function captureMetrics() {
+  const st = rendererStats();
+  METRICS.DRAW_CALL_NOW = st.calls;
+  METRICS.TRIANGLES_NOW = st.triangles;
+  METRICS.GEOMETRIES = st.geometries;
+  METRICS.TEXTURES = st.textures;
+  METRICS.PROGRAMS = st.programs;
+  if (S0.view === 'WORLD') {
+    METRICS.DRAW_CALL_WORLD = st.calls;
+    METRICS.TRIANGLES_WORLD = st.triangles;
+    METRICS.DRAW_CALL_WORLD_AT = new Date().toISOString();
+  } else if (selectedId === 'hq') {
+    METRICS.DRAW_CALL_HQ = st.calls;
+    METRICS.TRIANGLES_HQ = st.triangles;
+    METRICS.DRAW_CALL_HQ_AT = new Date().toISOString();
+  }
+}
+
 function rendererStats() {
   const info = renderer.info;
   return {
@@ -4255,6 +4279,7 @@ window.PAV_S0 = {
   measureStart: (s) => perfStart(s),
   measureResult: () => perf.result,
   measureState: () => ({ measuring: perf.measuring, samples: perf.frames.length, result: perf.result }),
+  metrics: METRICS,
   sweepFacade(steps = 96) {
     const g = S0_GROUPS.hq;
     if (!g) return null;
@@ -4779,6 +4804,7 @@ function tick(now) {
   updateDistanceFog();
   renderer.render(scene, camera);
   if (_s0Frame % 20 === 0) { updateS0UI(); updateS0Stats(); }
+  if (_s0Frame % 30 === 0) captureMetrics();
 
   const sec = Math.floor(now / 1000);
   if (sec !== clockSec) { clockSec = sec; paintClock(); }
@@ -4831,6 +4857,7 @@ window.PICKLE_VILLAGE = {
   version11: 'phase1.1-s0',
   s0: () => window.PAV_S0.state(),
   perf: () => rendererStats(),
+  metrics: () => Object.assign({}, METRICS),
   facade: () => Object.assign({}, S0.facadeState)
 };
 </script>
