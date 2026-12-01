@@ -11,9 +11,9 @@ import {
   add, sphereGeo, capsuleGeo, cylinderGeo, coneGeo, torusGeo, boxGeo,
   clothMat, furMat, metalMat, glowMat, glossyMat, shade
 } from './character-kit.mjs';
-import { v2KnitMat, v2RibMat } from './character-materials.mjs';
+import { v2KnitMat, v2RibMat, v2FluffySphere, v2FluffyLathe } from './character-materials.mjs';
 
-/* 몸통 반지름 근사 — 의상 셸·무늬 배치용 */
+/* 몸통 반지름 근사 — 의상 셸·무늬 배치용 (V1 의상 전용) */
 function radiusAt(dims, y) {
   const pts = [
     [dims.torsoBottom, dims.waistR * 0.92],
@@ -62,6 +62,48 @@ function knitShellGeo(dims, yBot, yTop, pad = 0.020) {
   return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 44);
 }
 
+/* ============================================================
+   DESIGN V2.1 — 니트 스웨터 (목도리 · 몸통 · 긴 소매 · 골지 커프)
+   ============================================================ */
+
+/**
+ * 고무단(골지) 띠 — 세로 골을 실제 지오메트리로 새긴다.
+ * 텍스처만으로는 실루엣이 매끈해 보여서, 목도리·밑단·커프에는 골을 진짜로 만든다.
+ */
+function ribbedBandGeo(yBot, yTop, rBot, rTop, opt = {}) {
+  const ribs = opt.ribs ?? 24;
+  const depth = opt.depth ?? 0.006;
+  const seg = opt.seg ?? 120;
+  const belly = opt.belly ?? 0.25;
+  const pts = [];
+  const steps = 6;
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const y = yBot + (yTop - yBot) * t;
+    const r = rBot + (rTop - rBot) * t + Math.sin(Math.PI * t) * belly * 0.01;
+    pts.push([Math.max(0.02, r), y]);
+  }
+  const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    if (r < 1e-4) continue;
+    const a = Math.atan2(z, x);
+    // 위·아래 끝단에서는 골을 죽여 테두리가 톱니처럼 보이지 않게
+    const yv = pos.getY(i);
+    const t = (yv - yBot) / Math.max(1e-5, yTop - yBot);
+    const fade = Math.min(1, Math.min(Math.max(t, 0), 1 - Math.max(t, 0)) * 7);
+    const nr = r + depth * Math.cos(a * ribs) * fade;
+    pos.setX(i, Math.cos(a) * nr);
+    pos.setZ(i, Math.sin(a) * nr);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
+
 export function buildKnitOutfit(rig, def, outfitId) {
   const out = def.outfits[outfitId] ?? def.outfits.office;
   const knit = out.knit ?? def.outfits.office.knit;
@@ -71,41 +113,84 @@ export function buildKnitOutfit(rig, def, outfitId) {
   g.name = `outfit-${outfitId}`;
   rig.torso.add(g);
 
-  const shellMat = v2KnitMat(knit);
-  shellMat.side = THREE.DoubleSide;          // 목·밑단 안쪽이 비쳐 보이지 않게
   const ribMat = v2RibMat(out.rib ?? knit.pattern);
-
-  const yBot = dims.torsoBottom - 0.008;
-  const yTop = (dims.neckY ?? dims.torsoTop) - 0.012;
   const at = (y) => (dims.bodyRadius ? dims.bodyRadius(y) : radiusAt(dims, y));
-  // 몸통 둘레/높이 비율 — 니트 무늬가 원통에서 찌그러지지 않게 텍스처에 전달
-  const circ = 2 * Math.PI * at(yBot + (yTop - yBot) * 0.55);
-  const spec = { ...knit, aspect: circ / Math.max(0.05, yTop - yBot) };
-  const knitMat = v2KnitMat(spec);
-  knitMat.side = THREE.DoubleSide;
 
-  const shell = new THREE.Mesh(knitShellGeo(dims, yBot, yTop, knit.pad ?? 0.020), knitMat);
+  const yBot = dims.sweaterBot ?? (dims.torsoBottom - 0.008);
+  const yTop = dims.sweaterTop ?? (dims.torsoTop - 0.03);
+  const hs = Math.max(0.05, yTop - yBot);
+  const circ = 2 * Math.PI * at(yBot + hs * 0.55) * 1.02;
+
+  /* ------ 몸통 셸 ------ */
+  const knitMat = v2KnitMat({ ...knit, circ, hs });
+  knitMat.side = THREE.DoubleSide;          // 목·밑단 안쪽이 비쳐 보이지 않게
+
+  const shell = new THREE.Mesh(knitShellGeo(dims, yBot, yTop, knit.pad ?? 0.018), knitMat);
   shell.castShadow = true;
   shell.receiveShadow = false;
   g.add(shell);
 
-  /* 고무단 — 밑단 · 목 */
-  const hemY = yBot + 0.004;
-  const hemR = Math.max(0.05, at(yBot + 0.040) + 0.016);
-  add(g, torusGeo(hemR, 0.023, Math.PI * 2, 10, 44), ribMat, {
-    pos: [0, hemY, 0], rot: [Math.PI / 2, 0, 0]
+  /* ------ 두꺼운 골지 터틀넥 목도리 ------ */
+  const cBot = dims.collarBot ?? (yTop - 0.02);
+  const cTop = dims.collarTop ?? (yTop + 0.10);
+  const cR = dims.collarR ?? (at(yTop) + 0.01);
+  const cRT = dims.collarRTop ?? (cR + 0.012);
+  add(g, ribbedBandGeo(cBot, cTop, cR, cRT, { ribs: 42, depth: 0.0042, seg: 168, belly: 0.4 }), ribMat, {
+    cast: true
   });
-  add(g, torusGeo(Math.max(0.055, at(yTop) + 0.012), 0.032, Math.PI * 2, 10, 40), ribMat, {
-    pos: [0, yTop + 0.004, 0], rot: [Math.PI / 2, 0, 0]
+  // 목도리 위 말린 테두리 — 머리가 파묻히는 입구를 마감
+  add(g, torusGeo(cRT * 1.005, 0.018, Math.PI * 2, 12, 54), ribMat, {
+    pos: [0, cTop - 0.002, 0], rot: [Math.PI / 2, 0, 0]
   });
+  // 목도리 아래 이음선(어깨) — 셸과 목도리 사이 단차를 덮는다
+  add(g, ribbedBandGeo(yTop - 0.014, yTop + 0.006, at(yTop) + 0.014, cR * 1.005, {
+    ribs: 24, depth: 0.004, seg: 116, belly: 0
+  }), ribMat, { cast: false });
 
-  /* 소매 — 니트 조끼라 소매는 없다. 어깨에 고무단을 둘러 암홀을 마감한다. */
-  for (const arm of [rig.armL, rig.armR]) {
+  /* ------ 밑단 고무단 ------ */
+  add(g, ribbedBandGeo(yBot - 0.012, yBot + 0.052, at(yBot + 0.02) + 0.026, at(yBot + 0.052) + 0.020, {
+    ribs: 56, depth: 0.0032, seg: 200, belly: 0
+  }), ribMat, { cast: true });
+
+  /* ------ 긴 소매 + 골지 커프 ------ */
+  const sTop = dims.sleeveTop ?? 0.03;
+  const sCuff = dims.sleeveCuff ?? -0.15;
+  const sR0 = dims.sleeveR0 ?? 0.095;
+  const sR1 = dims.sleeveR1 ?? 0.075;
+  const cuffR = dims.cuffR ?? sR1;
+  const cuffH = dims.cuffH ?? 0.045;
+  const sleeveHs = Math.max(0.06, sTop - sCuff);
+  const sleeveCirc = 2 * Math.PI * ((sR0 + sR1) * 0.5);
+  const sleeveMat = v2KnitMat({
+    ...knit,
+    motif: 'plain',
+    circ: sleeveCirc,
+    hs: sleeveHs,
+    band: { at: 0.20, h: 0.035 }
+  });
+  sleeveMat.side = THREE.DoubleSide;
+
+  for (const [arm, side] of [[rig.armL, -1], [rig.armR, 1]]) {
     if (!arm) continue;
     const holder = arm.userData?.inner ?? arm;
-    add(holder, torusGeo(0.056, 0.017, Math.PI * 2, 10, 26), ribMat, {
-      pos: [0, -0.020, 0], rot: [Math.PI / 2, 0, 0]
+    // 암홀 마개 — 팔이 아니라 몸통(스웨터)에 붙어 있어 팔을 들어도 구멍이 드러나지 않는다
+    add(g, v2FluffySphere(sR0 * 0.98, 20, 16, 0.028, 41 + side), sleeveMat, {
+      pos: [side * (dims.shoulderX ?? 0.23) * 0.94, dims.shoulderY ?? 0.5, 0.010],
+      scale: [0.80, 1.02, 0.96]
     });
+    const sg = new THREE.Group();
+    sg.name = `sleeve-${side < 0 ? 'L' : 'R'}`;
+    holder.add(sg);
+    // 소매 통 — 어깨에서 손목까지 부드럽게 좁아지는 니트
+    add(sg, v2FluffyLathe([
+      [0.001, sTop + 0.034], [sR0 * 0.60, sTop + 0.022], [sR0 * 0.92, sTop - 0.004],
+      [sR0, sTop - 0.040], [(sR0 + sR1) * 0.53, sTop - 0.095], [sR1 * 1.03, sCuff + 0.006],
+      [sR1, sCuff - 0.004]
+    ], 30, 0.0035, 17 + side), sleeveMat, { cast: true });
+    // 골지 커프
+    add(sg, ribbedBandGeo(sCuff + 0.004, sCuff - cuffH, sR1 * 1.06, cuffR, {
+      ribs: 22, depth: 0.0035, seg: 96, belly: 0
+    }), ribMat, { cast: true });
   }
 
   return { group: g, headGear: null, outfit: out };

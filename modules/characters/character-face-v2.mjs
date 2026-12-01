@@ -49,7 +49,7 @@ export function buildFaceV2(def, head) {
   const eyeX = f.eyeGap * rx;
   const eyeY = (f.eyeY ?? 0) * ry;
   const mouthY = f.mouthY ?? -0.16;
-  const mouthZ = f.mouthZ ?? surf(0, mouthY, 1).z;
+  const mouthZ = f.mouthZ ?? (f.mouthSurfaceZ ? f.mouthSurfaceZ(mouthY) + 0.002 : surf(0, mouthY, 1).z);
   const mouthW = f.mouth ?? 0.10;
 
   const eyeSpec = def.eye ?? {
@@ -145,7 +145,7 @@ export function buildFaceV2(def, head) {
           [-eyeR * 0.40, -eyeR * 0.03, 0.006],
           [0, eyeR * 0.07, 0.010],
           [eyeR * 0.40, -eyeR * 0.03, 0.006]
-        ], f.brow, 10, 5),
+        ], f.brow * 0.82, 10, 5),
         lineMat
       );
       browMesh.castShadow = false;
@@ -162,22 +162,23 @@ export function buildFaceV2(def, head) {
   const mw = mouthW / 2;
   const mr = Math.max(0.0032, mouthW * 0.045);
 
-  // 기본 — 자연스러운 미소(가는 선, 끝이 살짝 올라감)
+  // 기본 — 곰인형 미소: 가는 선이 양쪽으로 살짝 올라가는 두 아치
   const smile = new THREE.Group();
   smile.name = 'smile';
   mouthGroup.add(smile);
-  const smileMesh = new THREE.Mesh(
-    v2Tube([
-      [-mw, 0.008, 0.004],
-      [-mw * 0.45, -0.012, 0.008],
-      [0, -0.017, 0.009],
-      [mw * 0.45, -0.012, 0.008],
-      [mw, 0.008, 0.004]
-    ], mr, 22, 6),
-    lineMat
-  );
-  smileMesh.castShadow = false;
-  smile.add(smileMesh);
+  for (const s of [-1, 1]) {
+    const arc = new THREE.Mesh(
+      v2Tube([
+        [0, 0.002, 0.008],
+        [s * mw * 0.34, -0.010, 0.010],
+        [s * mw * 0.68, -0.004, 0.010],
+        [s * mw * 0.94, 0.011, 0.006]
+      ], mr * 0.95, 16, 6),
+      lineMat
+    );
+    arc.castShadow = false;
+    smile.add(arc);
+  }
 
   // 기쁨 — 작게 벌린 입 + 혀
   const openMouth = new THREE.Group();
@@ -248,15 +249,16 @@ export function buildFaceV2(def, head) {
   }
 
   /* ---------------- 볼터치 ---------------- */
-  const blushMat = v2BlushMat(def.blushColor ?? '#F2919B', 0.5).clone();
+  const blushMat = v2BlushMat(def.blushColor ?? '#F2919B', 0.72).clone();
   for (const side of [-1, 1]) {
-    const bp = surf(side * eyeX * 1.52, eyeY - eyeR * 2.05, 0.995);
+    const bp = surf(side * eyeX * 1.34, eyeY - eyeR * 1.75, 1.0);
+    bp.z += 0.008;                       // 턱 곡면에 묻히지 않게 살짝 띄운다
     const holder = new THREE.Group();
     holder.position.copy(bp);
     holder.quaternion.copy(faceQuat(bp));
     g.add(holder);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blushMat);
-    m.scale.set(eyeR * 2.5, eyeR * 1.7, 1);
+    m.scale.set(eyeR * 2.9, eyeR * 1.9, 1);
     m.castShadow = false;
     m.renderOrder = 2;
     holder.add(m);
