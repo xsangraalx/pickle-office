@@ -133,3 +133,22 @@ Data 브리지의 `BUILDING_MODULES`는 계약 ID 기준으로 조회한다.
 - `buildingMappingStatus` — 이 문서의 매핑표로 3D↔계약 ID를 확정했으나, 계약 원본의 상태 값은 `pending`(계약 소유자 갱신 필요).
 - Data→Office 어댑터(`office-link.mjs`, 꼬미 보고 dca8047)는 현재 원격 브랜치에 없어 연결하지 않았다. Data 브리지 공개 스냅샷과 Office 브리지를 화면에서 각각 연결했다.
 - 예약 이벤트(`office_05` 브리핑, `system_monitor`, `data_integration source.checked`)는 어댑터 계약 전까지 비활성.
+
+## 9. 최신 모듈 동기화 (VILLAGE-FINAL-SYNC, 커밋 d55d163)
+
+채티 판정(CONDITIONAL PASS)의 병목 지적에 따라 원격을 다시 fetch해 최신 커밋을 병합하고 파사드 내부를 단일 경로로 바꿨다.
+
+| 모듈 | 병합한 원격 | 내용 |
+| --- | --- | --- |
+| Data | `origin/feature/village-data-integration` **dca8047** | DATA-FIX-04(F18 고정 스키마), 공통 계약 미러(e2dbb24), Data→Office 어댑터(`office-link.mjs`) |
+| Office | `origin/feature/village-office-system` **3db726a** | SC-02-A-FIX-02, OFFICE-INTEGRATION(`integration.mjs`·`data-bridge.mjs`·`village-view.mjs`) |
+
+- 파사드는 이제 `createIntegratedOffice()`(Office 통합 진입점)로 업무·상태·승인·알림·브리핑·활동을 한 번에 묶고,
+  `pushToOffice(office.dataBridge, dataBridge, {audience:'public'})`로 **Data → Office 단일 연결 경로**를 사용한다.
+- 합성 데모 값은 F18 규칙대로 `PUBLIC_DEMO_FIXTURE`(고정 스키마)만 사용한다. 임의 객체는 브리지가 거부한다.
+- 번들 재생성: `js/village-integration.js` (179KB).
+- 테스트: `tests/contracts` 1 + `tests/office` 18 + `tests/data` 15 = 34파일 중 **33 통과**.
+  `tests/office/office-integration.test.mjs` 1건은 **곰뎅 브랜치 3db726a 자체에서도 동일하게 실패**한다
+  (`승인 요청 알림이 뷰에 보인다` assert). 통합 병합으로 생긴 문제가 아니며, Office 담당 수정 대상이다.
+- 브라우저 재검증(커밋 d55d163): 공개 모드·합성 데모 양쪽 콘솔 오류 0건, 승인 배지 `—`/`1`,
+  `dataOfficeLink accepted=true`, 자체 점검 15/15, draw 73(내부).
