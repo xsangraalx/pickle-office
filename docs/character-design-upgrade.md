@@ -179,6 +179,10 @@ offline → offline        unknown → neutral
 - 화면 4종: **라인업**(6명 비교) / **개별 보기**(360° 회전 + 의상·표정·동작·소품 전환) / **의상 4종**(한 명을 4벌로) / **상태 연결**(Office 상태 → 행동 매핑 시뮬레이션)
 - URL 파라미터: `view`, `id`, `outfit`, `expr`, `anim`, `prop`, `chrome=0`(UI 숨김), `shot=1`(스크린샷 고정), `rot`
 - 실행: `character-preview.html`을 정적 서버로 열면 된다(예: `python3 -m http.server`). 외부 의존은 Three.js CDN과 Google Fonts뿐이다.
+- **공유용 단일 파일**: `preview/character-preview.standalone.html` — 모듈을 인라인으로 묶은 자동 생성물이다
+  (`python3 scripts/build-character-preview-standalone.py`). GitHub Pages가 `main`만 서빙하는 동안에도
+  htmlpreview 같은 원격 뷰어에서 브랜치 시안을 바로 열 수 있게 하려는 것이다.
+  생성물이므로 직접 수정하지 말고 원본 모듈을 고친 뒤 다시 빌드한다.
 - HUD에 현재 draw call·삼각형 수를 표시해 성능 예산을 눈으로 확인할 수 있게 했다.
 
 ### 파일 맵

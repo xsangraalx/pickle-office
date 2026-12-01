@@ -1,0 +1,3307 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Pickle Village — 캐릭터 6종 디자인 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --cream:#FBF6EC; --cream2:#F4EBDC; --ink:#2C2721; --ink2:#6B6156;
+    --green:#2F4A3C; --sage:#8FA98B; --gold:#C9A24B; --line:rgba(44,39,33,.12);
+    --shadow:0 18px 40px -28px rgba(44,39,33,.55);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:
+      radial-gradient(120% 90% at 50% -10%, #FFFDF7 0%, #F6F0E2 38%, #E9EEDF 68%, #DCE6D6 100%);
+    color:var(--ink); font-family:'Noto Sans KR', system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+    -webkit-font-smoothing:antialiased; overflow:hidden;
+  }
+  body::after{
+    content:''; position:fixed; inset:0; pointer-events:none;
+    background:radial-gradient(75% 60% at 50% 42%, transparent 55%, rgba(58,74,55,.10) 100%);
+  }
+  #app{position:relative; display:grid; grid-template-columns:286px minmax(0,1fr) 336px; height:100dvh; gap:0;}
+  body.no-chrome #app{display:block; height:100dvh}
+  body.no-chrome #stage{position:absolute; inset:0}
+  body.no-chrome #rail, body.no-chrome #panel, body.no-chrome #stage-top, body.no-chrome #hint, body.no-chrome #hud{display:none}
+
+  /* ---------- 좌측 레일 ---------- */
+  #rail{
+    padding:22px 18px 18px; display:flex; flex-direction:column; gap:14px; min-height:0;
+    background:linear-gradient(180deg, rgba(255,253,247,.86), rgba(247,242,231,.72));
+    border-right:1px solid var(--line); backdrop-filter:blur(6px); z-index:3;
+  }
+  .brand{display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.12em; color:var(--ink2); text-transform:uppercase}
+  .brand b{color:var(--green)}
+  .brand .dot{width:8px; height:8px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 3px rgba(201,162,75,.18)}
+  h1{font-family:'Jua', 'Noto Sans KR', sans-serif; font-weight:400; font-size:27px; line-height:1.24; margin:2px 0 0; letter-spacing:-.01em}
+  h1 em{font-style:normal; color:#C4673F}
+  .lede{margin:0; font-size:12.5px; line-height:1.62; color:var(--ink2)}
+  #roster{display:flex; flex-direction:column; gap:7px; overflow:auto; padding-right:2px; min-height:0}
+  .card{
+    --c:#ccc; display:grid; grid-template-columns:34px 1fr 12px; align-items:center; gap:9px;
+    padding:8px 10px; border-radius:13px; border:1px solid var(--line);
+    background:rgba(255,255,255,.62); cursor:pointer; text-align:left; font:inherit; color:inherit;
+    transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+  }
+  .card:hover{transform:translateX(2px); border-color:color-mix(in srgb, var(--c) 45%, transparent); box-shadow:var(--shadow)}
+  .card.is-active{border-color:var(--c); background:#fff; box-shadow:0 0 0 2px color-mix(in srgb, var(--c) 22%, transparent)}
+  .card-avatar{
+    width:34px; height:34px; border-radius:11px; display:grid; place-items:center; font-size:17px;
+    background:color-mix(in srgb, var(--c) 18%, #fff); border:1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  }
+  .card-txt{display:flex; flex-direction:column; line-height:1.25; min-width:0}
+  .card-txt b{font-size:13.5px; font-weight:700}
+  .card-txt i{font-style:normal; font-size:11px; color:var(--ink2)}
+  .card-go{color:var(--ink2); font-size:13px; opacity:.5}
+  .rail-foot{margin-top:auto; font-size:11px; color:var(--ink2); line-height:1.6; border-top:1px dashed var(--line); padding-top:10px}
+  .rail-foot b{color:var(--green)}
+
+  /* ---------- 무대 ---------- */
+  #stage{position:relative; min-width:0; overflow:hidden}
+  #stage-canvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none}
+  #labels{position:absolute; inset:0; pointer-events:none; z-index:2}
+  .tag{
+    position:absolute; left:0; top:0; display:flex; align-items:center; gap:7px;
+    padding:5px 11px 5px 8px; border-radius:999px; white-space:nowrap;
+    background:rgba(255,253,247,.9); border:1px solid rgba(44,39,33,.1);
+    box-shadow:0 8px 18px -14px rgba(44,39,33,.8); backdrop-filter:blur(3px);
+  }
+  .tag-dot{width:7px; height:7px; border-radius:50%; background:var(--c, #999)}
+  .tag-name{font-size:12.5px; font-weight:700; letter-spacing:-.01em}
+  .tag-name em{font-style:normal; font-weight:500; font-size:10.5px; color:var(--ink2); margin-left:4px}
+  .tag-sub{font-size:10.5px; color:var(--ink2)}
+  .tag.single{padding:6px 14px 6px 10px}
+  .tag.single .tag-name{font-size:14px}
+
+  #stage-top{position:absolute; top:16px; left:18px; right:18px; display:flex; align-items:center; gap:8px; z-index:4}
+  .seg{display:flex; padding:3px; gap:2px; border-radius:999px; background:rgba(255,253,247,.82); border:1px solid var(--line); box-shadow:var(--shadow)}
+  .seg button{
+    font:inherit; font-size:11.5px; padding:6px 12px; border-radius:999px; border:0; background:transparent;
+    color:var(--ink2); cursor:pointer;
+  }
+  .seg button.is-on{background:var(--green); color:#fff}
+  .ghost{
+    font:inherit; font-size:11.5px; padding:8px 13px; border-radius:999px; cursor:pointer; color:var(--ink2);
+    background:rgba(255,253,247,.82); border:1px solid var(--line);
+  }
+  .ghost.is-on{background:var(--gold); border-color:var(--gold); color:#fff}
+  .tag-badge{
+    font-size:10px; padding:2px 7px; border-radius:999px; margin-left:2px;
+    background:#EFE7D8; color:#6B6156; border:1px solid rgba(44,39,33,.12);
+  }
+  .tag-badge[data-kind="unknown"]{background:#F4EDE1; color:#8A7F6E; border-style:dashed}
+  .tag-badge[data-kind="working"]{background:#E4F0E0; color:#3E6B3A; border-color:#BCD3B6}
+  .tag-badge[data-kind="meeting"]{background:#E3ECFA; color:#33538A; border-color:#BCCEEC}
+  .tag-badge[data-kind="waiting"]{background:#FBF0D8; color:#8A6A1E; border-color:#EBD9A9}
+  .tag-badge[data-kind="rest"]{background:#F1E9F7; color:#6B4E8E; border-color:#DCCBE9}
+  .tag-badge[data-kind="offline"]{background:#E7E9EF; color:#596274; border-color:#CBD1DE}
+  .tag-badge[data-kind="blocked"]{background:#FBE6E2; color:#9B4436; border-color:#EFC8C1}
+  .mode-card{display:flex; flex-direction:column; gap:5px; font-size:11.5px; line-height:1.6; color:var(--ink2);
+    background:rgba(201,162,75,.1); border:1px solid rgba(201,162,75,.35); border-radius:10px; padding:10px 12px}
+  .mode-card b{color:#8A5A3B}
+  .mode-card code{font-size:10.5px; background:rgba(44,39,33,.06); padding:1px 4px; border-radius:4px}
+  .result-card dl{margin:0; display:grid; grid-template-columns:64px 1fr; gap:5px 10px; font-size:11.5px}
+  .result-card dt{color:var(--ink2)}
+  .result-card dd{margin:0}
+  .result-card .warn{margin:8px 0 0; font-size:11px; color:#9B4436}
+  .rules{margin:0; padding-left:16px; font-size:11.5px; line-height:1.6; color:var(--ink2)}
+  .rules li{margin-bottom:3px}
+  #hud{
+    position:absolute; right:18px; bottom:16px; z-index:4; font-size:10.5px; color:var(--ink2);
+    padding:5px 10px; border-radius:999px; background:rgba(255,253,247,.7); border:1px solid var(--line);
+    font-variant-numeric:tabular-nums;
+  }
+  #hint{
+    position:absolute; left:50%; bottom:16px; transform:translateX(-50%); z-index:4;
+    font-size:11px; color:var(--ink2); padding:5px 12px; border-radius:999px;
+    background:rgba(255,253,247,.66); border:1px solid var(--line);
+  }
+
+  /* ---------- 우측 패널 ---------- */
+  #panel{
+    border-left:1px solid var(--line); background:linear-gradient(180deg, rgba(255,253,247,.9), rgba(247,242,231,.78));
+    backdrop-filter:blur(6px); overflow:auto; z-index:3;
+  }
+  #panel-body{padding:20px 18px 26px; display:flex; flex-direction:column; gap:13px}
+  #panel h2{font-family:'Jua', sans-serif; font-weight:400; font-size:20px; margin:0; letter-spacing:-.01em}
+  .panel-lede{margin:2px 0 4px; font-size:12px; line-height:1.6; color:var(--ink2)}
+  .who{display:flex; align-items:center; gap:11px}
+  .who-emoji{
+    width:44px; height:44px; border-radius:14px; display:grid; place-items:center; font-size:23px;
+    background:#fff; border:1px solid var(--line); box-shadow:var(--shadow);
+  }
+  .role{font-family:'Noto Sans KR'; font-size:11px; font-weight:700; color:#fff; background:var(--green); padding:2px 7px; border-radius:6px; vertical-align:middle; margin-left:4px}
+  .dept{margin:2px 0 0; font-size:11.5px; color:var(--ink2)}
+  .tagline{margin:0; font-size:12.5px; color:#8A5A3B; background:rgba(201,162,75,.1); border-left:2px solid var(--gold); padding:8px 10px; border-radius:0 8px 8px 0; line-height:1.55}
+  .block h3{margin:0 0 7px; font-size:12px; letter-spacing:.02em; color:var(--green); display:flex; align-items:center; gap:6px}
+  .block h3 small{font-weight:500; color:var(--ink2); font-size:10.5px}
+  .btn-row{display:flex; gap:5px; flex-wrap:wrap}
+  .btn-row button{
+    font:inherit; font-size:11.5px; padding:6px 10px; border-radius:9px; cursor:pointer;
+    border:1px solid var(--line); background:rgba(255,255,255,.7); color:var(--ink2);
+    transition:all .12s ease;
+  }
+  .btn-row button:hover{border-color:var(--sage); color:var(--ink)}
+  .btn-row button.is-on{background:var(--green); border-color:var(--green); color:#fff}
+  .spec dl{margin:0; display:grid; grid-template-columns:64px 1fr; gap:6px 10px; font-size:11.5px; line-height:1.55}
+  .spec dt{color:var(--ink2)}
+  .spec dd{margin:0}
+  .chips{display:flex; gap:4px; align-items:center}
+  .chip{width:15px; height:15px; border-radius:5px; background:var(--c, #ccc); border:1px solid rgba(0,0,0,.12); display:inline-block}
+  .cmp{width:100%; border-collapse:collapse; font-size:11.5px}
+  .cmp th{text-align:left; color:var(--ink2); font-weight:500; font-size:10.5px; padding:0 0 5px; border-bottom:1px solid var(--line)}
+  .cmp td{padding:8px 0; vertical-align:top; line-height:1.5; border-bottom:1px dashed var(--line)}
+  .cmp td:first-child{width:88px; padding-right:8px}
+  .cmp-name{font-weight:700; color:#fff; background:var(--c); padding:1px 7px; border-radius:6px; display:inline-block}
+  .cmp td small{display:block; color:var(--ink2); font-size:10px; margin-top:3px}
+  .note{font-size:11.5px; line-height:1.62; color:var(--ink2); background:rgba(143,169,139,.12); border-radius:10px; padding:10px 12px}
+  .note b{color:var(--green)}
+  .outfit-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+  .outfit-list li{display:grid; grid-template-columns:16px 60px 1fr; gap:8px; align-items:center; font-size:11.5px; padding:8px 10px; background:rgba(255,255,255,.62); border:1px solid var(--line); border-radius:10px}
+  .outfit-list small{color:var(--ink2); font-size:10.5px}
+
+  /* ---------- 스크린샷 모드 ---------- */
+  body.shot, body.shot #app{background:transparent}
+  body.shot .tag{background:rgba(255,253,247,.94)}
+
+  @media (max-width: 1080px){
+    #app{grid-template-columns:236px minmax(0,1fr) 300px}
+    h1{font-size:23px}
+  }
+  @media (max-width: 860px){
+    body{overflow:auto}
+    #app{grid-template-columns:minmax(0,1fr); grid-template-rows:auto 52vh auto; height:auto; min-height:100dvh; overflow-x:hidden}
+    #rail,#stage,#panel{min-width:0; max-width:100vw}
+    #roster{min-width:0}
+    #rail{order:0; border-right:0; border-bottom:1px solid var(--line); padding:14px 14px 10px}
+    #rail h1{font-size:21px}
+    .lede{display:none}
+    #roster{flex-direction:row; overflow-x:auto; gap:6px; padding-bottom:4px}
+    .card{min-width:132px; grid-template-columns:28px 1fr}
+    .card-avatar{width:28px;height:28px;font-size:14px}
+    .card-go{display:none}
+    #stage{order:1; height:58vh}
+    #panel{order:2; border-left:0; border-top:1px solid var(--line); overflow:visible}
+    #hint{display:none}
+    .rail-foot{display:none}
+    .tag{padding:4px 9px 4px 7px; gap:5px}
+    .tag-name{font-size:11.5px}
+    .tag-name em, .tag-sub{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="rail">
+    <div class="brand"><span class="dot"></span><b>Pickle Village</b> · character design</div>
+    <h1>마을 캐릭터 6종<br><em>디자인 시안 v1</em></h1>
+    <p class="lede">동물의 숲처럼 정이 가는 힐링 게임 캐릭터. 6명이 한 줄로 서도 실루엣으로 구분되도록 귀·꼬리·털·체형을 각기 다르게 설계했습니다.</p>
+    <div id="roster"></div>
+    <div class="rail-foot">
+      <b>절차적 모델</b> · 외부 에셋 0개<br>
+      Three.js r161 · 추가 비용 0원<br>
+      <span style="opacity:.7">클릭: 개별 검토 · 드래그: 360° 회전</span>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <canvas id="stage-canvas"></canvas>
+    <div id="labels"></div>
+    <div id="stage-top">
+      <div class="seg">
+        <button data-view="lineup">라인업</button>
+        <button data-view="detail">개별 보기</button>
+        <button data-view="outfits">의상 4종</button>
+        <button data-view="behavior">상태 연결</button>
+      </div>
+      <button class="ghost" id="btn-rotate">360° 자동 회전</button>
+      <button class="ghost" id="btn-reset">시점 초기화</button>
+    </div>
+    <div id="hud"></div>
+    <div id="hint">드래그로 회전 · 스크롤로 확대 · 캐릭터를 눌러 개별 보기</div>
+  </main>
+
+  <aside id="panel"><div id="panel-body"></div></aside>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+/* 자동 생성 번들 — scripts/build-character-preview-standalone.py */
+/* ===================== character-kit.mjs ===================== */
+/**
+ * Pickle AI Village — Character Kit
+ * VILLAGE-CHARACTER-DESIGN | v1.0.0
+ *
+ * 6종 캐릭터를 절차적으로 만드는 공용 도구 모음.
+ * - 외부 모델/텍스처 파일 없이 Three.js r161 기본 지오메트리만 사용한다(추가 비용 0원, 라이선스 이슈 없음).
+ * - 표정·의상·소품이 같은 얼굴/사지 리그를 공유하도록 계약을 고정한다.
+ *
+ * 좌표 규약: 캐릭터는 +Z(정면)를 바라보고, y=0 이 바닥이다. 단위는 대략 1 = 1m(키 1.5 내외).
+ */
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ------------------------------------------------------------
+   0. 색
+   ------------------------------------------------------------ */
+const C = (hex) => new THREE.Color(hex);
+
+/** hex 를 밝기 배율만큼 조정한 새 색 */
+function shade(hex, k) {
+  const c = new THREE.Color(hex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  c.setHSL(hsl.h, hsl.s, Math.max(0, Math.min(1, hsl.l * k)));
+  return c;
+}
+function mix(a, b, t) {
+  return new THREE.Color(a).lerp(new THREE.Color(b), t);
+}
+
+/* ------------------------------------------------------------
+   1. 절차적 텍스처 — 털/천의 결 (외부 이미지 없이 canvas 로 생성)
+   ------------------------------------------------------------ */
+let _plush = null;
+let _weave = null;
+
+function canvasTexture(draw, size = 256) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  draw(ctx, size);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(5, 5);
+  tex.colorSpace = THREE.NoColorSpace;
+  return tex;
+}
+
+/** 털(니트/플러시) 요철 — 범프 전용 그레이스케일 */
+function plushBump() {
+  if (_plush) return _plush;
+  _plush = canvasTexture((ctx, s) => {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 2600; i += 1) {
+      const x = Math.random() * s;
+      const y = Math.random() * s;
+      const r = 1.4 + Math.random() * 2.4;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const v = 118 + Math.random() * 70;
+      g.addColorStop(0, `rgba(${v},${v},${v},0.85)`);
+      g.addColorStop(1, 'rgba(128,128,128,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, 256);
+  return _plush;
+}
+
+/** 천 결 — 아주 옅은 범프 */
+function weaveBump() {
+  if (_weave) return _weave;
+  _weave = canvasTexture((ctx, s) => {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = 'rgba(150,150,150,0.5)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < s; i += 4) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s, i); ctx.stroke();
+    }
+  }, 128);
+  return _weave;
+}
+
+/* ------------------------------------------------------------
+   2. 재질 — 재질 인스턴스는 캐시해서 draw call 과 메모리를 줄인다.
+   ------------------------------------------------------------ */
+const matCache = new Map();
+
+function cached(key, make) {
+  if (!matCache.has(key)) matCache.set(key, make());
+  return matCache.get(key);
+}
+
+/** 플러시 인형 털 */
+function furMat(color, opts = {}) {
+  const bump = opts.bump ?? 0.09;
+  return cached(`fur|${color}|${bump}|${opts.emissive ?? 0}`, () => new THREE.MeshStandardMaterial({
+    color: C(color),
+    roughness: 0.94,
+    metalness: 0,
+    bumpMap: bump > 0 ? plushBump() : null,
+    bumpScale: bump,
+    emissive: new THREE.Color(opts.emissive ?? 0x000000),
+    emissiveIntensity: opts.emissiveIntensity ?? 0
+  }));
+}
+
+/** 의상용 천 */
+function clothMat(color, opts = {}) {
+  return cached(`cloth|${color}|${opts.rough ?? 0.86}`, () => new THREE.MeshStandardMaterial({
+    color: C(color),
+    roughness: opts.rough ?? 0.86,
+    metalness: 0,
+    bumpMap: weaveBump(),
+    bumpScale: 0.018
+  }));
+}
+
+/** 단추·안경테 같은 작은 금속 */
+function metalMat(color = 0xD8B45A, rough = 0.35) {
+  return cached(`metal|${color}|${rough}`, () => new THREE.MeshStandardMaterial({
+    color: C(color), roughness: rough, metalness: 0.85
+  }));
+}
+
+/** 로봇 셸 */
+function shellMat(color, opts = {}) {
+  return cached(`shell|${color}|${opts.rough ?? 0.34}`, () => new THREE.MeshPhysicalMaterial({
+    color: C(color),
+    roughness: opts.rough ?? 0.34,
+    metalness: 0.18,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.28
+  }));
+}
+
+/** 발광(바이저·랜턴) */
+function glowMat(color, intensity = 1.6) {
+  return cached(`glow|${color}|${intensity}`, () => new THREE.MeshStandardMaterial({
+    color: C(color),
+    emissive: C(color),
+    emissiveIntensity: intensity,
+    roughness: 0.4,
+    metalness: 0
+  }));
+}
+
+/** 눈·코처럼 매끈하고 젖은 느낌 */
+function glossyMat(color, rough = 0.18) {
+  return cached(`glossy|${color}|${rough}`, () => new THREE.MeshStandardMaterial({
+    color: C(color), roughness: rough, metalness: 0.05
+  }));
+}
+
+/** 반투명 볼터치 */
+function blushMat(color = 0xF08A93, opacity = 0.55) {
+  return cached(`blush|${color}|${opacity}`, () => new THREE.MeshStandardMaterial({
+    color: C(color),
+    transparent: true,
+    opacity,
+    roughness: 0.9,
+    depthWrite: false,
+    emissive: C(color),
+    emissiveIntensity: 0.18
+  }));
+}
+
+/* ------------------------------------------------------------
+   3. 지오메트리 헬퍼
+   ------------------------------------------------------------ */
+const geoCache = new Map();
+function cachedGeo(key, make) {
+  if (!geoCache.has(key)) geoCache.set(key, make());
+  return geoCache.get(key);
+}
+const sphereGeo = (r = 1, w = 24, h = 18) =>
+  cachedGeo(`s|${r}|${w}|${h}`, () => new THREE.SphereGeometry(r, w, h));
+const capsuleGeo = (r = 0.1, len = 0.2, cap = 6, rad = 14) =>
+  cachedGeo(`c|${r}|${len}|${cap}|${rad}`, () => new THREE.CapsuleGeometry(r, len, cap, rad));
+const cylinderGeo = (rt = 1, rb = 1, h = 1, seg = 20) =>
+  cachedGeo(`cy|${rt}|${rb}|${h}|${seg}`, () => new THREE.CylinderGeometry(rt, rb, h, seg));
+const boxGeo = (x = 1, y = 1, z = 1) =>
+  cachedGeo(`b|${x}|${y}|${z}`, () => new THREE.BoxGeometry(x, y, z));
+
+/** 라운드 박스 — RoundedBox 없이 근사: 구를 축별로 늘린 형태 + 모서리 */
+const torusGeo = (r = 1, tube = 0.1, arc = Math.PI * 2, rad = 8, tub = 24) =>
+  cachedGeo(`t|${r}|${tube}|${arc}|${rad}|${tub}`, () => new THREE.TorusGeometry(r, tube, rad, tub, arc));
+const coneGeo = (r = 0.2, h = 0.4, seg = 16) =>
+  cachedGeo(`co|${r}|${h}|${seg}`, () => new THREE.ConeGeometry(r, h, seg));
+
+/** 프로필(Lathe) 로 만든 몸통 — [[반지름, 높이], ...] 오름차순 */
+function latheGeo(profile, seg = 28) {
+  const key = `l|${seg}|${profile.map((p) => p.join(':')).join(',')}`;
+  return cachedGeo(key, () => {
+    const pts = profile.map(([r, y]) => new THREE.Vector2(Math.max(0.0001, r), y));
+    return new THREE.LatheGeometry(pts, seg);
+  });
+}
+
+/** 평평하게 눌린 구 — 볼·귀·덮개 등에 쓴다 */
+function squashed(geo, sx, sy, sz) {
+  const g = geo.clone();
+  g.scale(sx, sy, sz);
+  return g;
+}
+
+/* ------------------------------------------------------------
+   4. 배치 도우미
+   ------------------------------------------------------------ */
+function add(parent, geo, mat, opt = {}) {
+  const m = new THREE.Mesh(geo, mat);
+  if (opt.pos) m.position.set(opt.pos[0], opt.pos[1], opt.pos[2]);
+  if (opt.rot) m.rotation.set(opt.rot[0], opt.rot[1], opt.rot[2]);
+  if (opt.scale) m.scale.set(opt.scale[0], opt.scale[1], opt.scale[2]);
+  if (opt.name) m.name = opt.name;
+  m.castShadow = opt.cast !== false;
+  m.receiveShadow = opt.receive === true;
+  parent.add(m);
+  return m;
+}
+
+/**
+ * 정적 장식(얼굴·무늬·옷 장식처럼 움직이지 않는 것)을 재질별로 하나의 메시로 합친다.
+ * 캐릭터 1명당 draw call 을 크게 줄이는 장치 — 모바일 예산 근거는 docs 참고.
+ */
+class Batch {
+  constructor() {
+    this.buckets = new Map();
+    this._m = new THREE.Matrix4();
+    this._q = new THREE.Quaternion();
+    this._e = new THREE.Euler();
+    this._v = new THREE.Vector3();
+    this._s = new THREE.Vector3();
+  }
+
+  add(geo, mat, opt = {}) {
+    const key = `${mat.uuid}`;
+    if (!this.buckets.has(key)) this.buckets.set(key, { mat, geos: [] });
+    let g = geo.index ? geo.toNonIndexed() : geo.clone();
+    this._v.set(opt.pos?.[0] ?? 0, opt.pos?.[1] ?? 0, opt.pos?.[2] ?? 0);
+    this._e.set(opt.rot?.[0] ?? 0, opt.rot?.[1] ?? 0, opt.rot?.[2] ?? 0);
+    this._q.setFromEuler(this._e);
+    this._s.set(opt.scale?.[0] ?? 1, opt.scale?.[1] ?? 1, opt.scale?.[2] ?? 1);
+    this._m.compose(this._v, this._q, this._s);
+    g.applyMatrix4(this._m);
+    // mergeGeometries 는 속성 집합이 같은 것만 합친다 — uv/normal 이 없는 지오메트리는 통일
+    if (!g.getAttribute('uv')) {
+      const count = g.getAttribute('position').count;
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    }
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    for (const name of Object.keys(g.attributes)) {
+      if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    }
+    this.buckets.get(key).geos.push(g);
+    return this;
+  }
+
+  /** 합친 결과를 parent 아래에 붙인다. 반환: 생성된 mesh 배열 */
+  flush(parent, castShadow = true) {
+    const meshes = [];
+    for (const { mat, geos } of this.buckets.values()) {
+      if (!geos.length) continue;
+      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = false;
+      parent.add(mesh);
+      meshes.push(mesh);
+    }
+    this.buckets.clear();
+    return meshes;
+  }
+}
+
+/** 구 표면 위의 한 점(정면 +Z 기준) — 얼굴 부품 배치용 */
+function onSphere(r, x, y, inset = 1) {
+  const zz = Math.max(0, r * r - x * x - y * y);
+  return [x, y, Math.sqrt(zz) * inset];
+}
+
+/* ------------------------------------------------------------
+   5. 접지 그림자 — 그림자 맵을 못 쓰는 상황(모바일 저사양)에서도 무게감을 준다
+   ------------------------------------------------------------ */
+let _blob = null;
+function contactShadowTexture() {
+  if (_blob) return _blob;
+  const s = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = s;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  g.addColorStop(0, 'rgba(60,44,32,0.55)');
+  g.addColorStop(0.55, 'rgba(60,44,32,0.22)');
+  g.addColorStop(1, 'rgba(60,44,32,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, s, s);
+  _blob = new THREE.CanvasTexture(cv);
+  _blob.colorSpace = THREE.SRGBColorSpace;
+  return _blob;
+}
+function makeContactShadow(radius = 0.6) {
+  const geo = new THREE.PlaneGeometry(radius * 2.6, radius * 2.6);
+  const mat = new THREE.MeshBasicMaterial({
+    map: contactShadowTexture(),
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.9
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'contact-shadow';
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.006;
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
+
+/* ===================== character-defs.mjs ===================== */
+/**
+ * Pickle AI Village — 캐릭터 6종 정의
+ * VILLAGE-CHARACTER-DESIGN | v1.0.0
+ *
+ * 값의 출처(기존 구조 그대로, 임의 변경 없음):
+ *  - id / 이름 / 직급 / 부서 / 담당 / 대표색 : village.html STAFF (2026-12-01 main 6e9bf5e)
+ *  - 동물 : index.html ACTORS 의 animal 표기 (곰·토끼·로봇·푸들·다람쥐)
+ *  - 버핏의 동물은 기존 데이터에 없어 디자인 시안에서 '부엉이'로 제안한다(교체 가능).
+ *
+ * 디자인 축: 실루엣 / 체형 / 귀·꼬리·털 / 머리장식 / 의상 4종 / 직무 소품 / 표정 5종
+ */
+const OUTFITS = Object.freeze([
+  { id: 'office', name: '업무복', en: 'Office', hint: '마을 출근 모드' },
+  { id: 'casual', name: '일상복', en: 'Casual', hint: '주말·외출 모드' },
+  { id: 'pajama', name: '잠옷', en: 'Pajama', hint: '기숙사·수면 모드' },
+  { id: 'season', name: '계절복', en: 'Winter', hint: '12월 겨울 한정' }
+]);
+const EXPRESSIONS = Object.freeze([
+  { id: 'default', name: '기본', en: 'Neutral' },
+  { id: 'happy', name: '기쁨', en: 'Happy' },
+  { id: 'focus', name: '집중', en: 'Focus' },
+  { id: 'sleepy', name: '졸림', en: 'Sleepy' },
+  { id: 'greet', name: '인사', en: 'Greeting' }
+]);
+
+/** 마을 애니메이션 11종 — 6단계에서 animationHint 로 연결된다. */
+const ANIMATIONS = Object.freeze([
+  { id: 'idle', name: '대기', en: 'Idle', hint: 'idle_activity' },
+  { id: 'walk', name: '걷기', en: 'Walk', hint: 'return_home' },
+  { id: 'sit', name: '앉기', en: 'Sit', hint: 'waiting' },
+  { id: 'type', name: '타이핑', en: 'Typing', hint: 'desk_work' },
+  { id: 'read', name: '독서', en: 'Reading', hint: 'reading' },
+  { id: 'coffee', name: '커피', en: 'Coffee', hint: 'idle_activity' },
+  { id: 'meeting', name: '회의', en: 'Meeting', hint: 'meeting' },
+  { id: 'greet', name: '인사', en: 'Greet', hint: 'idle_activity' },
+  { id: 'rest', name: '휴식', en: 'Rest', hint: 'rest' },
+  { id: 'sleep', name: '수면', en: 'Sleep', hint: 'offline' },
+  { id: 'happy', name: '성취', en: 'Cheer', hint: 'idle_activity' }
+]);
+
+const BASE = {
+  scale: 1,
+  head: { r: 0.4, squashY: 0.94, tiltY: 0 },
+  face: { eyeGap: 0.3, eyeY: 0.05, eyeSize: 0.105, eyeShape: 'round', brow: 0.02, mouth: 0.16 },
+  arms: { r: 0.085, len: 0.2 },
+  legs: { r: 0.1, len: 0.12 }
+};
+const CHARACTERS = Object.freeze([
+  {
+    id: 'gomdeng',
+    name: '곰뎅',
+    role: 'CEO',
+    roleKo: '대표',
+    dept: '경영총괄실',
+    note: '전체 업무 총괄 · 내부 결재',
+    color: '#C98A4B',
+    animal: '곰',
+    animalEmoji: '🐻',
+    species: 'bear',
+    tagline: '다정한 결재자, 마을의 중심',
+    silhouette: '넓은 어깨의 배 모양 몸통 + 동그란 귀 두 개 + 빨간 목도리',
+    signature: '빨간 니트 목도리',
+    palette: { body: '#C98A4B', bodyDark: '#B3743B', belly: '#F3DCC0', inner: '#E9C69E', nose: '#4A3327', accent: '#D94F3D' },
+    ...BASE,
+    scale: 1.08,
+    head: { r: 0.36, squashY: 0.95 },
+    face: { eyeGap: 0.27, eyeY: 0.10, eyeSize: 0.064, eyeShape: 'round', brow: 0.022, mouth: 0.17 },
+    build: { bodyW: 0.5, bodyH: 0.56, shoulder: 0.34, waist: 0.36, bellyOut: 1.06 },
+    outfits: {
+      office: { color: '#2F3B59', trim: '#C9A24B', style: 'blazer', head: null },
+      casual: { color: '#EFE1C9', trim: '#C98A4B', style: 'hoodie', head: null },
+      pajama: { color: '#AFC6E8', trim: '#F3DCC0', style: 'pajama', head: 'nightcap' },
+      season: { color: '#6E4530', trim: '#D94F3D', style: 'coat', head: 'earmuffs' }
+    },
+    props: { signature: 'stamp', alt: ['briefcase', 'clipboard'] },
+    propLabel: '결재 도장',
+    likes: '서류 정리, 따뜻한 코코아'
+  },
+  {
+    id: 'mungchi',
+    name: '뭉치',
+    role: 'COO',
+    roleKo: '운영 총괄',
+    dept: '운영지원실',
+    note: '업무 연속성 · 백업 · 시스템 운영 지원',
+    color: '#9C86D9',
+    animal: '토끼',
+    animalEmoji: '🐰',
+    species: 'rabbit',
+    tagline: '조용하고 야무진 운영의 기둥',
+    silhouette: '긴 귀 두 짝(한쪽은 살짝 접힘) + 홀쭉한 몸 + 동글 꼬리',
+    signature: '라벤더 반다나 · 둥근 안경',
+    palette: { body: '#F2E3CD', bodyDark: '#E4D2B7', belly: '#FBF3E4', inner: '#EFB6BF', nose: '#C98993', accent: '#9C86D9' },
+    ...BASE,
+    scale: 1.04,
+    head: { r: 0.325, squashY: 0.98 },
+    face: { eyeGap: 0.245, eyeY: 0.10, eyeSize: 0.062, eyeShape: 'round', brow: 0.018, mouth: 0.14 },
+    build: { bodyW: 0.38, bodyH: 0.5, shoulder: 0.27, waist: 0.28 },
+    outfits: {
+      office: { color: '#8A78C8', trim: '#FBF3E4', style: 'vest', head: 'glasses' },
+      casual: { color: '#E7DFF7', trim: '#9C86D9', style: 'hoodie', head: 'beanie' },
+      pajama: { color: '#DCD5F1', trim: '#FBF3E4', style: 'pajama', head: 'nightcap' },
+      season: { color: '#6E5FA8', trim: '#F2E3CD', style: 'coat', head: 'beanie' }
+    },
+    props: { signature: 'clipboard', alt: ['tablet', 'cup'] },
+    propLabel: '운영 체크 클립보드',
+    likes: '체크리스트, 백업 파일'
+  },
+  {
+    id: 'chati',
+    name: '채티',
+    role: 'CSO',
+    roleKo: '전략 총괄',
+    dept: '전략기획실',
+    note: '사업전략 · 데이터 분석 · 콘텐츠 기획',
+    color: '#4B8FD6',
+    animal: '로봇',
+    animalEmoji: '🤖',
+    species: 'robot',
+    tagline: '데이터를 읽는 다정한 안드로이드',
+    silhouette: '안테나 + 발 없는 호버 바디 + 파란 바이저 얼굴',
+    signature: '파란 바이저 · 안테나 볼',
+    palette: { body: '#F7F8FA', bodyDark: '#E2E7EF', belly: '#EAF1FA', inner: '#7FD3FF', nose: '#2A3B57', accent: '#4B8FD6' },
+    ...BASE,
+    scale: 1.02,
+    head: { r: 0.36, squashY: 0.92 },
+    face: { eyeGap: 0.235, eyeY: 0.10, eyeSize: 0.059, eyeShape: 'visor', brow: 0, mouth: 0.12 },
+    build: { bodyW: 0.42, bodyH: 0.46, shoulder: 0.28, waist: 0.3 },
+    outfits: {
+      office: { color: '#33538A', trim: '#4B8FD6', style: 'jacket', head: null },
+      casual: { color: '#E9EFF7', trim: '#4B8FD6', style: 'hoodie', head: 'headphones' },
+      pajama: { color: '#C9D8EE', trim: '#7FD3FF', style: 'pajama', head: 'sleepmask' },
+      season: { color: '#4B8FD6', trim: '#F7F8FA', style: 'coat', head: 'earmuffs' }
+    },
+    props: { signature: 'tablet', alt: ['cup', 'chart'] },
+    propLabel: '데이터 태블릿',
+    likes: '정리된 표, 새 커피'
+  },
+  {
+    id: 'kkoomi',
+    name: '꼬미',
+    role: 'CMO',
+    roleKo: '마케팅 총괄',
+    dept: '콘텐츠마케팅부',
+    note: '콘텐츠 마케팅 실무 · 채널 운영',
+    color: '#E08AA6',
+    animal: '푸들',
+    animalEmoji: '🐩',
+    species: 'poodle',
+    tagline: '카메라를 든 콘텐츠 요정',
+    silhouette: '곱슬 털 뭉치 + 축 처진 긴 귀 + 폼폼 꼬리 (가장 작은 키)',
+    signature: '파란 목걸이 · 분홍 리본',
+    palette: { body: '#F7E8D7', bodyDark: '#E3CFB6', belly: '#FFF7EA', inner: '#F0B9C4', nose: '#5C4033', accent: '#E08AA6' },
+    ...BASE,
+    scale: 0.96,
+    head: { r: 0.335, squashY: 0.94 },
+    face: { eyeGap: 0.245, eyeY: 0.065, eyeSize: 0.065, eyeShape: 'round', brow: 0.015, mouth: 0.13 },
+    build: { bodyW: 0.44, bodyH: 0.42, shoulder: 0.29, waist: 0.3 },
+    outfits: {
+      office: { color: '#E08AA6', trim: '#FFF7EA', style: 'jacket', head: 'ribbon' },
+      casual: { color: '#6C8EBF', trim: '#F7E8D7', style: 'overalls', head: 'cap' },
+      pajama: { color: '#F3C9D8', trim: '#FFF7EA', style: 'pajama', head: 'nightcap' },
+      season: { color: '#B9718A', trim: '#F7E8D7', style: 'coat', head: 'earmuffs' }
+    },
+    props: { signature: 'camera', alt: ['phone', 'cup'] },
+    propLabel: '촬영 카메라',
+    likes: '새 원고, 예쁜 사진'
+  },
+  {
+    id: 'porori',
+    name: '포로리',
+    role: '팀장',
+    roleKo: '콘텐츠사업 팀장',
+    dept: '콘텐츠사업부',
+    note: '러닝센터 · 생활건강 · 주식 · 포니크 · 토큰 소진 대행',
+    color: '#7FA86A',
+    animal: '다람쥐',
+    animalEmoji: '🐿️',
+    species: 'squirrel',
+    tagline: '책과 커피를 든 학습 도우미',
+    silhouette: '머리보다 큰 S자 다람쥐 꼬리 + 뾰족 귀 + 앞니',
+    signature: '연둣빛 니트 목도리 · 왕복 꼬리',
+    palette: { body: '#C97A3E', bodyDark: '#B06732', belly: '#F6E3C8', inner: '#E9B98F', nose: '#4A3327', accent: '#7FA86A' },
+    ...BASE,
+    scale: 1.0,
+    head: { r: 0.325, squashY: 0.96 },
+    face: { eyeGap: 0.25, eyeY: 0.10, eyeSize: 0.061, eyeShape: 'round', brow: 0.02, mouth: 0.14 },
+    build: { bodyW: 0.36, bodyH: 0.44, shoulder: 0.24, waist: 0.26 },
+    outfits: {
+      office: { color: '#7FA86A', trim: '#F6E3C8', style: 'vest', head: null },
+      casual: { color: '#D9A05B', trim: '#F6E3C8', style: 'hoodie', head: 'cap' },
+      pajama: { color: '#E7D3B4', trim: '#C97A3E', style: 'pajama', head: 'nightcap' },
+      season: { color: '#B85C3E', trim: '#F6E3C8', style: 'coat', head: 'beanie' }
+    },
+    props: { signature: 'book', alt: ['acorn', 'cup'] },
+    propLabel: '학습 노트',
+    likes: '도토리, 새로 배운 것'
+  },
+  {
+    id: 'buffett',
+    name: '버핏',
+    role: 'CIO',
+    roleKo: '투자 리서치 총괄',
+    dept: '주식연구소',
+    note: '투자 리서치 · 포트폴리오 (매매 권한 없음)',
+    color: '#3F5FBF',
+    animal: '부엉이',
+    animalEmoji: '🦉',
+    species: 'owl',
+    tagline: '밤을 새우는 신중한 리서처',
+    silhouette: '달걀형 몸 + 커다란 얼굴 원판 + 귀깃 + 날개 팔 (동물 미정 → 시안 제안)',
+    signature: '남색 깃 · 반달 안경 · 금색 눈',
+    palette: { body: '#41598F', bodyDark: '#334776', belly: '#F3E7D2', inner: '#E5A21C', nose: '#E0A64B', accent: '#3F5FBF' },
+    ...BASE,
+    scale: 1.02,
+    head: { r: 0.36, squashY: 0.98 },
+    face: { eyeGap: 0.255, eyeY: 0.0, eyeSize: 0.0658, eyeShape: 'owl', brow: 0.02, mouth: 0.1 },
+    build: { bodyW: 0.46, bodyH: 0.54, shoulder: 0.3, waist: 0.34 },
+    outfits: {
+      office: { color: '#3F5FBF', trim: '#E5A21C', style: 'vest', head: 'glasses' },
+      casual: { color: '#6B79A8', trim: '#F3E7D2', style: 'hoodie', head: null },
+      pajama: { color: '#2B3350', trim: '#E5A21C', style: 'pajama', head: 'nightcap' },
+      season: { color: '#C4553F', trim: '#F3E7D2', style: 'coat', head: 'beanie' }
+    },
+    props: { signature: 'chart', alt: ['magnifier', 'cup'] },
+    propLabel: '리서치 차트',
+    likes: '조용한 밤, 오래된 차트'
+  }
+]);
+const byId = (id) => CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0];
+
+
+/* ===================== character-face.mjs ===================== */
+/**
+ * Pickle AI Village — 표정 파츠 빌더
+ * VILLAGE-CHARACTER-DESIGN | v1.0.0
+ *
+ * 같은 얼굴 리그로 5가지 표정(기본·기쁨·집중·졸림·인사)을 만든다.
+ * 표정은 '눈/눈썹/입/볼터치' 파츠의 visible 과 미세 회전만 바꾼다(메시 재생성 없음).
+ */
+
+
+const EYE_DARK = '#2A1D16';
+const EYE_IRIS = '#4A3226';
+const MOUTH_IN = '#9C5252';
+const TONGUE = '#E6838C';
+
+/**
+ * @param {object} def 캐릭터 정의
+ * @param {THREE.Group} head 머리 그룹(원점 = 머리 중심)
+ * @returns {object} 표정 파츠 참조
+ */
+function buildFace(def, head) {
+  const r = def.head.r;
+  const f = def.face;
+  const pal = def.palette;
+
+  const g = new THREE.Group();
+  g.name = 'face';
+  head.add(g);
+
+  const eyeSize = f.eyeSize;
+  const eyeY = f.eyeY * r;
+  const eyeGap = f.eyeGap * r;
+  const mouthY = eyeY - eyeSize * 2.9;
+  const mouthZ = Math.sqrt(Math.max(0.01, r * r - mouthY * mouthY)) * 0.985;
+
+  const parts = {
+    eyes: [],
+    brows: [],
+    mouth: {},
+    blush: [],
+    openEyes: [],
+    happyEyes: [],
+    closedEyes: [],
+    sleepyLids: []
+  };
+
+  /* ---------- 눈 ---------- */
+  for (const side of [-1, 1]) {
+    const x = side * eyeGap;
+    const z = Math.sqrt(Math.max(0.01, r * r - x * x - eyeY * eyeY)) * 0.965;
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(x, eyeY, z);
+    eyeGroup.name = `eye-${side < 0 ? 'L' : 'R'}`;
+    g.add(eyeGroup);
+
+    /* 뜬 눈 */
+    const open = new THREE.Group();
+    open.name = 'open';
+    eyeGroup.add(open);
+
+    if (f.eyeShape === 'owl') {
+      add(open, sphereGeo(1, 20, 16), glossyMat(pal.inner, 0.3), {
+        pos: [0, 0, 0], scale: [eyeSize * 0.86, eyeSize * 0.86, eyeSize * 0.5]
+      });
+      add(open, sphereGeo(1, 16, 14), glossyMat('#1B1712', 0.1), {
+        pos: [0, 0, eyeSize * 0.3], scale: [eyeSize * 0.6, eyeSize * 0.66, eyeSize * 0.42]
+      });
+      add(open, sphereGeo(1, 10, 10), glossyMat('#FFFFFF', 0.05), {
+        pos: [side * -eyeSize * 0.2, eyeSize * 0.26, eyeSize * 0.62], scale: [eyeSize * 0.2, eyeSize * 0.22, eyeSize * 0.16], cast: false
+      });
+    } else {
+      add(open, sphereGeo(1, 20, 16), glossyMat(EYE_DARK, 0.2), {
+        scale: [eyeSize * 0.96, eyeSize * 1.16, eyeSize * 0.5]
+      });
+      // 하이라이트 두 개 — 위·왼쪽 큰 점 + 아래 작은 점
+      add(open, sphereGeo(1, 12, 10), glossyMat('#FFFFFF', 0.04), {
+        pos: [side * -eyeSize * 0.22, eyeSize * 0.38, eyeSize * 0.44],
+        scale: [eyeSize * 0.26, eyeSize * 0.28, eyeSize * 0.16], cast: false
+      });
+      add(open, sphereGeo(1, 10, 8), glossyMat('#FFFFFF', 0.05), {
+        pos: [side * eyeSize * 0.36, -eyeSize * 0.36, eyeSize * 0.4],
+        scale: [eyeSize * 0.12, eyeSize * 0.13, eyeSize * 0.1], cast: false
+      });
+    }
+    parts.openEyes.push(open);
+
+    /* 기쁨 눈 — ∩ 모양 아치 */
+    const happy = new THREE.Group();
+    happy.name = 'happy';
+    happy.visible = false;
+    eyeGroup.add(happy);
+    add(happy, torusGeo(eyeSize * 0.92, eyeSize * 0.2, Math.PI, 8, 16), glossyMat(EYE_DARK, 0.3), {
+      pos: [0, -eyeSize * 0.1, 0]
+    });
+    parts.happyEyes.push(happy);
+
+    /* 감은 눈 — 가는 선 */
+    const closed = new THREE.Group();
+    closed.name = 'closed';
+    closed.visible = false;
+    eyeGroup.add(closed);
+    add(closed, capsuleGeo(eyeSize * 0.13, eyeSize * 1.5, 4, 10), glossyMat(EYE_DARK, 0.35), {
+      pos: [0, 0, 0], rot: [0, 0, Math.PI / 2], scale: [1, 1, 0.6]
+    });
+    parts.closedEyes.push(closed);
+
+    /* 졸린 눈 — 위쪽 눈꺼풀 */
+    const lid = new THREE.Group();
+    lid.name = 'lid';
+    lid.visible = false;
+    eyeGroup.add(lid);
+    add(lid, sphereGeo(1, 18, 14), furMat(pal.body), {
+      pos: [0, eyeSize * 0.62, eyeSize * 0.16],
+      scale: [eyeSize * 1.35, eyeSize * 0.85, eyeSize * 0.62]
+    });
+    add(lid, capsuleGeo(eyeSize * 0.12, eyeSize * 1.25, 4, 10), glossyMat(EYE_DARK, 0.4), {
+      pos: [0, -eyeSize * 0.16, eyeSize * 0.42], rot: [0, 0, Math.PI / 2], scale: [1, 1, 0.7]
+    });
+    parts.sleepyLids.push(lid);
+
+    /* 눈썹 */
+    if (f.brow > 0) {
+      const brow = add(g, capsuleGeo(eyeSize * 0.09, eyeSize * 0.62, 4, 8), furMat(pal.bodyDark), {
+        pos: [x, eyeY + eyeSize * 1.42, z * 0.99],
+        rot: [0, 0, Math.PI / 2 + side * 0.06],
+        scale: [1, 1, 0.45]
+      });
+      brow.userData.baseZ = Math.PI / 2 + side * 0.06;
+      parts.brows.push(brow);
+    }
+
+    parts.eyes.push({ group: eyeGroup, open, happy, closed, lid, side });
+  }
+
+  /* ---------- 입 ---------- */
+  const mouthGroup = new THREE.Group();
+  mouthGroup.position.set(0, mouthY, mouthZ);
+  g.add(mouthGroup);
+
+  const smile = new THREE.Group();
+  smile.name = 'smile';
+  mouthGroup.add(smile);
+  add(smile, torusGeo(f.mouth * 0.62, f.mouth * 0.09, Math.PI, 6, 16), glossyMat(EYE_DARK, 0.4), {
+    pos: [0, f.mouth * 0.18, 0], rot: [0, 0, Math.PI]
+  });
+
+  const openMouth = new THREE.Group();
+  openMouth.name = 'open';
+  openMouth.visible = false;
+  mouthGroup.add(openMouth);
+  add(openMouth, sphereGeo(1, 18, 14), glossyMat(MOUTH_IN, 0.5), {
+    pos: [0, f.mouth * 0.02, 0], scale: [f.mouth * 0.42, f.mouth * 0.42, f.mouth * 0.3]
+  });
+  add(openMouth, sphereGeo(1, 12, 10), glossyMat(TONGUE, 0.45), {
+    pos: [0, -f.mouth * 0.2, f.mouth * 0.14], scale: [f.mouth * 0.24, f.mouth * 0.16, f.mouth * 0.14]
+  });
+
+  const flatMouth = new THREE.Group();
+  flatMouth.name = 'flat';
+  flatMouth.visible = false;
+  mouthGroup.add(flatMouth);
+  add(flatMouth, capsuleGeo(f.mouth * 0.08, f.mouth * 0.7, 4, 8), glossyMat(EYE_DARK, 0.4), {
+    rot: [0, 0, Math.PI / 2], scale: [1, 1, 0.6]
+  });
+
+  const oMouth = new THREE.Group();
+  oMouth.name = 'o';
+  oMouth.visible = false;
+  mouthGroup.add(oMouth);
+  add(oMouth, sphereGeo(1, 14, 12), glossyMat(MOUTH_IN, 0.45), {
+    scale: [f.mouth * 0.26, f.mouth * 0.32, f.mouth * 0.24]
+  });
+
+  /* 고양이 입 — ω */
+  const catMouth = new THREE.Group();
+  catMouth.name = 'cat';
+  catMouth.visible = false;
+  mouthGroup.add(catMouth);
+  for (const s of [-1, 1]) {
+    add(catMouth, torusGeo(f.mouth * 0.26, f.mouth * 0.07, Math.PI, 6, 12), glossyMat(EYE_DARK, 0.4), {
+      pos: [s * f.mouth * 0.26, f.mouth * 0.08, 0], rot: [0, 0, Math.PI]
+    });
+  }
+
+  parts.mouth = { group: mouthGroup, smile, open: openMouth, flat: flatMouth, o: oMouth, cat: catMouth };
+
+  /* ---------- 볼터치 ---------- */
+  for (const side of [-1, 1]) {
+    const x = side * eyeGap * 1.42;
+    const y = eyeY - eyeSize * 1.35;
+    const z = Math.sqrt(Math.max(0.01, r * r - x * x - y * y)) * 0.95;
+    const b = add(g, sphereGeo(1, 14, 10), blushMat('#F2919B', 0.5), {
+      pos: [x, y, z], scale: [eyeSize * 1.25, eyeSize * 0.7, eyeSize * 0.2], cast: false
+    });
+    parts.blush.push(b);
+  }
+
+  parts.group = g;
+  return parts;
+}
+
+/**
+ * 로봇 바이저 — 유리 패널 + 발광 눈/입.
+ * 다른 캐릭터의 얼굴 파츠와 같은 인터페이스(eyes/mouth 그룹)를 돌려준다.
+ */
+function buildVisorFace(def, head) {
+  const r = def.head.r;
+  const f = def.face;
+  const pal = def.palette;
+
+  const g = new THREE.Group();
+  g.name = 'face';
+  head.add(g);
+
+  const visorZ = r * 1.0;
+  const visor = add(g, sphereGeo(1, 30, 22), glossyMat(pal.nose, 0.16), {
+    pos: [0, r * 0.05, r * 0.53],
+    scale: [r * 0.80, r * 0.60, r * 0.50]
+  });
+  visor.name = 'visor';
+
+  // 유리 반사 하이라이트
+  add(g, sphereGeo(1, 16, 12), glossyMat('#FFFFFF', 0.05), {
+    pos: [-r * 0.22, r * 0.26, visorZ * 0.94],
+    scale: [r * 0.22, r * 0.06, r * 0.04], rot: [0, 0, 0.42], cast: false
+  });
+
+  const eyeSize = f.eyeSize;
+  const eyeY = r * 0.13;
+  const eyeGap = f.eyeGap * r * 1.12;
+  const parts = { eyes: [], brows: [], mouth: {}, blush: [], openEyes: [], happyEyes: [], closedEyes: [], sleepyLids: [], visor };
+
+  for (const side of [-1, 1]) {
+    const x = side * eyeGap;
+    const eyeGroup = new THREE.Group();
+    eyeGroup.position.set(x, eyeY, visorZ * 0.985);
+    g.add(eyeGroup);
+
+    const open = new THREE.Group();
+    open.visible = true;
+    eyeGroup.add(open);
+    add(open, sphereGeo(1, 16, 12), glossyMat(pal.inner, 0.15), {
+      scale: [eyeSize * 0.62, eyeSize * 0.92, eyeSize * 0.22], cast: false
+    });
+
+    const happy = new THREE.Group();
+    happy.visible = false;
+    eyeGroup.add(happy);
+    add(happy, torusGeo(eyeSize * 0.7, eyeSize * 0.17, Math.PI, 6, 14), glossyMat(pal.inner, 0.2), {
+      pos: [0, -eyeSize * 0.1, 0], cast: false
+    });
+
+    const closed = new THREE.Group();
+    closed.visible = false;
+    eyeGroup.add(closed);
+    add(closed, capsuleGeo(eyeSize * 0.11, eyeSize * 1.3, 4, 8), glossyMat(pal.inner, 0.25), {
+      rot: [0, 0, Math.PI / 2], cast: false
+    });
+
+    const lid = new THREE.Group();
+    lid.visible = false;
+    eyeGroup.add(lid);
+    add(lid, sphereGeo(1, 14, 10), glossyMat(pal.nose, 0.3), {
+      pos: [0, eyeSize * 0.75, eyeSize * 0.1], scale: [eyeSize * 1.1, eyeSize * 0.6, eyeSize * 0.25], cast: false
+    });
+
+    parts.eyes.push({ group: eyeGroup, open, happy, closed, lid, side });
+    parts.openEyes.push(open);
+    parts.happyEyes.push(happy);
+    parts.closedEyes.push(closed);
+    parts.sleepyLids.push(lid);
+  }
+
+  const mouthGroup = new THREE.Group();
+  mouthGroup.position.set(0, -eyeSize * 1.9, visorZ * 0.95);
+  g.add(mouthGroup);
+
+  const smile = new THREE.Group();
+  mouthGroup.add(smile);
+  add(smile, torusGeo(eyeSize * 0.78, eyeSize * 0.11, Math.PI, 5, 16), glossyMat(pal.inner, 0.2), {
+    pos: [0, eyeSize * 0.16, 0], rot: [0, 0, Math.PI], cast: false
+  });
+
+  const openMouth = new THREE.Group();
+  openMouth.visible = false;
+  mouthGroup.add(openMouth);
+  add(openMouth, sphereGeo(1, 14, 10), glossyMat(pal.inner, 0.25), {
+    scale: [eyeSize * 0.34, eyeSize * 0.4, eyeSize * 0.2], cast: false
+  });
+
+  const flatMouth = new THREE.Group();
+  flatMouth.visible = false;
+  mouthGroup.add(flatMouth);
+  add(flatMouth, capsuleGeo(eyeSize * 0.07, eyeSize * 0.5, 4, 8), glossyMat(pal.inner, 0.25), {
+    rot: [0, 0, Math.PI / 2], cast: false
+  });
+
+  const oMouth = new THREE.Group();
+  oMouth.visible = false;
+  mouthGroup.add(oMouth);
+  add(oMouth, torusGeo(eyeSize * 0.2, eyeSize * 0.07, Math.PI * 2, 5, 14), glossyMat(pal.inner, 0.25), { cast: false });
+
+  parts.mouth = { group: mouthGroup, smile, open: openMouth, flat: flatMouth, o: oMouth, cat: openMouth };
+
+  return parts;
+}
+
+
+/* ===================== species.mjs ===================== */
+/**
+ * Pickle AI Village — 6종 캐릭터 실루엣 빌더
+ * VILLAGE-CHARACTER-DESIGN | v1.0.1
+ *
+ * 6종이 '한눈에' 구분되도록 몸의 뼈대(높이·폭·귀·꼬리)를 각기 다르게 만들고,
+ * 표정과 의상·소품은 공용 리그 위에 얹는다.
+ *  - 곰   : 넓은 배 + 동그란 귀 (묵직한 중심)
+ *  - 토끼 : 긴 귀 + 홀쭉한 몸 (가장 키가 큼)
+ *  - 로봇 : 안테나 + 호버(다리 없음)
+ *  - 푸들 : 곱슬 뭉치 + 처진 귀 (가장 작음)
+ *  - 다람쥐: 몸보다 큰 S 꼬리 + 뾰족 귀
+ *  - 부엉이: 달걀 몸 + 얼굴 원판 + 날개
+ *
+ * 비율 규칙: 머리 2~2.5등신 · 짧고 통통한 팔다리 · 발이 보이는 다리 길이.
+ */
+
+
+/* ---------- 공통 부품 ---------- */
+function limbPivot(parent, x, y, z, r, len, mat, opts = {}) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, y, z);
+  parent.add(pivot);
+  add(pivot, capsuleGeo(r, len, 6, 14), mat, { pos: [0, -len / 2 - r * 0.35, 0] });
+  if (opts.hand !== false) {
+    add(pivot, sphereGeo(r * 1.18, 16, 12), opts.handMat ?? mat, { pos: [0, -len - r * 0.75, 0] });
+  }
+  const hand = new THREE.Group();
+  hand.position.set(0, -len - r * 0.75, 0.02);
+  pivot.add(hand);
+  pivot.userData.hand = hand;
+  pivot.rotation.z = opts.spread ?? 0;
+  return pivot;
+}
+
+function legPivot(parent, x, y, r, len, mat, footMat) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, y, 0);
+  parent.add(pivot);
+  add(pivot, capsuleGeo(r, len, 6, 12), mat, { pos: [0, -len / 2, 0] });
+  add(pivot, sphereGeo(1, 16, 12), footMat ?? mat, {
+    pos: [0, -len - r * 0.2, r * 0.55], scale: [r * 1.2, r * 0.62, r * 1.7]
+  });
+  return pivot;
+}
+
+/* ============================================================
+   1. 곰 — 곰뎅
+   ============================================================ */
+function buildBear(def) {
+  const p = def.palette;
+  const body = furMat(p.body);
+  const dark = furMat(p.bodyDark);
+  const cream = furMat(p.belly);
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const hipY = 0.26;
+  const torso = new THREE.Group();
+  bodyPivot.add(torso);
+
+  const profile = [[0.001, 0.20], [0.20, 0.22], [0.275, 0.34], [0.30, 0.48], [0.295, 0.62], [0.265, 0.74], [0.20, 0.84], [0.001, 0.85]];
+  add(torso, latheGeo(profile, 32), body);
+  add(torso, sphereGeo(1, 24, 18), cream, { pos: [0, 0.44, 0.17], scale: [0.19, 0.23, 0.14], cast: false });
+
+  const legL = legPivot(bodyPivot, -0.135, hipY, 0.098, 0.22, body, dark);
+  const legR = legPivot(bodyPivot, 0.135, hipY, 0.098, 0.22, body, dark);
+
+  const armL = limbPivot(bodyPivot, -0.315, 0.72, 0, 0.086, 0.28, body, { spread: -0.12, handMat: cream });
+  const armR = limbPivot(bodyPivot, 0.315, 0.72, 0, 0.086, 0.28, body, { spread: 0.12, handMat: cream });
+
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.32, -0.27);
+  bodyPivot.add(tail);
+  add(tail, sphereGeo(0.07, 14, 12), cream);
+
+  const neckY = 0.85;
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, neckY, 0);
+  bodyPivot.add(headPivot);
+  const head = new THREE.Group();
+  head.position.set(0, 0.30, 0);
+  headPivot.add(head);
+
+  add(head, sphereGeo(def.head.r, 34, 28), body, { scale: [1.05, def.head.squashY, 0.98] });
+
+  // 주둥이 · 코
+  add(head, sphereGeo(1, 26, 20), cream, { pos: [0, -0.135, 0.245], scale: [0.165, 0.115, 0.125] });
+  add(head, sphereGeo(1, 16, 12), glossyMat(p.nose, 0.18), { pos: [0, -0.105, 0.335], scale: [0.058, 0.044, 0.04] });
+
+  // 귀
+  const earL = new THREE.Group();
+  const earR = new THREE.Group();
+  for (const [g, s] of [[earL, -1], [earR, 1]]) {
+    g.position.set(s * 0.235, 0.245, -0.03);
+    head.add(g);
+    add(g, sphereGeo(0.118, 20, 16), body, { scale: [1, 1, 0.6] });
+    add(g, sphereGeo(0.072, 16, 12), furMat(p.inner), { pos: [0, 0, 0.042], scale: [1, 1, 0.36] });
+  }
+
+  // 목도리(시그니처)
+  const scarf = new THREE.Group();
+  scarf.position.set(0, neckY + 0.005, 0);
+  bodyPivot.add(scarf);
+  add(scarf, torusGeo(0.165, 0.072, Math.PI * 2, 12, 30), furMat(p.accent), { rot: [Math.PI / 2, 0, 0], pos: [0, 0.01, 0] });
+  add(scarf, sphereGeo(1, 16, 14), furMat(p.accent), { pos: [0.085, -0.15, 0.15], scale: [0.075, 0.12, 0.055], rot: [0, 0, 0.18] });
+  add(scarf, sphereGeo(1, 12, 10), furMat(p.accent), { pos: [0.06, -0.26, 0.14], scale: [0.065, 0.07, 0.05], cast: false });
+
+  const face = buildFace(def, head);
+
+  return {
+    root, bodyPivot, torso, headPivot, head, face,
+    armL, armR, legL, legR, tail,
+    ears: [earL, earR],
+    extras: { scarf },
+    dims: { hipY, neckY, shoulderY: 0.72, shoulderX: 0.315, torsoTop: 0.85, torsoBottom: 0.20, chestR: 0.30, waistR: 0.275, headY: neckY + 0.30 },
+    totalHeight: neckY + 0.30 + def.head.r * def.head.squashY
+  };
+}
+
+/* ============================================================
+   2. 토끼 — 뭉치
+   ============================================================ */
+function buildRabbit(def) {
+  const p = def.palette;
+  const body = furMat(p.body);
+  const cream = furMat(p.belly);
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const hipY = 0.28;
+  const torso = new THREE.Group();
+  bodyPivot.add(torso);
+
+  const profile = [[0.001, 0.22], [0.155, 0.24], [0.215, 0.36], [0.225, 0.50], [0.205, 0.64], [0.16, 0.76], [0.001, 0.775]];
+  add(torso, latheGeo(profile, 30), body);
+  add(torso, sphereGeo(1, 24, 18), cream, { pos: [0, 0.40, 0.13], scale: [0.15, 0.22, 0.12], cast: false });
+
+  const legL = legPivot(bodyPivot, -0.095, hipY, 0.075, 0.25, body, body);
+  const legR = legPivot(bodyPivot, 0.095, hipY, 0.075, 0.25, body, body);
+
+  const armL = limbPivot(bodyPivot, -0.245, 0.64, 0, 0.064, 0.26, body, { spread: -0.14, handMat: cream });
+  const armR = limbPivot(bodyPivot, 0.245, 0.64, 0, 0.064, 0.26, body, { spread: 0.14, handMat: cream });
+
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.30, -0.21);
+  bodyPivot.add(tail);
+  add(tail, sphereGeo(0.072, 16, 14), cream);
+
+  const neckY = 0.775;
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, neckY, 0);
+  bodyPivot.add(headPivot);
+  const head = new THREE.Group();
+  head.position.set(0, 0.275, 0);
+  headPivot.add(head);
+  add(head, sphereGeo(def.head.r, 34, 28), body, { scale: [1.0, def.head.squashY, 0.98] });
+
+  add(head, sphereGeo(1, 20, 16), cream, { pos: [0, -0.125, 0.225], scale: [0.10, 0.08, 0.08], cast: false });
+  add(head, sphereGeo(1, 14, 10), glossyMat(p.nose, 0.18), { pos: [0, -0.10, 0.285], scale: [0.029, 0.023, 0.024] });
+
+  // 긴 귀 — 한쪽은 살짝 접힘
+  const earL = new THREE.Group();
+  earL.position.set(-0.115, 0.235, -0.02);
+  earL.rotation.z = 0.18;
+  head.add(earL);
+  add(earL, capsuleGeo(0.062, 0.30, 6, 14), body, { pos: [0, 0.20, 0], scale: [1, 1, 0.55] });
+  add(earL, capsuleGeo(0.036, 0.25, 5, 12), furMat(p.inner), { pos: [0, 0.20, 0.028], scale: [1, 1, 0.32] });
+
+  const earR = new THREE.Group();
+  earR.position.set(0.125, 0.235, -0.02);
+  earR.rotation.z = -0.34;
+  head.add(earR);
+  add(earR, capsuleGeo(0.062, 0.27, 6, 14), body, { pos: [0.04, 0.18, 0], rot: [0, 0, -0.3], scale: [1, 1, 0.55] });
+  add(earR, capsuleGeo(0.036, 0.22, 5, 12), furMat(p.inner), { pos: [0.04, 0.18, 0.028], rot: [0, 0, -0.3], scale: [1, 1, 0.32] });
+
+  const face = buildFace(def, head);
+
+  return {
+    root, bodyPivot, torso, headPivot, head, face,
+    armL, armR, legL, legR, tail,
+    ears: [earL, earR],
+    extras: {},
+    dims: { hipY, neckY, shoulderY: 0.64, shoulderX: 0.245, torsoTop: 0.775, torsoBottom: 0.22, chestR: 0.225, waistR: 0.21, headY: neckY + 0.275 },
+    totalHeight: neckY + 0.275 + def.head.r + 0.30
+  };
+}
+
+/* ============================================================
+   3. 로봇 — 채티 (다리 없이 호버)
+   ============================================================ */
+function buildRobot(def) {
+  const p = def.palette;
+  const shell = shellMat(p.body);
+  const shellDark = shellMat(p.bodyDark, { rough: 0.45 });
+  const accent = shellMat(p.accent, { rough: 0.3 });
+  const glow = glowMat(p.inner, 1.7);
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const torso = new THREE.Group();
+  bodyPivot.add(torso);
+
+  const profile = [[0.001, 0.14], [0.175, 0.16], [0.245, 0.30], [0.255, 0.46], [0.23, 0.62], [0.17, 0.74], [0.001, 0.755]];
+  add(torso, latheGeo(profile, 30), shell);
+
+  add(torso, torusGeo(0.095, 0.02, Math.PI * 2, 8, 28), accent, { pos: [0, 0.48, 0.212] });
+  add(torso, sphereGeo(0.048, 16, 12), glow, { pos: [0, 0.48, 0.225], cast: false });
+  add(torso, torusGeo(0.238, 0.02, Math.PI * 2, 8, 30), accent, { pos: [0, 0.24, 0], rot: [Math.PI / 2, 0, 0] });
+
+  const base = new THREE.Group();
+  base.position.set(0, 0.10, 0);
+  bodyPivot.add(base);
+  add(base, sphereGeo(1, 24, 16), shellDark, { scale: [0.215, 0.12, 0.215] });
+  add(base, torusGeo(0.185, 0.026, Math.PI * 2, 8, 30), accent, { pos: [0, -0.05, 0], rot: [Math.PI / 2, 0, 0] });
+  add(base, cylinderGeo(0.14, 0.175, 0.012, 26), glow, { pos: [0, -0.108, 0], cast: false });
+
+  const legL = null;
+  const legR = null;
+
+  function robotArm(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.30, 0.62, 0);
+    bodyPivot.add(pivot);
+    add(pivot, sphereGeo(0.058, 14, 12), shellDark);
+    add(pivot, capsuleGeo(0.042, 0.09, 5, 12), shell, { pos: [0, -0.095, 0] });
+    add(pivot, sphereGeo(0.043, 12, 10), accent, { pos: [0, -0.165, 0] });
+    add(pivot, capsuleGeo(0.037, 0.075, 5, 12), shell, { pos: [0, -0.23, 0] });
+    add(pivot, sphereGeo(0.052, 14, 12), shellDark, { pos: [0, -0.30, 0] });
+    const hand = new THREE.Group();
+    hand.position.set(0, -0.30, 0.02);
+    pivot.add(hand);
+    pivot.userData.hand = hand;
+    pivot.rotation.z = side * 0.18;
+    return pivot;
+  }
+  const armL = robotArm(-1);
+  const armR = robotArm(1);
+
+  const neckY = 0.755;
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, neckY, 0);
+  bodyPivot.add(headPivot);
+  const head = new THREE.Group();
+  head.position.set(0, 0.28, 0);
+  headPivot.add(head);
+
+  add(head, sphereGeo(def.head.r, 34, 28), shell, { scale: [1.04, def.head.squashY, 1.0] });
+  // 바이저 테두리
+  add(head, torusGeo(def.head.r * 0.78, 0.014, Math.PI * 2, 6, 44), accent, {
+    pos: [0, 0.01, def.head.r * 0.52], rot: [0, 0, 0], scale: [1, 0.86, 1]
+  });
+
+  const earL = new THREE.Group();
+  const earR = new THREE.Group();
+  for (const [g, s] of [[earL, -1], [earR, 1]]) {
+    g.position.set(s * def.head.r * 0.95, 0.0, 0);
+    head.add(g);
+    add(g, sphereGeo(0.08, 16, 12), shellDark, { scale: [0.6, 1, 1] });
+    add(g, sphereGeo(0.042, 12, 10), glow, { pos: [s * 0.042, 0, 0], scale: [0.5, 1, 1], cast: false });
+  }
+
+  const antenna = new THREE.Group();
+  antenna.position.set(0, def.head.r * 0.84, -0.02);
+  head.add(antenna);
+  add(antenna, cylinderGeo(0.011, 0.011, 0.18, 8), metalMat(0xB9C4D2, 0.3), { pos: [0, 0.09, 0] });
+  add(antenna, sphereGeo(0.05, 16, 12), glow, { pos: [0, 0.20, 0], cast: false });
+
+  const face = buildVisorFace(def, head);
+
+  return {
+    root, bodyPivot, torso, headPivot, head, face,
+    armL, armR, legL, legR,
+    tail: null,
+    ears: [earL, earR],
+    extras: { base, antenna, hover: true },
+    dims: { hipY: 0.14, neckY, shoulderY: 0.62, shoulderX: 0.30, torsoTop: 0.755, torsoBottom: 0.14, chestR: 0.255, waistR: 0.24, headY: neckY + 0.28 },
+    totalHeight: neckY + 0.28 + def.head.r * def.head.squashY
+  };
+}
+
+/* ============================================================
+   4. 푸들 — 꼬미
+   ============================================================ */
+function buildPoodle(def) {
+  const p = def.palette;
+  const body = furMat(p.body);
+  const curl = furMat(p.bodyDark);
+  const cream = furMat(p.belly);
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const hipY = 0.22;
+  const torso = new THREE.Group();
+  bodyPivot.add(torso);
+
+  const profile = [[0.001, 0.16], [0.185, 0.18], [0.26, 0.30], [0.275, 0.44], [0.25, 0.58], [0.19, 0.68], [0.001, 0.695]];
+  add(torso, latheGeo(profile, 30), body);
+  add(torso, sphereGeo(1, 22, 16), cream, { pos: [0, 0.40, 0.16], scale: [0.16, 0.19, 0.11], cast: false });
+
+  for (const [x, y, z, s] of [[-0.22, 0.50, 0.10, 0.062], [0.22, 0.50, 0.10, 0.062], [-0.245, 0.30, 0.04, 0.055], [0.245, 0.30, 0.04, 0.055], [0, 0.58, -0.19, 0.07]]) {
+    add(torso, sphereGeo(1, 12, 10), curl, { pos: [x, y, z], scale: [s * 1.5, s * 1.1, s * 1.2], cast: false });
+  }
+
+  const legL = legPivot(bodyPivot, -0.115, hipY, 0.082, 0.19, body, body);
+  const legR = legPivot(bodyPivot, 0.115, hipY, 0.082, 0.19, body, body);
+
+  const armL = limbPivot(bodyPivot, -0.295, 0.60, 0, 0.075, 0.22, body, { spread: -0.2, handMat: cream });
+  const armR = limbPivot(bodyPivot, 0.295, 0.60, 0, 0.075, 0.22, body, { spread: 0.2, handMat: cream });
+
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.34, -0.24);
+  bodyPivot.add(tail);
+  add(tail, sphereGeo(0.062, 12, 10), curl, { scale: [1.2, 1.1, 1] });
+  add(tail, sphereGeo(0.048, 12, 10), curl, { pos: [0, 0.065, 0.01], cast: false });
+
+  const neckY = 0.695;
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, neckY, 0);
+  bodyPivot.add(headPivot);
+  const head = new THREE.Group();
+  head.position.set(0, 0.275, 0);
+  headPivot.add(head);
+  add(head, sphereGeo(def.head.r, 32, 26), body, { scale: [1.03, def.head.squashY, 0.98] });
+
+  // 정수리 곱슬 — 머리 위를 덮는 작은 뭉치
+  const curls = [[0, 0.275, -0.02, 0.085], [-0.135, 0.245, 0.04, 0.068], [0.135, 0.245, 0.04, 0.068], [-0.07, 0.285, -0.14, 0.062], [0.07, 0.285, -0.14, 0.062]];
+  for (const [x, y, z, s] of curls) {
+    add(head, sphereGeo(1, 14, 12), curl, { pos: [x, y, z], scale: [s * 1.4, s * 1.2, s * 1.3], cast: false });
+  }
+
+  add(head, sphereGeo(1, 22, 16), cream, { pos: [0, -0.135, 0.225], scale: [0.115, 0.085, 0.09] });
+  add(head, sphereGeo(1, 16, 12), glossyMat(p.nose, 0.18), { pos: [0, -0.108, 0.295], scale: [0.034, 0.028, 0.028] });
+
+  // 처진 긴 귀
+  const earL = new THREE.Group();
+  const earR = new THREE.Group();
+  for (const [g, s] of [[earL, -1], [earR, 1]]) {
+    g.position.set(s * 0.265, 0.09, 0.02);
+    head.add(g);
+    add(g, capsuleGeo(0.068, 0.16, 6, 14), body, { pos: [s * 0.02, -0.09, 0], rot: [0, 0, s * 0.2], scale: [1, 1, 0.8] });
+    add(g, sphereGeo(0.062, 14, 12), curl, { pos: [s * 0.055, -0.215, 0], scale: [1.1, 1.2, 1] });
+    add(g, sphereGeo(0.042, 12, 10), curl, { pos: [s * 0.075, -0.265, 0.02], cast: false });
+  }
+
+  const face = buildFace(def, head);
+
+  const collar = new THREE.Group();
+  collar.position.set(0, neckY + 0.01, 0);
+  bodyPivot.add(collar);
+  add(collar, torusGeo(0.135, 0.028, Math.PI * 2, 8, 24), furMat('#4B8FD6'), { rot: [Math.PI / 2, 0, 0] });
+  add(collar, sphereGeo(0.032, 12, 10), metalMat('#E7C86A', 0.3), { pos: [0, -0.02, 0.14] });
+
+  return {
+    root, bodyPivot, torso, headPivot, head, face,
+    armL, armR, legL, legR, tail,
+    ears: [earL, earR],
+    extras: { collar },
+    dims: { hipY, neckY, shoulderY: 0.60, shoulderX: 0.295, torsoTop: 0.695, torsoBottom: 0.16, chestR: 0.275, waistR: 0.26, headY: neckY + 0.275 },
+    totalHeight: neckY + 0.275 + def.head.r * def.head.squashY
+  };
+}
+
+/* ============================================================
+   5. 다람쥐 — 포로리
+   ============================================================ */
+function buildSquirrel(def) {
+  const p = def.palette;
+  const body = furMat(p.body);
+  const cream = furMat(p.belly);
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const hipY = 0.24;
+  const torso = new THREE.Group();
+  bodyPivot.add(torso);
+
+  const profile = [[0.001, 0.19], [0.165, 0.21], [0.235, 0.32], [0.245, 0.44], [0.218, 0.56], [0.165, 0.65], [0.001, 0.665]];
+  add(torso, latheGeo(profile, 30), body);
+  add(torso, sphereGeo(1, 22, 16), cream, { pos: [0, 0.37, 0.13], scale: [0.145, 0.18, 0.11], cast: false });
+
+  const legL = legPivot(bodyPivot, -0.095, hipY, 0.07, 0.21, body, cream);
+  const legR = legPivot(bodyPivot, 0.095, hipY, 0.07, 0.21, body, cream);
+
+  const armL = limbPivot(bodyPivot, -0.255, 0.56, 0, 0.058, 0.23, body, { spread: -0.18, handMat: cream });
+  const armR = limbPivot(bodyPivot, 0.255, 0.56, 0, 0.058, 0.23, body, { spread: 0.18, handMat: cream });
+
+  // S자 왕복 꼬리 — 몸 뒤에서 머리 위로
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.26, -0.19);
+  bodyPivot.add(tail);
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0.05, 0.28, -0.17),
+    new THREE.Vector3(0.12, 0.62, -0.26),
+    new THREE.Vector3(0.11, 0.95, -0.26),
+    new THREE.Vector3(0.04, 1.10, -0.32)
+  ]);
+  const N = 12;
+  for (let i = 0; i < N; i += 1) {
+    const t = i / (N - 1);
+    const pos = curve.getPoint(t);
+    const rad = 0.075 + Math.sin(t * Math.PI) * 0.10;
+    const tip = t > 0.82;
+    add(tail, sphereGeo(1, 14, 12), tip ? cream : body, {
+      pos: [pos.x, pos.y, pos.z], scale: [rad * 1.18, rad * 1.12, rad * 1.18]
+    });
+  }
+
+  const neckY = 0.665;
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, neckY, 0);
+  bodyPivot.add(headPivot);
+  const head = new THREE.Group();
+  head.position.set(0, 0.26, 0);
+  headPivot.add(head);
+  add(head, sphereGeo(def.head.r, 32, 26), body, { scale: [1.02, def.head.squashY, 0.98] });
+
+  add(head, sphereGeo(1, 22, 16), cream, { pos: [0, -0.115, 0.205], scale: [0.135, 0.115, 0.10], cast: false });
+  add(head, sphereGeo(1, 16, 12), glossyMat(p.nose, 0.18), { pos: [0, -0.085, 0.30], scale: [0.031, 0.025, 0.024] });
+  add(head, sphereGeo(1, 10, 8), glossyMat('#FFFBF2', 0.3), { pos: [-0.017, -0.155, 0.275], scale: [0.017, 0.024, 0.012], cast: false });
+  add(head, sphereGeo(1, 10, 8), glossyMat('#FFFBF2', 0.3), { pos: [0.017, -0.155, 0.275], scale: [0.017, 0.024, 0.012], cast: false });
+
+  // 뾰족 귀
+  const earL = new THREE.Group();
+  const earR = new THREE.Group();
+  for (const [g, s] of [[earL, -1], [earR, 1]]) {
+    g.position.set(s * 0.175, 0.235, -0.02);
+    g.rotation.z = -s * 0.2;
+    head.add(g);
+    add(g, coneGeo(0.082, 0.17, 14), body, { pos: [0, 0.065, 0] });
+    add(g, coneGeo(0.038, 0.08, 12), furMat(p.inner), { pos: [0, 0.09, 0.04], scale: [1, 1, 0.5], cast: false });
+  }
+
+  const face = buildFace(def, head);
+
+  return {
+    root, bodyPivot, torso, headPivot, head, face,
+    armL, armR, legL, legR, tail,
+    ears: [earL, earR],
+    extras: {},
+    dims: { hipY, neckY, shoulderY: 0.56, shoulderX: 0.255, torsoTop: 0.665, torsoBottom: 0.19, chestR: 0.245, waistR: 0.23, headY: neckY + 0.26 },
+    totalHeight: neckY + 0.26 + def.head.r * def.head.squashY
+  };
+}
+
+/* ============================================================
+   6. 부엉이 — 버핏 (동물 미정 → 시안 제안)
+   ============================================================ */
+function buildOwl(def) {
+  const p = def.palette;
+  const body = furMat(p.body);
+  const cream = furMat(p.belly);
+  const dark = furMat(p.bodyDark);
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const hipY = 0.18;
+  const torso = new THREE.Group();
+  bodyPivot.add(torso);
+
+  const profile = [[0.001, 0.14], [0.17, 0.16], [0.285, 0.30], [0.315, 0.46], [0.30, 0.62], [0.255, 0.74], [0.23, 0.82], [0.001, 0.835]];
+  add(torso, latheGeo(profile, 32), body);
+  // 배 깃 — 겹친 비늘
+  for (let i = 0; i < 3; i += 1) {
+    for (let j = 0; j < 3 - i; j += 1) {
+      add(torso, sphereGeo(1, 14, 10), cream, {
+        pos: [(j - (2 - i) / 2) * 0.08, 0.30 + i * 0.08, 0.225 - i * 0.012],
+        scale: [0.048, 0.038, 0.028], cast: false
+      });
+    }
+  }
+
+  // 발톱
+  const legL = new THREE.Group();
+  const legR = new THREE.Group();
+  for (const [g, s] of [[legL, -1], [legR, 1]]) {
+    g.position.set(s * 0.105, hipY, 0.02);
+    bodyPivot.add(g);
+    add(g, capsuleGeo(0.045, 0.04, 5, 10), dark, { pos: [0, -0.03, 0] });
+    for (const k of [-1, 0, 1]) {
+      add(g, capsuleGeo(0.019, 0.04, 4, 8), metalMat(p.nose, 0.45), {
+        pos: [k * 0.038, -0.078, 0.032], rot: [0.5, 0, k * 0.2]
+      });
+    }
+  }
+
+  function wing(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.325, 0.60, 0);
+    bodyPivot.add(pivot);
+    add(pivot, sphereGeo(1, 18, 14), dark, { pos: [side * 0.02, -0.15, 0], scale: [0.07, 0.20, 0.105], rot: [0, 0, side * 0.14] });
+    add(pivot, sphereGeo(1, 14, 10), body, { pos: [side * 0.015, -0.28, 0.01], scale: [0.05, 0.09, 0.075], cast: false });
+    const hand = new THREE.Group();
+    hand.position.set(side * 0.015, -0.30, 0.02);
+    pivot.add(hand);
+    pivot.userData.hand = hand;
+    pivot.rotation.z = side * 0.12;
+    return pivot;
+  }
+  const armL = wing(-1);
+  const armR = wing(1);
+
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.18, -0.22);
+  bodyPivot.add(tail);
+  for (const k of [-1, 0, 1]) {
+    add(tail, coneGeo(0.05, 0.18, 10), dark, { pos: [k * 0.05, 0.02, -0.04], rot: [-1.9, 0, k * 0.25], scale: [1, 1, 0.5] });
+  }
+
+  const neckY = 0.82;
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, neckY, 0);
+  bodyPivot.add(headPivot);
+  const head = new THREE.Group();
+  head.position.set(0, 0.22, 0);
+  headPivot.add(head);
+  add(head, sphereGeo(def.head.r, 34, 28), body, { scale: [1.1, 0.94, 1.0] });
+
+  // 얼굴 원판 — 두 개의 둥근 판이 겹친 하트형
+  for (const s of [-1, 1]) {
+    add(head, sphereGeo(1, 26, 20), cream, {
+      pos: [s * 0.105, 0.015, 0.245], scale: [0.175, 0.195, 0.085], cast: false
+    });
+  }
+  add(head, coneGeo(0.045, 0.085, 12), metalMat(p.nose, 0.35), { pos: [0, -0.075, 0.345], rot: [1.2, 0, 0] });
+
+  // 귀깃
+  const earL = new THREE.Group();
+  const earR = new THREE.Group();
+  for (const [g, s] of [[earL, -1], [earR, 1]]) {
+    g.position.set(s * 0.215, 0.235, -0.02);
+    g.rotation.z = -s * 0.3;
+    head.add(g);
+    add(g, coneGeo(0.065, 0.15, 12), body, { pos: [0, 0.055, 0] });
+    add(g, coneGeo(0.034, 0.08, 10), dark, { pos: [0, 0.09, 0.02], cast: false });
+  }
+
+  const face = buildFace(def, head);
+
+  return {
+    root, bodyPivot, torso, headPivot, head, face,
+    armL, armR, legL, legR, tail,
+    ears: [earL, earR],
+    extras: {},
+    dims: { hipY, neckY, shoulderY: 0.60, shoulderX: 0.325, torsoTop: 0.835, torsoBottom: 0.14, chestR: 0.315, waistR: 0.285, headY: neckY + 0.22 },
+    totalHeight: neckY + 0.22 + def.head.r * 0.94
+  };
+}
+
+const BUILDERS = {
+  bear: buildBear,
+  rabbit: buildRabbit,
+  robot: buildRobot,
+  poodle: buildPoodle,
+  squirrel: buildSquirrel,
+  owl: buildOwl
+};
+function buildSpecies(def) {
+  const fn = BUILDERS[def.species];
+  if (!fn) throw new Error(`UNKNOWN_SPECIES:${def.species}`);
+  return fn(def);
+}
+
+
+/* ===================== character-wardrobe.mjs ===================== */
+/**
+ * Pickle AI Village — 의상 4종 · 머리장식 · 직무 소품
+ * VILLAGE-CHARACTER-DESIGN | v1.0.0
+ *
+ * 의상은 6종 캐릭터가 같은 리그(dims)를 공유하므로 한 벌의 패턴으로 만들고,
+ * 색/스타일/머리장식만 캐릭터별로 바꾼다. 갈아입기는 그룹 교체만 한다(재생성 비용 작음).
+ */
+
+
+/* 몸통 반지름 근사 — 의상 셸·무늬 배치용 */
+function radiusAt(dims, y) {
+  const pts = [
+    [dims.torsoBottom, dims.waistR * 0.92],
+    [dims.torsoBottom + (dims.torsoTop - dims.torsoBottom) * 0.35, dims.chestR],
+    [dims.torsoBottom + (dims.torsoTop - dims.torsoBottom) * 0.72, dims.chestR * 0.94],
+    [dims.torsoTop, dims.chestR * 0.62]
+  ];
+  if (y <= pts[0][0]) return pts[0][1];
+  if (y >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const [y0, r0] = pts[i];
+    const [y1, r1] = pts[i + 1];
+    if (y >= y0 && y <= y1) return r0 + (r1 - r0) * ((y - y0) / (y1 - y0));
+  }
+  return dims.chestR;
+}
+
+function shellGeometry(dims, yBot, yTop, pad = 0.018, flare = 1.02) {
+  const pts = [];
+  const steps = 6;
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const y = yBot + (yTop - yBot) * t;
+    const r = radiusAt(dims, Math.min(yTop, Math.max(yBot, y))) * flare + pad;
+    pts.push([Math.max(0.02, r), y]);
+  }
+  pts.unshift([0.001, yBot]);
+  pts.push([0.001, yTop]);
+  return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 30);
+}
+
+/* ============================================================
+   의상
+   ============================================================ */
+function buildOutfit(rig, def, outfitId) {
+  const out = def.outfits[outfitId] ?? def.outfits.office;
+  const dims = rig.dims;
+  const g = new THREE.Group();
+  g.name = `outfit-${outfitId}`;
+  rig.torso.add(g);
+
+  const main = clothMat(out.color);
+  const trim = clothMat(out.trim);
+  const yBot = dims.torsoBottom + (out.style === 'coat' ? -0.10 : -0.01);
+  const yTop = dims.torsoTop - 0.02;
+  const style = out.style;
+
+  if (style === 'coat') {
+    g.add(new THREE.Mesh(shellGeometry(dims, Math.max(0.06, yBot), yTop, 0.016, 1.02), main));
+    // 코트 깃
+    for (const s of [-1, 1]) {
+      add(g, boxGeo(0.075, 0.11, 0.03), trim, { pos: [s * 0.075, yTop - 0.03, radiusAt(dims, yTop) * 0.98], rot: [0.2, 0, s * 0.35] });
+    }
+    // 벨트
+    const beltY = dims.torsoBottom + (dims.torsoTop - dims.torsoBottom) * 0.38;
+    add(g, torusGeo(radiusAt(dims, beltY) + 0.03, 0.022, Math.PI * 2, 8, 30), trim, { pos: [0, beltY, 0], rot: [Math.PI / 2, 0, 0] });
+    add(g, boxGeo(0.07, 0.05, 0.03), metalMat('#D8B45A', 0.35), { pos: [0, beltY, radiusAt(dims, beltY) + 0.03] });
+    // 단추
+    for (let i = 0; i < 3; i += 1) {
+      add(g, sphereGeo(0.016, 10, 8), metalMat('#D8B45A', 0.3), { pos: [0.06, yTop - 0.12 - i * 0.10, radiusAt(dims, yTop - 0.12 - i * 0.10) * 1.0] });
+    }
+  } else if (style === 'hoodie') {
+    g.add(new THREE.Mesh(shellGeometry(dims, yBot, yTop, 0.018, 1.02), main));
+    // 후드 — 목 뒤 반원
+    add(g, sphereGeo(1, 24, 18), main, {
+      pos: [0, yTop + 0.03, -0.07], scale: [dims.chestR * 1.02, 0.115, dims.chestR * 0.78]
+    });
+    // 앞 주머니
+    add(g, boxGeo(dims.chestR * 0.95, 0.10, 0.05), shade(out.color, 0.94), {
+      pos: [0, dims.torsoBottom + 0.16, radiusAt(dims, dims.torsoBottom + 0.16) + 0.005], rot: [0.12, 0, 0]
+    });
+    // 끈
+    for (const s of [-1, 1]) {
+      add(g, capsuleGeo(0.008, 0.09, 3, 6), trim, { pos: [s * 0.055, yTop - 0.03, radiusAt(dims, yTop) * 0.95] });
+    }
+  } else if (style === 'pajama') {
+    g.add(new THREE.Mesh(shellGeometry(dims, yBot, yTop, 0.02, 1.03), main));
+    // 잠옷 깃
+    for (const s of [-1, 1]) {
+      add(g, boxGeo(0.055, 0.13, 0.022), trim, { pos: [s * 0.055, yTop - 0.06, radiusAt(dims, yTop - 0.06)], rot: [0.15, 0, s * 0.16] });
+    }
+    // 별 무늬
+    const starMat = glowMat(out.trim, 0.25);
+    for (let i = 0; i < 9; i += 1) {
+      const y = yBot + 0.10 + Math.random() * (yTop - yBot - 0.18);
+      const a = Math.random() * Math.PI * 2;
+      const r = radiusAt(dims, y) + 0.03;
+      add(g, sphereGeo(0.014, 8, 6), starMat, { pos: [Math.sin(a) * r, y, Math.cos(a) * r], cast: false });
+    }
+    // 소매·발 커프스
+    add(g, torusGeo(radiusAt(dims, yBot + 0.02) + 0.03, 0.016, Math.PI * 2, 6, 26), trim, { pos: [0, yBot + 0.02, 0], rot: [Math.PI / 2, 0, 0] });
+  } else if (style === 'vest') {
+    g.add(new THREE.Mesh(shellGeometry(dims, dims.torsoBottom + 0.03, yTop - 0.01, 0.018, 1.01), main));
+    // 셔츠 깃
+    add(g, torusGeo(dims.chestR * 0.55, 0.022, Math.PI * 2, 8, 26), clothMat('#FCF8F1'), { pos: [0, yTop + 0.005, 0.01], rot: [Math.PI / 2, 0, 0] });
+    for (const s of [-1, 1]) {
+      add(g, boxGeo(0.06, 0.07, 0.02), clothMat('#FCF8F1'), { pos: [s * 0.045, yTop - 0.02, radiusAt(dims, yTop - 0.02)], rot: [0.2, 0, s * 0.5] });
+    }
+    for (let i = 0; i < 2; i += 1) {
+      const y = yTop - 0.13 - i * 0.085;
+      add(g, sphereGeo(0.013, 10, 8), metalMat('#E9D9A6', 0.3), { pos: [0.01, y, radiusAt(dims, y) + 0.022] });
+    }
+  } else if (style === 'overalls') {
+    // 셔츠 위에 멜빵
+    g.add(new THREE.Mesh(shellGeometry(dims, yBot, yTop - 0.02, 0.016, 1.01), clothMat(out.trim)));
+    add(g, boxGeo(dims.chestR * 1.25, (dims.torsoTop - dims.torsoBottom) * 0.5, 0.05), main, {
+      pos: [0, dims.torsoBottom + (dims.torsoTop - dims.torsoBottom) * 0.36, radiusAt(dims, dims.torsoBottom + 0.2) - 0.01]
+    });
+    for (const s of [-1, 1]) {
+      add(g, boxGeo(0.05, 0.30, 0.035), main, { pos: [s * 0.10, dims.torsoTop - 0.16, radiusAt(dims, dims.torsoTop - 0.16) - 0.005], rot: [0.16, 0, 0] });
+      add(g, sphereGeo(0.016, 10, 8), metalMat('#E9D9A6', 0.3), { pos: [s * 0.10, dims.torsoTop - 0.30, radiusAt(dims, dims.torsoTop - 0.30) + 0.02] });
+    }
+  } else if (style === 'jacket') {
+    g.add(new THREE.Mesh(shellGeometry(dims, yBot, yTop, 0.018, 1.02), main));
+    // 안쪽 셔츠 V
+    // 라펠 — 얇게
+    for (const s of [-1, 1]) {
+      add(g, boxGeo(0.045, 0.17, 0.024), trim, { pos: [s * 0.07, yTop - 0.10, radiusAt(dims, yTop - 0.10) + 0.014], rot: [0.1, 0, s * 0.2] });
+    }
+    // 칼라
+    add(g, boxGeo(0.10, 0.035, 0.02), clothMat('#FCF8F1'), { pos: [0, yTop - 0.015, radiusAt(dims, yTop) + 0.02] });
+  } else { // blazer
+    g.add(new THREE.Mesh(shellGeometry(dims, yBot, yTop, 0.018, 1.02), main));
+    // 깃 — 목선을 따라 얇게
+    add(g, torusGeo(dims.chestR * 0.42, 0.02, Math.PI * 1.1, 8, 24), clothMat('#FCF8F1'), {
+      pos: [0, yTop + 0.005, 0.012], rot: [Math.PI / 2, 0, Math.PI * 0.95]
+    });
+    // 넥타이 — 좁은 strip
+    add(g, boxGeo(0.032, 0.11, 0.018), clothMat(out.trim), {
+      pos: [0, yTop - 0.10, radiusAt(dims, yTop - 0.10) + 0.026], rot: [0.08, 0, 0]
+    });
+    add(g, boxGeo(0.042, 0.026, 0.022), clothMat(out.trim), { pos: [0, yTop - 0.038, radiusAt(dims, yTop - 0.038) + 0.028] });
+    for (let i = 0; i < 2; i += 1) {
+      const y = dims.torsoBottom + 0.30 - i * 0.10;
+      add(g, sphereGeo(0.016, 10, 8), metalMat(out.trim, 0.3), { pos: [0.055, y, radiusAt(dims, y) + 0.036] });
+    }
+  }
+
+  // 소매 — 팔 pivot 에 붙여 팔과 함께 움직인다
+  const sleeveMat = clothMat(out.color);
+  const cuffMat = clothMat(out.trim);
+  const armLen = def.species === 'robot' ? 0.18 : def.arms.len * 0.92;
+  for (const [arm, s] of [[rig.armL, -1], [rig.armR, 1]]) {
+    if (!arm) continue;
+    const len = def.species === 'robot' ? 0.10 : Math.max(0.11, def.arms.len * 0.7);
+    add(arm, sphereGeo(def.arms.r * 1.08, 18, 14), sleeveMat, { pos: [0, -len * 0.1, 0], scale: [1, 1.05, 1] });
+    add(arm, cylinderGeo(def.arms.r * 1.32, def.arms.r * 1.44, len, 18), sleeveMat, { pos: [0, -len * 0.46, 0] });
+    add(arm, sphereGeo(def.arms.r * 1.32, 16, 12), sleeveMat, { pos: [0, -len * 0.92, 0], scale: [1, 0.7, 1] });
+    if (style === 'coat' || style === 'blazer' || style === 'jacket' || style === 'vest') {
+      add(arm, torusGeo(def.arms.r * 1.36, 0.011, Math.PI * 2, 6, 18), cuffMat, { pos: [0, -len * 0.98, 0], rot: [Math.PI / 2, 0, 0] });
+    }
+  }
+  void armLen;
+
+  // 머리장식
+  const headGear = out.head ? buildHeadGear(out.head, rig, def) : null;
+  if (headGear) rig.head.add(headGear);
+
+  return { group: g, headGear, outfit: out };
+}
+
+/* ============================================================
+   머리장식
+   ============================================================ */
+function buildHeadGear(kind, rig, def) {
+  const r = def.head.r;
+  const g = new THREE.Group();
+  g.name = `head-${kind}`;
+  const pal = def.palette;
+  const accent = def.outfits[Object.keys(def.outfits).find((k) => def.outfits[k].head === kind)]?.color ?? pal.accent;
+
+  if (kind === 'beanie') {
+    add(g, sphereGeo(1, 24, 18), clothMat(accent), { pos: [0, r * 0.72, -0.01], scale: [r * 0.92, r * 0.62, r * 0.9] });
+    add(g, torusGeo(r * 0.86, 0.035, Math.PI * 2, 8, 28), clothMat(shade(accent, 0.9)), { pos: [0, r * 0.62, -0.01], rot: [Math.PI / 2, 0, 0] });
+    add(g, sphereGeo(0.05, 14, 12), clothMat('#FCF8F1'), { pos: [0, r * 1.28, -0.01], cast: false });
+  } else if (kind === 'nightcap') {
+    add(g, coneGeo(r * 0.7, r * 1.05, 18), clothMat(accent), { pos: [0.02, r * 1.05, -0.02], rot: [0, 0, -0.22] });
+    add(g, sphereGeo(0.055, 14, 12), clothMat('#FCF8F1'), { pos: [-0.14, r * 1.42, -0.02], cast: false });
+    add(g, torusGeo(r * 0.68, 0.03, Math.PI * 2, 8, 24), clothMat(shade(accent, 0.88)), { pos: [0.01, r * 0.60, -0.02], rot: [Math.PI / 2, 0, 0] });
+  } else if (kind === 'earmuffs') {
+    add(g, torusGeo(r * 0.98, 0.026, Math.PI, 8, 26), clothMat(accent), { pos: [0, 0.02, -0.02], rot: [0, 0, 0] });
+    for (const s of [-1, 1]) {
+      add(g, sphereGeo(1, 18, 14), clothMat(accent), { pos: [s * r * 0.94, 0.02, 0], scale: [0.075, 0.10, 0.10] });
+      add(g, sphereGeo(1, 14, 10), furMat('#FCF8F1'), { pos: [s * r * 0.94, 0.02, 0.02], scale: [0.05, 0.07, 0.065], cast: false });
+    }
+  } else if (kind === 'ribbon') {
+    for (const s of [-1, 1]) {
+      add(g, sphereGeo(1, 16, 12), clothMat(accent), { pos: [r * 0.42 + s * 0.055, r * 0.66, 0.02], scale: [0.06, 0.045, 0.03], rot: [0, 0, s * 0.5] });
+    }
+    add(g, sphereGeo(0.028, 12, 10), clothMat(shade(accent, 0.9)), { pos: [r * 0.42, r * 0.66, 0.03], cast: false });
+  } else if (kind === 'cap') {
+    add(g, sphereGeo(1, 24, 16), clothMat(accent), { pos: [0, r * 0.66, -0.02], scale: [r * 0.88, r * 0.5, r * 0.86] });
+    add(g, boxGeo(r * 1.0, 0.03, r * 0.55), clothMat(shade(accent, 0.92)), { pos: [0, r * 0.52, r * 0.72], rot: [0.08, 0, 0] });
+  } else if (kind === 'glasses') {
+    for (const s of [-1, 1]) {
+      add(g, torusGeo(def.face.eyeSize * 1.22, 0.0085, Math.PI * 2, 8, 24), metalMat('#8A6A3E', 0.4), {
+        pos: [s * def.face.eyeGap * r, def.face.eyeY * r, Math.sqrt(Math.max(0.01, r * r - (def.face.eyeGap * r) ** 2)) * 0.99]
+      });
+    }
+    add(g, boxGeo(def.face.eyeGap * r * 0.72, 0.009, 0.009), metalMat('#8A6A3E', 0.4), {
+      pos: [0, def.face.eyeY * r, Math.sqrt(Math.max(0.01, r * r - (def.face.eyeY * r) ** 2)) * 0.99]
+    });
+  } else if (kind === 'headphones') {
+    add(g, torusGeo(r * 0.95, 0.022, Math.PI, 8, 26), clothMat(accent), { pos: [0, 0.02, -0.01] });
+    for (const s of [-1, 1]) {
+      add(g, cylinderGeo(0.055, 0.055, 0.05, 16), clothMat(shade(accent, 0.85)), { pos: [s * r * 0.95, 0.0, 0], rot: [0, 0, Math.PI / 2] });
+    }
+  } else if (kind === 'sleepmask') {
+    add(g, boxGeo(r * 1.25, 0.12, 0.10), clothMat('#8FA8D8'), { pos: [0, def.face.eyeY * r + 0.01, r * 0.80], rot: [0.08, 0, 0] });
+    add(g, torusGeo(r * 0.98, 0.018, Math.PI * 2, 6, 24), clothMat('#8FA8D8'), { pos: [0, 0.03, -0.02], rot: [0, 0, 0] });
+  }
+
+  return g;
+}
+
+/* ============================================================
+   직무 소품 — 손 앞에 들거나 책상에 놓이는 소품
+   ============================================================ */
+const PROP_NAMES = {
+  stamp: '결재 도장',
+  briefcase: '서류 가방',
+  clipboard: '클립보드',
+  tablet: '태블릿',
+  cup: '커피 컵',
+  camera: '카메라',
+  phone: '스마트폰',
+  book: '노트',
+  acorn: '도토리',
+  chart: '차트',
+  magnifier: '돋보기'
+};
+function buildProp(name, def) {
+  const g = new THREE.Group();
+  g.name = `prop-${name}`;
+  const accent = def.color;
+  const wood = metalMat('#8A5A3B', 0.6);
+  const paper = clothMat('#FCF8F1');
+
+  switch (name) {
+    case 'stamp':
+      add(g, cylinderGeo(0.035, 0.045, 0.035, 18), wood, { pos: [0, 0, 0] });
+      add(g, cylinderGeo(0.012, 0.012, 0.09, 12), wood, { pos: [0, 0.06, 0] });
+      add(g, sphereGeo(0.028, 14, 12), clothMat(accent), { pos: [0, 0.115, 0], scale: [1, 0.8, 1] });
+      break;
+    case 'briefcase':
+      add(g, boxGeo(0.20, 0.15, 0.07), metalMat('#7B5636', 0.55), {});
+      add(g, boxGeo(0.21, 0.04, 0.075), metalMat('#7B5636', 0.45), { pos: [0, 0.05, 0] });
+      add(g, torusGeo(0.042, 0.008, Math.PI, 5, 14), metalMat('#D8B45A', 0.3), { pos: [0, 0.09, 0] });
+      break;
+    case 'clipboard':
+      add(g, boxGeo(0.17, 0.22, 0.016), paper, { rot: [-0.35, 0, 0] });
+      add(g, boxGeo(0.10, 0.02, 0.03), metalMat('#B9C4D2', 0.3), { pos: [0, 0.10, 0.02], rot: [-0.35, 0, 0] });
+      for (let i = 0; i < 3; i += 1) {
+        add(g, boxGeo(0.10, 0.008, 0.004), clothMat('#C9CFD8'), { pos: [0, 0.05 - i * 0.035, 0.012], rot: [-0.35, 0, 0] });
+      }
+      break;
+    case 'tablet':
+      add(g, boxGeo(0.19, 0.14, 0.012), metalMat('#39424F', 0.35), { rot: [-0.45, 0, 0] });
+      add(g, boxGeo(0.165, 0.115, 0.004), glowMat('#7FD3FF', 0.9), { pos: [0, 0, 0.008], rot: [-0.45, 0, 0], cast: false });
+      break;
+    case 'cup':
+      add(g, cylinderGeo(0.042, 0.034, 0.10, 18), clothMat('#FCF8F1'), {});
+      add(g, cylinderGeo(0.044, 0.044, 0.014, 18), clothMat(shade(accent, 0.9)), { pos: [0, 0.05, 0] });
+      add(g, torusGeo(0.028, 0.009, Math.PI * 1.2, 5, 12), clothMat('#FCF8F1'), { pos: [0.045, 0, 0], rot: [0, Math.PI / 2, 0.4] });
+      break;
+    case 'camera':
+      add(g, boxGeo(0.14, 0.10, 0.055), metalMat('#4B5563', 0.5), {});
+      add(g, cylinderGeo(0.038, 0.042, 0.05, 18), metalMat('#2C3542', 0.35), { pos: [0, 0, 0.05], rot: [Math.PI / 2, 0, 0] });
+      add(g, cylinderGeo(0.026, 0.026, 0.012, 16), glowMat('#8FD6FF', 0.5), { pos: [0, 0, 0.075], rot: [Math.PI / 2, 0, 0], cast: false });
+      add(g, sphereGeo(0.012, 10, 8), clothMat(accent), { pos: [0.055, 0.045, 0] });
+      break;
+    case 'phone':
+      add(g, boxGeo(0.075, 0.14, 0.012), metalMat('#39424F', 0.3), { rot: [-0.35, 0, 0] });
+      add(g, boxGeo(0.065, 0.125, 0.004), glowMat('#BFE6FF', 0.8), { pos: [0, 0, 0.008], rot: [-0.35, 0, 0], cast: false });
+      break;
+    case 'book':
+      add(g, boxGeo(0.16, 0.20, 0.03), clothMat(accent), { rot: [-0.5, 0, 0] });
+      add(g, boxGeo(0.15, 0.19, 0.01), paper, { pos: [0, 0, 0.018], rot: [-0.5, 0, 0], cast: false });
+      add(g, boxGeo(0.02, 0.20, 0.032), clothMat(shade(accent, 0.85)), { pos: [-0.07, 0, 0], rot: [-0.5, 0, 0] });
+      break;
+    case 'acorn':
+      add(g, sphereGeo(0.05, 16, 14), wood, { scale: [1, 1.15, 1] });
+      add(g, sphereGeo(0.052, 16, 12), clothMat('#8A5A3B'), { pos: [0, 0.035, 0], scale: [1, 0.6, 1] });
+      add(g, cylinderGeo(0.008, 0.008, 0.04, 8), wood, { pos: [0, 0.07, 0] });
+      break;
+    case 'chart':
+      add(g, cylinderGeo(0.045, 0.045, 0.18, 16), paper, { rot: [0, 0, Math.PI / 2] });
+      add(g, cylinderGeo(0.048, 0.048, 0.012, 16), clothMat(accent), { pos: [-0.09, 0, 0], rot: [0, 0, Math.PI / 2] });
+      add(g, boxGeo(0.012, 0.06, 0.012), glowMat('#7FD3FF', 0.6), { pos: [0.09, 0, 0] });
+      break;
+    case 'magnifier':
+      add(g, torusGeo(0.045, 0.01, Math.PI * 2, 8, 20), metalMat('#D8B45A', 0.3), { rot: [0, Math.PI / 2, 0] });
+      add(g, cylinderGeo(0.008, 0.008, 0.09, 8), metalMat('#8A5A3B', 0.5), { pos: [0, -0.07, 0] });
+      add(g, cylinderGeo(0.04, 0.04, 0.004, 16), glossyMat('#BFE6FF', 0.1), { rot: [0, 0, Math.PI / 2], cast: false });
+      break;
+    default:
+      add(g, boxGeo(0.1, 0.1, 0.1), clothMat(accent), {});
+  }
+  return g;
+}
+
+
+/* ===================== character-builder.mjs ===================== */
+/**
+ * Pickle AI Village — 캐릭터 조립기
+ * VILLAGE-CHARACTER-DESIGN | v1.0.0
+ *
+ * 종(species) + 의상(outfit) + 표정(expression) + 소품(prop) 을 하나의 리그로 조립한다.
+ * 화면은 이 함수가 돌려주는 API 만 쓰면 되고, 내부 구조는 바뀌어도 된다.
+ */
+
+
+/* ---------- 표정 ---------- */
+const EXPR = {
+  default: { eyes: 'open', mouth: 'smile', brow: 0, browY: 0, blush: 0.45, eyeScale: 1 },
+  happy: { eyes: 'happy', mouth: 'open', brow: -0.16, browY: -0.004, blush: 0.85, eyeScale: 1 },
+  focus: { eyes: 'open', mouth: 'flat', brow: 0.34, browY: 0.004, blush: 0.35, eyeScale: 0.84 },
+  sleepy: { eyes: 'lid', mouth: 'o', brow: -0.1, browY: 0.002, blush: 0.5, eyeScale: 1 },
+  greet: { eyes: 'open', mouth: 'cat', brow: -0.22, browY: -0.005, blush: 0.7, eyeScale: 1.04 }
+};
+function applyExpression(face, name) {
+  const e = EXPR[name] ?? EXPR.default;
+  for (const eye of face.eyes) {
+    eye.open.visible = e.eyes === 'open';
+    eye.happy.visible = e.eyes === 'happy';
+    eye.closed.visible = e.eyes === 'closed';
+    eye.lid.visible = e.eyes === 'lid';
+    if (e.eyes === 'open') eye.open.scale.set(e.eyeScale, e.eyeScale, 1);
+  }
+  const m = face.mouth;
+  m.smile.visible = e.mouth === 'smile';
+  m.open.visible = e.mouth === 'open';
+  m.flat.visible = e.mouth === 'flat';
+  m.o.visible = e.mouth === 'o';
+  m.cat.visible = e.mouth === 'cat';
+  for (const b of face.brows) {
+    b.rotation.z = (b.userData.baseZ ?? 0) + (b.position.x < 0 ? -e.brow : e.brow);
+    b.position.y += e.browY;
+  }
+  for (const bl of face.blush) bl.material.opacity = e.blush;
+  return e;
+}
+
+/**
+ * @param {object} def character-defs 의 한 항목
+ * @param {object} opt { outfit, expression, prop }
+ */
+function createCharacter(def, opt = {}) {
+  const rig = buildSpecies(def);
+
+  const root = new THREE.Group();
+  root.name = def.id;
+  root.add(rig.root);
+  root.scale.setScalar(def.scale ?? 1);
+
+  // 접지 그림자 — 그림자 맵 없이도 발밑에 무게를 준다
+  const shadow = makeContactShadow(rig.dims.chestR * 1.25);
+  rig.root.add(shadow);
+
+  // 소품 앵커 — 배 앞쪽
+  // 소품은 오른손에 쥔다 — 팔을 움직이면 소품도 같이 따라온다
+  const handAnchor = rig.armR?.userData?.hand;
+  const propAnchor = new THREE.Group();
+  propAnchor.position.set(0.01, 0, 0.02);
+  (handAnchor ?? rig.bodyPivot).add(propAnchor);
+
+  let currentOutfit = null;
+  let currentProp = null;
+  let currentExpression = opt.expression ?? 'default';
+
+  const api = {
+    def,
+    root,
+    rig,
+    propAnchor,
+    shadow,
+    species: def.species,
+    totalHeight: rig.totalHeight * (def.scale ?? 1),
+
+    get outfit() { return currentOutfit?.outfit?.id ?? null; },
+    get propName() { return currentProp?.name ?? null; },
+    get expression() { return currentExpression; },
+
+    setOutfit(id) {
+      if (currentOutfit) {
+        currentOutfit.group.removeFromParent();
+        currentOutfit.headGear?.removeFromParent();
+      }
+      currentOutfit = buildOutfit(rig, def, id);
+      currentOutfit.outfit.id = id;
+      return currentOutfit;
+    },
+
+    setExpression(name) {
+      currentExpression = name;
+      applyExpression(rig.face, name);
+      return EXPR[name] ?? EXPR.default;
+    },
+
+    setProp(name) {
+      if (currentProp) {
+        currentProp.removeFromParent();
+        currentProp = null;
+      }
+      if (!name) return null;
+      const g = buildProp(name, def);
+      g.name = name;
+      propAnchor.add(g);
+      currentProp = g;
+      return g;
+    },
+
+    dispose() {
+      root.removeFromParent();
+    }
+  };
+
+  api.setOutfit(opt.outfit ?? 'office');
+  api.setExpression(opt.expression ?? 'default');
+  if (opt.prop) api.setProp(opt.prop);
+
+  return api;
+}
+
+
+/* ===================== character-animator.mjs ===================== */
+/**
+ * Pickle AI Village — 캐릭터 애니메이터
+ * VILLAGE-CHARACTER-DESIGN | v1.0.0
+ *
+ * 마을의 11개 상태(대기·걷기·앉기·타이핑·독서·커피·회의·인사·휴식·수면·성취)를
+ * 같은 리그의 관절 회전만으로 만든다. 모델을 다시 만들지 않으므로 전환이 즉각적이다.
+ */
+
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const damp = (cur, target, k, dt) => cur + (target - cur) * (1 - Math.exp(-k * dt));
+
+function makeZzz(parent) {
+  const g = new THREE.Group();
+  g.visible = false;
+  g.position.set(0.16, 0.10, 0.24);
+  const mat = glowMat('#BFD4FF', 0.75);
+  const letters = [];
+  for (let i = 0; i < 3; i += 1) {
+    const z = new THREE.Group();
+    add(z, boxGeo(0.03, 0.006, 0.002), mat, { pos: [0, 0.028, 0], rot: [0, 0, 0.6], cast: false });
+    add(z, boxGeo(0.006, 0.056, 0.002), mat, { pos: [-0.014, 0, 0], rot: [0, 0, 0.6], cast: false });
+    add(z, boxGeo(0.03, 0.006, 0.002), mat, { pos: [0, -0.028, 0], rot: [0, 0, 0.6], cast: false });
+    z.scale.setScalar(0.8 + i * 0.15);
+    g.add(z);
+    letters.push(z);
+  }
+  parent.add(g);
+  return { group: g, letters, mat };
+}
+
+function makeSparkles(parent) {
+  const g = new THREE.Group();
+  g.visible = false;
+  const mat = glowMat('#FFE28A', 1.1);
+  const items = [];
+  for (let i = 0; i < 4; i += 1) {
+    const s = new THREE.Group();
+    const geo = boxGeo(0.012, 0.055, 0.004);
+    add(s, geo, mat, { cast: false });
+    add(s, geo, mat, { rot: [0, 0, Math.PI / 2], cast: false });
+    g.add(s);
+    items.push(s);
+  }
+  parent.add(g);
+  return { group: g, items, mat };
+}
+class CharacterAnimator {
+  constructor(char) {
+    this.char = char;
+    this.rig = char.rig;
+    this.state = 'idle';
+    this.t = 0;
+    this.speed = 1;
+    this.blinkTimer = 1.5 + Math.random() * 2;
+    this.blinking = 0;
+    this.expressionEyes = 1;
+
+    this.pose = {
+      y: 0, bodyX: 0, bodyY: 0, bodySY: 1, bodySX: 1,
+      headX: 0, headY: 0, headZ: 0,
+      armLX: 0, armLZ: 0, armRX: 0, armRZ: 0,
+      legLX: 0, legRX: 0,
+      tailZ: 0, tailX: 0, earZ: 0
+    };
+    this.target = { ...this.pose };
+
+    const { armL, armR } = this.rig;
+    this.baseLZ = armL ? armL.rotation.z : 0;
+    this.baseRZ = armR ? armR.rotation.z : 0;
+
+    this.zzz = makeZzz(this.rig.head);
+    this.sparkles = makeSparkles(this.rig.head);
+  }
+
+  setState(name, instant = false) {
+    if (!STATES[name]) return;
+    this.state = name;
+    if (instant) this.t = 0;
+  }
+
+  setSpeed(v) {
+    this.speed = clamp(v, 0.2, 2.5);
+  }
+
+  /** 표정이 강제하는 눈 상태(감김)와 무관하게, 깜빡임을 위해 눈 스케일만 다룬다 */
+  _blink(dt, pose) {
+    this.blinkTimer -= dt;
+    if (this.blinking > 0) {
+      this.blinking -= dt;
+    } else if (this.blinkTimer <= 0) {
+      this.blinking = 0.09;
+      this.blinkTimer = 2.2 + Math.random() * 3.4;
+    }
+    const closed = this.blinking > 0;
+    const forced = ['sleep', 'rest'].includes(this.state);
+    const openEyes = this.rig.face.openEyes;
+    for (const e of openEyes) {
+      const sy = closed || forced ? 0.12 : 1;
+      e.scale.y = damp(e.scale.y, sy, 26, dt);
+    }
+  }
+
+  update(dt, wallTime) {
+    const sdt = dt * this.speed;
+    this.t += sdt;
+    const t = this.t;
+    const fn = STATES[this.state] ?? STATES.idle;
+    const p = this.target;
+    fn(t, p, this);
+
+    const k = 9;
+    const cur = this.pose;
+    for (const key of Object.keys(cur)) {
+      cur[key] = damp(cur[key], p[key] ?? cur[key], k, dt);
+    }
+
+    const rig = this.rig;
+    rig.bodyPivot.position.y = cur.bodyY;
+    rig.bodyPivot.rotation.x = cur.bodyX;
+    rig.bodyPivot.scale.set(cur.bodySX, cur.bodySY, cur.bodySX);
+
+    rig.headPivot.rotation.set(cur.headX, cur.headY, cur.headZ);
+
+    if (rig.armL) {
+      rig.armL.rotation.x = cur.armLX;
+      rig.armL.rotation.z = this.baseLZ + cur.armLZ;
+    }
+    if (rig.armR) {
+      rig.armR.rotation.x = cur.armRX;
+      rig.armR.rotation.z = this.baseRZ + cur.armRZ;
+    }
+    if (rig.legL) rig.legL.rotation.x = cur.legLX;
+    if (rig.legR) rig.legR.rotation.x = cur.legRX;
+    if (rig.tail) {
+      rig.tail.rotation.z = cur.tailZ;
+      rig.tail.rotation.x = cur.tailX;
+    }
+    if (rig.ears) {
+      for (const [i, ear] of rig.ears.entries()) {
+        ear.rotation.x = cur.earZ * (i === 0 ? 1 : -1) * 0.5 + (ear.userData.baseX ?? 0);
+      }
+    }
+
+    // 접지 그림자는 앉으면 조금 작아진다
+    if (this.char.shadow) {
+      const sc = 1 + cur.bodyY * 1.4;
+      this.char.shadow.scale.setScalar(clamp(sc, 0.8, 1.15));
+    }
+
+    this._blink(dt, cur);
+
+    // Zzz
+    const zzzOn = this.state === 'sleep' || this.state === 'rest';
+    this.zzz.group.visible = zzzOn;
+    if (zzzOn) {
+      this.zzz.letters.forEach((z, i) => {
+        const ph = (t * 0.5 + i * 0.45) % 1.6;
+        z.position.set(0.03 * i + 0.12 * ph, 0.16 * ph, 0);
+        z.rotation.z = -0.15 * ph;
+        const s = 0.6 + i * 0.22 + ph * 0.3;
+        z.scale.setScalar(s);
+        z.children.forEach((c) => { c.material.opacity = clamp(1 - ph / 1.3, 0, 1); });
+      });
+    }
+
+    // 성취 스파클
+    const sparkOn = this.state === 'happy';
+    this.sparkles.group.visible = sparkOn;
+    if (sparkOn) {
+      this.sparkles.items.forEach((s, i) => {
+        const a = t * 1.6 + i * Math.PI * 0.5;
+        const rad = 0.34 + 0.03 * Math.sin(t * 3 + i);
+        s.position.set(Math.cos(a) * rad, 0.12 + Math.sin(a * 1.3) * 0.16, Math.sin(a) * 0.12);
+        s.rotation.z = a;
+        s.scale.setScalar(0.8 + 0.25 * Math.sin(t * 5 + i));
+      });
+    }
+
+    this.rig.root.position.y = this._baseY(cur.y);
+  }
+
+  _baseY(extra) {
+    return (this.rig.extras?.hover ? 0.05 + Math.sin(this.t * 1.4) * 0.022 : 0) + extra;
+  }
+}
+
+/* ============================================================
+   상태별 포즈 — t(초), p(목표 포즈), anim
+   ============================================================ */
+const STATES = {
+  idle(t, p) {
+    const b = Math.sin(t * 1.5);
+    p.y = 0;
+    p.bodyY = 0.008 * b;
+    p.bodySY = 1 + 0.014 * b;
+    p.bodySX = 1 - 0.008 * b;
+    p.bodyX = 0.01 * b;
+    p.headZ = 0.045 * Math.sin(t * 0.6);
+    p.headY = 0.14 * Math.sin(t * 0.42);
+    p.headX = 0.02 * b;
+    p.armLX = 0.06 * b; p.armRX = -0.06 * b;
+    p.armLZ = 0.02 * b; p.armRZ = -0.02 * b;
+    p.legLX = 0; p.legRX = 0;
+    p.tailZ = 0.12 * Math.sin(t * 1.1);
+    p.tailX = 0;
+    p.earZ = 0.05 * Math.sin(t * 0.9);
+  },
+  walk(t, p) {
+    const w = t * 6.2;
+    p.bodyY = Math.abs(Math.sin(w)) * 0.028 - 0.006;
+    p.bodyX = 0.06;
+    p.bodySY = 1 + 0.01 * Math.sin(w * 2);
+    p.headX = 0.03;
+    p.headY = 0.06 * Math.sin(w * 0.5);
+    p.headZ = 0.03 * Math.sin(w);
+    p.legLX = Math.sin(w) * 0.62;
+    p.legRX = -Math.sin(w) * 0.62;
+    p.armLX = -Math.sin(w) * 0.42;
+    p.armRX = Math.sin(w) * 0.42;
+    p.armLZ = 0.1; p.armRZ = -0.1;
+    p.tailZ = 0.2 * Math.sin(w);
+    p.earZ = 0.08 * Math.sin(w * 2);
+  },
+  sit(t, p) {
+    const b = Math.sin(t * 1.3);
+    p.bodyY = -0.085 + 0.005 * b;
+    p.bodySY = 1 + 0.01 * b;
+    p.legLX = -1.32; p.legRX = -1.32;
+    p.armLX = -0.25; p.armRX = -0.25;
+    p.armLZ = 0.14; p.armRZ = -0.14;
+    p.headX = 0.04; p.headY = 0.1 * Math.sin(t * 0.5); p.headZ = 0.03 * b;
+    p.bodyX = -0.02;
+    p.tailZ = 0.1 * b;
+  },
+  type(t, p) {
+    const k = t * 11;
+    p.bodyY = -0.085;
+    p.legLX = -1.3; p.legRX = -1.3;
+    p.armLX = -1.02 + 0.09 * Math.sin(k);
+    p.armRX = -1.02 + 0.09 * Math.sin(k + 1.7);
+    p.armLZ = 0.26; p.armRZ = -0.26;
+    p.headX = 0.16;
+    p.headY = 0.04 * Math.sin(t * 0.8);
+    p.bodyX = 0.05;
+    p.bodySY = 1 + 0.008 * Math.sin(k * 0.5);
+    p.tailZ = 0.06 * Math.sin(t * 2);
+  },
+  read(t, p) {
+    p.bodyY = -0.085;
+    p.legLX = -1.3; p.legRX = -1.3;
+    p.armLX = -1.18; p.armRX = -1.18;
+    p.armLZ = 0.34; p.armRZ = -0.34;
+    p.headX = 0.2 + 0.03 * Math.sin(t * 0.9);
+    p.headY = 0.07 * Math.sin(t * 0.55);
+    p.bodyX = -0.03;
+    p.bodySY = 1 + 0.01 * Math.sin(t * 1.4);
+    p.tailZ = 0.05 * Math.sin(t * 0.7);
+  },
+  coffee(t, p) {
+    const sip = Math.max(0, Math.sin(t * 0.8));
+    p.bodyY = 0.004 * Math.sin(t * 1.4);
+    p.armRX = -1.5 - 0.16 * sip;
+    p.armRZ = -0.42 + 0.1 * sip;
+    p.armLX = -0.1; p.armLZ = 0.1;
+    p.headX = -0.06 * sip;
+    p.headZ = -0.04 * sip;
+    p.headY = 0.08 * Math.sin(t * 0.5);
+    p.bodyX = -0.03;
+    p.tailZ = 0.14 * Math.sin(t * 1.2);
+  },
+  meeting(t, p) {
+    p.bodyY = 0.01;
+    p.bodyX = -0.02;
+    p.armRX = -0.85 + 0.12 * Math.sin(t * 2.4);
+    p.armRZ = -0.55;
+    p.armLX = -0.12; p.armLZ = 0.2;
+    p.headY = 0.24 * Math.sin(t * 0.55);
+    p.headX = -0.03;
+    p.headZ = 0.03 * Math.sin(t * 1.1);
+    p.legLX = 0; p.legRX = 0;
+    p.tailZ = 0.08 * Math.sin(t * 1.5);
+  },
+  greet(t, p) {
+    const w = t * 4.6;
+    p.bodyY = 0.014 * Math.sin(w * 0.5);
+    p.armRX = -1.85;
+    p.armRZ = -0.55 + 0.45 * Math.sin(w);
+    p.armLX = -0.08;
+    p.headZ = -0.05 + 0.03 * Math.sin(w);
+    p.headY = 0.05 * Math.sin(w * 0.5);
+    p.headX = -0.04;
+    p.tailZ = 0.2 * Math.sin(w * 0.7);
+    p.bodySY = 1 + 0.02 * Math.sin(w);
+  },
+  rest(t, p) {
+    const b = Math.sin(t * 1.0);
+    p.bodyY = -0.095 + 0.006 * b;
+    p.legLX = -1.28; p.legRX = -1.4;
+    p.armLX = -0.16; p.armRX = -0.16;
+    p.armLZ = 0.2; p.armRZ = -0.2;
+    p.headX = 0.12;
+    p.headZ = 0.12 * Math.sin(t * 0.3 + 1);
+    p.headY = 0.06 * Math.sin(t * 0.4);
+    p.bodyX = -0.04;
+    p.tailZ = 0.06 * b;
+  },
+  sleep(t, p) {
+    const b = Math.sin(t * 0.9);
+    p.bodyY = -0.1 + 0.005 * b;
+    p.legLX = -1.2; p.legRX = -1.2;
+    p.armLX = -0.2; p.armRX = -0.2;
+    p.armLZ = 0.24; p.armRZ = -0.24;
+    p.headX = 0.42;
+    p.headZ = 0.2;
+    p.headY = 0.1;
+    p.bodyX = 0.06;
+    p.bodySY = 1 + 0.018 * b;
+    p.tailZ = 0;
+  },
+  happy(t, p) {
+    const j = Math.abs(Math.sin(t * 4.4));
+    p.y = j * 0.10;
+    p.bodyY = -0.02 + j * 0.02;
+    p.bodySY = 1 + 0.03 * (1 - j);
+    p.armLX = -2.3 + 0.15 * Math.sin(t * 9);
+    p.armRX = -2.3 + 0.15 * Math.sin(t * 9 + 2);
+    p.armLZ = 0.35; p.armRZ = -0.35;
+    p.headX = -0.12;
+    p.headZ = 0.04 * Math.sin(t * 6);
+    p.legLX = -0.25 * j; p.legRX = -0.25 * j;
+    p.tailZ = 0.3 * Math.sin(t * 7);
+    p.bodyX = -0.05;
+  }
+};
+const STATE_NAMES = Object.keys(STATES);
+
+
+/* ===================== behavior-map.mjs ===================== */
+/**
+ * Pickle AI Village — 행동 매핑 계약 (Character Behavior Contract)
+ * VILLAGE-CHARACTER-DESIGN | v1.0.0
+ *
+ * 목적: 캐릭터 애니메이션을 '업무 상태'에만 묶는다.
+ *  - 실제 상태의 원천은 기존 Office 시스템(modules/office/staff-status.mjs · village-bridge.mjs)이다.
+ *    이 모듈은 상태 엔진이 아니라 **상태 → 좌석/이동 → 애니메이션·표정** 변환표다.
+ *  - 확인할 수 없는 상태는 'unknown'으로 두고, 절대 '업무 중'으로 추정하지 않는다.
+ *  - 데모(mode: 'demo')는 시연용이며 화면에 반드시 demo 라벨을 붙인다.
+ *
+ * 상태 이름은 Office 계약의 값 그대로 쓴다: ANIMATION_HINTS / ANIMATION_MAP 참고.
+ */
+
+/** Office staff-status.mjs 의 상태 목록(그대로) */
+const OFFICE_STATUS = Object.freeze([
+  'working', 'reviewing', 'meeting', 'waiting_approval',
+  'idle', 'blocked', 'resting', 'quota_exhausted', 'offline', 'unknown'
+]);
+const STATUS_LABEL_KO = Object.freeze({
+  working: '업무 중',
+  reviewing: '검토·독서',
+  meeting: '회의 중',
+  waiting_approval: '승인 대기',
+  idle: '대기',
+  blocked: '막힘',
+  resting: '휴식',
+  quota_exhausted: '토큰 소진',
+  offline: '퇴근·오프라인',
+  unknown: '확인되지 않음'
+});
+
+/**
+ * 상태 → 캐릭터 동작.
+ *  animation : character-animator.mjs 의 11개 상태 중 하나
+ *  expression: character-builder.mjs 의 5개 표정 중 하나
+ *  seat      : 'own' (담당 건물 좌석 유지) | 'meeting' | 'lounge' | 'bed' | 'neighbor' | 'hold'
+ *  moving    : true 면 이동(걷기)이 선행한다
+ *  badge     : 화면에 붙는 상태 배지. unknown 은 '미확인'으로 고정
+ */
+const BEHAVIOR_MAP = Object.freeze({
+  working:          { animation: 'type',    expression: 'focus',   seat: 'own',      moving: false, badge: 'working',  micro: '타이핑 리듬(양손 교차) + 고개 미세 끄덕임' },
+  reviewing:        { animation: 'read',    expression: 'focus',   seat: 'own',      moving: false, badge: 'working',  micro: '책장 넘김(고개 좌우 스캔) + 어깨 호흡' },
+  meeting:          { animation: 'meeting', expression: 'greet',   seat: 'meeting',  moving: true,  badge: 'meeting',  micro: '손짓 설명 + 좌우 시선 전환' },
+  waiting_approval: { animation: 'sit',     expression: 'default', seat: 'hold',     moving: false, badge: 'waiting',  micro: '두리번 + 한숨(어깨 하강) — 자리 비우지 않음' },
+  idle:             { animation: 'idle',    expression: 'default', seat: 'own',      moving: false, badge: 'idle',     micro: '숨쉬기 + 좌우 시선' },
+  blocked:          { animation: 'sit',     expression: 'focus',   seat: 'own',      moving: false, badge: 'blocked',  micro: '멈춤 + 고개 갸웃(막힘 표시)' },
+  resting:          { animation: 'rest',    expression: 'sleepy',  seat: 'lounge',   moving: true,  badge: 'rest',     micro: '느린 호흡 + 고개 끄덕임(졸림)' },
+  quota_exhausted:  { animation: 'walk',    expression: 'sleepy',  seat: 'bed',      moving: true,  badge: 'quota',    micro: '기숙사로 이동 후 대기' },
+  offline:          { animation: 'sleep',   expression: 'sleepy',  seat: 'bed',      moving: true,  badge: 'offline',  micro: '수면(Zzz) — 업무 표시 금지' },
+  unknown:          { animation: 'idle',    expression: 'default', seat: 'hold',     moving: false, badge: 'unknown',  micro: '마지막 확인 위치 유지 · 이동 없음' }
+});
+
+/**
+ * 좌석표 — 담당 건물별 지정 좌석.
+ * anchor 는 마을 좌표계의 *제안값*이다(6단계에서 village.html 건물 좌표로 확정 교체).
+ * 출처: village.html BUILDINGS[].rooms (건물 → 담당자 → 방 이름)
+ */
+const SEATS = Object.freeze({
+  gomdeng: { hq:          { seatId: 'hq.ceo.desk',        room: 'CEO실',        anchor: { x: -10.5, z: -22.5, ry: 0.0 } } },
+  chati:   { hq:          { seatId: 'hq.strategy.desk',   room: '전략기획실',   anchor: { x: -12.0, z: -20.4, ry: 0.3 } },
+             automation:  { seatId: 'auto.bulk.desk',     room: '대량 제작 (방문)', anchor: { x: 24.0, z: 4.6, ry: 3.0 } } },
+  mungchi: { hq:          { seatId: 'hq.ops.desk',        room: '사업관리실',   anchor: { x: -9.0, z: -20.2, ry: -0.3 } } },
+  kkoomi:  { automation:  { seatId: 'auto.content.desk',  room: '콘텐츠 데스크', anchor: { x: 26.0, z: 5.2, ry: 3.1 } },
+             poniq:       { seatId: 'poniq.channel.desk', room: '채널 · 정산 (방문)', anchor: { x: 21.4, z: -9.4, ry: 2.9 } } },
+  porori:  { poniq:       { seatId: 'poniq.ops.desk',     room: '사업관리 데스크', anchor: { x: 23.2, z: -10.6, ry: 2.6 } },
+             learning:    { seatId: 'learn.desk',         room: '러닝 데스크',   anchor: { x: -22.0, z: -9.2, ry: 2.8 } },
+             investment:  { seatId: 'invest.notes.desk',  room: '기록 · 브리핑 (방문)', anchor: { x: -23.2, z: 7.0, ry: 2.4 } } },
+  buffett: { investment:  { seatId: 'invest.research.desk', room: '리서치 데스크', anchor: { x: -24.6, z: 5.2, ry: 2.5 } } }
+});
+
+/** 공용 좌석(업무 건물이 아닌 곳) */
+const COMMON_SEATS = Object.freeze({
+  meeting: { buildingId: 'meeting', seatId: 'meeting.roundtable', room: '대회의실', anchor: { x: 9.8, z: -23, ry: 0 } },
+  lounge:  { buildingId: 'cafe',    seatId: 'cafe.sofa',         room: '카페 라운지', anchor: { x: -12.5, z: 22.5, ry: 0 } },
+  bed:     { buildingId: 'residence', seatId: 'residence.bed',   room: '기숙사 침상', anchor: { x: 0, z: 25.5, ry: 0 } }
+});
+
+/** 담당 건물 결정 — 실제 배정 정보가 우선, 없으면 마지막 확인 위치 → 없으면 null(미확인) */
+function seatFor(staffId, buildingId) {
+  const table = SEATS[staffId];
+  if (!table) return null;
+  if (buildingId && table[buildingId]) return { ...table[buildingId], buildingId };
+  return null;
+}
+
+/**
+ * 화면이 필요로 하는 최종 시각 상태를 계산한다.
+ * @param {object} input
+ * @param {string} input.status      Office effectiveStatus (또는 데모 선택값)
+ * @param {boolean} input.isStale    마지막 보고가 오래됨
+ * @param {string|null} input.buildingId  보고된 건물 ID
+ * @param {'demo'|'live'} input.mode
+ */
+function resolveVisual({ status, isStale = false, buildingId = null, mode = 'demo' } = {}) {
+  const effective = (!status || status === 'unknown' || isStale) ? 'unknown' : status;
+  const behavior = BEHAVIOR_MAP[effective] ?? BEHAVIOR_MAP.unknown;
+
+  let seat = null;
+  if (behavior.seat === 'own') seat = seatForNullable(buildingId);
+  else if (COMMON_SEATS[behavior.seat]) seat = COMMON_SEATS[behavior.seat];
+
+  return {
+    mode,
+    effectiveStatus: effective,
+    reportedStatus: status ?? null,
+    isUnknown: effective === 'unknown',
+    label: STATUS_LABEL_KO[effective],
+    badge: behavior.badge,
+    // unknown 은 '업무 중'으로 표시하지 않는다 — 화면 문구도 여기서 고정한다
+    displayText: effective === 'unknown' ? '확인되지 않음' : STATUS_LABEL_KO[effective],
+    animation: behavior.animation,
+    expression: behavior.expression,
+    micro: behavior.micro,
+    seatRule: behavior.seat,
+    moving: behavior.moving,
+    seat,
+    /** 실제 연결 전에는 근거 없음 — 화면은 이 값이 false 인 동안 데모 라벨을 유지한다 */
+    evidence: false
+  };
+}
+
+function seatForNullable(buildingId) {
+  if (!buildingId) return null;
+  const common = Object.values(COMMON_SEATS).find((s) => s.buildingId === buildingId);
+  if (common) return common;
+  return { buildingId, seatId: `${buildingId}.desk`, room: null, anchor: null };
+}
+
+/** 이동 규칙 요약 — 문서·UI 공통 문구 */
+const MOVEMENT_RULES = Object.freeze([
+  '업무 중에는 담당 건물의 지정 좌석을 유지한다(상태가 유지되는 동안 이동하지 않는다).',
+  '상태나 담당 프로젝트가 바뀔 때만 필요한 건물로 이동한다.',
+  '담당 건물은 실제 프로젝트·업무 배정 정보로 결정한다(추정 금지).',
+  '최종 운영 모드에서는 무작위 순환 이동·수초 간격 반복 이동을 금지한다.',
+  '상태를 확인할 수 없으면 마지막 확인 위치에 그대로 두고 "확인되지 않음"으로 표시한다.'
+]);
+
+
+/* ===================== preview-app.mjs ===================== */
+/**
+ * Pickle AI Village — 캐릭터 미리보기 앱
+ * VILLAGE-CHARACTER-DESIGN | v1.0.0
+ *
+ * 이 페이지는 마을(village.html)과 완전히 독립된 검토용 화면이다.
+ * - 라인업: 6종을 한 줄로 세워 실루엣 차이를 바로 비교
+ * - 개별: 360° 회전 + 의상 4종 · 표정 5종 · 동작 11종 · 소품 전환
+ * - 의상 비교: 한 캐릭터를 4벌로 나란히
+ *
+ * URL 파라미터(스크린샷·공유용): view, id, outfit, expr, anim, prop, chrome, shot, rot
+ */
+
+
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const params = new URLSearchParams(location.search);
+const P = {
+  view: params.get('view') ?? 'lineup',
+  id: params.get('id') ?? 'gomdeng',
+  outfit: params.get('outfit') ?? 'office',
+  expr: params.get('expr') ?? 'default',
+  anim: params.get('anim') ?? 'idle',
+  prop: params.get('prop') ?? 'sig',
+  chrome: params.get('chrome') !== '0',
+  shot: params.get('shot') === '1',
+  rot: Number(params.get('rot') ?? 0)
+};
+
+window.__err = [];
+window.addEventListener('error', (e) => window.__err.push(String(e.message || e.error)));
+window.addEventListener('unhandledrejection', (e) => window.__err.push('promise: ' + String(e.reason)));
+
+/* ------------------------------------------------------------
+   캔버스 · 렌더러
+   ------------------------------------------------------------ */
+const canvas = document.getElementById('stage-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
+camera.position.set(0, 1.15, 6.4);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = !P.shot;
+controls.dampingFactor = 0.08;
+controls.rotateSpeed = 0.7;
+controls.minDistance = 1.4;
+controls.maxDistance = 12;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.target.set(0, 0.85, 0);
+
+/* ------------------------------------------------------------
+   조명 — 부드러운 하이라이트 + 따뜻한 반사광
+   ------------------------------------------------------------ */
+scene.add(new THREE.HemisphereLight(0xFFF7E9, 0xA9BC9C, 0.85));
+
+const key = new THREE.DirectionalLight(0xFFF2DC, 2.35);
+key.position.set(3.4, 5.2, 4.6);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 18;
+key.shadow.camera.left = -6;
+key.shadow.camera.right = 6;
+key.shadow.camera.top = 5;
+key.shadow.camera.bottom = -3;
+key.shadow.bias = -0.0012;
+key.shadow.radius = 3;
+key.shadow.blurSamples = 12;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0xDCE8FF, 0.55);
+fill.position.set(-4.5, 2.6, 3.2);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xFFE6C4, 1.1);
+rim.position.set(-1.5, 3.4, -5.2);
+scene.add(rim);
+
+/* ------------------------------------------------------------
+   스테이지(바닥 · 받침대)
+   ------------------------------------------------------------ */
+const stage = new THREE.Group();
+scene.add(stage);
+
+const floorMat = new THREE.MeshStandardMaterial({ color: 0xE7EEDF, roughness: 1, metalness: 0 });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 64), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+stage.add(floor);
+
+// 중앙의 따뜻한 빛 웅덩이 — 캐릭터를 살짝 띄워 보이게
+const poolCanvas = document.createElement('canvas');
+poolCanvas.width = poolCanvas.height = 256;
+{
+  const ctx = poolCanvas.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255,246,226,0.95)');
+  g.addColorStop(0.55, 'rgba(246,238,214,0.45)');
+  g.addColorStop(1, 'rgba(240,236,220,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+}
+const poolTex = new THREE.CanvasTexture(poolCanvas);
+poolTex.colorSpace = THREE.SRGBColorSpace;
+const pool = new THREE.Mesh(
+  new THREE.PlaneGeometry(13, 13),
+  new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false })
+);
+pool.rotation.x = -Math.PI / 2;
+pool.position.y = 0.002;
+stage.add(pool);
+
+// 개별 보기 받침대
+const pedestal = new THREE.Group();
+{
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.78, 0.84, 0.09, 48),
+    new THREE.MeshStandardMaterial({ color: 0xF6EADA, roughness: 0.9 })
+  );
+  body.position.y = 0.045;
+  body.receiveShadow = true;
+  body.castShadow = true;
+  pedestal.add(body);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.78, 0.016, 8, 64),
+    new THREE.MeshStandardMaterial({ color: 0xC9A24B, roughness: 0.35, metalness: 0.7 })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.092;
+  pedestal.add(ring);
+}
+pedestal.visible = false;
+stage.add(pedestal);
+
+/* ------------------------------------------------------------
+   캐릭터 배치
+   ------------------------------------------------------------ */
+const LINEUP_GAP = 1.34;
+let entries = [];       // { char, animator, label, baseX }
+const labelsEl = document.getElementById('labels');
+
+function clearScene() {
+  for (const e of entries) {
+    e.char.dispose();
+    e.label?.remove();
+  }
+  entries = [];
+}
+
+function propFor(def) {
+  if (P.prop === 'none') return null;
+  if (P.prop === 'sig' || P.prop === '') return def.props.signature;
+  return def.props.alt.includes(P.prop) || P.prop === def.props.signature ? P.prop : def.props.signature;
+}
+
+function makeLabel(def, cls = '') {
+  const el = document.createElement('div');
+  el.className = `tag ${cls}`;
+  el.innerHTML = `
+    <span class="tag-dot" style="--c:${def.color}"></span>
+    <span class="tag-name">${def.name}<em>${def.role}</em></span>
+    <span class="tag-sub">${def.animalEmoji} ${def.animal}</span>`;
+  labelsEl.appendChild(el);
+  return el;
+}
+
+function setBadge(entry, vis) {
+  if (!entry.label) return;
+  let b = entry.label.querySelector('.tag-badge');
+  if (!b) {
+    b = document.createElement('span');
+    b.className = 'tag-badge';
+    entry.label.appendChild(b);
+  }
+  b.dataset.kind = vis.isUnknown ? 'unknown' : (vis.badge || 'idle');
+  b.textContent = vis.isUnknown ? '미확인' : vis.displayText;
+}
+
+function place(view) {
+  clearScene();
+  labelsEl.innerHTML = '';
+
+  if (view === 'lineup') {
+    pedestal.visible = false;
+    // 좁은 화면에서는 3명씩 두 줄로 — 6명이 작아지지 않게
+    const cols = window.innerWidth < 760 ? 3 : CHARACTERS.length;
+    const gap = window.innerWidth < 760 ? 1.05 : LINEUP_GAP;
+    CHARACTERS.forEach((def, i) => {
+      const char = createCharacter(def, { outfit: 'office', expression: 'default', prop: null });
+      const row = Math.floor(i / cols);
+      const col = i % cols;
+      const inRow = Math.min(cols, CHARACTERS.length - row * cols);
+      const x = (col - (inRow - 1) / 2) * gap;
+      char.root.position.set(x, 0, row * 0.95);
+      char.root.rotation.y = 0.16 * (i % 2 === 0 ? 1 : -1);
+      scene.add(char.root);
+      const animator = new CharacterAnimator(char);
+      animator.setState('idle', true);
+      animator.t = 0.4 + i * 0.55;
+      const label = makeLabel(def);
+      entries.push({ char, animator, label, baseX: x });
+    });
+    fitRigid(pedestal, { pad: 1.1, lift: 0.42, tilt: 0.1 });
+    controls.minDistance = 2.6;
+    controls.maxDistance = 14;
+    controls.maxPolarAngle = Math.PI * 0.48;
+  } else if (view === 'detail') {
+    pedestal.visible = true;
+    const def = byId(P.id);
+    const char = createCharacter(def, { outfit: P.outfit, expression: P.expr, prop: propFor(def) });
+    char.root.position.set(0, 0.09, 0);
+    char.root.rotation.y = (P.rot * Math.PI) / 180;
+    scene.add(char.root);
+    const animator = new CharacterAnimator(char);
+    animator.setState(P.anim, true);
+    const label = makeLabel(def, 'single');
+    entries.push({ char, animator, label, baseX: 0 });
+    fitRigid(char.root, { pad: 1.35, lift: 0.5, tilt: 0.08 });
+    controls.minDistance = 1.4;
+    controls.maxDistance = 8;
+    controls.minPolarAngle = 0.1;
+    controls.maxPolarAngle = Math.PI * 0.52;
+  } else if (view === 'behavior') {
+    pedestal.visible = false;
+    CHARACTERS.forEach((def, i) => {
+      const char = createCharacter(def, { outfit: 'office', expression: 'default', prop: null });
+      const x = (i - (CHARACTERS.length - 1) / 2) * LINEUP_GAP;
+      char.root.position.set(x, 0, 0);
+      scene.add(char.root);
+      const animator = new CharacterAnimator(char);
+      const label = makeLabel(def);
+      const entry = { char, animator, label, baseX: x, simStatus: 'unknown' };
+      entries.push(entry);
+      applyBehavior(entry, def);
+    });
+    fitRigid(pedestal, { pad: 1.12, lift: 0.46, tilt: 0.1 });
+    controls.minDistance = 2.6;
+    controls.maxDistance = 14;
+    controls.maxPolarAngle = Math.PI * 0.48;
+  } else if (view === 'outfits') {
+    pedestal.visible = false;
+    const def = byId(P.id);
+    OUTFITS.forEach((o, i) => {
+      const char = createCharacter(def, { outfit: o.id, expression: P.expr, prop: null });
+      const x = (i - (OUTFITS.length - 1) / 2) * 1.24;
+      char.root.position.set(x, 0, 0);
+      char.root.rotation.y = 0.18;
+      scene.add(char.root);
+      const animator = new CharacterAnimator(char);
+      animator.setState('idle', true);
+      animator.t = 0.5 + i * 0.4;
+      const el = document.createElement('div');
+      el.className = 'tag outfit-tag';
+      el.innerHTML = `<span class="tag-name">${o.name}<em>${o.en}</em></span><span class="tag-sub">${o.hint}</span>`;
+      labelsEl.appendChild(el);
+      entries.push({ char, animator, label: el, baseX: x });
+    });
+    fitRigid(pedestal, { pad: 1.1, lift: 0.42, tilt: 0.1 });
+  }
+
+  applyChrome();
+  resize();
+}
+
+function applyBehavior(entry, def) {
+  const vis = resolveVisual({ status: entry.simStatus, mode: 'demo' });
+  entry.char.setExpression(vis.expression);
+  entry.animator.setState(vis.animation, true);
+  setBadge(entry, vis);
+  return vis;
+}
+
+/* ------------------------------------------------------------
+   카메라 자동 프레이밍 — 화면 비율이 달라도 6종이 잘리지 않게
+   ------------------------------------------------------------ */
+let fitBox = null;
+let fitOpt = { pad: 1.1, lift: 0.44, tilt: 0.1 };
+function fitRigid(_ref, opt = {}) {
+  fitOpt = { ...fitOpt, ...opt };
+  fitBox = new THREE.Box3();
+  for (const e of entries) {
+    e.char.root.updateMatrixWorld(true);
+    const sh = e.char.shadow;
+    const holder = sh?.parent;
+    if (sh && holder) holder.remove(sh);          // 접지 그림자는 프레이밍에서 제외
+    fitBox.union(new THREE.Box3().setFromObject(e.char.root));
+    if (sh && holder) holder.add(sh);
+  }
+  if (fitBox.isEmpty()) fitBox.setFromCenterAndSize(new THREE.Vector3(0, 0.8, 0), new THREE.Vector3(2, 1.6, 1));
+  applyFit();
+}
+
+function applyFit() {
+  if (!fitBox) return;
+  const size = fitBox.getSize(new THREE.Vector3());
+  const center = fitBox.getCenter(new THREE.Vector3());
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(0.6, camera.aspect));
+  const dist = Math.max(
+    (size.y * fitOpt.pad) / 2 / Math.tan(vFov / 2),
+    (size.x * fitOpt.pad) / 2 / Math.tan(hFov / 2)
+  ) + size.z / 2;
+  const tilt = fitOpt.tilt;
+  controls.target.set(center.x, center.y - size.y * (0.5 - fitOpt.lift), center.z);
+  camera.position.set(center.x, controls.target.y + dist * tilt, center.z + dist);
+  camera.lookAt(controls.target);
+  controls.update();
+}
+
+/* ------------------------------------------------------------
+   이름표 투영
+   ------------------------------------------------------------ */
+const tmpV = new THREE.Vector3();
+function updateLabels() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  for (const e of entries) {
+    if (!e.label) continue;
+    tmpV.set(0, 0.02, 0);
+    e.char.root.localToWorld(tmpV);
+    tmpV.project(camera);
+    const x = (tmpV.x * 0.5 + 0.5) * w;
+    const y = (-tmpV.y * 0.5 + 0.5) * h;
+    const depth = tmpV.z;
+    e.label.style.transform = `translate(-50%, 0) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    e.label.style.opacity = depth < 1 ? '1' : '0';
+    const scale = THREE.MathUtils.clamp(1.15 - depth * 0.45, 0.7, 1.1);
+    e.label.style.setProperty('--s', scale.toFixed(3));
+  }
+}
+
+/* ------------------------------------------------------------
+   렌더 루프
+   ------------------------------------------------------------ */
+const clock = new THREE.Clock();
+let frames = 0;
+function resize() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  applyFit();
+}
+window.addEventListener('resize', resize);
+// 레이아웃(폰트·카드 줄바꿈)이 늦게 확정되면 캔버스 크기가 바뀐다 — 그때도 다시 맞춘다
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => resize()).observe(canvas);
+}
+window.addEventListener('load', () => resize());
+
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (P.shot) {
+    // 스크린샷 모드: 시간을 고정해 결과가 매번 같게 만든다
+    for (const e of entries) {
+      e.animator.update(1 / 60, 0);
+      e.animator.t = 0.7;
+    }
+  } else {
+    for (const e of entries) e.animator.update(dt, clock.elapsedTime);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  updateLabels();
+  frames += 1;
+  if (frames === 3) window.__ready = true;
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------------------------------------
+   UI
+   ------------------------------------------------------------ */
+const rosterEl = document.getElementById('roster');
+const panelEl = document.getElementById('panel-body');
+const hudEl = document.getElementById('hud');
+
+function applyChrome() {
+  document.body.classList.toggle('no-chrome', !P.chrome);
+}
+
+function buildRoster() {
+  rosterEl.innerHTML = '';
+  for (const def of CHARACTERS) {
+    const b = document.createElement('button');
+    b.className = 'card';
+    b.dataset.id = def.id;
+    b.style.setProperty('--c', def.color);
+    b.innerHTML = `
+      <span class="card-avatar">${def.animalEmoji}</span>
+      <span class="card-txt">
+        <b>${def.name}</b>
+        <i>${def.role} · ${def.animal}</i>
+      </span>
+      <span class="card-go">→</span>`;
+    b.addEventListener('click', () => { if (P.view === 'behavior') { P.id = def.id; highlightCard(); renderPanel(); } else { goDetail(def.id); } });
+    rosterEl.appendChild(b);
+  }
+  highlightCard();
+}
+
+function highlightCard() {
+  for (const b of rosterEl.querySelectorAll('.card')) {
+    b.classList.toggle('is-active', P.view === 'detail' && b.dataset.id === P.id);
+  }
+}
+
+function chips(colors) {
+  return colors.map((c) => `<span class="chip" style="--c:${c}"></span>`).join('');
+}
+
+function renderPanel() {
+  if (P.view === 'lineup') {
+    panelEl.innerHTML = `
+      <h2>6종 비교표</h2>
+      <p class="panel-lede">한 줄로 세워도 실루엣이 겹치지 않게 설계했습니다. 카드를 누르면 개별 검토 화면으로 넘어갑니다.</p>
+      <table class="cmp">
+        <thead><tr><th>캐릭터</th><th>실루엣</th></tr></thead>
+        <tbody>
+          ${CHARACTERS.map((d) => `
+            <tr>
+              <td><span class="cmp-name" style="--c:${d.color}">${d.name}</span><small>${d.role} · ${d.animal}</small></td>
+              <td>${d.silhouette}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="note">
+        <b>읽는 법</b> — 머리 2~2.5등신, 짧은 팔다리, 둥근 곡선을 6종 공통 규칙으로 두고
+        귀·꼬리·털·소품만 캐릭터별로 다르게 했습니다.
+      </div>`;
+    return;
+  }
+
+  if (P.view === 'behavior') {
+    const def = byId(P.id);
+    const entry = entries.find((e) => e.char.def.id === def.id);
+    const vis = entry ? resolveVisual({ status: entry.simStatus, mode: 'demo' }) : resolveVisual({ status: 'unknown' });
+    const seat = vis.seat ?? (def.id ? seatFor(def.id, Object.keys(SEATS_FOR(def))[0]) : null);
+    panelEl.innerHTML = `
+      <h2>상태 → 행동 매핑</h2>
+      <div class="mode-card">
+        <b>데모 시뮬레이션</b>
+        <span>이 화면의 상태는 손으로 고른 값입니다. 실제 Office 연결 시에는
+        <code>modules/office/staff-status.mjs</code> 의 effectiveStatus 를 그대로 쓰고,
+        보고가 없거나 오래되면 <b>확인되지 않음</b>으로 표시합니다.</span>
+      </div>
+
+      <section class="block">
+        <h3>누구를 시뮬레이션할까요</h3>
+        <div class="btn-row" id="sim-row">
+          ${CHARACTERS.map((d) => `<button data-sim="${d.id}" class="${d.id === def.id ? 'is-on' : ''}">${d.name}</button>`).join('')}
+        </div>
+      </section>
+
+      <section class="block">
+        <h3>Office 상태 <small>${OFFICE_STATUS.length}종</small></h3>
+        <div class="btn-row wrap" id="status-row">
+          ${OFFICE_STATUS.map((st) => `<button data-status="${st}" class="${entry && entry.simStatus === st ? 'is-on' : ''}">${STATUS_LABEL_KO[st]}</button>`).join('')}
+        </div>
+      </section>
+
+      <section class="block result-card">
+        <h3>${def.name} · ${vis.displayText}</h3>
+        <dl>
+          <dt>동작</dt><dd>${vis.animation}</dd>
+          <dt>표정</dt><dd>${vis.expression}</dd>
+          <dt>좌석 규칙</dt><dd>${seatRuleText(vis.seatRule)}</dd>
+          <dt>좌석</dt><dd>${vis.seat ? `${vis.seat.buildingId} · ${vis.seat.room ?? vis.seat.seatId}` : '배정 정보 없음(이동하지 않음)'}</dd>
+          <dt>미세 동작</dt><dd>${vis.micro}</dd>
+        </dl>
+        ${vis.isUnknown ? '<p class="warn">근거 없는 상태는 업무 중으로 표시하지 않습니다.</p>' : ''}
+      </section>
+
+      <section class="block">
+        <h3>이동·유지 규칙</h3>
+        <ul class="rules">${MOVEMENT_RULES.map((r) => `<li>${r}</li>`).join('')}</ul>
+      </section>
+
+      <section class="block">
+        <h3>전체 매핑표</h3>
+        <table class="cmp">
+          <thead><tr><th>상태</th><th>동작 / 표정</th></tr></thead>
+          <tbody>
+            ${OFFICE_STATUS.map((st) => `<tr><td><b>${STATUS_LABEL_KO[st]}</b><small>${st}</small></td>
+              <td>${BEHAVIOR_MAP[st].animation} · ${BEHAVIOR_MAP[st].expression}${BEHAVIOR_MAP[st].moving ? ' · 이동' : ''}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </section>`;
+
+    panelEl.querySelectorAll('[data-sim]').forEach((b) => b.addEventListener('click', () => {
+      P.id = b.dataset.sim;
+      highlightCard();
+      renderPanel();
+    }));
+    panelEl.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', () => {
+      const e = entries.find((x) => x.char.def.id === P.id);
+      if (e) { e.simStatus = b.dataset.status; applyBehavior(e, e.char.def); }
+      renderPanel();
+    }));
+    return;
+  }
+
+  if (P.view === 'outfits') {
+    const def = byId(P.id);
+    panelEl.innerHTML = `
+      <h2>${def.name} 의상 4종</h2>
+      <p class="panel-lede">${def.tagline}</p>
+      <ul class="outfit-list">
+        ${OUTFITS.map((o) => {
+          const spec = def.outfits[o.id];
+          return `<li><span class="chip" style="--c:${spec.color}"></span><b>${o.name}</b><small>${o.hint} · 머리장식 ${spec.head ? spec.head : '없음'}</small></li>`;
+        }).join('')}
+      </ul>`;
+    return;
+  }
+
+  const def = byId(P.id);
+  const o = def.outfits[P.outfit] ?? def.outfits.office;
+  panelEl.innerHTML = `
+    <div class="who">
+      <div class="who-emoji">${def.animalEmoji}</div>
+      <div>
+        <h2>${def.name} <span class="role">${def.role}</span></h2>
+        <p class="dept">${def.dept} · ${def.roleKo}</p>
+      </div>
+    </div>
+    <p class="tagline">“${def.tagline}”</p>
+
+    <section class="block">
+      <h3>의상 <small>${OUTFITS.length}종</small></h3>
+      <div class="btn-row" id="outfit-row">
+        ${OUTFITS.map((x) => `<button data-outfit="${x.id}" class="${x.id === P.outfit ? 'is-on' : ''}">${x.name}</button>`).join('')}
+      </div>
+    </section>
+
+    <section class="block">
+      <h3>표정 <small>${EXPRESSIONS.length}종</small></h3>
+      <div class="btn-row" id="expr-row">
+        ${EXPRESSIONS.map((x) => `<button data-expr="${x.id}" class="${x.id === P.expr ? 'is-on' : ''}">${x.name}</button>`).join('')}
+      </div>
+    </section>
+
+    <section class="block">
+      <h3>동작 <small>${ANIMATIONS.length}종</small></h3>
+      <div class="btn-row wrap" id="anim-row">
+        ${ANIMATIONS.map((x) => `<button data-anim="${x.id}" class="${x.id === P.anim ? 'is-on' : ''}">${x.name}</button>`).join('')}
+      </div>
+    </section>
+
+    <section class="block">
+      <h3>소품</h3>
+      <div class="btn-row" id="prop-row">
+        <button data-prop="sig" class="${P.prop === 'sig' ? 'is-on' : ''}">${def.propLabel}</button>
+        ${def.props.alt.map((a) => `<button data-prop="${a}" class="${P.prop === a ? 'is-on' : ''}">${PROP_KO[a] ?? a}</button>`).join('')}
+        <button data-prop="none" class="${P.prop === 'none' ? 'is-on' : ''}">없음</button>
+      </div>
+    </section>
+
+    <section class="block spec">
+      <h3>설계 메모</h3>
+      <dl>
+        <dt>실루엣</dt><dd>${def.silhouette}</dd>
+        <dt>시그니처</dt><dd>${def.signature}</dd>
+        <dt>담당</dt><dd>${def.note}</dd>
+        <dt>좋아하는 것</dt><dd>${def.likes}</dd>
+        <dt>대표색</dt><dd class="chips">${chips([def.color, def.palette.body, def.palette.belly, o.color, o.trim])}</dd>
+      </dl>
+    </section>`;
+
+  panelEl.querySelectorAll('[data-outfit]').forEach((b) => b.addEventListener('click', () => {
+    P.outfit = b.dataset.outfit;
+    rebuild();
+  }));
+  panelEl.querySelectorAll('[data-expr]').forEach((b) => b.addEventListener('click', () => {
+    P.expr = b.dataset.expr;
+    entries.forEach((e) => e.char.setExpression(P.expr));
+    syncButtons();
+  }));
+  panelEl.querySelectorAll('[data-anim]').forEach((b) => b.addEventListener('click', () => {
+    P.anim = b.dataset.anim;
+    entries.forEach((e) => e.animator.setState(P.anim));
+    syncButtons();
+  }));
+  panelEl.querySelectorAll('[data-prop]').forEach((b) => b.addEventListener('click', () => {
+    P.prop = b.dataset.prop;
+    entries.forEach((e) => e.char.setProp(propFor(def)));
+    syncButtons();
+  }));
+}
+
+const PROP_KO = { clipboard: '클립보드', tablet: '태블릿', cup: '커피', camera: '카메라', phone: '스마트폰', book: '노트', acorn: '도토리', chart: '차트', magnifier: '돋보기', stamp: '도장', briefcase: '가방' };
+
+function seatRuleText(rule) {
+  return ({
+    own: '담당 건물 좌석 유지',
+    meeting: '회의센터로 이동 후 착석',
+    lounge: '카페 라운지로 이동',
+    bed: '기숙사로 이동',
+    neighbor: '인계 대상 좌석 옆으로 이동',
+    hold: '자리 유지 · 이동 없음'
+  })[rule] ?? rule;
+}
+
+function SEATS_FOR(def) {
+  return { [def.id]: true };
+}
+
+function syncButtons() {
+  const map = [['data-outfit', P.outfit], ['data-expr', P.expr], ['data-anim', P.anim], ['data-prop', P.prop]];
+  for (const [attr, val] of map) {
+    panelEl.querySelectorAll(`[${attr}]`).forEach((b) => b.classList.toggle('is-on', b.getAttribute(attr) === val));
+  }
+}
+
+function goDetail(id) {
+  P.view = 'detail';
+  P.id = id;
+  P.outfit = byId(id).outfits[P.outfit] ? P.outfit : 'office';
+  P.prop = 'sig';
+  rebuild();
+}
+
+function rebuild() {
+  place(P.view);
+  buildRoster();
+  renderPanel();
+  syncViewButtons();
+  if (!P.shot) history.replaceState(null, '', buildUrl());
+}
+
+function syncViewButtons() {
+  document.querySelectorAll('[data-view]').forEach((b) => {
+    b.classList.toggle('is-on', b.dataset.view === P.view);
+  });
+}
+
+function buildUrl() {
+  const q = new URLSearchParams();
+  if (P.view !== 'lineup') q.set('view', P.view);
+  if (P.view !== 'lineup') q.set('id', P.id);
+  if (P.outfit !== 'office') q.set('outfit', P.outfit);
+  if (P.expr !== 'default') q.set('expr', P.expr);
+  if (P.anim !== 'idle') q.set('anim', P.anim);
+  if (P.prop !== 'sig') q.set('prop', P.prop);
+  const s = q.toString();
+  return s ? `?${s}` : location.pathname;
+}
+
+/* 상단 버튼 */
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+  P.view = b.dataset.view;
+  if (P.view === 'lineup') { P.prop = 'none'; }
+  rebuild();
+}));
+
+const rotateBtn = document.getElementById('btn-rotate');
+let autoRotate = false;
+rotateBtn?.addEventListener('click', () => {
+  autoRotate = !autoRotate;
+  controls.autoRotate = autoRotate;
+  controls.autoRotateSpeed = 1.6;
+  rotateBtn.classList.toggle('is-on', autoRotate);
+});
+
+document.getElementById('btn-reset')?.addEventListener('click', () => {
+  place(P.view);
+});
+
+/* HUD: 프레임·draw call — 모바일 성능 근거를 화면에서 바로 확인 */
+let hudTick = 0;
+function updateHud() {
+  if (!P.chrome) return;
+  hudTick += 1;
+  const info = renderer.info;
+  hudEl.textContent = `${info.render.calls} draw · ${(info.render.triangles / 1000).toFixed(0)}k tri`;
+}
+
+/* 시작 */
+resize();
+place(P.view);
+buildRoster();
+renderPanel();
+syncViewButtons();
+if (P.shot) {
+  document.body.classList.add('shot');
+}
+setInterval(updateHud, 500);
+frame();
+
+window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length ?? null });
+window.__dbg = () => ({ camPos: camera.position.toArray().map(n=>+n.toFixed(2)), target: controls.target.toArray().map(n=>+n.toFixed(2)), fov: camera.fov, aspect: +camera.aspect.toFixed(3), box: fitBox ? [fitBox.min.toArray().map(n=>+n.toFixed(2)), fitBox.max.toArray().map(n=>+n.toFixed(2))] : null });
+window.__preview = {
+  setView: (v) => { P.view = v; rebuild(); },
+  goDetail,
+  setOutfit: (o) => { P.outfit = o; rebuild(); },
+  setExpr: (e) => { P.expr = e; entries.forEach((x) => x.char.setExpression(e)); syncButtons(); },
+  setAnim: (a) => { P.anim = a; entries.forEach((x) => x.animator.setState(a)); syncButtons(); },
+  state: () => ({ view: P.view, id: P.id, outfit: P.outfit, expr: P.expr, anim: P.anim, entries: entries.length, errors: window.__err })
+};
+
+</script>
+</body>
+</html>
