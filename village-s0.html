@@ -155,6 +155,25 @@ a{color:inherit}
 .staffboard[hidden]{display:none}
 .staffboard .p-head{border-bottom:1px solid var(--line2);padding:14px 15px 10px}
 .sb-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 15px 20px}
+.sb-sec{margin-bottom:10px}
+.sb-label{font-size:9.5px;font-weight:800;letter-spacing:.5px;color:var(--ink4);margin:2px 0 5px}
+.sb-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+.sb-chip{font-size:10px;font-weight:800;color:var(--ink3);border:1px solid var(--line2);background:#fff;border-radius:999px;padding:4px 8px}
+.sb-chip.on{background:var(--saged);border-color:var(--saged);color:#FFF8EC}
+.sb-chip.person{border-radius:8px}
+.sb-form{display:flex;gap:5px;margin:2px 0 4px}
+.sb-form input{flex:1;min-width:0;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:11.5px;font-weight:600}
+.sb-form input:focus{outline:none;border-color:var(--sagem);box-shadow:0 0 0 3px rgba(94,124,96,.13)}
+.sb-form button{flex:none;height:34px;padding:0 12px;border-radius:10px;background:var(--saged);color:#fff;font-size:11px;font-weight:800}
+.sb-note{margin:0 0 8px;font-size:9px;font-weight:700;color:var(--ink4);line-height:1.5}
+.sb-staff{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 6px;border-radius:10px;border-bottom:1px solid var(--line2)}
+.sb-staff:hover{background:#FFFDF7}
+.sb-staff .savatar{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;background:var(--sc)}
+.sb-staff .sb-si{min-width:0;flex:1}
+.sb-staff .sb-si b{display:block;font-size:11.5px;font-weight:800;color:var(--ink)}
+.sb-staff .sb-si small{display:block;font-size:9px;font-weight:700;color:var(--ink4);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-staff .sb-st{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;max-width:132px}
+.sb-staff .sb-st .st,.sb-staff .sb-st .evi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
 .panel-close b{font-size:10.5px;font-weight:800}
 .panel-close:hover{border-color:var(--line3);color:var(--ink2)}
 .ghost{flex:none;font-size:10.5px;font-weight:800;color:var(--sage);border:1px solid #D7E2D2;background:rgba(255,255,255,.75);
@@ -688,6 +707,7 @@ a{color:inherit}
 
 /* PC 패널·도구 배치 */
 @media(min-width:901px){
+ #btnSearch{display:none}
  #panel-left{left:16px}#panel-right{right:16px}
  #app:not(.show-left) #panel-left,#app:not(.show-right) #panel-right{visibility:hidden;pointer-events:none}
  .stage-tools{right:24px}
@@ -4252,7 +4272,10 @@ function renderBrief() {
     const states = members.map(m => (board || []).find(x => x.staffId === m.id)).filter(Boolean);
     const busy = states.filter(x => x.state === 'working').length;
     const blocked = states.filter(x => x.state === 'blocked' || x.state === 'quota_exhausted').length;
-    const label = board ? `진행 ${busy} · 막힘 ${blocked} · ${states.length}명` : '업무 상태 미연결';
+    const labels = [...new Set(states.map(x => x.stateLabel))];
+    const label = board
+      ? (labels.length === 1 ? `${labels[0]} · ${states.length}명` : `진행 ${busy} · 막힘 ${blocked} · ${states.length}명`)
+      : '업무 상태 미연결';
     return `<div class="sysrow"><span class="sk">${plX(d)}</span><span class="sv">${plX(label)}</span><span class="sn">${members.map(m => m.name).join(' · ')}</span></div>`;
   }).join('');
 
@@ -5151,7 +5174,7 @@ function openStaffBoard(opts = {}) {
   root.hidden = false;
   root.classList.add('is-open');
   app.classList.add('board-open');
-  if (window.innerWidth <= 900) closeSheets();
+  closeSheets();
   renderStaffBoard();
   scrimOn('staff');
   if (opts.focus) setTimeout(() => { const i = el('sbInput'); if (i) { i.focus(); i.select(); } }, 90);
