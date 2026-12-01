@@ -1,6 +1,7 @@
 /**
  * Pickle AI Village
  * SC-01 | Shared Contract V1.0 — goal ID adapter
+ * SC-02-A | approvn goal registry
  *
  * 목표 ID를 계약 형식으로 검증한다. 계약 기준본(contracts/shared-contract.mjs)은
  * 수정하지 않고 그대로 참조한다. 승인된 목표 레지스트리는 비공개 데이터셋에서
@@ -20,6 +21,7 @@ export const GOAL_ID_ERROR = Object.freeze({
   INVALID: "INVALID_GOAL_ID",
   UNKNOWN: "UNKNOWN_GOAL_ID",
   REGISTRY_NOT_CONNECTED: "GOAL_REGISTRY_NOT_CONNECTED",
+  REGISTRY_VERSION_MISMATCH: "GOAL_REGISTRY_VERSION_MISMATCH",
   INVALID_LIST: "INVALID_GOAL_IDS"
 });
 
@@ -42,6 +44,43 @@ export function goalIdKind(id) {
   return null;
 }
 
+/**
+ * 승인된 목표 레지스트리(SC-02-A).
+ * 외부에서 목록을 바꿀 수 없도록 내부 복사본을 동결해 보관한다.
+ */
+export function createGoalRegistry({ version, approvedAt = null, ids, evidenceRef = null } = {}) {
+  if (typeof version !== "string" || !version.trim()) {
+    throw new Error("INVALID_GOAL_REGISTRY_VERSION");
+  }
+
+  const source = ids instanceof Set ? [...ids] : ids;
+
+  if (!Array.isArray(source)) {
+    throw new Error("INVALID_GOAL_REGISTRY_IDS");
+  }
+
+  const frozen = Object.freeze([...new Set(source.map(String))].sort());
+  const index = new Set(frozen);
+
+  return Object.freeze({
+    version: version.trim(),
+    approvedAt,
+    evidenceRef,
+    size: frozen.length,
+    has: id => index.has(String(id ?? "").trim()),
+    list: () => [...frozen]
+  });
+}
+
+export function isGoalRegistry(value) {
+  return Boolean(
+    value &&
+    typeof value === "object" &&
+    typeof value.has === "function" &&
+    typeof value.version === "string"
+  );
+}
+
 export function checkGoalId(id, registry = null) {
   const kind = goalIdKind(id);
 
@@ -53,25 +92,19 @@ export function checkGoalId(id, registry = null) {
     return { code: null, kind };
   }
 
-  // 레지스트리가 없으면 형식만 확인하고, 소속 검증은 미연결로 표시한다.
-  if (!(registry instanceof Set)) {
-    return {
-      code: GOAL_ID_ERROR.REGISTRY_NOT_CONNECTED,
-      kind
-    };
-  }
-
-  const verdict = validateGoal(id.trim(), registry);
-
-  if (verdict === null) {
-    return { code: null, kind };
-  }
-
-  if (verdict === "GOAL_REGISTRY_NOT_CONNECTED") {
+  if (!isGoalRegistry(registry)) {
     return { code: GOAL_ID_ERROR.REGISTRY_NOT_CONNECTED, kind };
   }
 
-  return { code: verdict, kind };
+  const verdict = validateGoal(id.trim(), new Set([id.trim()]));
+
+  if (verdict !== null) {
+    return { code: GOAL_ID_ERROR.INVALID, kind };
+  }
+
+  return registry.has(id)
+    ? { code: null, kind }
+    : { code: GOAL_ID_ERROR.UNKNOWN, kind };
 }
 
 /**
@@ -80,13 +113,10 @@ export function checkGoalId(id, registry = null) {
  * false면 유효한 ID만 남기고 진단 코드를 함께 돌려준다(노출 경로).
  */
 export function normalizeGoalIds(value, registry = null, { throwOnInvalid = false } = {}) {
+  const registryState = isGoalRegistry(registry) ? "connected" : "not_connected";
+
   if (value == null) {
-    return {
-      goalIds: [],
-      legacyIds: [],
-      issueCodes: [],
-      registry: registry instanceof Set ? "connected" : "not_connected"
-    };
+    return { goalIds: [], legacyIds: [], issueCodes: [], registry: registryState };
   }
 
   if (!Array.isArray(value)) {
@@ -94,12 +124,7 @@ export function normalizeGoalIds(value, registry = null, { throwOnInvalid = fals
       throw new Error(GOAL_ID_ERROR.INVALID_LIST);
     }
 
-    return {
-      goalIds: [],
-      legacyIds: [],
-      issueCodes: [GOAL_ID_ERROR.INVALID_LIST],
-      registry: registry instanceof Set ? "connected" : "not_connected"
-    };
+    return { goalIds: [], legacyIds: [], issueCodes: [GOAL_ID_ERROR.INVALID_LIST], registry: registryState };
   }
 
   const goalIds = [];
@@ -140,6 +165,34 @@ export function normalizeGoalIds(value, registry = null, { throwOnInvalid = fals
     goalIds,
     legacyIds: legacyIds.sort(),
     issueCodes: [...new Set(issueCodes)],
-    registry: registry instanceof Set ? "connected" : "not_connected"
+    registry: registryState
+  };
+}
+
+/** 목표 ID를 검증/미검증/레거시로 나눈다(내부·스냅샷 분류용). */
+export function classifyGoalIds(value, registry = null) {
+  const normalized = normalizeGoalIds(value, registry);
+  const verified = [];
+  const unverified = [];
+  const legacy = [];
+
+  for (const id of normalized.goalIds) {
+    if (goalIdKind(id) === "legacy") {
+      legacy.push(id);
+      continue;
+    }
+
+    if (isGoalRegistry(registry) && registry.has(id)) {
+      verified.push(id);
+    } else {
+      unverified.push(id);
+    }
+  }
+
+  return {
+    verified,
+    unverified,
+    legacy,
+    registryVersion: isGoalRegistry(registry) ? registry.version : null
   };
 }

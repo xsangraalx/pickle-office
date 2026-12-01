@@ -9,7 +9,7 @@
  */
 
 import { STAFF_IDS } from "./tasks.mjs";
-import { normalizeGoalIds } from "./goals.mjs";
+import { normalizeGoalIds, classifyGoalIds, isGoalRegistry } from "./goals.mjs";
 import {
   CONTRACT_VERSION,
   catalog,
@@ -106,6 +106,23 @@ function safeGoals(value) {
   return normalizeGoalIds(value).goalIds;
 }
 
+/**
+ * SC-02-A: 목표 ID를 검증/미검증으로 나눠 내보낸다.
+ * goalIds에는 검증된 계약 목표와 레거시 목표가, unverifiedGoalIds에는
+ * 레지스트리로 확인되지 않은 계약 형식 목표가 들어간다. 어느 쪽도 삭제하지 않는다.
+ */
+function splitGoals(value, registry) {
+  const classified = classifyGoalIds(
+    value,
+    isGoalRegistry(registry) ? registry : null
+  );
+
+  return {
+    goalIds: [...classified.verified, ...classified.legacy].sort(),
+    unverifiedGoalIds: classified.unverified
+  };
+}
+
 function normalizeTimestamp(value) {
   const parsed = Date.parse(value);
 
@@ -178,7 +195,8 @@ export function createVillageBridge({
   activityLog,
   clock = () => Date.now(),
   cacheLimit = 4096,
-  retryLimit = 1000
+  retryLimit = 1000,
+  goalRegistry = null
 } = {}) {
 
   requireMethods(
@@ -225,6 +243,10 @@ export function createVillageBridge({
 
   if (typeof clock !== "function") {
     throw new Error("INVALID_CLOCK");
+  }
+
+  if (goalRegistry !== null && !isGoalRegistry(goalRegistry)) {
+    throw new Error("INVALID_GOAL_REGISTRY");
   }
 
   const stores = {
@@ -827,6 +849,25 @@ export function createVillageBridge({
 
   function start() {
     if (started || activeBridges.has(taskStore)) return false;
+
+    // SC-02-A: 업무·활동 모듈이 서로 다른 승인본을 쓰면 즉시 드러낸다.
+    if (
+      isGoalRegistry(goalRegistry) &&
+      typeof activityLog.contractState === "function"
+    ) {
+      const state = activityLog.contractState();
+
+      if (
+        state.goalRegistryVersion &&
+        state.goalRegistryVersion !== goalRegistry.version
+      ) {
+        reportError(
+          "village_bridge",
+          "contract.goal_registry",
+          "GOAL_REGISTRY_VERSION_MISMATCH"
+        );
+      }
+    }
     activeBridges.set(taskStore, true);
     started = true;
     characterSignature = JSON.stringify(getCharacters());
@@ -1102,16 +1143,21 @@ export function createVillageBridge({
 
       characters: getCharacters(),
 
-      tasks: tasks.map(task => ({
-        id: task.id,
-        assigneeId: task.assigneeId,
-        projectId: task.projectId,
-        goalIds: safeGoals(task.goalIds),
-        priority: task.priority,
-        status: task.status,
-        dueAt: task.dueAt ?? null,
-        updatedAt: task.updatedAt ?? null
-      })),
+      tasks: tasks.map(task => {
+        const goals = splitGoals(task.goalIds, goalRegistry);
+
+        return {
+          id: task.id,
+          assigneeId: task.assigneeId,
+          projectId: task.projectId,
+          goalIds: goals.goalIds,
+          unverifiedGoalIds: goals.unverifiedGoalIds,
+          priority: task.priority,
+          status: task.status,
+          dueAt: task.dueAt ?? null,
+          updatedAt: task.updatedAt ?? null
+        };
+      }),
 
       approvals: approvals.map(item => ({
         id: item.id,
@@ -1191,9 +1237,14 @@ export function createVillageBridge({
           derived: CONTRACT_CATALOG.derived.length,
           reserved: CONTRACT_CATALOG.reserved.length
         },
-        goalRegistry: typeof activityLog.contractState === "function"
-          ? activityLog.contractState().goalRegistry
-          : "not_connected"
+        // 분류에 실제로 쓰는 레지스트리 기준으로 보고한다.
+        goalRegistry: isGoalRegistry(goalRegistry)
+          ? "connected" : "not_connected",
+        goalRegistryVersion: isGoalRegistry(goalRegistry)
+          ? goalRegistry.version : null,
+        activityGoalRegistryVersion: typeof activityLog.contractState === "function"
+          ? activityLog.contractState().goalRegistryVersion ?? null
+          : null
       }
     });
   }

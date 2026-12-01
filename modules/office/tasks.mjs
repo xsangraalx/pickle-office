@@ -5,7 +5,7 @@
  * Dependencies: goals (Shared Contract V1.0 goal IDs)
  */
 
-import { normalizeGoalIds } from "./goals.mjs";
+import { normalizeGoalIds, isGoalRegistry } from "./goals.mjs";
 
 export const SCHEMA_VERSION = "0.1.0";
 
@@ -58,7 +58,7 @@ export function createTaskStore({ bindInternalMutations, goalRegistry = null } =
   const tasks = new Map();
   const listeners = new Set();
 
-  if (goalRegistry !== null && !(goalRegistry instanceof Set)) {
+  if (goalRegistry !== null && !isGoalRegistry(goalRegistry)) {
     throw new Error("INVALID_GOAL_REGISTRY");
   }
 

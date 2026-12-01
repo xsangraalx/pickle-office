@@ -1,5 +1,5 @@
 import { normalizeProjectId } from "./tasks.mjs";
-import { normalizeGoalIds, goalIdKind } from "./goals.mjs";
+import { normalizeGoalIds, goalIdKind, classifyGoalIds, isGoalRegistry } from "./goals.mjs";
 import { CONTRACT_VERSION } from "../../contracts/shared-contract.mjs";
 
 /**
@@ -251,7 +251,7 @@ export function createActivityLog({
     throw new Error("INVALID_CLOCK");
   }
 
-  if (goalRegistry !== null && !(goalRegistry instanceof Set)) {
+  if (goalRegistry !== null && !isGoalRegistry(goalRegistry)) {
     throw new Error("INVALID_GOAL_REGISTRY");
   }
 
@@ -645,8 +645,39 @@ export function createActivityLog({
         timeSavedMinutes: null,
         errorRate: null,
         goalAchievementRate: null
-      }
+      },
+
+      // SC-02-A: 달성률 계산은 꼬미(KPI 모듈) 담당이다. 여기서는 어떤 목표가
+      // 집계에 쓸 수 있는지(검증됨)만 표시하고, 계산 결과는 만들지 않는다.
+      kpi: kpiState(records)
     });
+  }
+
+  function kpiState(records) {
+    const eligible = new Set();
+    const excluded = new Set();
+    const legacy = new Set();
+
+    for (const item of records) {
+      if (!item.goalIds?.length) continue;
+
+      const classified = classifyGoalIds(item.goalIds, goalRegistry);
+
+      for (const id of classified.verified) eligible.add(id);
+      for (const id of classified.unverified) excluded.add(id);
+      for (const id of classified.legacy) legacy.add(id);
+    }
+
+    return {
+      source: "data_integration:not_connected",
+      registry: isGoalRegistry(goalRegistry) ? "connected" : "not_connected",
+      registryVersion: isGoalRegistry(goalRegistry)
+        ? goalRegistry.version : null,
+      eligibleGoalIds: [...eligible].sort(),
+      excludedUnverifiedGoalIds: [...excluded].sort(),
+      legacyGoalIds: [...legacy].sort(),
+      achievementRate: null
+    };
   }
 
   function subscribe(listener) {
@@ -667,13 +698,20 @@ export function createActivityLog({
     summary,
     subscribe,
 
-    // SC-01: 공통 계약 연결 상태(비공개 레지스트리는 주입 여부만 노출).
+    // SC-01/SC-02-A: 공통 계약 연결 상태(비공개 레지스트리는 버전만 노출).
     contractState() {
       return {
         contractVersion: CONTRACT_VERSION,
-        goalRegistry: goalRegistry instanceof Set
-          ? "connected" : "not_connected"
+        goalRegistry: isGoalRegistry(goalRegistry)
+          ? "connected" : "not_connected",
+        goalRegistryVersion: isGoalRegistry(goalRegistry)
+          ? goalRegistry.version : null
       };
+    },
+
+    // SC-02-A: 목표 ID를 검증/미검증/레거시로 분류한다(목록 자체는 노출하지 않음).
+    classifyGoals(value) {
+      return classifyGoalIds(value, goalRegistry);
     }
   });
 }

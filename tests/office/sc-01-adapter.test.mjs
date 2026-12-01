@@ -25,6 +25,7 @@ import { createHandoffStore } from "../../modules/office/handoff.mjs";
 import { createActivityLog } from "../../modules/office/activity-log.mjs";
 import { createVillageBridge } from "../../modules/office/village-bridge.mjs";
 import { createOfficeSystem, createPublicVillageView } from "../../modules/office/office-system.mjs";
+import { createGoalRegistry } from "../../modules/office/goals.mjs";
 import { catalog, CONTRACT_VERSION } from "../../contracts/shared-contract.mjs";
 
 let offset = 0;
@@ -33,7 +34,12 @@ const clock = () => Date.now() + offset;
 const ownerContext = Symbol("TEST-OWNER");
 const staffContexts = { porori: Symbol("P"), kkomi: Symbol("K"), gomdeng: Symbol("G"), chatty: Symbol("C") };
 
-const GOAL_REGISTRY = new Set(["M27-01-01", "M28-01-01", "M27-02-03"]);
+const GOAL_REGISTRY = createGoalRegistry({
+  version: "2027.1",
+  approvedAt: "2026-12-01T00:00:00.000Z",
+  ids: ["M27-01-01", "M28-01-01", "M27-02-03"],
+  evidenceRef: "synthetic:registry"
+});
 
 function buildSystem({ goalRegistry = GOAL_REGISTRY, staleAfterMs = 30 * 60 * 1000 } = {}) {
   const office = createOfficeSystem({
@@ -71,7 +77,8 @@ function buildSystem({ goalRegistry = GOAL_REGISTRY, staleAfterMs = 30 * 60 * 10
     briefingService,
     handoffStore: office.handoffStore,
     activityLog,
-    clock
+    clock,
+    goalRegistry
   });
 
   bridge.start();
