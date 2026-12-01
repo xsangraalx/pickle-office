@@ -15,6 +15,7 @@
 | DATA-08 | `learning.mjs` | 러닝센터 데이터 | [learning.md](learning.md) |
 | DATA-09 | `validation.mjs` | 통합 데이터 검증 | [validation.md](validation.md) |
 | DATA-10 | `village-bridge.mjs` | Village·Office 데이터 브리지 | [village-bridge.md](village-bridge.md) |
+| DATA-TO-OFFICE | `office-link.mjs` | Data → Office 연결 계층(스냅샷 변환) | [office-link.md](office-link.md) |
 
 ## 실행
 
@@ -23,6 +24,10 @@ Node 20 이상. 외부 패키지 의존성은 없습니다.
 ```bash
 for f in tests/data/*.test.mjs; do node "$f" || exit 1; done
 ```
+
+`tests/data/office-integration.test.mjs` 는 곰뎅 담당 OFFICE-INTEGRATION 어댑터의 무수정 참조 사본
+(`tests/fixtures/office-ref/`, 출처 `3db726a`)으로 Data → Office → Village `data` 뷰까지 확인합니다.
+사본의 출처·sha256 은 [office-link.md](office-link.md) 6절과 `tests/fixtures/office-ref/README.md` 에 있습니다.
 
 모든 테스트는 합성 데이터만 사용합니다. 합격 기준은 각 파일의 마지막 줄
 `ALL n TEST GROUPS PASSED`와 종료 코드 0입니다.
