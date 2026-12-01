@@ -245,6 +245,28 @@ AI 호출 없이 CSS/JS 만 씁니다.
 - 업무 데이터 원본(파트 JSON·공개 지표·병합 스크립트)은 **비공개 저장소** `xsangraalx/pickle-ops` 의
   `office-data/` 에 있습니다.
 
+## 통합 패키지 — SHARED-CONTRACT FINAL / PRIVATE-AUTH (2026-12-01)
+
+Office(`8dc3ce1`)·Data(`12608d3`, 동결)와 3D 화면(`village.html`)을 하나의 계약으로 잇는 통합 산출물입니다.
+`main`·Data 모듈은 건드리지 않고 `feature/master-integration` 에만 있습니다.
+
+| 무엇 | 어디 |
+| --- | --- |
+| 공통 계약 최종본 (건물 10 · 직원 4+1+1 · 목표 64 · 버킷 40 · 단위·기간 · 오류 코드 52) | `contracts/shared-contract.mjs` · `contracts/shared-schema.json` |
+| ID 확정표·적합성 검사 | `integration/contract/` · `integration/conformance.mjs` |
+| GAP4 오류 코드 허용 목록 가드 | `integration/link/office-push-guard.mjs` |
+| 비공개 인증 설계·서버 검증·시트 읽기 전용 | `integration/auth/` |
+| AI 직원 지시→실행→결과 계약·감사 | `integration/execution/task-flow.mjs` |
+| 포로리 적용 가이드·패키지 | `integration/docs/INTEGRATION-GUIDE.md` · `integration/PACKAGE.md` |
+
+```bash
+node integration/scripts/run-tests.mjs --all    # 전체 40파일 회귀 (Node v20.18.1)
+```
+
+- **비공개 인증은 아직 배포 전입니다.** 규칙 변경·Apps Script 배포·실제 시트 접근은 사용자 승인 후에만 합니다
+  (`integration/docs/PRIVATE-AUTH-SPEC.md` §8). 계약의 `privateTransport` 도 `pending` 그대로입니다.
+- 비공개 값은 저장소에 0건입니다(`tests/integration/security.test.mjs`).
+
 ## 구조
 
 ```
@@ -262,6 +284,11 @@ docs/interactive-office-assets.md  Phase 2 그림 리소스 규격(배경·캐�
 docs/chat-room.md               실시간 지시 방·동기화 요청(Realtime Database) 필드 계약
 docs/learning-hub.md            AI Learning Hub 탭 · /learningHub 스키마 · URL·제목 중복 방지 규칙
 docs/sns-dashboard.md           📣 SNS 성과관리 탭 · 27개 채널 현황판 · /officeData/sns 스키마·보안 규칙
+contracts/                      공통 계약 정본(V1.0 FINAL) — 건물·직원·목표·단위·기간·오류 코드
+modules/office/                 Office 모듈(곰뎅) — 업무·직원·승인·알림·브리핑·인수인계·3D 뷰·Data 어댑터
+modules/data/                   Data 모듈(꼬미·동결 12608d3) — 만다라트·KPI·CRM·브리지·Office 연결
+integration/                    MASTER-INTEGRATION — 적합성 검사·GAP4 가드·인증·실행 계약·패치·문서
+tests/integration/              통합 테스트 6파일 (계약·GAP4·인증·보안·적합성·실행)
 ```
 
 업무 데이터·파트 JSON·공개 지표·병합 스크립트는 **비공개 저장소** `xsangraalx/pickle-ops` 의 `office-data/`

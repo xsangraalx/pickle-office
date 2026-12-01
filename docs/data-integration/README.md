@@ -16,6 +16,7 @@
 | DATA-09 | `validation.mjs` | 통합 데이터 검증 | [validation.md](validation.md) |
 | DATA-10 | `village-bridge.mjs` | Village·Office 데이터 브리지 | [village-bridge.md](village-bridge.md) |
 | DATA-TO-OFFICE | `office-link.mjs` | Data → Office 연결 계층(스냅샷 변환) | [office-link.md](office-link.md) |
+| MASTER-INTEGRATION | `integration/` | 공통 계약 FINAL · ID 확정표 · GAP4 가드 · 인증 · 실행 계약 | [`integration/README.md`](../../integration/README.md) |
 
 ## 실행
 

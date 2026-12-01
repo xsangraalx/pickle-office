@@ -151,6 +151,10 @@ createVillageDataBridge({ demoData: PUBLIC_DEMO_FIXTURE })
 
 ## 5-5. SHARED-CONTRACT V1.0 연결 (DATA-INTEGRATION)
 
+> 2026-12-01 통합 단계(`integration/`)에서 계약이 **V1.0.0 FINAL** 로 확정되었습니다
+> (`buildingMappingStatus: "confirmed"`, `life → lifehouse`, 직원 별칭·목표 64·버킥 40·오류 코드 허용 목록).
+> 이 절은 Data 모듈 `12608d3` 동결 상태의 미러를 설명합니다. 미러 갱습은 동결 해제 시 함께 합니다.
+
 `contractView()`는 연결 상태를 **계약 용어**로 돌려줍니다. 값·시각·목표는 담지 않습니다.
 
 - `contractVersion: '1.0.0'`, `mode: 'local_prototype'`

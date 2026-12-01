@@ -238,6 +238,10 @@ Office 어댑터가 `sourceObservedAt` 으로 직접 계산합니다(24시간 �
 
 ## 6. 남은 것 (정직하게)
 
+> 2026-12-01 통합 단계에서 공통 계약은 `integration/docs/SHARED-CONTRACT-FINAL.md` 로 확정되었습니다
+> (`buildingMappingStatus: "confirmed"`, `life → lifehouse`). 이 문서의 `pending` 표기는 **Data 모듈 12608d3 동결 상태**를
+> 설명하는 것입니다. 동결 해제 시 `SHARED_CONTRACT` 미러를 계약 값으로 함께 갱슰합니다.
+
 | 항목 | 상태 | 이유 |
 | --- | --- | --- |
 | `period` 미확인 전달 | 어댑터 제약 | 어댑터가 기간 문자열을 요구 → `unknown` 표식. 실제 `null` 전달은 어댑터 확장 필요 |
