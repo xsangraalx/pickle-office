@@ -412,8 +412,9 @@ export function createVillageDataBridge(options = {}) {
   let sources = buildSources(clockAtBuild);
   const sourceById = () => new Map(sources.map(source => [source.id, source]));
 
-  function refresh() {
-    sources = buildSources(currentTime());
+  /** Re-evaluate source state; an explicit `at` supports deterministic checks. */
+  function refresh(at) {
+    sources = buildSources(isFiniteNumber(at) ? at : currentTime());
     return sourceStatus();
   }
 

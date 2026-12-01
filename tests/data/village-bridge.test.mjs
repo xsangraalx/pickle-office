@@ -143,11 +143,20 @@ test('invalid and future source times are unknown', () => {
   );
 });
 
-test('refresh re-evaluates source state', () => {
-  const data = bridge({ connections: { blog: 'connected' }, blogReport: { published: 1 } });
-  const before = data.sourceStatus();
-  const after = data.refresh();
-  assert.equal(after.length, before.length);
+test('refresh re-evaluates source state over time', () => {
+  const data = bridge({
+    connections: { blog: 'connected' },
+    blogReport: { published: 1 },
+    blogSourceObservedAt: NOW - 2 * HOUR
+  });
+  assert.equal(
+    data.sourceStatus().find(source => source.id === 'blog').freshness,
+    FRESHNESS.FRESH
+  );
+  const after = data.refresh(NOW + 30 * HOUR);
+  assert.equal(after.find(source => source.id === 'blog').freshness, FRESHNESS.STALE);
+  assert.equal(data.sourceStatus().find(source => source.id === 'blog').freshness,
+    FRESHNESS.STALE);
 });
 
 /* 4. Connection state (DATA-F04) */
@@ -236,6 +245,25 @@ test('subscribe receives events and unsubscribe stops them', () => {
   assert.equal(seen.length, 1);
   const denied = createVillageDataBridge({ dataset: createSyntheticDataset(2027), now: NOW });
   assert.throws(() => denied.subscribe('nope'), /INVALID_LISTENER|AUTH_REQUIRED/);
+});
+
+test('subscription can be repeated after dispose without leaking', () => {
+  const data = bridge();
+  for (let round = 0; round < 5; round++) {
+    const off = data.subscribe(() => {});
+    assert.equal(data.listenerCount(), 1);
+    off();
+    assert.equal(data.listenerCount(), 0);
+  }
+  data.dispose();
+  data.pushEvent({ type: OFFICE_EVENT.DATA_ERROR, sourceId: 'after-dispose', code: 'OK' });
+  assert.equal(
+    data.events().filter(event => event.sourceId === 'after-dispose').length,
+    1
+  );
+  const off = data.subscribe(() => {});
+  assert.equal(data.listenerCount(), 1);
+  off();
 });
 
 test('a broken listener does not stop other listeners and dispose clears', () => {
