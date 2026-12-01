@@ -1,5 +1,5 @@
 import { normalizeProjectId } from "./tasks.mjs";
-import { normalizeGoalIds, goalIdKind, classifyGoalIds, isGoalRegistry } from "./goals.mjs";
+import { normalizeGoalIds, goalIdKind, classifyGoalIds, isGoalRegistry, isApprovedGoalRegistry } from "./goals.mjs";
 import { CONTRACT_VERSION } from "../../contracts/shared-contract.mjs";
 
 /**
@@ -665,12 +665,15 @@ export function createActivityLog({
 
       for (const id of classified.verified) eligible.add(id);
       for (const id of classified.unverified) excluded.add(id);
+      for (const id of classified.invalid) excluded.add(id);
       for (const id of classified.legacy) legacy.add(id);
     }
 
     return {
       source: "data_integration:not_connected",
-      registry: isGoalRegistry(goalRegistry) ? "connected" : "not_connected",
+      registry: isApprovedGoalRegistry(goalRegistry)
+        ? "connected"
+        : (isGoalRegistry(goalRegistry) ? "unapproved" : "not_connected"),
       registryVersion: isGoalRegistry(goalRegistry)
         ? goalRegistry.version : null,
       eligibleGoalIds: [...eligible].sort(),
@@ -702,10 +705,13 @@ export function createActivityLog({
     contractState() {
       return {
         contractVersion: CONTRACT_VERSION,
-        goalRegistry: isGoalRegistry(goalRegistry)
-          ? "connected" : "not_connected",
+        goalRegistry: isApprovedGoalRegistry(goalRegistry)
+          ? "connected"
+          : (isGoalRegistry(goalRegistry) ? "unapproved" : "not_connected"),
         goalRegistryVersion: isGoalRegistry(goalRegistry)
-          ? goalRegistry.version : null
+          ? goalRegistry.version : null,
+        goalRegistryApprovalRef: isGoalRegistry(goalRegistry)
+          ? goalRegistry.approvalRef ?? null : null
       };
     },
 

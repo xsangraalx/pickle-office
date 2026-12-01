@@ -9,7 +9,7 @@
  */
 
 import { STAFF_IDS } from "./tasks.mjs";
-import { normalizeGoalIds, classifyGoalIds, isGoalRegistry } from "./goals.mjs";
+import { normalizeGoalIds, classifyGoalIds, isGoalRegistry, isApprovedGoalRegistry } from "./goals.mjs";
 import {
   CONTRACT_VERSION,
   catalog,
@@ -119,7 +119,7 @@ function splitGoals(value, registry) {
 
   return {
     goalIds: [...classified.verified, ...classified.legacy].sort(),
-    unverifiedGoalIds: classified.unverified
+    unverifiedGoalIds: [...classified.unverified, ...classified.invalid].sort()
   };
 }
 
@@ -248,6 +248,9 @@ export function createVillageBridge({
   if (goalRegistry !== null && !isGoalRegistry(goalRegistry)) {
     throw new Error("INVALID_GOAL_REGISTRY");
   }
+
+  // SC-QA-07: 승인본이 어긋나면 목표 검증·KPI 연결만 차단하고 Office 기능은 유지한다.
+  let goalVerificationBlocked = false;
 
   const stores = {
     taskStore,
@@ -850,7 +853,7 @@ export function createVillageBridge({
   function start() {
     if (started || activeBridges.has(taskStore)) return false;
 
-    // SC-02-A: 업무·활동 모듈이 서로 다른 승인본을 쓰면 즉시 드러낸다.
+    // SC-02-A/SC-QA-07: 업무·활동 모듈이 서로 다른 승인본을 쓰면 목표 검증을 차단한다.
     if (
       isGoalRegistry(goalRegistry) &&
       typeof activityLog.contractState === "function"
@@ -861,10 +864,22 @@ export function createVillageBridge({
         state.goalRegistryVersion &&
         state.goalRegistryVersion !== goalRegistry.version
       ) {
+        goalVerificationBlocked = true;
         reportError(
           "village_bridge",
           "contract.goal_registry",
           "GOAL_REGISTRY_VERSION_MISMATCH"
+        );
+      } else if (
+        state.goalRegistryApprovalRef &&
+        state.goalRegistryApprovalRef !== goalRegistry.approvalRef
+      ) {
+        // 같은 버전이라도 승인본(데이터셋)이 다르면 차단한다.
+        goalVerificationBlocked = true;
+        reportError(
+          "village_bridge",
+          "contract.goal_registry",
+          "GOAL_REGISTRY_APPROVAL_MISMATCH"
         );
       }
     }
@@ -1144,7 +1159,12 @@ export function createVillageBridge({
       characters: getCharacters(),
 
       tasks: tasks.map(task => {
-        const goals = splitGoals(task.goalIds, goalRegistry);
+        const goals = splitGoals(
+          task.goalIds,
+          goalVerificationBlocked || !isApprovedGoalRegistry(goalRegistry)
+            ? null
+            : goalRegistry
+        );
 
         return {
           id: task.id,
@@ -1238,10 +1258,15 @@ export function createVillageBridge({
           reserved: CONTRACT_CATALOG.reserved.length
         },
         // 분류에 실제로 쓰는 레지스트리 기준으로 보고한다.
-        goalRegistry: isGoalRegistry(goalRegistry)
-          ? "connected" : "not_connected",
+        goalRegistry: goalVerificationBlocked
+          ? "blocked"
+          : (isApprovedGoalRegistry(goalRegistry)
+            ? "connected"
+            : (isGoalRegistry(goalRegistry) ? "unapproved" : "not_connected")),
         goalRegistryVersion: isGoalRegistry(goalRegistry)
           ? goalRegistry.version : null,
+        goalRegistryApprovalRef: isGoalRegistry(goalRegistry)
+          ? goalRegistry.approvalRef ?? null : null,
         activityGoalRegistryVersion: typeof activityLog.contractState === "function"
           ? activityLog.contractState().goalRegistryVersion ?? null
           : null

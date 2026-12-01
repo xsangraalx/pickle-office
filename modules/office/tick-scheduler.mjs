@@ -77,6 +77,11 @@ export function createTickScheduler({
   }
 
   function scheduledTick() {
+    // SC-QA-08: 종료된 타이머 콜백이 남아 있어도 실행하지 않는다.
+    if (!running) {
+      return { ok: false, reason: "NOT_RUNNING" };
+    }
+
     // 주기 실행마다 현재 가시성을 다시 확인한다.
     hidden = Boolean(isHidden());
 
@@ -136,6 +141,16 @@ export function createTickScheduler({
   }
 
   function tickNow() {
+    // SC-QA-08: 시작 전·종료 후에는 수동 실행도 허용하지 않는다.
+    if (!running) {
+      return { ok: false, reason: "NOT_RUNNING" };
+    }
+
+    if (inFlight) {
+      skipped++;
+      return { ok: false, reason: "IN_PROGRESS" };
+    }
+
     return runTick("manual");
   }
 
