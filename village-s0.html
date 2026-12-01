@@ -115,6 +115,24 @@ a{color:inherit}
 .mobile-status{display:none}
 .mobilebar{display:none}
 
+/* ---------- 상단 보조 메뉴 (마을 탐색 · 통합 일정) ---------- */
+.subnav{display:flex;align-items:center;gap:6px;flex:none}
+.subbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:11px;
+  border:1px solid var(--line);background:rgba(255,255,255,.72);font-size:11.5px;font-weight:800;
+  color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums;transition:.14s ease}
+.subbtn svg{width:15px;height:15px;flex:none;color:var(--ink3)}
+.subbtn:hover{background:#fff;border-color:var(--line3);color:var(--ink)}
+.subbtn[aria-expanded="true"]{background:var(--saged);border-color:var(--saged);color:#fff}
+.subbtn[aria-expanded="true"] svg{color:#FFF8EC}
+.subbtn.soc.is-warn{border-color:#E7B36A;background:#FFF6E6;color:#7A5115}
+.subbtn.soc.is-danger{border-color:#E2A091;background:#FFF0EA;color:#8C3021}
+
+/* 모든 패널 공통 닫기 버튼 — 우측 상단 X */
+.xbtn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;color:var(--ink3);border:1px solid transparent}
+.xbtn svg{width:16px;height:16px}
+.xbtn:hover{background:#fff;border-color:var(--line);color:var(--ink)}
+@media (max-width:900px){.xbtn{width:40px;height:40px}.xbtn svg{width:18px;height:18px}}
+
 /* ---------- panels ---------- */
 .panel{
   position:absolute;z-index:30;display:flex;flex-direction:column;
@@ -130,6 +148,13 @@ a{color:inherit}
 .p-head-act{display:flex;align-items:center;gap:6px;flex:none}
 .panel-close{display:none;align-items:center;gap:4px;flex:none;height:34px;padding:0 10px;border-radius:10px;
   border:1px solid var(--line);background:#fff;color:var(--ink3);font-size:12px;font-weight:800}
+/* AI 직원 관리 — 오른쪽 넓은 패널(PC) / 전체 화면(모바일) */
+.staffboard{position:absolute;z-index:48;top:calc(var(--hdr) + 14px);right:16px;bottom:calc(var(--dock) + 22px);width:min(430px,46vw);display:flex;flex-direction:column;background:var(--glass2);
+  border:1px solid rgba(233,223,208,.95);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;
+  backdrop-filter:saturate(150%) blur(14px);-webkit-backdrop-filter:saturate(150%) blur(14px)}
+.staffboard[hidden]{display:none}
+.staffboard .p-head{border-bottom:1px solid var(--line2);padding:14px 15px 10px}
+.sb-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 15px 20px}
 .panel-close b{font-size:10.5px;font-weight:800}
 .panel-close:hover{border-color:var(--line3);color:var(--ink2)}
 .ghost{flex:none;font-size:10.5px;font-weight:800;color:var(--sage);border:1px solid #D7E2D2;background:rgba(255,255,255,.75);
@@ -189,6 +214,10 @@ a{color:inherit}
 .b-top .en{font-size:9.5px;font-weight:800;letter-spacing:.8px;color:var(--ink4);text-transform:uppercase;margin-top:3px}
 .b-top .zc{font-size:9.5px;font-weight:800;color:var(--zc);background:#fff;border:1px solid var(--line);padding:2px 6px;border-radius:6px;margin-left:auto;white-space:nowrap}
 .b-desc{font-size:11.5px;font-weight:600;color:var(--ink2);line-height:1.6;margin:10px 0 9px}
+.b-meta{display:flex;align-items:center;gap:7px;padding-bottom:8px;border-bottom:1px solid var(--line2)}
+.b-meta .sw{width:22px;height:22px;border-radius:7px;flex:none;background:var(--bc);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.b-meta .en{font-size:9.5px;font-weight:800;letter-spacing:.8px;color:var(--ink4);text-transform:uppercase}
+.b-meta .zc{margin-left:auto;font-size:9.5px;font-weight:800;color:var(--zc);background:#fff;border:1px solid var(--line);padding:2px 6px;border-radius:6px;white-space:nowrap}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
 .tag{font-size:9.5px;font-weight:750;color:var(--ink2);background:rgba(247,241,230,.9);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
 .sec-h{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.5px;color:var(--ink3);margin:4px 0 7px}
@@ -223,6 +252,18 @@ a{color:inherit}
 .brief-h h2{font-size:16px;font-weight:800;letter-spacing:-.35px}
 .brief-h p{font-size:10px;font-weight:700;color:var(--ink3);margin-top:2px}
 .brief-h .now{margin-left:auto;font-size:9.5px;font-weight:800;color:var(--ink4);font-variant-numeric:tabular-nums;white-space:nowrap}
+.brief-meta{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.brief-meta .now{font-size:9.5px;font-weight:800;color:var(--ink4);font-variant-numeric:tabular-nums}
+.dmtag{margin-left:auto;font-size:8.5px;font-weight:800;letter-spacing:.2px;color:var(--ink4);border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff}
+.dmtag.on{color:#8A5A12;border-color:#E7CFA0;background:#FFF7E8}
+.top-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 9px;margin-bottom:5px;border-radius:10px;border:1px solid var(--line2);background:#fff}
+.top-row:hover{border-color:var(--line3);background:#FFFDF7}
+.top-row .tr-n{width:18px;height:18px;border-radius:6px;flex:none;display:grid;place-items:center;font-size:9px;font-weight:800;color:var(--saged);background:var(--sagel);border:1px solid #D9E4D4}
+.top-row .tr-t{min-width:0;flex:1}
+.top-row .tr-t b{display:block;font-size:11px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-row .tr-t small{display:block;font-size:9px;font-weight:700;color:var(--ink4);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-row .tr-a{flex:none;color:var(--ink4);font-weight:800}
+.brief-dm{margin-top:10px;font-size:9px;font-weight:700;color:var(--ink4);line-height:1.5}
 .brief-hero{margin:11px 0;padding:12px;border-radius:13px;background:linear-gradient(160deg,rgba(238,243,236,.95),rgba(255,253,249,.9));border:1px solid #DDE7D6}
 .brief-hero .bh-top{display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:var(--sage);margin-bottom:6px}
 .brief-hero .bh-top .dot{width:5px;height:5px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
@@ -404,19 +445,19 @@ a{color:inherit}
 }
 /* 390px — 독을 두 줄 그리드로: 어떤 항목도 잘리지 않게 */
 @media (max-width:540px){
-  :root{--dock:122px}
-  #dock{padding:0 6px}
-  .dock-in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow:visible;padding:5px}
+  :root{--dock:64px}
+  #dock{padding:0 8px}
+  .dock-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;overflow:visible;padding:4px}
   .dock-in::after{display:none}
-  .dbtn{flex-direction:column;gap:3px;padding:6px 2px;min-height:47px;font-size:9px;line-height:1.15;text-align:center;white-space:normal}
+  .dbtn{flex-direction:column;gap:2px;padding:6px 2px;min-height:46px;font-size:9px;line-height:1.15;text-align:center;white-space:normal}
   .dbtn svg{width:16px;height:16px}
   .dock-in .dbtn .t-full{display:none}
   .dock-in .dbtn .t-short{display:inline;font-size:8.5px;font-weight:800;letter-spacing:-.2px}
   .s0bar{top:auto !important;bottom:calc(var(--dock) + 6px) !important;height:auto !important;max-height:40px;max-width:calc(100% - 12px);flex-wrap:nowrap;overflow-x:auto;padding:4px 6px;gap:4px;border-radius:11px}
   .s0bar>span,.s0bar label,.s0bar button,.s0bar select{font-size:9px;flex:none;white-space:nowrap}
   .s0bar .s0stat{display:none}
-  .stage-tools{bottom:calc(var(--dock) + 52px + env(safe-area-inset-bottom)) !important}
-  .hint{bottom:calc(var(--dock) + 56px + env(safe-area-inset-bottom)) !important}
+  .stage-tools{bottom:calc(var(--dock) + 8px + env(safe-area-inset-bottom)) !important}
+  .hint{bottom:calc(var(--dock) + 48px + env(safe-area-inset-bottom)) !important}
   .toast{bottom:calc(var(--dock) + 56px + env(safe-area-inset-bottom)) !important}
   #panel-right{height:min(56vh,460px)}
   .sysbadge{display:none}
@@ -596,10 +637,12 @@ a{color:inherit}
   .iconbtn{width:34px;height:34px}
   .mobile-status{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:10px;font-weight:750;color:var(--ink3);white-space:nowrap}
   .mobile-status b{font-size:10.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
-  .mobilebar{display:flex;align-items:center;gap:6px;position:absolute;left:10px;right:10px;top:calc(var(--hdr) + 8px);z-index:29}
-  .mobilebar button{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:var(--ink2);
-    padding:6px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow-s);backdrop-filter:blur(8px)}
-  .mobilebar button svg{width:12px;height:12px}
+  .subnav{position:absolute;left:10px;right:10px;top:calc(100% + 8px);z-index:29;gap:6px}
+  .subbtn{height:32px;padding:0 10px;font-size:10.5px;background:var(--glass);box-shadow:var(--shadow-s);backdrop-filter:blur(8px)}
+  .subbtn svg{width:13px;height:13px}
+  .staffboard{inset:0;width:auto;border-radius:0;border:0;z-index:53}
+  .staffboard .p-head{padding-top:calc(12px + env(safe-area-inset-top))}
+  .sb-body{padding:8px 13px calc(18px + env(safe-area-inset-bottom))}
   .panel{transition:transform .28s cubic-bezier(.2,.7,.3,1);box-shadow:0 30px 60px -30px rgba(46,32,18,.65)}
   #panel-left{left:8px;right:8px;width:auto;top:calc(var(--hdr) + 44px);bottom:calc(var(--dock) + 12px);transform:translateX(calc(-100% - 14px));max-width:340px}
   #panel-right{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--dock) + 10px);height:min(58vh,470px);transform:translateY(calc(100% + 20px));max-width:none}
@@ -643,19 +686,15 @@ a{color:inherit}
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
 
-/* S1 desktop panel rails; existing mobile sheets retained. */
-.s1-rail{display:none}
+/* PC 패널·도구 배치 */
 @media(min-width:901px){
- .s1-rail{position:absolute;top:calc(var(--hdr) + 14px);z-index:33;display:flex;flex-direction:column;gap:6px;padding:5px;border-radius:12px;background:var(--glass);box-shadow:var(--shadow)}
- .s1-rail.left{left:8px}.s1-rail.right{right:8px}
- .s1-rail button{width:44px;min-height:40px;border:1px solid #ded8ca;border-radius:8px;background:#faf8f1;color:#405745;font-size:11px;cursor:pointer}
- .s1-rail button[aria-expanded=true]{background:#405745;color:white}
- #panel-left{left:70px}#panel-right{right:70px}
- #app:not(.show-left):not(.peek-left) #panel-left,#app:not(.show-right):not(.peek-right) #panel-right{visibility:hidden;pointer-events:none}
- .stage-tools{right:72px}
- #app.show-right .stage-tools,#app.peek-right .stage-tools{right:calc(330px + 84px)}
+ #panel-left{left:16px}#panel-right{right:16px}
+ #app:not(.show-left) #panel-left,#app:not(.show-right) #panel-right{visibility:hidden;pointer-events:none}
+ .stage-tools{right:24px}
+ #app.show-right .stage-tools{right:calc(330px + 44px)}
+ #app.board-open .stage-tools{right:calc(min(430px,46vw) + 44px)}
 }
-@media(min-width:901px) and (max-width:1240px){#app.show-right .stage-tools,#app.peek-right .stage-tools{right:388px}}
+@media(min-width:901px) and (max-width:1240px){#app.show-right .stage-tools{right:352px}}
 </style>
 </head>
 <body>
@@ -688,16 +727,17 @@ a{color:inherit}
       <div class="search-pop" id="searchPop" hidden></div>
     </div>
 
-    <form class="cmd" id="cmdForm" autocomplete="off">
-      <svg class="s-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h7M4 17h12"/><path d="M17 11l3 3-3 3"/></svg>
-      <input id="cmdInput" placeholder="통합 업무 지시 — 예: 이번 주 승인 대기 정리해 줘" aria-label="통합 업무 지시" />
-      <button class="cmd-go" type="submit" aria-label="지시 전송">↑</button>
-    </form>
+    <nav class="subnav" id="subnav" aria-label="상단 보조 메뉴">
+      <button class="subbtn" id="btnExplore" type="button" aria-controls="panel-left" aria-expanded="false" title="마을 탐색 — 건물 목록 · 미니맵">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5L3.5 7v12L9 16.5l6 3 5.5-2.5v-12L15 7.5z"/><path d="M9 4.5v12M15 7.5v12"/></svg><span>마을 탐색</span>
+      </button>
+      <button class="subbtn soc" id="socChip" type="button" title="통합 일정 — 오늘 일정 · 마감" aria-controls="modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg><span id="socChipText">통합 일정 —</span>
+      </button>
+    </nav>
 
     <div class="hdr-tools">
       <div class="mobile-status"><span id="mSeason">겨울</span><span class="sep">·</span><b id="mClock">--:--</b></div>
-      <div class="chip sys" id="sysChip" title="Office · Data 연동 상태"><span class="sd"></span><span id="sysChipText">시스템 확인 중</span></div>
-      <button class="chip soc" id="socChip" type="button" title="오늘 일정 · 마감"><span id="socChipText">일정 — · 마감 —</span></button>
       <div class="chip weather" id="weatherChip" title="인천 기준 · Open-Meteo">
         <span id="weatherIcon"></span><span id="weatherText">인천 확인 중</span>
       </div>
@@ -705,9 +745,8 @@ a{color:inherit}
       <button class="iconbtn" id="btnSearch" aria-label="검색 열기" title="검색">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
       </button>
-      <button class="iconbtn" id="btnBell" aria-label="통합 알림센터" title="통합 알림센터 — 알림 · 승인">
+      <button class="iconbtn" id="btnBell" aria-label="통합 알림센터" title="통합 알림센터 — 알림 · 승인 · 마감 · 수신함">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4 1.3 5.4 1.8 6.1.3.4 0 .9-.5.9H5.2c-.5 0-.8-.5-.5-.9.5-.7 1.8-2.1 1.8-6.1z"/><path d="M10 19.5a2.1 2.1 0 0 0 4 0"/></svg>
-        <span class="dot" id="bellDot"></span>
         <span class="abadge" id="bellBadge" hidden>—</span>
       </button>
       <button class="iconbtn" id="btnSettings" aria-label="설정" title="설정">
@@ -715,46 +754,49 @@ a{color:inherit}
       </button>
     </div>
   </header>
-
-  <div class="mobilebar" id="mobilebar">
-    <button type="button" data-sheet="left">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>건물 목록
-    </button>
-    <button type="button" data-sheet="right">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/></svg>직원 · 브리핑
-    </button>
-    <button type="button" class="msoc" id="mSoc" title="오늘 일정 · 마감">오늘 —</button>
-  </div>
-
-  <nav class="s1-rail left" aria-label="마을 패널"><button type="button" data-s1="left" aria-controls="panel-left" aria-expanded="false">건물</button></nav>
-  <nav class="s1-rail right" aria-label="업무 패널"><button type="button" data-s1="info" aria-controls="panel-right" aria-expanded="false">직원</button><button type="button" data-s1="brief" aria-controls="panel-right" aria-expanded="false">브리핑</button><button type="button" data-s1="notes">알림</button></nav>
-  <aside id="panel-left" class="panel" aria-label="마을 구역과 건물">
+  <aside id="panel-left" class="panel" aria-label="마을 탐색">
     <div class="p-head">
       <div>
         <p class="eyebrow">Village Map</p>
-        <h2>마을 구역</h2>
+        <h2>마을 탐색</h2>
       </div>
-      <div class="p-head-act">
-        <button class="ghost" id="btnOverview" type="button">전체 보기</button>
-        <button class="panel-close" type="button" data-close-sheet="left" aria-label="건물 패널 닫기"><span aria-hidden="true">✕</span><b>닫기</b></button>
-      </div>
+      <button class="xbtn" type="button" data-close-sheet="left" aria-label="마을 탐색 닫기" title="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
     <div class="legend">4개 구역 · 10개 건물</div>
     <div class="zones" id="zoneList"></div>
     <div class="mini-wrap">
-      <div class="mini-head"><span>미니맵</span><span class="mini-hint">클릭하면 이동</span></div>
+      <div class="mini-head"><span>미니맵</span><button class="ghost" id="btnOverview" type="button">전체 보기</button></div>
       <div class="minimap" id="minimap"></div>
     </div>
   </aside>
 
-  <aside id="panel-right" class="panel" aria-label="건물 정보와 CEO 브리핑">
-    <div class="tabs" role="tablist" aria-label="오른쪽 패널 보기">
-      <button class="tab is-on" data-tab="info" role="tab" aria-selected="true" type="button">건물 · 직원</button>
-      <button class="tab" data-tab="brief" role="tab" aria-selected="false" type="button">CEO 모닝 브리핑</button>
-      <button class="panel-close" type="button" data-close-sheet="right" aria-label="직원 패널 닫기"><span aria-hidden="true">✕</span><b>닫기</b></button>
+  <aside id="panel-right" class="panel" aria-label="CEO 브리핑과 건물 정보">
+    <div class="p-head">
+      <div class="pt">
+        <p class="eyebrow" id="rightEyebrow">CEO</p>
+        <h2 id="rightTitle">CEO 브리핑</h2>
+      </div>
+      <button class="xbtn" type="button" data-close-sheet="right" aria-label="패널 닫기" title="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
-    <div id="tab-info" class="tabpane"></div>
-    <div id="tab-brief" class="tabpane" hidden></div>
+    <div id="tab-info" class="tabpane" hidden></div>
+    <div id="tab-brief" class="tabpane"></div>
+  </aside>
+
+  <aside id="staffBoard" class="staffboard" hidden aria-label="AI 직원 관리">
+    <div class="p-head">
+      <div class="pt">
+        <p class="eyebrow">AI Staff</p>
+        <h2>AI 직원 관리</h2>
+      </div>
+      <button class="xbtn" id="staffClose" type="button" aria-label="AI 직원 관리 닫기" title="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="sb-body" id="staffBody"></div>
   </aside>
 
   <div class="stage-tools" aria-label="화면 조작">
@@ -921,7 +963,7 @@ const BUILDINGS = [
     desc: 'CEO실과 전략기획실, 사업관리실이 모인 마을의 중심 건물입니다. 2층 CEO실이 열린 단면으로 보입니다.',
     tags: ['CEO실', '전략기획실', '사업관리실'],
     rooms: [['gomdeng', 'CEO실'], ['chati', '전략기획실'], ['mungchi', '사업관리실']],
-    next: ['승인 대기함', '모닝 브리핑', '통합 검색']
+    next: ['승인 대기함', 'CEO 브리핑', '통합 검색']
   },
   {
     id: 'meeting', name: '회의센터', en: 'Meeting Center', zone: 'mgmt', kind: 'meeting',
@@ -3869,70 +3911,28 @@ function updateSocChip() {
   const b = api ? api.ceoBriefing() : null;
   const chip = el('socChip');
   const text = el('socChipText');
-  const m = el('mSoc');
-  let label = '일정 — · 마감 —';
+  /* 상단 보조 메뉴 '통합 일정' — 오늘 일정·마감 건수를 함께 보여 준다.
+     연결 전에는 숫자를 만들지 않고 '미연결'로 둔다. */
+  let label = '통합 일정 · 미연결';
   let tone = '';
   if (b) {
     const todayEvents = b.lines.find(l => l.key === 'todayEvents').value;
     const hiddenToday = [...wsHiddenSet()].filter(k => k.startsWith('due|') && wsKeyDate(k) === (api.officeData() ? api.officeData().todayISO : '')).length;
     const due = Math.max(0, b.counts.today - hiddenToday);
-    label = `일정 ${todayEvents} · 마감 ${due}건`;
+    label = `통합 일정 · 오늘 ${todayEvents} · 마감 ${due}`;
     tone = b.counts.today ? 'is-danger' : (b.counts.soon ? 'is-warn' : '');
     if (chip) {
-      chip.title = `오늘 일정 ${todayEvents} · 오늘 마감 ${due}건 · D-3 이내 ${b.counts.soon}건 · 지난 미완료 ${b.counts.over}건 · 병목 ${b.lines.find(l => l.key === 'bottlenecks').value}`;
+      chip.title = `통합 일정 — 오늘 일정 ${todayEvents} · 오늘 마감 ${due}건 · D-3 이내 ${b.counts.soon}건 · 지난 미완료 ${b.counts.over}건 · 병목 ${b.lines.find(l => l.key === 'bottlenecks').value}`;
     }
-  } else if (api) {
-    label = '일정 연동 대기';
   }
   if (text) text.textContent = label;
-  if (m) {
-    const short = b ? `오늘 ${b.lines.find(l => l.key === 'todayEvents').value} · 마감 ${Math.max(0, b.counts.today - [...wsHiddenSet()].filter(k => k.startsWith('due|') && wsKeyDate(k) === (api.officeData() ? api.officeData().todayISO : '')).length)}` : '오늘 —';
-    m.textContent = short;
-    m.classList.toggle('is-warn', Boolean(b && (b.counts.today || b.counts.soon)));
-  }
   if (chip) {
-    chip.classList.toggle('is-warn', tone === 'is-warn');
+    chip.classList.toggle('is-warn', tone === 'is-danger' ? false : tone === 'is-warn');
     chip.classList.toggle('is-danger', tone === 'is-danger');
   }
 }
 function ddBucketCls(bucket) { return 'b-' + (bucket || 'later'); }
-function briefDataHtml() {
-  const api = ceoApi();
-  const b = api ? api.ceoBriefing() : null;
-  if (!b) {
-    return `<div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></span><span>통합 일정</span><span class="val">— · 연동 대기</span></div>
-      <p class="sysline">승인 전에는 일정·마감 값을 표시하지 않습니다. 확인할 수 없는 숫자를 만들지 않습니다.</p>`;
-  }
-  const collapsed = wsPrefs().briefCollapsed === true;
-  const line = l => `<div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>${l.label}</span><span class="val ${l.tone === 'danger' ? 'amber' : ''}">${l.value}</span></div>`;
-  const bn = api.bottlenecks();
-  const board = api.staffBoard();
-  const fh = b.freshness;
-  const fresh = fh ? `${fh.label}${fh.stale ? ' · 오래됨' : ''}` : '확인 불가';
-  const detail = collapsed ? '' : `
-    <div class="sec-h">직원 상태 <span class="num">병목 ${bn ? bn.items.length : 0}</span></div>
-    ${(board || []).map(s => `<div class="sysrow">
-        <span class="sk">${s.name}</span>
-        <span class="sv"><span class="st ${s.tone}">${s.stateLabel}</span> <span class="evi ${s.evidence}">${s.evidenceLabel}</span></span>
-        <span class="sn">${s.cause || ''}</span>
-      </div>`).join('')}
-    ${(bn && bn.items.length) ? bn.items.slice(0, 4).map(i => `<div class="bn"><b>${i.name} · ${i.cause}</b>${i.detail || ''}${i.suggestion ? `<span class="act">${i.suggestion}</span>` : ''}</div>`).join('') : '<p class="sysline">막힌 직원이 없습니다.</p>'}
-    <p class="sysline">토큰 잔량은 실시간 조회할 수 없어 담당자 보고 기준으로만 표시합니다. 상태는 보고와 화면 실측을 구분해 표기합니다.</p>`;
-  return `${b.lines.map(line).join('')}
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg></span><span>데이터 신선도</span><span class="val">${fresh}</span></div>
-    <div style="display:flex;gap:6px;margin:2px 0 8px">
-      <button class="btn" type="button" id="briefToggle" style="flex:1">${collapsed ? '상세 펼치기' : '상세 접기'}</button>
-      <button class="btn" type="button" id="briefSchedule" style="flex:1">통합 일정</button>
-    </div>
-    ${b.crowded ? '<div class="bn"><b>오늘 과밀</b>일정 3건 이상 + 마감 2건 이상이 같은 날에 몰려 있습니다.</div>' : ''}
-    ${detail}`;
-}
-function bindBriefButtons() {
-  const t = el('briefToggle');
-  if (t) t.addEventListener('click', () => { wsSave({ briefCollapsed: !(wsPrefs().briefCollapsed === true) }); renderBrief(); });
-  const s = el('briefSchedule');
-  if (s) s.addEventListener('click', () => openScheduleModal());
-}
+/* ---------- 기존 화면 도우미 (마감·수신함·직원·시스템) ---------- */
 function openScheduleModal() {
   const api = ceoApi();
   const sched = api ? api.schedule() : null;
@@ -4121,15 +4121,6 @@ function openActivityModal() {
 }
 function refreshSystemUI() {
   const demo = sysDemo();
-  const chip = el('sysChip');
-  const chipText = el('sysChipText');
-  if (chip && chipText) {
-    chip.classList.toggle('is-demo', demo);
-    chipText.textContent = demo ? '합성 데모' : (SYSTEM.ready ? 'Office·Data 연동 대기' : '시스템 확인 중');
-    chip.title = demo
-      ? '고정 합성 데이터로 Office · Data 모듈 연결을 검증하는 모드입니다.'
-      : 'Office · Data 모듈은 연결되어 있고, 실제 값은 비공개 전송 확정 전까지 표시하지 않습니다.';
-  }
   const badge = el('sysBadge');
   if (badge) {
     badge.hidden = false;
@@ -4155,8 +4146,6 @@ function refreshSystemUI() {
   }
   const ab = el('approvalBadge');
   if (ab) ab.textContent = pending === null ? '—' : String(pending);
-  const dot = el('bellDot');
-  if (dot) dot.classList.toggle('has-dot', Boolean(counts && counts.total > 0));
   const infoPane = el('tab-info');
   if (infoPane) renderInfo(selectedId || 'hq');
   const briefPane = el('tab-brief');
@@ -4204,75 +4193,135 @@ function renderInfo(id) {
 }
 
 /* 오른쪽 패널 — CEO 모닝 브리핑 */
+
+function showTab(name) {
+  const brief = name === 'brief';
+  el('tab-info').hidden = brief;
+  el('tab-brief').hidden = !brief;
+  const title = el('rightTitle');
+  const eye = el('rightEyebrow');
+  if (brief) {
+    if (title) title.textContent = 'CEO 브리핑';
+    if (eye) eye.textContent = 'CEO';
+    renderBrief();
+  } else {
+    const b = buildingById[selectedId || 'hq'];
+    const z = b ? zoneById[b.zone] : null;
+    if (title) title.textContent = b ? b.name : '건물 정보';
+    if (eye) eye.textContent = z ? z.name : 'Building';
+    renderInfo(selectedId || 'hq');
+  }
+}
+
+/* 오른쪽 패널 — CEO 브리핑 (제목은 패널 헤더에 한 번만) */
 function renderBrief() {
   const p = kstParts();
-  const w = weatherState.ok
-    ? `인천 ${weatherState.temp}° · ${WEATHER_TEXT[weatherState.code] || '날씨'}`
-    : '인천 · 기상 연동 대기';
-  const sysApiRef = sysApi();
-  const sysSummary = sysApiRef ? sysApiRef.summaryView() : null;
-  const sysInfo = sysApiRef ? sysApiRef.systemInfo() : null;
-  const demo = Boolean(sysSummary && sysSummary.mode === 'demo');
-  const valApproval = demo ? `${sysSummary.pendingApprovals}건` : '— · 연동 대기';
-  const valTasks = demo ? `진행 ${sysSummary.activeTasks} · 오늘 완료 ${sysSummary.completedToday}` : '연동 대기';
-  const valData = sysInfo ? `${sysInfo.dataStatusLabel}${demo ? ' · 합성' : ' · 값 비공개'}` : '확인 중';
-  const heroText = demo
-    ? '합성 데모 브리핑입니다. Office 모듈이 실제 업무 상태·승인·알림 경로로 집계했고, 값은 전부 고정 합성 데이터입니다.'
-    : '브리핑은 실제 업무·승인 데이터가 연결되면 매일 아침 자동으로 취합됩니다. 지금은 값이 연결되지 않아 숫자를 표시하지 않습니다.';
-  const heroSmall = demo
-    ? '실제 업무 데이터가 아닙니다. 저장·전송되지 않으며, 3D 연출 행동은 실적으로 집계하지 않습니다.'
-    : 'Phase 1에서는 연결 상태만 표시합니다. 확인할 수 없는 값은 만들지 않습니다.';
+  const api = ceoApi();
+  const b = api ? api.ceoBriefing() : null;
+  const board = api ? api.staffBoard() : null;
+  const bn = api ? api.bottlenecks() : null;
+  const inbox = api ? api.inbox() : null;
+  const dl = api ? api.deadlines({ range: 'week' }) : null;
+  const sys = sysApi();
+  const snap = sys ? sys.officeSnapshot() : null;
+  const demo = Boolean((snap && snap.status === 'demo') || (api && api.officeData() && api.officeData().status === 'demo'));
+  const line = k => { const l = b && b.lines.find(x => x.key === k); return l ? l.value : '—'; };
+  const num = (n, u) => (n === null || n === undefined) ? '—' : `${n}${u || ''}`;
+
+  /* 오늘의 핵심 업무 TOP 3 — 확인된 마감·병목·승인에서만 만든다 */
+  const top = [];
+  if (dl && dl.items && dl.items.length) {
+    dl.items.filter(x => !x.done && x.dday !== null && x.dday >= 0).sort((a, c) => a.dday - c.dday).slice(0, 3)
+      .forEach(x => top.push({ label: x.campaign, meta: `${x.kindLabel || '마감'} · ${x.ddayLabel || ''}${x.owner ? ' · ' + x.owner : ''}`, go: 'schedule' }));
+  }
+  if (top.length < 3 && bn && bn.items.length) {
+    bn.items.slice(0, 3 - top.length).forEach(i => top.push({ label: `${i.name} · ${i.cause}`, meta: i.suggestion || '병목', go: 'staff' }));
+  }
+  if (!top.length && b && line('approvals') !== '—') {
+    top.push({ label: `승인 대기 ${line('approvals')}`, meta: '알림센터 승인 탭에서 확인', go: 'approve' });
+  }
+  const topHtml = top.length
+    ? top.map((t, i) => `<button class="top-row" type="button" data-brief-go="${t.go}">
+        <span class="tr-n">${i + 1}</span><span class="tr-t"><b>${plX(t.label)}</b><small>${plX(t.meta)}</small></span><span class="tr-a" aria-hidden="true">›</span></button>`).join('')
+    : '<p class="sysline">오늘 확인된 마감·병목이 없습니다. 데이터 연결 전에는 임의의 핵심 업무를 만들지 않습니다.</p>';
+
+  /* 부서별 업무 보고 */
+  const depts = [...new Set(Object.values(STAFF).map(x => x.dept))];
+  const deptRows = depts.map(d => {
+    const members = Object.values(STAFF).filter(x => x.dept === d);
+    const states = members.map(m => (board || []).find(x => x.staffId === m.id)).filter(Boolean);
+    const busy = states.filter(x => x.state === 'working').length;
+    const blocked = states.filter(x => x.state === 'blocked' || x.state === 'quota_exhausted').length;
+    const label = board ? `진행 ${busy} · 막힘 ${blocked} · ${states.length}명` : '업무 상태 미연결';
+    return `<div class="sysrow"><span class="sk">${plX(d)}</span><span class="sv">${plX(label)}</span><span class="sn">${members.map(m => m.name).join(' · ')}</span></div>`;
+  }).join('');
+
   el('tab-brief').innerHTML = `
-    <div class="brief-h">
-      <span class="bm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></svg></span>
-      <div><h2>CEO 모닝 브리핑</h2><p>곰뎅 CEO · 경영총괄실</p></div>
-      <span class="now">${p.m}.${p.d} (${p.wd}) ${p.hh}:${p.mm}</span>
+    <div class="brief-meta">
+      <span class="now">${p.m}.${p.d} (${p.wd}) ${p.hh}:${p.mm} 기준</span>
+      <span class="dmtag ${demo ? 'on' : ''}">${demo ? '데모 모드 · 합성' : '연결 대기'}</span>
     </div>
     <div class="brief-hero">
       <div class="bh-top"><span class="dot"></span>오늘의 핵심</div>
-      <p>${heroText}</p>
-      <small>${heroSmall}</small>
+      <p>${demo
+        ? `오늘 일정 ${line('todayEvents')} · 승인 대기 ${line('approvals')} · 직원 병목 ${line('bottlenecks')}. 값은 합성 데모입니다.`
+        : '업무·승인 데이터가 연결되면 매일 아침 요약이 이 자리에 표시됩니다. 지금은 확인할 수 없는 숫자를 만들지 않습니다.'}</p>
     </div>
-    ${ceoApi() && ceoApi().ceoBriefing() ? '' : `<div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>승인 대기</span><span class="val amber">${valApproval}</span></div>
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span>업무 · 루틴</span><span class="val">${valTasks}</span></div>`}
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg></span><span>데이터 연결</span><span class="val">${valData}</span></div>
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/></svg></span><span>계절 · 날씨</span><span class="val">${w}</span></div>
-    ${briefDataHtml()}
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span><span>발행 · 수익</span><span class="val">${demo ? '비공개 (합성 데모)' : '비공개 · 전송 대기'}</span></div>
-    <div class="brief-note">Phase 1 · 기본 3D 빌리지<br>건물 10동 · 구역 4개 · 직원 6명의 조직 정보는 공개된 내용만 표시합니다. ${demo ? '지금은 합성 데모(?demo=1) 화면입니다.' : 'Office · Data 모듈은 연결되어 있고 실제 값은 비공개 전송 확정 전까지 표시하지 않습니다.'}</div>
-    <div class="brief-note" style="background:#F5F1E6">건강·가족·자산·보유수량·매입단가·API 키는 공개 페이지에 넣지 않습니다.</div>`;
-  const tab = document.querySelector('[data-tab="brief"]');
-  if (tab) tab.classList.toggle('has-dot', !weatherState.ok);
-  bindBriefButtons();
-}
 
-function showTab(name, silent) {
-  document.querySelectorAll('.tab').forEach(t => {
-    const on = t.dataset.tab === name;
-    t.classList.toggle('is-on', on);
-    t.setAttribute('aria-selected', String(on));
-  });
-  el('tab-info').hidden = name !== 'info';
-  el('tab-brief').hidden = name !== 'brief';
-  if (name === 'brief') renderBrief();
-  else if (name === 'info') renderInfo(selectedId || 'hq');
-}
+    <div class="sec-h">핵심 업무 TOP 3</div>
+    ${topHtml}
 
+    <div class="sec-h">업무 보고 <span class="num">${board ? board.length + '명' : '미연결'}</span></div>
+    ${deptRows}
+    <div class="pl-links"><button class="btn" type="button" data-brief-go="staff">AI 직원 관리 열기</button></div>
+
+    <div class="sec-h">오늘 일정 · 마감</div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></span><span>오늘 일정</span><span class="val">${line('todayEvents')}</span></div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>D-3 이내 마감</span><span class="val ${b && b.counts.today ? 'amber' : ''}">${line('dueSoon')}</span></div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span>지난 미완료</span><span class="val">${b ? num(b.counts.over, '건') : '—'}</span></div>
+    <div class="pl-links"><button class="btn" type="button" data-brief-go="schedule">통합 일정 열기</button></div>
+
+    <div class="sec-h">승인 · 병목 현황</div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>승인 대기</span><span class="val amber">${line('approvals')}</span></div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg></span><span>직원 병목</span><span class="val">${line('bottlenecks')}</span></div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5M12 16h.01"/></svg></span><span>막힘 · 오류</span><span class="val">${line('blockers')}</span></div>
+    ${inbox && inbox.count ? `<div class="pl-links"><button class="btn" type="button" data-brief-go="inbox">통합 수신함 ${inbox.count}건</button></div>` : ''}
+
+    <div class="sec-h">사업 · 수익</div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span><span>발행 · 수익</span><span class="val">${demo ? '비공개 (데모)' : '비공개 · 전송 대기'}</span></div>
+
+    <p class="brief-dm">${demo ? '데모 모드 — 값은 합성이며 실제 업무·정산이 아닙니다.' : '연결 대기 — 확인할 수 없는 값은 표시하지 않습니다. 3D 연출은 실적으로 집계하지 않습니다.'}</p>`;
+
+  const head = document.querySelector('#panel-right .p-head');
+  if (head) head.classList.toggle('has-dot', !weatherState.ok);
+  document.querySelectorAll('#tab-brief [data-brief-go]').forEach(btn => btn.addEventListener('click', () => {
+    const go = btn.dataset.briefGo;
+    if (go === 'schedule') openScheduleModal();
+    else if (go === 'approve') openDrawer('approve');
+    else if (go === 'inbox') openDrawer('inbox');
+    else if (go === 'staff') openStaffBoard();
+  }));
+}
 /* 검색 */
 const FEATURES = [
-  { label: 'CEO 모닝 브리핑', short: '브리핑', hint: '패널', run: () => { showTab('brief'); openSheet('right'); } },
-  { label: '통합 업무 지시', short: '지시', hint: '지시', run: () => focusCmd() },
-  { label: '알림센터', hint: '알림 · 승인', run: () => openDrawer('all') },
-  { label: '활동 기록', short: '기록', hint: 'Office', run: openActivityModal },
-  { label: '승인 요청', hint: '승인', run: () => openDrawer('approve') },
-  { label: '통합 일정', short: '일정', hint: '바로가기', run: () => openInfoModal('schedule') },
-  { label: '마감 센터', short: '마감', hint: '체험단·공구·광고', run: () => openDrawer('deadlines') },
-  { label: '통합 수신함', short: '수신함', hint: '질문·승인·오류·제안', run: () => openDrawer('inbox') },
-  { label: 'Life Planner', short: 'Life', hint: '2027 만다라트', run: () => openPlanner('life') },
-  { label: '만다라트', short: '만다라트', hint: '9×9 격자', run: () => openPlanner('mandalart') },
-  { label: '성취 기록', short: '성취', hint: '성장·성취', run: () => openPlanner('growth') },
-  { label: '버킷리스트 · 로드맵', hint: 'Life Planner', run: () => openPlanner('bucket') },
-  { label: '기존 대시보드', short: '대시보드', hint: 'index.html', run: () => { location.href = 'index.html'; } }
+  /* 새 메뉴 계층 — 상단 보조 2개 · 하단 핵심 3개 · 벨 · 설정 안에 모두 들어 있다 */
+  { label: 'CEO 브리핑', short: '브리핑', hint: '하단 · 오늘 요약', run: () => openBriefing() },
+  { label: 'AI 직원 관리', short: '직원', hint: '하단 · 업무 지시 · 병목', run: () => openStaffBoard() },
+  { label: 'Life Planner', short: 'Life', hint: '하단 · 2027 만다라트', run: () => openPlanner('life') },
+  { label: '통합 업무 지시', short: '지시', hint: 'AI 직원 관리', run: () => focusCmd() },
+  { label: '활동 기록', short: '기록', hint: 'AI 직원 관리', run: () => openStaffBoard() },
+  { label: '직원 현황', hint: 'AI 직원 관리 · 프로필 · 상태', run: () => openStaffBoard() },
+  { label: '마을 탐색', short: '건물', hint: '상단 · 건물 목록 · 미니맵', run: () => openSheet('left') },
+  { label: '통합 일정', short: '일정', hint: '상단 · 캘린더 · 마감', run: () => openInfoModal('schedule') },
+  { label: '마감 센터', short: '마감', hint: '알림센터 · 체험단·공구·광고', run: () => openDrawer('deadlines') },
+  { label: '통합 수신함', short: '수신함', hint: '알림센터 · 질문·승인·오류·제안', run: () => openDrawer('inbox') },
+  { label: '알림 · 승인', short: '알림', hint: '벨 · 전체/알림/승인', run: () => openDrawer('all') },
+  { label: '승인 요청', hint: '벨 · 승인 탭', run: () => openDrawer('approve') },
+  { label: '만다라트', short: '만다라트', hint: 'Life Planner 탭', run: () => openPlanner('mandalart') },
+  { label: '버킷리스트 · 로드맵', hint: 'Life Planner 탭', run: () => openPlanner('bucket') },
+  { label: '성취 기록', short: '성취', hint: 'Life Planner 탭 · 성장 이력', run: () => openPlanner('growth') },
+  { label: '설정', hint: '화면 · 카메라 · 기존 대시보드', run: () => openDrawer('settings') },
+  { label: '기존 대시보드', short: '대시보드', hint: '설정 · index.html', run: () => { location.href = 'index.html'; } }
 ];
 function searchIndex() {
   const items = [];
@@ -4320,6 +4369,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     searchPop.hidden = true;
+    closeStaffBoard();
     closeDrawer();
     closeModal();
     closeSheets();
@@ -4331,42 +4381,34 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* 업무 지시 */
-function cmdSubmit(text) {
+/* 업무 지시 — AI 직원 관리 패널의 단일 입력창을 쓴다 (대상: 전체/부서/개인) */
+function cmdSubmit(text, target) {
   const t = (text || '').trim();
   if (!t) return false;
   const api = sysApi();
+  const who = sbLabel(target);
   if (api && SYSTEM.demo) {
     const b = buildingById[selectedId] || buildingById.hq;
-    const out = api.submitInstruction(t, b.id, (b.rooms || []).map(([sid]) => sid));
-    if (out.ok) showToast('합성 데모 · 업무가 생성되었습니다. 실제 저장·전송은 없습니다.');
+    let staffIds = Object.values(STAFF).map(s => s.id);
+    if (target && target !== 'all') {
+      if (String(target).indexOf('dept:') === 0) {
+        const dept = String(target).slice(5);
+        staffIds = Object.values(STAFF).filter(s => s.dept === dept).map(s => s.id);
+      } else if (STAFF[target]) staffIds = [target];
+    }
+    const out = api.submitInstruction(t, b.id, staffIds);
+    if (out.ok) showToast(`합성 데모 · ${who} 대상 업무가 생성되었습니다. 실제 저장·전송은 없습니다.`);
     else showToast('합성 데모 · 업무를 만들지 못했습니다 (' + out.reason + ').');
     refreshSystemUI();
+    if (SB.open) renderStaffBoard();
   } else if (SYSTEM.error) {
     showToast('Office 모듈을 불러오지 못했습니다. 지시는 전송되지 않았습니다.');
   } else {
-    showToast('Office 연동 대기 · 지시는 아직 전송되지 않습니다. (합성 데모는 주소에 ?demo=1)');
+    showToast(`Office 연동 대기 · ${who} 대상 지시는 아직 전송되지 않습니다. (합성 데모는 주소에 ?demo=1)`);
   }
   return true;
 }
-el('cmdForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  if (cmdSubmit(el('cmdInput').value)) el('cmdInput').value = '';
-});
-function focusCmd() {
-  if (window.innerWidth > 1080) {
-    el('cmdInput').focus();
-    el('cmdInput').select();
-    return;
-  }
-  openModal({
-    title: '통합 업무 지시',
-    sub: 'Phase 1 · 화면 구조',
-    body: '업무 지시는 Phase 4에서 연결됩니다. 지금 입력한 내용은 저장되거나 전송되지 않습니다.',
-    form: { placeholder: '예: 이번 주 승인 대기 정리해 줘' },
-    actions: [{ label: '닫기', kind: 'ghost' }, { label: '입력', kind: 'primary', run: (val) => { cmdSubmit(val); } }]
-  });
-}
+function focusCmd(target) { openStaffBoard({ target: target || 'all', focus: true }); }
 
 /* 토스트 · 모달 */
 let toastTimer = null;
@@ -4891,13 +4933,16 @@ function openStaffModal(staffId) {
     sub: `${s.dept} · ${s.id}`,
     body: `상주 건물: ${plX(home)}<br>담당: ${plX(s.note)}<br>Office 연결: ${linked ? `계약 ${plX(st.contractId)}` : '계약 미등록'} · 상태 <b>${plX(stateLabel)}</b><br>화면 연출: ${plX(actorStatusText(staffId))}`,
     note: '직원 상태는 비서 보고 기반이며 3D 캐릭터 연출과 별개입니다. 실제 업무·목표 연결은 비공개 전송 확정 후 표시됩니다.',
-    actions: [{ label: '닫기' }, { label: 'Life Planner', kind: 'primary', run: () => openPlanner('life') }]
+    actions: [
+      { label: '닫기' },
+      { label: '업무 지시', kind: 'primary', run: () => openStaffBoard({ target: staffId, focus: true }) }
+    ]
   });
 }
 
 function plannerLinksSection(b) {
   const map = {
-    hq: [['Life Planner', 'life'], ['만다라트', 'mandalart'], ['CEO 모닝 브리핑', 'brief'], ['승인 요청', 'approve']],
+    hq: [['Life Planner', 'life'], ['만다라트', 'mandalart'], ['CEO 브리핑', 'brief'], ['승인 요청', 'approve']],
     life: [['Life Planner', 'life'], ['만다라트', 'mandalart'], ['성장 · 성취', 'growth']],
     learning: [['성장 · 성취', 'growth'], ['Life Planner', 'life']],
     meeting: [['통합 일정', 'schedule']]
@@ -4961,7 +5006,8 @@ function openDrawer(kind) {
     <div class="set-row"><div class="sl"><b>자동 회전</b><small>마을 전체 보기에서 천천히 회전합니다.</small></div><button class="switch ${prefs.autoRotate ? 'is-on' : ''}" data-pref="autoRotate" type="button" aria-label="자동 회전"></button></div>
     <div class="set-row"><div class="sl"><b>건물 라벨</b><small>3D 위에 건물 이름표를 표시합니다.</small></div><button class="switch ${prefs.labels ? 'is-on' : ''}" data-pref="labels" type="button" aria-label="건물 라벨"></button></div>
     <div class="set-row"><div class="sl"><b>그림자</b><small>끄면 저사양 기기에서 더 부드럽게 동작합니다.</small></div><button class="switch ${prefs.shadows ? 'is-on' : ''}" data-pref="shadows" type="button" aria-label="그림자"></button></div>
-    <div class="set-row"><div class="sl"><b>기본 화면으로</b><small>본사 CEO실 + 모닝 브리핑으로 돌아갑니다.</small></div><button class="btn" id="resetView" type="button">초기화</button></div>
+    <div class="set-row"><div class="sl"><b>기본 화면으로</b><small>본사 CEO실 + CEO 브리핑으로 돌아갑니다.</small></div><button class="btn" id="resetView" type="button">초기화</button></div>
+    <div class="set-row"><div class="sl"><b>기존 대시보드</b><small>index.html의 기존 현황판을 새 창에서 엽니다.</small></div><a class="btn" href="index.html">열기</a></div>
     <div class="set-foot">Pickle AI Village · Phase 1<br>Three.js r161 · 절차적 지오메트리 · 외부 유료 에셋 없음<br>GitHub Pages · xsangraalx/pickle-office/village.html</div>
     <div class="set-foot" style="border-top:1px solid var(--line2);margin-top:8px">시스템 연동 · ${sysDemo() ? '합성 데모 (?demo=1)' : '공개 모드 · 값 비공개'}<br>공통 계약 v${(sysApi() ? sysApi().contractVersion : '1.0.0')} · 건물 ID 매핑 완료(life → lifehouse) · 직원 4명 연결 / 2명 미연결<br>비공개 데이터 전송 · 인증: 대기</div>`;
   const approve = `
@@ -5001,7 +5047,7 @@ function openDrawer(kind) {
       localStorage.setItem('pav.prefs', JSON.stringify(prefs));
       applyPrefs(); closeDrawer();
       selectBuilding('hq', { fly: true, tab: 'brief', dur: 1.2 });
-      showToast('기본 화면(본사 CEO실 · 모닝 브리핑)으로 돌아왔습니다.');
+      showToast('기본 화면(본사 CEO실 · CEO 브리핑)으로 돌아왔습니다.');
     });
   }
   const board = el('goBoard');
@@ -5029,15 +5075,17 @@ function scrimOn(kind) {
   const s = el('scrim');
   s.hidden = false;
   s.dataset.kind = kind;
-  s.style.zIndex = kind === 'drawer' || kind === 'modal' ? '44' : '28';
+  s.style.zIndex = kind === 'staff' ? '47' : (kind === 'drawer' || kind === 'modal' ? '44' : '28');
 }
-function scrimOff() {
+function scrimOff(kind) {
   const s = el('scrim');
+  /* 다른 오버레이가 열려 있으면 그 스크림은 유지한다 */
+  if (kind && s.dataset.kind && s.dataset.kind !== kind) return;
   s.hidden = true;
   s.dataset.kind = '';
 }
-function anyOverlay() { return drawerOpen || modalOpen || app.classList.contains('show-left') || app.classList.contains('show-right'); }
-el('scrim').addEventListener('click', () => { closeDrawer(); closeModal(); closeSheets(); });
+function anyOverlay() { return drawerOpen || modalOpen || SB.open || app.classList.contains('show-left') || app.classList.contains('show-right'); }
+el('scrim').addEventListener('click', () => { closeStaffBoard(); closeDrawer(); closeModal(); closeSheets(); });
 
 const app = el('app');
 function openSheet(side) {
@@ -5054,19 +5102,11 @@ function closeSheets() {
 }
 function renderZones2() { /* 목록은 초기 렌더 그대로 사용 */ }
 
-/* 독 */
+/* 독 — PC·모바일 동일한 핵심 3개 */
 const DOCK = [
-  { id: 'brief', label: 'CEO 모닝 브리핑', icon: 'sun', run: () => { showTab('brief'); openSheet('right'); } },
-  { id: 'cmd', label: '통합 업무 지시', icon: 'prompt', run: focusCmd },
-  { id: 'bell', label: '알림센터', short: '알림', icon: 'bell', run: () => openDrawer('all') },
-  { id: 'log', label: '활동 기록', icon: 'log', run: openActivityModal },
-  { sep: true },
-  { id: 'cal', label: '통합 일정', icon: 'calendar', run: () => openInfoModal('schedule') },
-  { id: 'planner', label: 'Life Planner', icon: 'grid', run: () => openPlanner('life') },
-  { id: 'mandalart', label: '만다라트', icon: 'grid', run: () => openPlanner('mandalart') },
-  { id: 'achieve', label: '성취 기록', icon: 'star', run: () => openPlanner('growth') },
-  { sep: true },
-  { id: 'dashboard', label: '기존 대시보드', icon: 'external', ext: true, run: () => { location.href = 'index.html'; } }
+  { id: 'brief', label: 'CEO 브리핑', short: '브리핑', icon: 'sun', run: () => openBriefing() },
+  { id: 'staff', label: 'AI 직원 관리', short: '직원 관리', icon: 'staff', run: () => openStaffBoard() },
+  { id: 'life', label: 'Life Planner', short: 'Life', icon: 'grid', run: () => openPlanner('life') }
 ];
 const ICONS = {
   sun: '<circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5"/>',
@@ -5076,7 +5116,8 @@ const ICONS = {
   calendar: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/>',
   grid: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>',
   star: '<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z"/>',
-  external: '<path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
+  external: '<path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  staff: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M16 5.6a3.2 3.2 0 0 1 0 6.3M17.5 19.5a5.5 5.5 0 0 0-2.2-4.4"/>'
 };
 function renderDock() {
   el('dockIn').innerHTML = DOCK.map((d, i) => {
@@ -5092,6 +5133,145 @@ function renderDock() {
   });
 }
 
+/* ============================================================
+   CEO 브리핑 · AI 직원 관리 (핵심 메뉴)
+   - 기존 브리핑 계산·직원 상태·병목·활동 기록을 그대로 쓴다.
+   - 업무 실행은 연결되어 있지 않다(지시는 저장·전송되지 않음).
+   ============================================================ */
+const SB = { open: false, target: 'all' };
+function openBriefing() {
+  closeStaffBoard();
+  showTab('brief');
+  openSheet('right');
+}
+function openStaffBoard(opts = {}) {
+  SB.open = true;
+  SB.target = opts.target || 'all';
+  const root = el('staffBoard');
+  root.hidden = false;
+  root.classList.add('is-open');
+  app.classList.add('board-open');
+  if (window.innerWidth <= 900) closeSheets();
+  renderStaffBoard();
+  scrimOn('staff');
+  if (opts.focus) setTimeout(() => { const i = el('sbInput'); if (i) { i.focus(); i.select(); } }, 90);
+  hideHint();
+}
+function closeStaffBoard() {
+  if (!SB.open) return;
+  SB.open = false;
+  const root = el('staffBoard');
+  root.hidden = true;
+  root.classList.remove('is-open');
+  app.classList.remove('board-open');
+  scrimOff('staff');
+}
+function sbLabel(target) {
+  if (!target || target === 'all') return '전체 직원';
+  if (target.indexOf('dept:') === 0) return target.slice(5);
+  return (STAFF[target] && STAFF[target].name) || target;
+}
+function sbScoped(target) {
+  const all = Object.values(STAFF);
+  if (!target || target === 'all') return all;
+  if (target.indexOf('dept:') === 0) return all.filter(s => s.dept === target.slice(5));
+  return all.filter(s => s.id === target);
+}
+function renderStaffBoard() {
+  const root = el('staffBody');
+  if (!root) return;
+  const api = ceoApi();
+  const board = api ? api.staffBoard() : null;
+  const bn = api ? api.bottlenecks() : null;
+  const inbox = api ? api.inbox() : null;
+  const all = Object.values(STAFF);
+  const depts = [...new Set(all.map(s => s.dept))];
+  const sel = SB.target;
+  const scoped = sbScoped(sel);
+  const stateOf = id => (board || []).find(x => x.staffId === id) || null;
+  const chip = (value, label, extra) => `<button class="sb-chip ${sel === value ? 'on' : ''} ${extra || ''}" type="button" data-sbtarget="${value}">${label}</button>`;
+  const staffRows = scoped.map(s => {
+    const st = stateOf(s.id);
+    const status = st
+      ? `<span class="st ${st.tone}">${st.stateLabel}</span> <span class="evi ${st.evidence}">${st.evidenceLabel}</span>`
+      : '<span class="st muted">상태 미연결</span>';
+    return `<button class="sb-staff" type="button" data-staff="${s.id}">
+      <span class="savatar" style="--sc:${s.color}">${s.initial}</span>
+      <span class="sb-si"><b>${s.name}</b><small>${s.role} · ${s.dept}${st && st.cause ? ' · ' + st.cause : ''}</small></span>
+      <span class="sb-st">${status}</span></button>`;
+  }).join('');
+  const reportRows = scoped.map(s => {
+    const st = stateOf(s.id);
+    const task = st && st.activeTask ? st.activeTask.title : null;
+    const when = st && st.lastReportHours !== null && st.lastReportHours !== undefined ? `${Math.round(st.lastReportHours)}시간 전` : '보고 없음';
+    return `<div class="sysrow"><span class="sk">${s.name}</span><span class="sv">${task ? task : (st ? '진행 중 업무 없음' : '—')}</span><span class="sn">${when}</span></div>`;
+  }).join('');
+  const quotaRows = scoped.map(s => {
+    const st = stateOf(s.id);
+    const q = st && st.quota ? st.quota : null;
+    const label = q && q.status !== 'unknown' ? (q.label || q.status) : '보고 없음';
+    return `<div class="sysrow"><span class="sk">${s.name}</span><span class="sv">${q && q.status === 'exhausted' ? `<b class="sysun">토큰 소진</b>` : plX(label)}</span><span class="sn">${q ? plX(q.note || '') : '—'}</span></div>`;
+  }).join('');
+  const bnItems = bn && bn.items.length
+    ? bn.items.filter(i => sel === 'all' || scoped.some(s => s.id === i.staffId)).slice(0, 4).map(i => `<div class="bn"><b>${i.name} · ${i.cause}</b>${i.detail || ''}${i.suggestion ? `<span class="act">${i.suggestion}</span>` : ''}</div>`).join('')
+    : '<p class="sysline">현재 막힌 직원이 없습니다.</p>';
+  const cycles = bn && bn.cycles && bn.cycles.length ? bn.cycles.map(c => `<div class="bn"><b>순환 대기</b>${c.label} — 서로 산출물을 기다리고 있습니다.</div>`).join('') : '';
+  const approvalCount = inbox ? inbox.count : null;
+  const activity = (() => {
+    const sys = sysApi();
+    const snap = sys ? sys.officeSnapshot() : null;
+    const demo = Boolean(snap && snap.status === 'demo');
+    if (demo && snap.activity && snap.activity.length) {
+      return snap.activity.slice(0, 8).map(a => `<div class="note-item"><span class="ni">·</span><div class="nt"><b>${plX(a.label)} <span class="mini">${a.staffId ? plX(contractStaffName(a.staffId)) : '시스템'}</span></b><p>${plX(a.occurredAt)} · 합성 데모</p></div></div>`).join('');
+    }
+    return '<p class="sysline">활동 기록은 Office 인증 후에만 표시됩니다. 확인할 수 없는 기록을 만들지 않습니다.</p>';
+  })();
+  root.innerHTML = `
+    <div class="sb-sec">
+      <div class="sb-label">업무 지시 대상</div>
+      <div class="sb-chips">${chip('all', '전체 직원')}${depts.map(d => chip('dept:' + d, d)).join('')}</div>
+      <div class="sb-chips">${all.map(s => chip(s.id, s.name, 'person')).join('')}</div>
+    </div>
+    <form class="sb-form" id="sbForm" autocomplete="off">
+      <input id="sbInput" type="text" placeholder="지시할 업무 — 예: 이번 주 승인 대기 정리해 줘" aria-label="통합 업무 지시" />
+      <button type="submit">지시</button>
+    </form>
+    <p class="sb-note">대상 <b>${sbLabel(sel)}</b> · 업무 실행은 아직 연결되지 않아 저장·전송되지 않습니다.${sysDemo() ? ' (합성 데모)' : ''}</p>
+
+    <div class="sec-h">직원별 업무 현황 <span class="num">${scoped.length}명</span></div>
+    ${staffRows || '<p class="sysline">해당 대상이 없습니다.</p>'}
+
+    <div class="sec-h">직원별 업무 보고 · 결과</div>
+    ${board ? reportRows : '<p class="sysline">직원 보고는 Office 인증 후에만 표시됩니다.</p>'}
+
+    <div class="sec-h">토큰 사용량 · 병목 <span class="num">${bn ? bn.items.length : 0}</span></div>
+    ${board ? quotaRows : '<p class="sysline">토큰 상태는 담당자 보고 기준입니다. 조회 연결 전에는 값을 표시하지 않습니다.</p>'}
+    ${bnItems}${cycles}
+    <p class="sysline">토큰 잔량은 실시간 조회할 수 없어 담당자 보고로만 표시합니다. 화면 연출과 업무 상태는 별개입니다.</p>
+
+    <div class="sec-h">업무 인계 · 승인 현황</div>
+    <div class="sysrow"><span class="sk">승인 대기</span><span class="sv">${approvalCount === null ? '<b class="sysun">미연결</b>' : `<b>${approvalCount}건</b>`}</span><span class="sn">${ceoApi() && ceoApi().officeData() && ceoApi().officeData().status === 'demo' ? '합성 데모' : '읽기 전용'}</span></div>
+    <div class="pl-links" style="margin-top:6px"><button class="btn" type="button" data-sb-go="approve">알림센터 승인 탭</button><button class="btn" type="button" data-sb-go="schedule">통합 일정</button></div>
+    <p class="sysline">인계는 제안만 하며 실행은 대표님 승인 후에 진행됩니다.</p>
+
+    <div class="sec-h">활동 기록</div>
+    ${activity}
+  `;
+  root.querySelectorAll('[data-sbtarget]').forEach(b => b.addEventListener('click', () => { SB.target = b.dataset.sbtarget; renderStaffBoard(); }));
+  root.querySelectorAll('[data-staff]').forEach(b => b.addEventListener('click', () => openStaffModal(b.dataset.staff)));
+  root.querySelectorAll('[data-sb-go]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.sbGo;
+    if (k === 'approve') openDrawer('approve');
+    else if (k === 'schedule') openScheduleModal();
+  }));
+  const form = el('sbForm');
+  if (form) form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = el('sbInput');
+    if (input && cmdSubmit(input.value, SB.target)) input.value = '';
+  });
+}
+
 /* 헤더 버튼 */
 el('btnSearch').addEventListener('click', () => {
   if (window.innerWidth <= 900) openSearchModal();
@@ -5100,8 +5280,13 @@ el('btnSearch').addEventListener('click', () => {
 el('btnBell').addEventListener('click', () => openDrawer('all'));
 const socChipEl = el('socChip');
 if (socChipEl) socChipEl.addEventListener('click', openScheduleModal);
-const mSocEl = el('mSoc');
-if (mSocEl) mSocEl.addEventListener('click', openScheduleModal);
+const exploreEl = el('btnExplore');
+if (exploreEl) exploreEl.addEventListener('click', () => {
+  if (app.classList.contains('show-left')) closeSheets();
+  else openSheet('left');
+});
+const staffCloseEl = el('staffClose');
+if (staffCloseEl) staffCloseEl.addEventListener('click', closeStaffBoard);
 el('btnSettings').addEventListener('click', () => openDrawer('settings'));
 el('btnOverview').addEventListener('click', () => setView('WORLD'));
 el('btnOverview2').addEventListener('click', () => setView('WORLD'));
@@ -5122,16 +5307,8 @@ function zoomBy(f) {
   cancelFlightSoon();
 }
 function cancelFlightSoon() { /* 비행 중 컨트롤은 도착 후 다시 켠다 */ }
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
 document.querySelectorAll('[data-close-sheet]').forEach(b => {
   b.addEventListener('click', closeSheets);
-});
-el('mobilebar').querySelectorAll('[data-sheet]').forEach(b => {
-  b.addEventListener('click', () => {
-    const side = b.dataset.sheet;
-    if (app.classList.contains('show-' + side)) closeSheets();
-    else openSheet(side);
-  });
 });
 
 /* 힌트 */
@@ -5141,9 +5318,6 @@ function hideHint() {
   if (h) h.classList.add('is-out');
   clearTimeout(hintTimer);
 }
-
-/* 상단 버튼 점 — 배지는 refreshSystemUI 가 실제 값으로 채운다 */
-el('bellDot').classList.add('has-dot');
 
 /* 통합 알림센터 — 승인 배지는 벨 배지로 합쳤다(미연결이면 숫자를 만들지 않는다) */
 (() => {
@@ -6441,25 +6615,14 @@ loadFurniture();
 loadWeather();
 
 
-// Desktop hover preview, click pin; mobile uses existing sheet controls.
-const s1Desktop = matchMedia('(min-width:901px)');
-let s1PinnedTab = null;
-for(const button of document.querySelectorAll('[data-s1]')){
-  const kind=button.dataset.s1, side=kind==='left'?'left':'right';
-  if(kind==='notes'){button.addEventListener('click',()=>openDrawer('all'));continue;}
-  const panel=el('panel-'+side);
-  let leaveTimer;
-  const clear=()=>clearTimeout(leaveTimer);
-  const leave=()=>{clear();leaveTimer=setTimeout(()=>app.classList.remove('peek-'+side),180);};
-  button.addEventListener('pointerenter',e=>{if(!s1Desktop.matches||e.pointerType==='touch'||app.classList.contains('show-'+side))return;clear();if(side==='right')showTab(kind);app.classList.add('peek-'+side);});
-  button.addEventListener('pointerleave',leave);
-  panel.addEventListener('pointerenter',clear);panel.addEventListener('pointerleave',leave);
-  button.addEventListener('click',()=>{clear();app.classList.remove('peek-'+side);const same=side==='left'||!el('tab-'+kind).hidden;if(app.classList.contains('show-'+side)&&same){closeSheets();return;}if(side==='right'){showTab(kind);s1PinnedTab=kind;}openSheet(side);});
-}
-const s1Sync=()=>{for(const b of document.querySelectorAll('[data-s1][aria-expanded]')){const k=b.dataset.s1,side=k==='left'?'left':'right';b.setAttribute('aria-expanded',String(app.classList.contains('show-'+side)&&(side==='left'||!el('tab-'+k).hidden)));}};
-new MutationObserver(s1Sync).observe(app,{attributes:true,attributeFilter:['class']});
-new MutationObserver(s1Sync).observe(el('tab-info'),{attributes:true,attributeFilter:['hidden']});
-s1Desktop.addEventListener('change',()=>{app.classList.remove('peek-left','peek-right');closeSheets();});
+// 상단 보조 메뉴 상태 동기화 (마을 탐색 열림/닫힘)
+const exploreBtn = el('btnExplore');
+const syncExplore = () => {
+  if (!exploreBtn) return;
+  exploreBtn.setAttribute('aria-expanded', String(app.classList.contains('show-left')));
+};
+new MutationObserver(syncExplore).observe(app, { attributes: true, attributeFilter: ['class'] });
+matchMedia('(min-width:901px)').addEventListener('change', () => { closeSheets(); });
 
 window.__pavReady = true;
 window.PICKLE_VILLAGE = {

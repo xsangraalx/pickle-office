@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<title>village-s0 · viewport frame</title>
+<style>
+html,body{margin:0;background:#E9E4D8;font-family:Pretendard,system-ui,sans-serif}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px}
+.cap{font:800 12px/1.4 Pretendard,system-ui,sans-serif;color:#5B5348}
+.frame{border:1px solid #C9BFAE;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+iframe{border:0;display:block;background:#fff}
+</style></head><body><div class="wrap">
+<div class="cap" id="cap">village-s0.html</div>
+<div class="frame" id="frame"></div>
+<script>
+/* 사용법: frame.html?w=390&h=844&dev=1&demo=1
+   또는 frame.html?w=1280&h=800&src=..%2Fvillage-s0.html%3Fdev%3D1 */
+const p = new URLSearchParams(location.search);
+const w = parseInt(p.get('w') || '390', 10);
+const h = parseInt(p.get('h') || '844', 10);
+const src = p.get('src') || ('../village-s0.html' + (p.get('dev') ? '?dev=1' : '') + (p.get('demo') ? (p.get('dev') ? '&' : '?') + 'demo=1' : ''));
+const frame = document.getElementById('frame');
+frame.style.width = w + 'px';
+frame.style.height = h + 'px';
+const f = document.createElement('iframe');
+f.width = w; f.height = h; f.src = src;
+f.title = 'village-s0 ' + w + 'x' + h;
+frame.appendChild(f);
+document.getElementById('cap').textContent = 'village-s0.html · ' + w + ' × ' + h + ' · ' + src;
+</script>
+</div></body></html>
