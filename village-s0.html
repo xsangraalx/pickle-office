@@ -3573,7 +3573,8 @@ function focusBuilding(id, dur = 1.0) {
   const fit = focusPoint(b).pos.distanceTo(tgt);
   const curDist = camera.position.distanceTo(controls.target);
   /* 지금 보고 있는 배율을 최대한 유지하고, 회전 중심만 선택한 건물로 옮긴다 */
-  const dist = clamp(curDist, fit * 0.75, fit * 1.8);
+  /* 기존 배율을 유지한다 — 너무 가까이 들어가지만 않게 최소값만 둔다 */
+  const dist = clamp(curDist, Math.max(controls.minDistance, fit * 0.6), controls.maxDistance);
   let dir = camera.position.clone().sub(controls.target);
   if (dir.lengthSq() < 1e-4) dir.set(b.front.x * 0.9, 0.5, b.front.z * 0.9);
   dir.setY(Math.max(0.22, dir.y / Math.max(1e-3, dir.length()))).normalize();
@@ -4279,7 +4280,7 @@ function renderInfo(id) {
   bindPlannerLinks();
 }
 
-/* 오른쪽 패널 — CEO 모닝 브리핑 */
+/* 오른쪽 패널 — CEO 브리핑 */
 
 function showTab(name) {
   const brief = name === 'brief';
