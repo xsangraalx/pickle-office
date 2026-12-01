@@ -4018,6 +4018,16 @@ function bottleneckSectionHtml(pageIds) {
     <p class="sysline">토큰 사용·잔여량은 실제 조회가 불가해 담당자 보고 기준으로만 표시합니다. 화면 연출과 업무 상태는 별개입니다.</p>`;
 }
 
+function sysAuthLine() {
+  const api = sysApi();
+  if (!api || typeof api.authState !== 'function') return '';
+  const s = api.authState();
+  const label = s.state === 'signed_in' ? '로그인됨(비공개 값은 승인 후)'
+    : s.state === 'expired' ? '만료 · 비공개 화면·메모리 정리됨'
+      : s.state === 'pending' ? '인증 확인 중'
+        : '승인 전 · 세션 없음';
+  return `<p class="sysline">비공개 연결: ${label}</p>`;
+}
 function dataSection(b) {
   const head = '<div class="sec-h">데이터 연동 <span class="num">Data</span></div>';
   const api = sysApi();
