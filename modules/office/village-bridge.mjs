@@ -178,6 +178,8 @@ function makeEventId(source, event, entity) {
   ]);
 }
 
+const activeBridges = new WeakMap();
+
 export function createVillageBridge({
   taskStore,
   staffStore,
@@ -186,7 +188,9 @@ export function createVillageBridge({
   briefingService,
   handoffStore,
   activityLog,
-  clock = () => Date.now()
+  clock = () => Date.now(),
+  cacheLimit = 4096,
+  retryLimit = 1000
 } = {}) {
 
   requireMethods(
@@ -209,7 +213,7 @@ export function createVillageBridge({
 
   requireMethods(
     notificationStore,
-    ["create", "list", "subscribe"],
+    ["create", "list", "subscribe", "resolve"],
     "NOTIFICATION_STORE_REQUIRED"
   );
 
@@ -252,7 +256,34 @@ export function createVillageBridge({
   const generatedNotificationEvents = new Set();
   const processingEvents = new Set();
 
+  if (![cacheLimit, retryLimit].every(n => Number.isSafeInteger(n) && n > 0)) throw new Error("INVALID_LIMIT");
+  const pending = new Map();
+  let overflowCount = 0;
+  let processedCount = 0;
+  let characterSignature = null;
   const errors = [];
+
+  function reconcileAlerts() {
+    for (const alert of notificationStore.list({ unresolvedOnly: true })) {
+      const task = alert.taskId ? taskStore.get(alert.taskId) : null;
+      const terminal = task && ["completed", "cancelled"].includes(task.status);
+      const resolved = alert.source === "office_01" && task && (
+        (alert.type === "task_blocked" && task.status !== "blocked") ||
+        (alert.type === "task_overdue" && (terminal || !task.dueAt || Date.parse(task.dueAt) >= clock()))
+      );
+      if (resolved) notificationStore.resolve(alert.id, "Task condition cleared");
+    }
+  }
+
+  function trimCompleted() {
+    while (processedEvents.size > cacheLimit) {
+      const id = processedEvents.values().next().value;
+      processedEvents.delete(id);
+      recordedActivityEvents.delete(id);
+      generatedNotificationEvents.delete(id);
+    }
+  }
+
 
   let started = false;
   let revision = 0;
@@ -536,7 +567,8 @@ export function createVillageBridge({
 
     if (
       event.type === "task.status_changed" &&
-      entity.status === "blocked"
+      entity.status === "blocked" &&
+      taskStore.get(entity.id)?.status === "blocked"
     ) {
       createNotification({
         type: "task_blocked",
@@ -738,11 +770,23 @@ export function createVillageBridge({
         );
       }
 
+      if (config.source === "office_01") reconcileAlerts();
+      pending.delete(eventId);
       processedEvents.add(eventId);
+      processedCount++;
+      trimCompleted();
 
       notifyChange(event.type);
 
     } catch {
+      if (pending.has(eventId) || pending.size < retryLimit) {
+        pending.set(eventId, { config, event: copy(event) });
+      } else {
+        overflowCount++;
+        recordedActivityEvents.delete(eventId);
+        generatedNotificationEvents.delete(eventId);
+        reportError(config.source, event.type, "RETRY_QUEUE_OVERFLOW");
+      }
       reportError(
         config.source,
         event.type,
@@ -755,9 +799,10 @@ export function createVillageBridge({
   }
 
   function start() {
-    if (started) return false;
-
+    if (started || activeBridges.has(taskStore)) return false;
+    activeBridges.set(taskStore, true);
     started = true;
+    characterSignature = JSON.stringify(getCharacters());
 
     try {
       for (const config of SOURCE_CONFIG) {
@@ -797,6 +842,7 @@ export function createVillageBridge({
     if (!started) return false;
 
     started = false;
+    activeBridges.delete(taskStore);
 
     while (subscriptions.length) {
       const unsubscribe =
@@ -816,6 +862,25 @@ export function createVillageBridge({
     notifyChange("bridge.stopped");
 
     return true;
+  }
+
+  function retry() {
+    if (!started) throw new Error("BRIDGE_NOT_STARTED");
+    for (const { config, event } of [...pending.values()]) processEvent(config, event);
+    return { pendingCount: pending.size, overflowCount };
+  }
+
+  function tick() {
+    if (!started) throw new Error("BRIDGE_NOT_STARTED");
+    const result = retry();
+    reconcileAlerts();
+    const deadlines = checkDeadlines();
+    const signature = JSON.stringify(getCharacters());
+    if (signature !== characterSignature) {
+      characterSignature = signature;
+      notifyChange("staff.freshness_checked");
+    }
+    return { ...result, ...deadlines };
   }
 
   function getCharacters() {
@@ -983,7 +1048,7 @@ export function createVillageBridge({
         started,
         mode: "local_prototype",
         processedEventCount:
-          processedEvents.size,
+          processedCount,
 
         errorCount: errors.length,
         liveAgentConnection: false,
@@ -1079,11 +1144,17 @@ export function createVillageBridge({
       started,
       revision,
       processedEventCount:
-        processedEvents.size,
+        processedCount,
 
       subscriptionCount:
         subscriptions.length,
 
+      retainedCompletedCount: processedEvents.size,
+      retainedActivityCount: recordedActivityEvents.size,
+      retainedNotificationCount: generatedNotificationEvents.size,
+      pendingCount: pending.size,
+      overflowCount,
+      degraded: pending.size > 0 || overflowCount > 0,
       retainedErrorCount: errors.length,
       errors
     });
@@ -1107,6 +1178,8 @@ export function createVillageBridge({
     getCharacters,
     getBriefing,
     getDiagnostics,
-    checkDeadlines
+    checkDeadlines,
+    retry,
+    tick
   });
 }
