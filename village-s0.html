@@ -4464,6 +4464,9 @@ function makeActorMesh(staff) {
 function anchorById(id) {
   return ANCHORS.find(a => a.anchorId === id) || null;
 }
+function anchorFloorY(anchor) {
+  return anchor && anchor.floorId === 'L2' ? 2.35 : 0;
+}
 function anchorWorldPos(anchor) {
   const b = buildingById[anchor.buildingId];
   const l = anchor.localPosition;
@@ -4494,10 +4497,11 @@ function actorPath(actor, anchor) {
     pts.push({ x: door.x, z: door.z, y: ACTOR_OUTSIDE_Y });
   }
   const target = anchorWorldPos(anchor);
+  const fy = anchorFloorY(anchor);
   const approach = anchor.approachPosition ? toWorld(b, anchor.approachPosition.x, 0, anchor.approachPosition.z) : target;
-  pts.push({ x: approach.x, z: approach.z, y: ACTOR_INSIDE_Y });
+  pts.push({ x: approach.x, z: approach.z, y: ACTOR_INSIDE_Y + fy });
   if (Math.abs(approach.x - target.x) > 0.01 || Math.abs(approach.z - target.z) > 0.01) {
-    pts.push({ x: target.x, z: target.z, y: ACTOR_INSIDE_Y });
+    pts.push({ x: target.x, z: target.z, y: ACTOR_INSIDE_Y + fy });
   }
   return pts;
 }
@@ -4531,7 +4535,8 @@ function spawnActors() {
     const first = ACTOR_ROUTINE[staff.id] && anchorById(ACTOR_ROUTINE[staff.id][0].a);
     const home = buildingById[staff.home] || buildingById.hq;
     const start = first ? anchorWorldPos(first) : doorWorld(home);
-    group.position.set(start.x, ACTOR_INSIDE_Y, start.z);
+    const startY = ACTOR_INSIDE_Y + (first ? anchorFloorY(first) : 0);
+    group.position.set(start.x, startY, start.z);
     world.add(group);
     let labelEl = null;
     if (root) {
@@ -4542,7 +4547,7 @@ function spawnActors() {
     }
     const actor = {
       id: staff.id, staff, group, mesh, labelEl,
-      pos: new THREE.Vector3(start.x, ACTOR_INSIDE_Y, start.z),
+      pos: new THREE.Vector3(start.x, startY, start.z),
       dir: 0, targetDir: 0,
       path: [], idx: 0, walking: false,
       stopIdx: first ? 0 : -1, act: 'STAND', actLabel: '대기',
@@ -4551,7 +4556,7 @@ function spawnActors() {
     };
     ACTORS.push(actor);
     if (first) {
-      actor.pos.set(start.x, ACTOR_INSIDE_Y, start.z);
+      actor.pos.set(start.x, startY, start.z);
       actor.act = ACTOR_ROUTINE[staff.id][0].act;
       actor.actLabel = ACTOR_ROUTINE[staff.id][0].label;
       actor.timer = 6 + Math.random() * 6;
@@ -4611,7 +4616,7 @@ function actorTickActors(dt, now) {
           a.insideId = anchor.buildingId;
           const b = buildingById[anchor.buildingId];
           a.targetDir = b.ry + ((anchor.localRotation && anchor.localRotation.y) || 0);
-          a.pos.y = ACTOR_INSIDE_Y;
+          a.pos.y = ACTOR_INSIDE_Y + anchorFloorY(anchor);
         }
       }
     }
