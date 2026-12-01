@@ -15,9 +15,11 @@ import { HEADERS } from '../../modules/data/revenue.mjs';
 import {
   OFFICE_INTERFACE_VERSION,
   OFFICE_CONNECTION_STATUSES,
+  CONTRACT_CONNECTION_STATUSES,
   OFFICE_METRIC_MAP,
   CONNECTION_STATUS_MAP,
   LINK_NOTE,
+  UNKNOWN_PERIOD,
   seoulDate,
   toOfficeSnapshot,
   pushToOffice,
@@ -80,6 +82,7 @@ test('LINK-01 snapshot uses the Office interface shape', () => {
   assert.equal(snapshot.interfaceVersion, OFFICE_INTERFACE_VERSION);
   assert.match(snapshot.interfaceVersion, /^1\./);
   assert.ok(OFFICE_CONNECTION_STATUSES.includes(snapshot.connection.status));
+  assert.ok(CONTRACT_CONNECTION_STATUSES.includes(snapshot.connection.contractStatus));
   assert.equal(snapshot.connection.checkedAt, '2027-06-15T03:00:00.000Z');
   assert.ok(Array.isArray(snapshot.metrics));
   assert.ok(snapshot.metrics.length > 0);
@@ -162,6 +165,9 @@ test('LINK-08 bridge DEGRADED becomes partial because the adapter rejects error'
   assert.equal(bridge.dataStatus(), 'DEGRADED');
   const snapshot = toOfficeSnapshot(bridge, { clock: () => NOW, audience: 'private' });
   assert.equal(snapshot.connection.status, 'partial');
+  // 어댑터용 값은 partial 이어도 계약 정본 상태는 error 로 남습니다(GAP1).
+  assert.equal(snapshot.connection.contractStatus, 'error');
+  assert.equal(snapshot.connection.compatibility, 'adapter');
   assert.ok(OFFICE_CONNECTION_STATUSES.includes(snapshot.connection.status));
   assert.ok(!OFFICE_CONNECTION_STATUSES.includes('error'));
   assert.equal(CONNECTION_STATUS_MAP.DEGRADED, 'partial');
@@ -233,6 +239,14 @@ test('LINK-12 negative money is not invented into 0 or dropped silently', () => 
   assert.ok(snapshot.linkNotes.some(note =>
     note.code === LINK_NOTE.VALUE_NOT_REPRESENTABLE && note.metric === 'observed_balance'));
   assert.ok(!JSON.stringify(snapshot).includes('-200000'));
+
+  // 계약 모드에서는 실제 음수를 그대로 보냅니다(GAP2).
+  const faithful = toOfficeSnapshot(bridge, {
+    clock: () => NOW,
+    audience: 'private',
+    compatibility: 'contract'
+  });
+  assert.equal(faithful.metrics.find(item => item.metric === 'observed_balance').value, -200000);
 });
 
 /* 5. 수명주기와 계약 --------------------------------------------------- */
@@ -308,13 +322,36 @@ test('LINK-19 the link neither mutates the bridge nor leaks diagnostics into the
   assert.ok(!('linkNotes' in JSON.parse(JSON.stringify(snapshot))));
 });
 
-test('LINK-20 the period is the Seoul calendar date of the check', () => {
+test('LINK-20 the period is the Seoul date of the observation, not of the check', () => {
   assert.equal(seoulDate(Date.UTC(2027, 5, 15, 3, 0, 0)), '2027-06-15');
   assert.equal(seoulDate(Date.UTC(2027, 5, 15, 14, 59, 0)), '2027-06-15');
   assert.equal(seoulDate(Date.UTC(2027, 5, 15, 15, 1, 0)), '2027-06-16');
   assert.equal(seoulDate('not-a-date'), null);
-  const snapshot = toOfficeSnapshot(linkedBridge(), { clock: () => Date.UTC(2027, 5, 15, 15, 1, 0) });
-  assert.equal(snapshot.metrics[0].period, '2027-06-16');
+
+  // 검사 시각이 이틀 뒤여도 기간은 관측 시점(6/15)에 머뭅니다(GAP3).
+  const checkedLater = Date.UTC(2027, 5, 17, 3, 0, 0);
+  const snapshot = toOfficeSnapshot(linkedBridge(), {
+    clock: () => checkedLater,
+    audience: 'private'
+  });
+  assert.equal(snapshot.connection.checkedAt, '2027-06-17T03:00:00.000Z');
+  for (const metric of snapshot.metrics) {
+    assert.equal(metric.period, '2027-06-15');
+    assert.equal(metric.sourceObservedAt, at(HOUR));
+    assert.equal(metric.collectedAt, '2027-06-17T03:00:00.000Z');
+  }
+
+  // 관측 시각이 없으면 기간을 만들지 않습니다. 어댑터 모드에서는 고정 표식만 씁니다.
+  const noObservation = bridgeWith({
+    connections: { blog: 'connected' },
+    blogReport: { published: 4 }
+  });
+  const unconfirmed = toOfficeSnapshot(noObservation, { clock: () => NOW, audience: 'private' });
+  const blog = unconfirmed.metrics.find(item => item.sourceId === 'blog');
+  assert.equal(blog.period, UNKNOWN_PERIOD);
+  assert.notEqual(blog.period, seoulDate(NOW));
+  assert.ok(unconfirmed.linkNotes.some(note =>
+    note.code === LINK_NOTE.PERIOD_UNKNOWN && note.sourceId === 'blog'));
 });
 
 for (const [name, fn] of queued) {

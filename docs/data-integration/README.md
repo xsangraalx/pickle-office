@@ -27,7 +27,9 @@ for f in tests/data/*.test.mjs; do node "$f" || exit 1; done
 
 `tests/data/office-integration.test.mjs` 는 곰뎅 담당 OFFICE-INTEGRATION 어댑터의 무수정 참조 사본
 (`tests/fixtures/office-ref/`, 출처 `3db726a`)으로 Data → Office → Village `data` 뷰까지 확인합니다.
-사본의 출처·sha256 은 [office-link.md](office-link.md) 6절과 `tests/fixtures/office-ref/README.md` 에 있습니다.
+`tests/data/office-gap.test.mjs` 는 채티 검수에서 확정된 GAP1~4(오류 상태·음수·집계 기간·고정 코드)를
+어댑터 병목과 함께 고정합니다.
+사본의 출처·sha256 은 [office-link.md](office-link.md) 7절과 `tests/fixtures/office-ref/README.md` 에 있습니다.
 
 모든 테스트는 합성 데이터만 사용합니다. 합격 기준은 각 파일의 마지막 줄
 `ALL n TEST GROUPS PASSED`와 종료 코드 0입니다.
