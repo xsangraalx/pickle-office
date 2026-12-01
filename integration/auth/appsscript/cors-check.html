@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apps Script POST · CORS 확인</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif; margin: 0; padding: 24px; background: #faf7f2; color: #2b2620; }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  p.lead { margin: 0 0 20px; color: #5c5346; font-size: 14px; line-height: 1.6; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #d8cdbd; border-radius: 10px; background: #fff; font: inherit; font-size: 13px; }
+  textarea { min-height: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  button { margin-top: 16px; padding: 11px 18px; border: 0; border-radius: 10px; background: #2f6f5e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { background: #9fb5ad; cursor: default; }
+  pre { margin-top: 16px; padding: 14px; border-radius: 12px; background: #fff; border: 1px solid #e6ddcd; white-space: pre-wrap; word-break: break-all; font-size: 12px; line-height: 1.5; min-height: 60px; }
+  .note { margin-top: 20px; padding: 12px 14px; border-radius: 12px; background: #f1ece2; font-size: 12.5px; line-height: 1.6; color: #4c4438; }
+  .ok { color: #1f6b4d; } .bad { color: #a33a2c; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Apps Script POST · CORS 확인</h1>
+  <p class="lead">
+    배포한 웹앱이 브라우저에서 <b>POST 본문(text/plain)</b>으로 토큰을 받고 JSON 을 돌려주는지 확인합니다.
+    이 파일은 진단용이며 저장소에 값(토큰·주소)을 남기지 않습니다. 입력값은 브라우저 메모리에만 있습니다.
+  </p>
+
+  <label for="url">웹앱 배포 주소 (…/exec)</label>
+  <input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+
+  <label for="token">Firebase ID 토큰 (대시보드 콘솔에서 <code>firebase.auth().currentUser.getIdToken()</code>)</label>
+  <textarea id="token" placeholder="eyJhbGciOiJSUzI1NiIs…" autocomplete="off"></textarea>
+
+  <button id="run">POST 로 확인</button>
+  <pre id="out">아직 실행하지 않았습니다.</pre>
+
+  <div class="note">
+    <b>기대 결과</b><br>
+    · 성공: <code>{"ok":true, "fetchedAt":"…", "dataAsOf":null 또는 시각, "columns":[…], "rows":[…]}</code><br>
+    · 인증 실패: <code>{"ok":false,"code":"TOKEN_MISSING|TOKEN_INVALID|TOKEN_EXPIRED|EMAIL_NOT_ALLOWED|UID_NOT_ALLOWED"}</code><br>
+    · CORS 차단: 브라우저 콘솔에 <code>Access-Control-Allow-Origin</code> 오류 → 워커→RTDB 경로로 전환<br>
+    · <b>GET 으로는 아무 데이터도 나오지 않아야 합니다</b>(<code>TOKEN_MISSING</code>).
+  </div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const out = $('out');
+
+  function show(text, kind = '') {
+    out.textContent = text;
+    out.className = kind;
+  }
+
+  $('run').addEventListener('click', async () => {
+    const url = $('url').value.trim();
+    const idToken = $('token').value.trim();
+    if (!url || !idToken) { show('주소와 토큰을 모두 넣어 주세요.', 'bad'); return; }
+    $('run').disabled = true;
+    show('요청 중…');
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        // 프리플라이트(OPTIONS)를 피하는 단순 요청 — Apps Script 웹앱은 OPTIONS 에 CORS 헤더를 주지 않습니다.
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ idToken }),
+        redirect: 'follow',
+        credentials: 'omit'
+      });
+      const text = await response.text();
+      let pretty = text;
+      try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (_) { /* 그대로 */ }
+      show(`HTTP ${response.status}\n${pretty}`, response.ok ? 'ok' : 'bad');
+    } catch (error) {
+      show(`요청 실패(대부분 CORS)\n${error && error.message ? error.message : error}\n\n` +
+        '→ 배포 설정(액세스: 모든 사용자, 실행: 나)을 확인하고, 계속 막히면 워커→RTDB 경로를 쓰세요.', 'bad');
+    } finally {
+      $('run').disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

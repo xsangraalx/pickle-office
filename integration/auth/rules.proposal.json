@@ -1,63 +1,31 @@
 {
-  "_상태": "제안(PROPOSAL) v2 — Firebase 콘솔에 아직 반영하지 않았습니다. 반영은 사용자 승인 후에만 합니다.",
-  "_설명": "기존 규칙(docs/rtdb-rules.json)의 노드는 한 글자도 바꾸지 않고, 비공개 스냅샷 전용 노드 /private 만 추가하는 제안입니다.",
-  "_변경(v2)": "채티 교차검증 AUTH-04 반영 — /private 는 이메일 목록이 아니라 **사용자 본인 UID** 로 제한합니다(auth.uid === '<OWNER_UID>'). 기존 운영 노드는 그대로 둡니다.",
-  "_왜": "만다라트 v3.0·실적·KPI 스냅샷은 서버 규칙으로 막아야 합니다. 화면 숨김은 인증이 아닙니다. 쓰기는 워커(서비스 계정 = 규칙 우회)만 하고 브라우저에는 쓰기 권한을 주지 않습니다.",
-  "_기존노드": "messages · meta · officeData · syncRequests · syncState · learningHub 는 docs/rtdb-rules.json 과 동일하게 유지합니다(이 제안의 범위가 아님).",
+  "_상태": "제안(PROPOSAL) v3 — Firebase 콘솔에 아직 반영하지 않았습니다. 반영은 사용자 승인 후에만 합니다.",
+  "_변경(v3)": "채티 승인 후속 4-2 반영 — 기존 운영 규칙을 이 파일로 **덮어쓰지 않습니다**. 콘솔의 현재 규칙 JSON 안에 아래 `private` 노드만 추가합니다. 기존 `messages`·`meta`·`officeData`·`syncRequests`·`syncState`·`learningHub` 는 콘솔에 있는 그대로 둡니다.",
   "_적용절차": [
-    "1) 사용자 승인 (본인 Firebase UID 확인: 로그인 후 콘솔 Authentication → Users)",
-    "2) Firebase 콘솔 → Realtime Database → 규칙에 이 파일의 rules 만 붙여 넣기",
-    "3) 비로그인 GET /private/mandalart.json → 401 확인",
-    "4) 허용 본인 계정으로 로그인한 브라우저에서만 200 확인, 다른 허용 계정으로는 401 확인",
-    "5) 문제 시 콘솔 기록으로 이전 규칙 복원"
+    "1) 사용자 승인",
+    "2) Firebase 콘솔 → Realtime Database → 규칙에서 **현재 JSON 전체를 복사해 보관**(되돌리기용)",
+    "3) 현재 규칙의 rules 객체 안에 이 파일의 private 노드를 그대로 추가(다른 키는 건드리지 않음)",
+    "4) Authentication → Users 에서 본인 UID 확인 → <OWNER_UID> 자리 교체",
+    "5) 붙여 넣기 → 비로그인 GET /private/mandalart.json → 401",
+    "6) 본인 계정 로그인 브라우저 → 200, 다른 계정 → 401",
+    "7) 문제 시 2)에서 보관한 JSON 으로 복원"
   ],
-  "rules": {
-    ".read": false,
+  "_왜": "만다라트 v3.0·실적·KPI 스냅샷은 서버 규칙으로 막아야 합니다. 화면 숨김은 인증이 아닙니다. 쓰기는 워커(서비스 계정 = 규칙 우회)만 하고 브라우저에는 쓰기 권한을 주지 않습니다.",
+  "_주의": "이 파일은 '전체 규칙'이 아니라 '추가할 조각'입니다. 전체 규칙 파일로 착각해 콘솔에 통째로 붙여 넣으면 기존 운영 노드가 사라집니다.",
+  "private": {
+    ".read": "auth != null && auth.uid === '<OWNER_UID>'",
     ".write": false,
-    "messages": {
-      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".indexOn": ["createdAt"]
+    "mandalart": {
+      ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+      ".write": false
+    },
+    "metrics": {
+      ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+      ".write": false
     },
     "meta": {
-      ".read": true,
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
-    },
-    "learningHub": {
-      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      "items": {
-        ".indexOn": ["createdAt", "status", "category", "owner"]
-      }
-    },
-    "officeData": {
-      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
-    },
-    "syncRequests": {
-      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".indexOn": ["requestedAt"]
-    },
-    "syncState": {
-      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
-    },
-    "private": {
       ".read": "auth != null && auth.uid === '<OWNER_UID>'",
-      ".write": false,
-      "mandalart": {
-        ".read": "auth != null && auth.uid === '<OWNER_UID>'",
-        ".write": false
-      },
-      "metrics": {
-        ".read": "auth != null && auth.uid === '<OWNER_UID>'",
-        ".write": false
-      },
-      "meta": {
-        ".read": "auth != null && auth.uid === '<OWNER_UID>'",
-        ".write": false
-      }
+      ".write": false
     }
   }
 }

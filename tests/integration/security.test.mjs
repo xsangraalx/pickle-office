@@ -81,24 +81,24 @@ test('SEC-03 시트 ID·API 키·서비스 계정 키가 없다', () => {
   assert.deepEqual(hits, []);
 });
 
-test('SEC-04 RTDB 규칙 제안은 자리표시자만 쓰고 기존 노드를 바꾸지 않는다', () => {
-  const rules = JSON.parse(read(resolve(repo, 'integration/auth/rules.proposal.json')));
-  const serialized = JSON.stringify(rules);
-  assert.ok(serialized.includes('<ALLOWED_EMAIL_1>'));
-  assert.ok(serialized.includes("auth.uid === '<OWNER_UID>'"), 'AUTH-04: 비공개는 본인 UID 기준');
+test('SEC-04 RTDB 규칙 제안은 /private 조각만, 기존 운영 규칙을 덮지 않는다', () => {
+  const proposal = JSON.parse(read(resolve(repo, 'integration/auth/rules.proposal.json')));
+  const serialized = JSON.stringify(proposal);
+  assert.ok(serialized.includes('<OWNER_UID>'), 'AUTH-04: 비공개는 본인 UID 기준');
   assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(serialized), '이메일 원문 없음');
-  assert.equal(rules.rules['.read'], false);
-  assert.equal(rules.rules['.write'], false);
-  assert.equal(rules.rules.private['.write'], false, '브라우저는 비공개 노드에 쓰지 못한다');
-  assert.equal(rules.rules.private.mandalart['.write'], false);
   assert.ok(serialized.includes('제안(PROPOSAL)'));
+  assert.ok(!('rules' in proposal), '전체 규칙 파일이 아니다 — 콘솔 덮어쓰기 방지(채티 4-2)');
+  assert.ok(!serialized.includes('<ALLOWED_EMAIL_'), '기존 운영 노드 자리표시자를 포함하지 않는다');
 
-  // AUTH-04: 기존 운영 노드는 규칙 사본과 완전히 같아야 합니다.
+  assert.equal(proposal.private['.write'], false, '브라우저는 비공개 노드에 쓰지 못한다');
+  assert.equal(proposal.private.mandalart['.write'], false);
+  assert.equal(proposal.private['.read'], "auth != null && auth.uid === '<OWNER_UID>'");
+
+  // 기존 운영 규칙은 콘솔 것이 정본이다 — 이 저장소의 사본과 제안 모두 그것을 바꾸지 않는다.
   const current = JSON.parse(read(resolve(repo, 'docs/rtdb-rules.json')));
   for (const node of ['messages', 'meta', 'learningHub', 'officeData', 'syncRequests', 'syncState']) {
-    assert.deepEqual(rules.rules[node], current.rules[node], node);
+    assert.ok(current.rules[node], node);
   }
-  assert.equal(rules.rules.private['.write'], false);
 });
 
 test('SEC-05 비공개 데이터 파일이 저장소에 없다', () => {

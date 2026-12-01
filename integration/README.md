@@ -24,7 +24,7 @@ node integration/scripts/run-tests.mjs --all    # 전체 41파일(Data 16 · 계
 node integration/scripts/sync-schema.mjs --check
 node integration/scripts/verify-patch.mjs
 node integration/scripts/check-gs.mjs
-node integration/scripts/build-package.mjs            # 전체
+node integration/scripts/build-package.mjs            # 전체(full)
 node integration/scripts/build-package.mjs --profile public  # 공개·합성 데모용(인증 제외)
 ```
 

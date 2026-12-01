@@ -52,6 +52,7 @@ function makeEnv({ properties = {}, lookup = 'ok', sheetRows = SHEET_ROWS, asOf 
     SHEET_ID,
     FIELD_MAP: 'A=date,B=published,C=visitors',
     ALLOWED_EMAIL_SHA256: HASH.slice(0, 32),
+    ALLOWED_UIDS: 'uid-1',
     ...properties
   };
   const env = {
@@ -150,6 +151,13 @@ test('APPS-05 Google 검증 실패·이메일 미검증·비허용 계정 거부
   assert.equal(call(env, 'doPost', post({ idToken: 'not-a-jwt' })).code, 'TOKEN_INVALID');
   assert.equal(call(env, 'doPost', post({ idToken: tokenWith(claims({ email: 'stranger@example.test' })) })).code, 'TOKEN_INVALID', '클레임과 계정 정보가 다르면 거부');
   assert.equal(call(makeEnv({ lookupEmail: 'stranger@example.test' }), 'doPost', post({ idToken: tokenWith(claims({ email: 'stranger@example.test' })) })).code, 'EMAIL_NOT_ALLOWED');
+});
+
+test('APPS-05B 채티 4-1 — 이메일 해시와 UID 를 모두 확인한다', () => {
+  const noUid = makeEnv({ properties: { ALLOWED_UIDS: 'other-uid' } });
+  assert.equal(call(noUid, 'doPost', post({ idToken: tokenWith(claims()) })).code, 'UID_NOT_ALLOWED');
+  const missing = makeEnv({ properties: { ALLOWED_UIDS: '' } });
+  assert.equal(call(missing, 'doPost', post({ idToken: tokenWith(claims()) })).code, 'TRANSPORT_NOT_VERIFIED', 'UID 목록 미설정이면 닫힘');
 });
 
 test('APPS-06 AUTH-03 FIELD_MAP 이 없거나 틀리면 데이터를 주지 않는다', () => {

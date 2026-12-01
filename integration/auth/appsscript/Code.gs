@@ -22,6 +22,7 @@
  *   SHEET_NAME            읽을 탭 이름 (선택)
  *   FIELD_MAP             "A=date,B=published,C=visitors"      (필수)
  *   ALLOWED_EMAIL_SHA256  허용 계정 SHA-256 32/64자, 쉼표 구분  (필수)
+ *   ALLOWED_UIDS          허용 사용자 UID, 쉼표 구분             (필수 — 채티 4-1)
  *   DATA_AS_OF_CELL       선택: 기준 시각이 적힌 셀(예: B1). 없으면 dataAsOf 는 null
  */
 
@@ -35,6 +36,7 @@ var CODE = {
   AUDIENCE_MISMATCH: 'AUDIENCE_MISMATCH',
   EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
   EMAIL_NOT_ALLOWED: 'EMAIL_NOT_ALLOWED',
+  UID_NOT_ALLOWED: 'UID_NOT_ALLOWED',
   FIELD_MAP_REQUIRED: 'TRANSPORT_NOT_VERIFIED',
   SHEET_ERROR: 'INTERNAL_ERROR'
 };
@@ -53,9 +55,11 @@ function doPost(e) {
     var fieldMap = String(props.getProperty('FIELD_MAP') || '').trim();
     var allowed = String(props.getProperty('ALLOWED_EMAIL_SHA256') || '')
       .split(',').map(trim_).filter(nonEmpty_);
+    var allowedUids = String(props.getProperty('ALLOWED_UIDS') || '')
+      .split(',').map(trim_).filter(nonEmpty_);
 
     // AUTH-02: 프로젝트 ID 가 없으면 검증할 수 없으므로 닫습니다.
-    if (!projectId || !apiKey || !sheetId || allowed.length === 0) {
+    if (!projectId || !apiKey || !sheetId || allowed.length === 0 || allowedUids.length === 0) {
       return json_({ ok: false, code: CODE.NOT_CONFIGURED });
     }
     // AUTH-03: 필드 허용 목록이 없거나 형식이 틀리면 아무 것도 내보내지 않습니다.
@@ -68,6 +72,8 @@ function doPost(e) {
     if (!verified.ok) return json_({ ok: false, code: verified.code });
     if (verified.emailVerified !== true) return json_({ ok: false, code: CODE.EMAIL_NOT_VERIFIED });
 
+    // 채티 4-1: 이메일 해시와 사용자 UID 를 모두 확인합니다(둘 다 통과해야 함).
+    if (allowedUids.indexOf(verified.uid) < 0) return json_({ ok: false, code: CODE.UID_NOT_ALLOWED });
     var hash = sha256Hex_(verified.email);
     if (allowed.indexOf(hash) < 0 && allowed.indexOf(hash.slice(0, 32)) < 0) {
       return json_({ ok: false, code: CODE.EMAIL_NOT_ALLOWED });

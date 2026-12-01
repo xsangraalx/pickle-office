@@ -114,6 +114,7 @@ const result = verifyIdToken({
 
 - **POST 전용**(AUTH-01). `doGet` 은 토큰도 데이터도 받지 않고 `TOKEN_MISSING` 만 돌려줍니다. 토큰은 본문(JSON 또는 form)으로만 받고 URL 파라미터는 보지 않습니다(로그·리퍼러 잔류 방지).
 - 토큰 검증 2단계(AUTH-02): ① `accounts:lookup`(Google 이 서명·만료 검사) → ② 클레임 직접 확인 `iss = https://securetoken.google.com/<projectId>`, `aud = <projectId>`, `exp > 지금`, `sub`·`email` 이 계정 정보와 일치. **프로젝트 ID 가 비어 있으면 아무 데이터도 주지 않습니다.**
+- **이메일 해시 + 사용자 UID 둘 다 확인**(채티 4-1). `ALLOWED_UIDS` 미설정이면 닫히고(`TRANSPORT_NOT_VERIFIED`), 목록 밖이면 `UID_NOT_ALLOWED`.
 - **`FIELD_MAP` 필수**(AUTH-03). 없거나 형식이 틀리면 `TRANSPORT_NOT_VERIFIED` 로 닫습니다. 시트의 나머지 열은 응답에 포함되지 않습니다(테스트 `APPS-06`·`APPS-07`).
 - **`fetchedAt`(읽은 시각)과 `dataAsOf`(원본 기준 시각) 분리**(AUTH-05). 시트가 기준 시각을 밝히지 않으면 `dataAsOf: null` 이며 조회 시각으로 대체하지 않습니다.
 - 권한은 **`spreadsheets.readonly` 하나**(+ 외부 요청). 쓰기 권한을 요청하지 않습니다.
@@ -127,9 +128,9 @@ const result = verifyIdToken({
 
 - 기존 노드는 그대로 두고 `/private`(`mandalart`, `metrics`, `meta`)를 추가합니다.
 - `/private` 는 **본인 UID**(`auth.uid === '<OWNER_UID>'`)만 읽기, **쓰기는 `false`**(AUTH-04). 이메일 목록을 쓰지 않습니다.
-- 기존 6개 노드(`messages`·`meta`·`learningHub`·`officeData`·`syncRequests`·`syncState`)는 `docs/rtdb-rules.json` 과 **완전히 같아야** 하며, 테스트 `SEC-04` 가 비교합니다.
-- 이메일·UID 원문은 자리표시자만. 실제 값은 콘솔에서만 입력.
-- **반영하지 않았습니다.** 승인 후 콘솔에서 붙여 넣고 §8 의 확인 절차를 밟습니다.
+- **이 파일은 전체 규칙이 아니라 '추가할 조각'입니다**(채티 4-2). 콘솔의 현재 규칙 JSON 안에 `private` 노드만 추가하고, 기존 6개 노드는 콘솔에 있는 그대로 둡니다. 통째로 붙여 넣으면 기존 노드가 사라질 수 있으므로 `_주의` 를 파일에 적어 두었습니다.
+- UID 원문은 자리표시자만. 실제 값은 콘솔에서만 입력.
+- **반영하지 않았습니다.** 승인 후 §8 의 절차(현재 규칙 백업 → private 추가 → 401/200 확인)를 밟습니다.
 
 ## 8. 사용자 승인이 필요한 것 (실행하지 않음)
 
