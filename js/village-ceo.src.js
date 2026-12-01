@@ -320,8 +320,8 @@ export function staffState({ agent, tasks, approvals, blockers, now = Date.now()
       cause = '중단됨 · 대기 상대 미확인';
     } else {
       state = CEO_STATUS.WORKING;
-      evidence = age.hours === null ? EVIDENCE.MEASURED
-        : (reported && reported !== 'unknown' ? EVIDENCE.REPORT : EVIDENCE.MEASURED);
+      /* 업무 상태는 화면이 실제 업무 스토어에서 읽은 값(실측)이다. 보고 나이는 따로 표시한다. */
+      evidence = EVIDENCE.MEASURED;
       cause = active[0].title || '진행 중 업무';
     }
   } else if (reported === 'working' || reported === 'reviewing' || reported === 'meeting') {
