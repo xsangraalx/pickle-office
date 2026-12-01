@@ -710,6 +710,54 @@ test('public view exposes no private content', () => {
   assert.equal(publicView.growth.level, 1);
 });
 
+test('public view hides personal aggregates unless exposed', () => {
+  const dataset = syntheticDataset();
+  const view = buildLifePlannerView(dataset, { now: NOW });
+  const hidden = createPublicView(view);
+  assert.equal(hidden.progressExposed, false);
+  assert.equal(hidden.overall.score, null);
+  assert.ok(hidden.areas.every(area => area.progress === null));
+  const shown = createPublicView(view, { exposeProgress: true });
+  assert.equal(shown.progressExposed, true);
+});
+
+test('user action goals ignore AI work, AI goals accept it', () => {
+  const dataset = syntheticDataset();
+  const userGoal = goalWithMethod(dataset, 'sum');
+  userGoal.source = 'manual';
+  const aiGoal = goalWithMethod(dataset, 'verified_count');
+  aiGoal.source = 'ledger';
+  const aiEvent = event({ actor: 'ai', goal_id: userGoal.id, value: 100 });
+  const userProgress = computeGoalProgress(userGoal, {
+    events: normalizeEvents([aiEvent], { year: 2027, now: NOW }),
+    now: NOW,
+    year: 2027
+  });
+  assert.equal(userProgress.progress, null);
+  assert.equal(userProgress.actorExcluded, 1);
+  const aiProgress = computeGoalProgress(aiGoal, {
+    events: normalizeEvents([{ ...aiEvent, goal_id: aiGoal.id }], { year: 2027, now: NOW }),
+    now: NOW,
+    year: 2027
+  });
+  assert.equal(aiProgress.progress, 1);
+  assert.equal(aiProgress.contribution, 'ai_contributable');
+});
+
+test('cross-year week records are marked, not silently dropped', () => {
+  const dataset = syntheticDataset();
+  const goal = goalWithMethod(dataset, 'weekly_count');
+  goal.target = 1;
+  const view = buildLifePlannerView(dataset, {
+    now: Date.UTC(2027, 11, 31),
+    events: [
+      event({ goal_id: goal.id, period: '2027-W52', value: 1, source_record_id: 'b1' })
+    ]
+  });
+  assert.equal(view.eventSummary.accepted, 1);
+  assert.equal(view.eventSummary.boundaryExcluded, 1);
+});
+
 test('growth needs verified coverage', () => {
   assert.equal(computeGrowthLevel(null).level, 1);
   assert.equal(computeGrowthLevel({ verifiedCoverage: 0.2, score: 10 }).level, 2);

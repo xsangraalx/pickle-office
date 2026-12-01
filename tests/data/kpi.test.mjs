@@ -414,6 +414,31 @@ test('public view hides titles and figures', () => {
   assert.equal(publicView.notConnected, true);
 });
 
+test('counts separate the full set from the weighted set', () => {
+  const dataset = syntheticDataset();
+  const report = buildKpiReport(dataset, { now: NOW });
+  assert.equal(report.counts.totalGoals, 64);
+  assert.equal(report.counts.weightedGoals, 60);
+  assert.equal(report.counts.userActionGoals, 64);
+  assert.equal(report.counts.aiContributableGoals, 0);
+  const withBusiness = syntheticDataset();
+  withBusiness.goals[0].source = 'ledger';
+  const mixed = buildKpiReport(withBusiness, { now: NOW });
+  assert.equal(mixed.counts.aiContributableGoals, 1);
+});
+
+test('public view withholds personal rates by default', () => {
+  const dataset = syntheticDataset();
+  const report = buildKpiReport(dataset, { now: NOW });
+  const hidden = buildKpiPublicView(report);
+  assert.equal(hidden.progressExposed, false);
+  assert.equal(hidden.rates.measurementRate, null);
+  assert.equal(hidden.counts.measured, null);
+  const shown = buildKpiPublicView(report, { exposeProgress: true });
+  assert.equal(shown.progressExposed, true);
+  assert.equal(shown.rates.measurementRate, 0);
+});
+
 test('report does not mutate the dataset', () => {
   const dataset = syntheticDataset();
   const before = JSON.stringify(dataset);

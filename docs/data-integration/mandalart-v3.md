@@ -100,6 +100,26 @@ buildLifePlannerView()  ──  인증된 대시보드용 (제목·목표값 포
 `null`은 평균에서 빼되 `coverage`(측정률)를 함께 표시합니다. 전 목표가 검증·달성되기
 전에는 `complete: false`입니다.
 
+### 누가 달성할 수 있는가 (QA-51)
+
+검증된 실적이라도 **목표의 성격**에 따라 인정 주체가 다릅니다.
+
+| 구분 | 출처 | 인정되는 기록 |
+| --- | --- | --- |
+| `user_action` | `manual` · `timelog` · `learning` · `private_finance` | 사용자 본인의 검증 기록만. AI 업무는 제외 |
+| `ai_contributable` | 그 외(원장·CRM·실행 로그·릴리스 등) | AI가 수행한 검증된 업무 결과도 기여로 인정 |
+
+독서·운동·수면처럼 사용자가 직접 해야 하는 목표는 AI가 대신 달성할 수 없고,
+자동화 구축·사업 성과처럼 AI의 검증된 업무 결과가 목표 그 자체인 경우는 정상 반영합니다.
+이벤트에 `actor`를 적으면 `user_action` 목표에서 `ai` 기록은 계산에서 빠지고
+`actorExcluded`로 몇 건이 제외됐는지 표시됩니다.
+
+### 공개 뷰의 개인 실적
+
+`createPublicView()`는 기본적으로 **개인 달성률·측정률을 숨깁니다**(`progressExposed: false`).
+공개 환경에서는 합성 데이터나 미연동 상태를 기본으로 두고, 공개가 승인된 경우에만
+`{ exposeProgress: true }`를 넘깁니다.
+
 ## 5. 연결 상태
 
 `dataIntegration`은 `NOT_CONNECTED` / `PARTIAL` / `CONNECTED` 세 가지입니다.

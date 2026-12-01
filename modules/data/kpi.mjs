@@ -550,6 +550,8 @@ export function buildKpiReport(dataset, context = {}) {
       status: goal.status,
       reason: goal.reason,
       provisional: goal.provisional,
+      contribution: goal.contribution,
+      actorExcluded: goal.actorExcluded,
       link,
       plans: goalPlans.map(plan => ({
         id: plan.id,
@@ -628,11 +630,15 @@ export function buildKpiReport(dataset, context = {}) {
     tasks: taskTotals,
     counts: {
       goals: goals.length,
+      totalGoals: goals.length,
+      weightedGoals: eligible.length,
       eligible: eligible.length,
       measured: measured.length,
       unmeasured: eligible.length - measured.length,
       achieved: goals.filter(goal => goal.status === GOAL_STATUS.ACHIEVED).length,
       inProgress: goals.filter(goal => goal.status === GOAL_STATUS.IN_PROGRESS).length,
+      userActionGoals: goals.filter(goal => goal.contribution === 'user_action').length,
+      aiContributableGoals: goals.filter(goal => goal.contribution === 'ai_contributable').length,
       direct: goals.filter(goal => goal.link === LINK_STATUS.DIRECT).length,
       indirect: goals.filter(goal => goal.link === LINK_STATUS.INDIRECT).length,
       unmapped: goals.filter(goal => goal.link === LINK_STATUS.UNMAPPED).length,
@@ -643,23 +649,43 @@ export function buildKpiReport(dataset, context = {}) {
   };
 }
 
-/** Public projection: counts and rates only, never titles or figures. */
-export function buildKpiPublicView(report) {
+/**
+ * Public projection: structure counts only, never titles or figures.
+ * Personal achievement and measurement aggregates stay hidden unless the caller
+ * explicitly passes exposeProgress: true for a synthetic or approved dataset.
+ */
+export function buildKpiPublicView(report, options = {}) {
+  const exposeProgress = options.exposeProgress === true;
   const notConnected = report.dataIntegration === DATA_INTEGRATION.NOT_CONNECTED;
   return {
     schemaVersion: SCHEMA_VERSION,
     task: TASK_ID,
     year: report.year,
     dataIntegration: report.dataIntegration,
+    progressExposed: exposeProgress,
     rates: {
-      measurementRate: report.rates.measurementRate,
-      verificationRate: report.rates.verificationRate,
-      planCoverage: report.rates.planCoverage,
-      overallProgress: report.rates.overallProgress === null
-        ? null
-        : Math.round(report.rates.overallProgress)
+      measurementRate: exposeProgress ? report.rates.measurementRate : null,
+      verificationRate: exposeProgress ? report.rates.verificationRate : null,
+      planCoverage: exposeProgress ? report.rates.planCoverage : null,
+      overallProgress: exposeProgress && report.rates.overallProgress !== null
+        ? Math.round(report.rates.overallProgress)
+        : null
     },
-    counts: { ...report.counts },
+    counts: {
+      goals: report.counts.goals,
+      totalGoals: report.counts.totalGoals,
+      weightedGoals: report.counts.weightedGoals,
+      userActionGoals: report.counts.userActionGoals,
+      aiContributableGoals: report.counts.aiContributableGoals,
+      measured: exposeProgress ? report.counts.measured : null,
+      achieved: exposeProgress ? report.counts.achieved : null,
+      direct: report.counts.direct,
+      indirect: report.counts.indirect,
+      unmapped: report.counts.unmapped,
+      plans: report.counts.plans,
+      evidence: report.counts.evidence,
+      changes: report.counts.changes
+    },
     tasks: {
       total: report.tasks.total,
       done: report.tasks.done,
@@ -669,7 +695,7 @@ export function buildKpiPublicView(report) {
     },
     areas: report.areas.map(area => ({
       id: area.id,
-      score: area.score === null ? null : Math.round(area.score),
+      score: exposeProgress && area.score !== null ? Math.round(area.score) : null,
       goalCount: area.goalCount
     })),
     notConnected

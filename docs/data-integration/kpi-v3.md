@@ -63,8 +63,15 @@ DATA-07은 그 위에 **계획·업무·증빙·변경 이력**만 얹습니다.
 
 ## 7. 공개 경계
 
-`buildKpiPublicView()`는 개수·비율·영역 ID만 내보냅니다.
-목표 제목, 업무 제목, 금액, 증빙 내용은 포함하지 않습니다.
+`buildKpiPublicView()`는 구조 개수만 내보냅니다. 기본값에서는 개인 달성률·측정률·달성 개수도
+숨기고(`progressExposed: false`), 합성 데이터나 공개 승인 데이터에만 `{ exposeProgress: true }`를 씁니다.
+목표 제목, 업무 제목, 금액, 증빙 내용은 어떤 경우에도 포함하지 않습니다.
+
+## 7-1. 목표 분류
+
+`counts.totalGoals`(64)와 `counts.weightedGoals`(62)를 나란히 두고,
+`counts.userActionGoals` · `counts.aiContributableGoals`로 달성 인정 주체를 구분합니다.
+(AI 업무 기여 규칙은 DATA-06 문서의 QA-51 참고.)
 
 ## 8. 실행
 

@@ -81,6 +81,35 @@ export const PRIVACY = Object.freeze({
   PUBLIC: "public"
 });
 
+/**
+ * Who may contribute verified progress to a goal.
+ * - USER_ACTION: only the user's own verified records count (reading, exercise,
+ *   sleep, household money). AI work never substitutes for them.
+ * - AI_CONTRIBUTABLE: verified AI work outcomes may count (automation run logs,
+ *   releases, business results), because the work itself is the goal.
+ */
+export const CONTRIBUTION = Object.freeze({
+  USER_ACTION: "user_action",
+  AI_CONTRIBUTABLE: "ai_contributable"
+});
+
+/** Sources that describe the user's own behaviour, not AI output. */
+export const USER_ACTION_SOURCES = Object.freeze([
+  "manual",
+  "timelog",
+  "learning",
+  "private_finance"
+]);
+
+export function contributionOf(goal) {
+  if (Object.values(CONTRIBUTION).includes(goal?.contribution)) {
+    return goal.contribution;
+  }
+  return USER_ACTION_SOURCES.includes(goal?.source)
+    ? CONTRIBUTION.USER_ACTION
+    : CONTRIBUTION.AI_CONTRIBUTABLE;
+}
+
 export const METHOD = Object.freeze({
   SUM: "sum",
   ACTIVE: "active",
@@ -298,6 +327,11 @@ function yearStart(year) {
 
 function yearEnd(year) {
   return localStart(year + 1, 0, 1);
+}
+
+/** A week is observed only when Monday to Sunday lies inside the year. */
+function weekInsideYear(period, year) {
+  return period.start >= yearStart(year) && period.end <= yearEnd(year);
 }
 
 /** Closed windows that have already elapsed inside the year (Asia/Seoul). */
@@ -928,6 +962,7 @@ export function normalizeEvents(events, options = {}) {
         periodInfo: period,
         value: event.value,
         unit: isText(event.unit) ? event.unit : null,
+        actor: isText(event.actor) ? String(event.actor) : null,
         observedAt: isText(event.observed_at) ? event.observed_at : null,
         verifiedAt: isText(event.verified_at) ? event.verified_at : null,
         goalIds: [event.goal_id]
@@ -940,7 +975,13 @@ export function normalizeEvents(events, options = {}) {
   });
 
   for (const record of canonical.values()) {
-    items.push({ ...record, closed: record.periodInfo.end <= now });
+    items.push({
+      ...record,
+      closed: record.periodInfo.end <= now,
+      boundary: record.periodInfo.kind === "week"
+        ? !weekInsideYear(record.periodInfo, year)
+        : false
+    });
   }
   return { year, items, rejected };
 }
@@ -1023,7 +1064,12 @@ export function computeGoalProgress(goal, context = {}) {
     ? context.events
     : normalizeEvents(context.events ?? [], { year, now });
   const goalEvents = eventsForGoal(normalized, goal.id);
-  const closedEvents = closedOnly(goalEvents);
+  const contribution = contributionOf(goal);
+  const allowedEvents = contribution === CONTRIBUTION.USER_ACTION
+    ? goalEvents.filter(item => item.actor === null || item.actor === "user")
+    : goalEvents;
+  const actorExcluded = goalEvents.length - allowedEvents.length;
+  const closedEvents = closedOnly(allowedEvents);
   const verifiedPeriods = new Set(closedEvents.map(periodKey)).size;
   const expectedPeriods = policy.mode === "evidence" || policy.period === "year"
     ? elapsedPeriods("year", year, now)
@@ -1032,7 +1078,7 @@ export function computeGoalProgress(goal, context = {}) {
     ? roundTo(Math.min(1, verifiedPeriods / expectedPeriods), 4)
     : null;
 
-  const base = { expectedPeriods, verifiedPeriods, coverage };
+  const base = { expectedPeriods, verifiedPeriods, coverage, contribution, actorExcluded };
 
   if (context.connected === false && goalEvents.length === 0) {
     return progressResult(goal, {
@@ -1128,7 +1174,7 @@ export function computeGoalProgress(goal, context = {}) {
     });
   }
 
-  if (goalEvents.length === 0) {
+  if (allowedEvents.length === 0) {
     return progressResult(goal, base);
   }
 
@@ -1301,7 +1347,7 @@ export function computeGoalProgress(goal, context = {}) {
       const threshold = goal.target;
       const metWeeks = new Set(
         closedEvents
-          .filter(item => item.value >= threshold)
+          .filter(item => !item.boundary && item.value >= threshold)
           .map(item => item.period)
       ).size;
       const progress = clampPercent((metWeeks / observedWeeks) * 100);
@@ -1526,7 +1572,9 @@ export function buildLifePlannerView(dataset, context = {}) {
         actual: result.actual,
         coverage: result.coverage,
         reason: result.reason,
-        provisional: result.provisional
+        provisional: result.provisional,
+        contribution: result.contribution ?? null,
+        actorExcluded: result.actorExcluded ?? 0
       };
     }),
     buckets: (dataset.buckets ?? []).map(bucket => ({
@@ -1540,7 +1588,8 @@ export function buildLifePlannerView(dataset, context = {}) {
     overall: aggregateProgress(results),
     eventSummary: {
       accepted: events.items.length,
-      rejected: events.rejected.length
+      rejected: events.rejected.length,
+      boundaryExcluded: events.items.filter(item => item.boundary).length
     }
   };
 }
@@ -1549,8 +1598,11 @@ export function buildLifePlannerView(dataset, context = {}) {
  * Public projection.
  * Only identifiers, counts and rounded progress are exposed: no goal titles,
  * targets, actuals, bucket titles, sources or roadmap figures.
+ * Personal achievement aggregates stay hidden unless the caller explicitly
+ * passes exposeProgress: true for a synthetic or approved-public dataset.
  */
-export function createPublicView(view) {
+export function createPublicView(view, options = {}) {
+  const exposeProgress = options.exposeProgress === true;
   const overall = view.overall ?? null;
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -1558,16 +1610,21 @@ export function createPublicView(view) {
     year: view.year,
     areaCount: (view.areas ?? []).length,
     goalCount: (view.goals ?? []).length,
+    progressExposed: exposeProgress,
     areas: (view.areas ?? []).map(area => ({
       id: area.id,
-      progress: area.score === null ? null : Math.round(area.score),
-      measuredGoals: area.measuredGoals,
+      progress: exposeProgress && area.score !== null
+        ? Math.round(area.score)
+        : null,
+      measuredGoals: exposeProgress ? area.measuredGoals : null,
       goalCount: area.goals.length
     })),
     overall: overall
       ? {
-        score: overall.score === null ? null : Math.round(overall.score),
-        coverage: overall.coverage,
+        score: exposeProgress && overall.score !== null
+          ? Math.round(overall.score)
+          : null,
+        coverage: exposeProgress ? overall.coverage : null,
         verifiedCoverage: overall.verifiedCoverage,
         complete: overall.complete
       }
