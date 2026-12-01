@@ -4352,7 +4352,7 @@ function plView(ds) {
 function plGrowthState(g) {
   if (!g) return { key: 'unknown', label: '미확인', detail: '성장 데이터가 연결되지 않았습니다.' };
   if (g.verified) return { key: 'verified', label: '검증됨', detail: '검증된 기록으로 계산했습니다.' };
-  if (g.basis === 'structure_only') return { key: 'structure', label: '미검증 · 구조만', detail: '측정된 기록이 없어 이 Lv은 달성 레벨이 아니라 시작값입니다.' };
+  if (g.basis === 'structure_only') return { key: 'structure', label: '미검증 · 구조만', detail: '측정된 기록이 없어 이 단계는 달성 레벨이 아니라 시작값입니다.' };
   return { key: 'proposed', label: '미검증 · 제안값', detail: '검증 전 계산값이므로 실제 진행과 다를 수 있습니다.' };
 }
 
@@ -4437,7 +4437,7 @@ function plLifeHTML(ds, vm) {
     <div class="pl-filter">
       <select id="plYear" class="pl-select" aria-label="연도">${plYears().map(y => `<option value="${y}"${y === PL_STATE.year ? ' selected' : ''}>${y}년</option>`).join('')}</select>
       <span class="pl-seg">${[['quarter', '분기'], ['month', '월'], ['week', '주']].map(([k, l]) => `<button type="button" data-plperiod="${k}" class="${PL_STATE.periodType === k ? 'is-on' : ''}">${l}</button>`).join('')}</span>
-      <span class="pl-chip">${plX(PL_STATE.periodKey || weekNote)}</span>
+      <span class="pl-chip">${plX(PL_STATE.periodKey || (PL_STATE.periodType === 'week' ? 'ISO ' + plIsoWeeks(PL_STATE.year) + '주' : '기간 미선택'))}</span>
     </div>
     <div class="pl-periods${PL_STATE.periodType === 'week' ? ' is-weeks' : ''}">${periods.map(p => `<button type="button" class="pl-period${p.key === PL_STATE.periodKey ? ' is-on' : ''}" data-plkey="${plX(p.key)}">${plX(p.label)}</button>`).join('')}</div>
     <p class="pl-note">고른 기간의 계획·실적은 KPI 계층이 연결된 뒤 표시합니다. 지금은 기간만 고를 수 있고 값은 비워 둡니다. 주차는 ISO 기준이라 해에 따라 53주까지 있습니다(올해 ${plIsoWeeks(PL_STATE.year)}주).</p>
