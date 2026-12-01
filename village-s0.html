@@ -4926,9 +4926,10 @@ function updateDistanceFog() {
   if (!scene.fog) return;
   const preset = TIME_PRESETS[S0.timePreset] || TIME_PRESETS.DAY;
   const dist = camera.position.distanceTo(controls.target);
-  const offset = Math.max(0, dist - FOG_REFERENCE_DISTANCE);
-  scene.fog.near = preset.fog.near + offset;
-  scene.fog.far = preset.fog.far + offset;
+  /* 카메라가 멀어지면 안개도 같은 비율로 밀어 낸다(모바일 세로 화면에서 마을이 뿌옇게 지지 않도록) */
+  const k = Math.max(1, dist / FOG_REFERENCE_DISTANCE);
+  scene.fog.near = preset.fog.near * k;
+  scene.fog.far = preset.fog.far * k;
 }
 
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
