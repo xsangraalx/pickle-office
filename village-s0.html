@@ -3877,7 +3877,8 @@ function updateSocChip() {
   let tone = '';
   if (b) {
     const todayEvents = b.lines.find(l => l.key === 'todayEvents').value;
-    const due = b.counts.today;
+    const hiddenToday = [...wsHiddenSet()].filter(k => k.startsWith('due|') && wsKeyDate(k) === (api.officeData() ? api.officeData().todayISO : '')).length;
+    const due = Math.max(0, b.counts.today - hiddenToday);
     label = `일정 ${todayEvents} · 마감 ${due}건`;
     tone = b.counts.today ? 'is-danger' : (b.counts.soon ? 'is-warn' : '');
     if (chip) {
@@ -3888,7 +3889,7 @@ function updateSocChip() {
   }
   if (text) text.textContent = label;
   if (m) {
-    const short = b ? `오늘 ${b.lines.find(l => l.key === 'todayEvents').value} · 마감 ${b.counts.today}` : '오늘 —';
+    const short = b ? `오늘 ${b.lines.find(l => l.key === 'todayEvents').value} · 마감 ${Math.max(0, b.counts.today - [...wsHiddenSet()].filter(k => k.startsWith('due|') && wsKeyDate(k) === (api.officeData() ? api.officeData().todayISO : '')).length)}` : '오늘 —';
     m.textContent = short;
     m.classList.toggle('is-warn', Boolean(b && (b.counts.today || b.counts.soon)));
   }
@@ -3964,7 +3965,7 @@ function openScheduleModal() {
       `<p class="sysline" style="margin-top:8px">캘린더는 읽기 전용입니다. 마감은 화면에서만 합성해 표시하며 구글 캘린더에 등록하지 않습니다(중복 등록 불가).</p>` +
       (hiddenCount ? `<p class="sysline">숨김 ${hiddenCount}건 <button class="btn" type="button" id="wsRestore" style="margin-left:6px">복원</button></p>` : ''),
     note: '✕ 는 이 브라우저에서만 숨깁니다. 실연결 후에는 기존 완료 숨김 저장소를 사용합니다.',
-    actions: [{ label: '닫기' }, { label: '마감 센터', kind: 'primary', keep: true, run: () => openDrawer('deadlines') }]
+    actions: [{ label: '닫기' }, { label: '마감 센터', kind: 'primary', run: () => openDrawer('deadlines') }]
   });
   const modal = el('modal');
   modal.querySelectorAll('[data-hide]').forEach(btn => {
