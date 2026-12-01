@@ -1,4 +1,6 @@
 import { normalizeProjectId } from "./tasks.mjs";
+import { normalizeGoalIds, goalIdKind } from "./goals.mjs";
+import { CONTRACT_VERSION } from "../../contracts/shared-contract.mjs";
 
 /**
  * Pickle AI Village
@@ -127,25 +129,25 @@ function optional(value) {
   return text(value) || null;
 }
 
-function normalizeGoals(value) {
-  if (value == null) return [];
+/** 레거시 M04-01 → M04, 계약 M27-01-01 → M27-01 로 집계한다. */
+export function parentGoalId(goal) {
+  const value = String(goal ?? "").trim();
 
-  if (!Array.isArray(value)) {
-    throw new Error("INVALID_GOAL_IDS");
+  if (goalIdKind(value) === "contract") {
+    return value.split("-").slice(0, 2).join("-");
   }
 
-  const goals = [...new Set(
-    value.map(text).filter(Boolean)
-  )].sort();
+  return value.slice(0, 3);
+}
 
-  for (const goal of goals) {
-    if (!/^M0[1-8](?:[-_.][A-Za-z0-9]+)*$/
-      .test(goal)) {
-      throw new Error("INVALID_GOAL_ID");
-    }
-  }
-
-  return goals;
+function normalizeGoals(value, goalRegistry = null) {
+  // SC-01: 계약 형식(M27-01-01)·레거시(M04)를 함께 다룬다.
+  // 잘못된 ID는 조용히 버리지 않고 명시적으로 거부한다.
+  return normalizeGoalIds(
+    value,
+    goalRegistry,
+    { throwOnInvalid: true }
+  ).goalIds;
 }
 
 function parseTimestamp(value) {
@@ -241,11 +243,16 @@ function periodRange(period, referenceTime) {
 }
 
 export function createActivityLog({
-  clock = () => Date.now()
+  clock = () => Date.now(),
+  goalRegistry = null
 } = {}) {
 
   if (typeof clock !== "function") {
     throw new Error("INVALID_CLOCK");
+  }
+
+  if (goalRegistry !== null && !(goalRegistry instanceof Set)) {
+    throw new Error("INVALID_GOAL_REGISTRY");
   }
 
   const activities = new Map();
@@ -373,7 +380,7 @@ export function createActivityLog({
         input.notificationId
       ),
       handoffId: optional(input.handoffId),
-      goalIds: normalizeGoals(input.goalIds),
+      goalIds: normalizeGoals(input.goalIds, goalRegistry),
       evidenceType: input.evidenceType,
       evidenceRef,
       occurredAt
@@ -532,11 +539,19 @@ export function createActivityLog({
 
       const parentGoals = new Set(
         item.goalIds.map(goal =>
-          goal.slice(0, 3)
+          parentGoalId(goal)
         )
       );
 
       for (const goal of parentGoals) {
+        if (!byGoal[goal]) {
+          byGoal[goal] = {
+            relatedActivities: 0,
+            completedTasks: 0,
+            goalAchievementRate: null
+          };
+        }
+
         byGoal[goal].relatedActivities++;
       }
     }
@@ -587,11 +602,19 @@ export function createActivityLog({
 
       const parentGoals = new Set(
         item.goalIds.map(goal =>
-          goal.slice(0, 3)
+          parentGoalId(goal)
         )
       );
 
       for (const goal of parentGoals) {
+        if (!byGoal[goal]) {
+          byGoal[goal] = {
+            relatedActivities: 0,
+            completedTasks: 0,
+            goalAchievementRate: null
+          };
+        }
+
         byGoal[goal].completedTasks++;
       }
     }
@@ -642,6 +665,15 @@ export function createActivityLog({
     get,
     list,
     summary,
-    subscribe
+    subscribe,
+
+    // SC-01: 공통 계약 연결 상태(비공개 레지스트리는 주입 여부만 노출).
+    contractState() {
+      return {
+        contractVersion: CONTRACT_VERSION,
+        goalRegistry: goalRegistry instanceof Set
+          ? "connected" : "not_connected"
+      };
+    }
   });
 }

@@ -2,8 +2,10 @@
  * Pickle AI Village
  * OFFICE-01 | Task Management Core
  * Version: 0.1.0
- * Dependencies: None
+ * Dependencies: goals (Shared Contract V1.0 goal IDs)
  */
+
+import { normalizeGoalIds } from "./goals.mjs";
 
 export const SCHEMA_VERSION = "0.1.0";
 
@@ -52,9 +54,13 @@ export function normalizeProjectId(value) {
 const copy = value => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
 
-export function createTaskStore({ bindInternalMutations } = {}) {
+export function createTaskStore({ bindInternalMutations, goalRegistry = null } = {}) {
   const tasks = new Map();
   const listeners = new Set();
+
+  if (goalRegistry !== null && !(goalRegistry instanceof Set)) {
+    throw new Error("INVALID_GOAL_REGISTRY");
+  }
 
   function emit(type, task) {
     const event = {
@@ -106,9 +112,11 @@ export function createTaskStore({ bindInternalMutations } = {}) {
       description: String(input.description ?? ""),
       assigneeId: input.assigneeId,
       projectId: normalizeProjectId(input.projectId),
-      goalIds: Array.isArray(input.goalIds)
-        ? [...new Set(input.goalIds.map(String))]
-        : [],
+      goalIds: normalizeGoalIds(
+        input.goalIds,
+        goalRegistry,
+        { throwOnInvalid: true }
+      ).goalIds,
       priority,
       status: TASK_STATUS.PENDING,
       dueAt: dueDate ? dueDate.toISOString() : null,

@@ -9,8 +9,34 @@
  */
 
 import { STAFF_IDS } from "./tasks.mjs";
+import { normalizeGoalIds } from "./goals.mjs";
+import {
+  CONTRACT_VERSION,
+  catalog,
+  validateEvent,
+  approvalResolved,
+  quotaResolved
+} from "../../contracts/shared-contract.mjs";
 
 export const SCHEMA_VERSION = "0.1.0";
+
+// SC-07: 이벤트 카탈로그는 공통 계약 기준본을 단일 출처로 쓴다.
+const CONTRACT_CATALOG = catalog();
+
+const EVENT_TYPES = Object.freeze(
+  CONTRACT_CATALOG.direct.reduce((map, { source, type }) => {
+    map[source] = map[source] ?? [];
+    map[source].push(type);
+    return map;
+  }, {})
+);
+
+// 진단에는 원문 payload를 남기지 않고 고정 형식의 타입 문자열만 기록한다.
+const safeEventType = value =>
+  typeof value === "string" &&
+  /^[a-z][a-z0-9_]{0,31}\.[a-z][a-z0-9_]{0,31}$/.test(value)
+    ? value
+    : "unknown.type";
 
 export const ANIMATION_MAP = Object.freeze({
   working: "desk_work",
@@ -62,36 +88,6 @@ const SOURCE_CONFIG = Object.freeze([
   }
 ]);
 
-const EVENT_TYPES = Object.freeze({
-  office_01: [
-    "task.created",
-    "task.status_changed",
-    "task.evidence_added",
-    "task.approval_applied",
-    "task.handoff_applied"
-  ],
-  office_02: [
-    "staff.status_reported"
-  ],
-  office_03: [
-    "approval.requested",
-    "approval.decided",
-    "approval.invalidated"
-  ],
-  office_04: [
-    "notification.created",
-    "notification.read",
-    "notification.resolved"
-  ],
-  office_06: [
-    "handoff.requested",
-    "handoff.accepted",
-    "handoff.declined",
-    "handoff.cancelled",
-    "handoff.invalidated"
-  ]
-});
-
 function validStaff(value) {
   return STAFF_IDS.includes(value)
     ? value
@@ -106,16 +102,8 @@ function validActor(value) {
 }
 
 function safeGoals(value) {
-  if (!Array.isArray(value)) return [];
-
-  return [...new Set(
-    value
-      .filter(item =>
-        typeof item === "string" &&
-        /^M0[1-8](?:[-_.][A-Za-z0-9]+)*$/
-          .test(item)
-      )
-  )].sort();
+  // SC-01: 레거시·계약 형식 목표 ID를 보존한다. 자동 삭제·변환 금지.
+  return normalizeGoalIds(value).goalIds;
 }
 
 function normalizeTimestamp(value) {
@@ -273,6 +261,39 @@ export function createVillageBridge({
       );
       if (resolved) notificationStore.resolve(alert.id, "Task condition cleared");
     }
+
+    reconcileApprovalAlerts();
+    reconcileQuotaAlerts();
+  }
+
+  // SC-07: 승인 완료·거절·수정 요청·무효화된 승인의 알림만 해소한다.
+  function reconcileApprovalAlerts() {
+    for (const alert of notificationStore.list({ unresolvedOnly: true })) {
+      if (alert.type !== "approval_request" || !alert.approvalId) continue;
+
+      const approval = typeof approvalStore.get === "function"
+        ? approvalStore.get(alert.approvalId)
+        : null;
+
+      if (approval && approvalResolved(approval)) {
+        notificationStore.resolve(alert.id, "Approval resolved");
+      }
+    }
+  }
+
+  // SC-07: 최신 보고가 검증된 정상 복귀일 때만 사용량 알림을 해소한다.
+  function reconcileQuotaAlerts() {
+    for (const alert of notificationStore.list({ unresolvedOnly: true })) {
+      if (alert.type !== "quota_exhausted" || !alert.staffId) continue;
+
+      const staff = typeof staffStore.get === "function"
+        ? staffStore.get(alert.staffId)
+        : null;
+
+      if (staff && quotaResolved(staff)) {
+        notificationStore.resolve(alert.id, "Quota recovered");
+      }
+    }
   }
 
   function trimCompleted() {
@@ -283,7 +304,6 @@ export function createVillageBridge({
       generatedNotificationEvents.delete(id);
     }
   }
-
 
   let started = false;
   let revision = 0;
@@ -693,11 +713,18 @@ export function createVillageBridge({
   function processEvent(config, event) {
     if (!started) return;
 
-    if (
-      !event ||
-      !EVENT_TYPES[config.source]
-        .includes(event.type)
-    ) {
+    if (!event) return;
+
+    // SC-07: 공통 계약 카탈로그로 검증하고, 계약 위반은 원문 없이 고정 코드로 남긴다.
+    const verdict = validateEvent(config.source, event.type);
+
+    if (verdict) {
+      reportError(
+        config.source,
+        safeEventType(event.type),
+        verdict
+      );
+
       return;
     }
 
@@ -770,7 +797,7 @@ export function createVillageBridge({
         );
       }
 
-      if (config.source === "office_01") reconcileAlerts();
+      if (config.source !== "office_04") reconcileAlerts();
       pending.delete(eventId);
       processedEvents.add(eventId);
       processedCount++;
@@ -1156,7 +1183,18 @@ export function createVillageBridge({
       overflowCount,
       degraded: pending.size > 0 || overflowCount > 0,
       retainedErrorCount: errors.length,
-      errors
+      errors,
+      contract: {
+        contractVersion: CONTRACT_VERSION,
+        eventCatalog: {
+          direct: CONTRACT_CATALOG.direct.length,
+          derived: CONTRACT_CATALOG.derived.length,
+          reserved: CONTRACT_CATALOG.reserved.length
+        },
+        goalRegistry: typeof activityLog.contractState === "function"
+          ? activityLog.contractState().goalRegistry
+          : "not_connected"
+      }
     });
   }
 
