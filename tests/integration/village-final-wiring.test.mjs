@@ -68,7 +68,18 @@ const srcStamp = fs.statSync(path.join(repo, 'js/village-final.src.js')).mtimeMs
 check('번들이 소스보다 오래되지 않았다', bundleStamp + 1000 >= srcStamp, 'esbuild 로 js/village-final.js 를 다시 만드세요');
 check('번들에 파사드 마운트가 있다', bundle.includes('mountVillageFinal'));
 
-/* 8. 공개 저장소 위생 — 이메일·시트 ID·서비스 계정 키 없음 */
+/* 8. RC1 — 실제 업무 지시·회신 운영(복수·상태·배지·첨부) */
+check('복수 직원 선택 칩이 있다', src.includes('data-vd-staff') && src.includes("type: 'staff', ids"));
+check('복수 선택은 모두 멘션한다', fs.readFileSync(path.join(repo, 'integration/functional-upgrade/directives/chat-bridge.mjs'), 'utf8').includes('return unique;'));
+check('상태 4단계 모듈을 쓴다', src.includes("from './village-directive-status.mjs'") && fs.existsSync(path.join(repo, 'js/village-directive-status.mjs')));
+check('상태 막대를 그린다', src.includes('DIRECTIVE_STAGES') && bundle.includes('vd-rail'));
+check('회신 대기 집계를 보여 준다', src.includes('directiveCounts') && src.includes('회신 대기'));
+check('알림 배지를 단다', src.includes('paintChatBadge') && src.includes('data-vd-badge') && bundle.includes('has-unread'));
+check('첨부 전송 계약(1.5MB·3개)', src.includes('MAX_ATTACH_FILES') && src.includes('MAX_ATTACH_BYTES') && src.includes('data-vd="attach"'));
+check('받은 첨부를 그림·파일로 그린다', src.includes('vd-att-img') && src.includes('download=') && src.includes('vd-lightbox'));
+check('발신자는 소유자 스코프를 따른다', src.includes('ownerMode') && src.includes('owner_verified') && src.includes('ownerConfigured'));
+
+/* 9. 공개 저장소 위생 — 이메일·시트 ID·서비스 계정 키 없음 */
 const all = src + bundle;
 check('이메일 원문 없음', !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(all));
 check('서비스 계정 private_key 없음', !/private_key|BEGIN PRIVATE KEY/.test(all));

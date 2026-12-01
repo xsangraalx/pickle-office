@@ -1,0 +1,21 @@
+{
+  "_상태": "제안(PROPOSAL) v1 — Firebase 콘솔에 반영하지 않았습니다. 1차 승인 후에만 적용합니다.",
+  "_무엇": "기존 /messages 노드에 붙이는 `.validate`(필수 필드·길이·발신자 사칭 방지)와 메시지 단위 변조·삭제 제한 조각입니다.",
+  "_왜": "현행 /messages 는 허용 3계정에 .read/.write 만 있고 .validate 가 없어(2026-11-29 라이브 확인), 대표님 이름(senderId:'boss')을 흉내 낸 메시지를 막는 것이 화면뿐입니다. 화면 잠금은 인증이 아니므로 서버 규칙이 최종 차단을 맡아야 합니다.",
+  "_적용절차": [
+    "1) 사용자 승인(1차)",
+    "2) Firebase 콘솔 → Realtime Database → 규칙에서 현재 JSON 전체를 복사해 보관(되돌리기용)",
+    "3) 현재 rules.messages 안에 아래 $msgId 조각을 추가(기존 .read/.write/.indexOn 은 그대로 둠)",
+    "4) <OWNER_EMAIL> 자리에 소유자 계정 이메일 원문을 콘솔에서만 입력(저장소에는 해시만)",
+    "5) 규칙 게시 → 대표님 계정으로 지시 1건 쓰기(200), 다른 허용 계정으로 senderId:'boss' 쓰기(401/PERMISSION_DENIED) 확인",
+    "6) 문제 시 2)의 JSON 으로 1분 내 복원"
+  ],
+  "_주의": "이 파일은 '전체 규칙'이 아니라 messages 노드에 추가할 조각입니다. 통째로 붙여 넣으면 meta·officeData 등 기존 노드가 사라집니다. 워커(서비스 계정)는 규칙을 우회하므로 회신(senderId: kkoomi 등)·상태 PATCH 는 영향받지 않습니다.",
+  "_한계": "메시지마다 작성자 UID 를 저장하지 않으므로, 허용 계정끼리의 수정·삭제를 완전히 구분할 수는 없습니다. 아래 조각은 ① 대표님 명의 메시지 생성·수정·삭제는 소유자 이메일만, ② 그 밖의 메시지 삭제는 허용 계정이면 가능, ③ 본문·필수 필드·길이 검증을 담당합니다. 완전한 작성자 구분이 필요하면 2차에서 `authorUid` 필드를 추가하는 별도 승인이 필요합니다.",
+  "messages": {
+    "$msgId": {
+      ".write": "auth != null && auth.token.email_verified === true && (data.child('senderId').val() !== 'boss' || auth.token.email === '<OWNER_EMAIL>') && (newData.val() === null ? (data.child('senderId').val() !== 'boss' || auth.token.email === '<OWNER_EMAIL>') : true)",
+      ".validate": "newData.hasChildren(['sender','senderId','text','createdAt']) && newData.child('sender').isString() && newData.child('sender').val().length <= 40 && newData.child('senderId').isString() && newData.child('senderId').val().matches(/^[a-z]{3,16}$/) && newData.child('text').isString() && newData.child('text').val().length <= 5000 && newData.child('createdAt').isNumber() && (newData.child('senderId').val() !== 'boss' || auth.token.email === '<OWNER_EMAIL>')"
+    }
+  }
+}

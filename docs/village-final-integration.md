@@ -88,3 +88,58 @@ node tests/integration/village-final-wiring.test.mjs        # 30/30
 - 화면 연결만 되돌리기: `village-s0.html` 의 `village-final` 스크립트·탭 마크업·이벤트 3줄 제거 + `js/village-final.*` 삭제.
 - 게이트 되돌리기: 패치 `git apply -R integration/access-control/patches/0001-village-s0-access-gate.patch` + 새 폴더 삭제.
 - `main`·운영 `village.html` 은 건드리지 않았다.
+
+## 8. RC1 보완 — 실제 업무 지시·회신 운영 준비 (2026-12-02)
+
+채티 「AI Village 최종 개발·운영 전환 지시서」 2항(포로리)과 `#chat` `[FINAL-P01]`에 따라,
+새 저장소·새 지시 엔진 없이 기존 `/messages` 방 위에서 아래를 마무리했다.
+
+| 항목 | 결과 | 방식 |
+| --- | --- | --- |
+| 개별 지시 | 동작 | 직원 칩 · 캐릭터 '업무 지시' · 건물 '부서에 지시' → 같은 방 |
+| **복수 직원 지시** | 동작 | 직원 칩을 여러 명 토글 → `mentions` 에 모두 기록(`@꼬미 @곰뎅 @채티`) |
+| 부서 지시 | 동작 | 부서 칩 · 건물 선택 → 그 부서 실행 직원 멘션 |
+| 전체 지시 | 동작 | `@전체` |
+| 직원 선택 | 동작 | 캐릭터 클릭 → 프로필 '업무 지시'(pav:staff-board) / 건물 클릭(pav:building-select) / 칩 |
+| 발신자 고정 | 동작 | '말하는 사람' 선택 없음. 세션에서만 `senderId` 결정. 소유자 스코프 설정 시 소유자만 `boss`, 비소유 허용 계정은 발신 거부(설정 전에는 화면에 `허용 계정 모드`로 표기) |
+| 회신 수신 | 동작 | 5초 폴링(탭 숨김 중단) · 기존 워커가 PATCH 하는 `status` 를 그대로 읽음 |
+| 대화 이력 | 보존 | 기존 방 전체(지시·회신·첨부)를 시간순으로 표시 |
+| 알림 배지 | 동작 | 하단 'AI 직원 관리' 버튼에 새 회신 수(대시보드 `#chat-badge` 와 같은 기준). 닫아 둔 동안 20초 폴링 |
+| 메시지 상태 | 4단계 | `js/village-directive-status.mjs` — 저장(`pending`) → 직원 수신(`received`·`seen`·`reading`) → 실행(`working`·`running`) → 회신(`answered`·`done`). 실패는 '오류' |
+| 첨부 | 동작 | 기존 계약 그대로: 사진 Canvas 1280px·0.82(목표 640KB), 1건 합계 1.5MB·최대 3개, 📎·붙여넣기·끌어놓기. 받은 사진은 썸네일(원본 보기), 파일·결과물은 이름·용량·내려받기 링크 |
+| 결과물 링크 | 표시 | 기존 대시보드가 `/messages/{id}/attachments` 에 남긴 dataUrl 첨부를 AI Village 이력에서도 그대로 열람 |
+
+### 변경 파일
+
+| 파일 | 변경 |
+| --- | --- |
+| `js/village-final.src.js` → `js/village-final.js` | 복수 선택·상태 막대·회신 대기 집계·배지·첨부 송수신·소유자 모드. 기존 파사드 구조 유지 |
+| `js/village-directive-status.mjs` (신규) | 원본 `status` → 4단계 해석·집계·배지 계산 |
+| `js/village-final.css` | 상태 칩·단계 막대·회신 대기 줄·첨부 미리보기/썸네일·라이트박스·배지 |
+| `integration/functional-upgrade/directives/chat-bridge.mjs` | **추가형 2곳**: ① 복수 직원 멘션을 모두 남김(이전에는 첫 한 명) ② `attachments` 를 메시지에 포함하고 첨부만 있는 전송 허용(대시보드와 같은 계약) |
+| `integration/access-control/rules/messages-validate.proposal.json` (신규) | `/messages` `.validate`·변조 제한 **제안**(미적용, 1차 승인 대상) |
+| `tests/integration/village-rc1-chat.test.mjs` (신규) | 16개 검사 — 대상·발신자·상태·첨부·배지·REST 전송 |
+| `tests/integration/village-final-wiring.test.mjs` | RC1 배선 9개 검사 추가(총 39) |
+
+`main`·운영 `village.html`·실제 RTDB 규칙·데이터·배포는 건드리지 않았다.
+
+### 검증 수치 (2026-12-02)
+
+```
+node integration/scripts/run-tests.mjs --all                 # 72 files, exit 0
+node integration/access-control/scripts/check-privacy.mjs    # 85 files, 0 violations
+node tests/integration/village-final-wiring.test.mjs         # 39/39
+node tests/integration/village-rc1-chat.test.mjs             # 16/16
+```
+
+브라우저(Playwright, 게이트 세션 고정 + `/messages` 모의 응답):
+PC 1920×993 · 모바일 390×844 — 콘솔 에러 0, 가로 넘침 0px.
+개별 1명 / 복수 3명(`@꼬미 @곰뎅 @채티`) / 부서 / `@전체` 전송 본문 확인, 상태 4단계·회신 대기 집계·배지(3)·사진 썸네일·PDF 내려받기 링크·원본 보기 확인.
+스크린샷: `downloads/village-rc1-final-screenshots/`.
+
+### 아직 실측하지 않은 것 (승인 후)
+
+- 실제 Google 로그인·허용/비허용 계정 차단·모바일 잠금: 브라우저 하네스는 게이트 세션을 **고정(stub)** 했다.
+- 실제 RTDB `/messages` 왕복: 모의 응답으로 확인했다. 실계정 1회 왕복은 2차 승인 뒤.
+- 실제 워커의 상태 전이(`received`→`working`→`answered`)와 실첨부 업로드: 실방에서 2차 확인.
+- 물리 휴대폰 실기기 FPS·터치: 헤드리스 swiftshader 로만 측정.

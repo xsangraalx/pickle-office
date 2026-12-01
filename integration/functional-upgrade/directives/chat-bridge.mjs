@@ -74,7 +74,9 @@ export function mentionsForTarget(target) {
     .filter(Boolean);
   const unique = [...new Set(names)];
   if (unique.length === 0) return [];
-  return target.kind === 'department' && unique.length > 1 ? unique : unique.slice(0, 1);
+  // RC1(2026-12-02): 복수 직원 지시를 위해 고른 직원의 멘션을 모두 남깁니다(예전에는 첫 한 명만).
+  // 부서·전체는 원래 여러 멘션이고, 직원 한 명이면 결과는 같습니다.
+  return unique;
 }
 
 /** 건물 진입 → 부서 자동 선택 → 멘션. */
@@ -107,15 +109,19 @@ export function forCharacter(staffId) {
  * `/messages` 한 건 — 기존 방의 필드 그대로.
  * 발신자가 확정되지 않았거나 멘션이 없으면 만들지 않습니다.
  */
-export function buildMessage({ sender, target, text, clock = () => Date.now(), replyTo = null } = {}) {
+export function buildMessage({ sender, target, text, clock = () => Date.now(), replyTo = null, attachments = [] } = {}) {
   const resolved = sender?.ok === true ? sender : resolveSender(sender);
   if (!resolved.ok) return { ok: false, reason: resolved.reason ?? 'SENDER_REQUIRED' };
   const mentions = mentionsForTarget(target);
   if (mentions.length === 0) return { ok: false, reason: 'NO_MENTION_TARGET' };
+  // 첨부는 기존 대시보드와 같은 형식(`attachments` 배열, dataUrl)만 받습니다(최대 3개는 호출자가 지킵니다).
+  const files = (Array.isArray(attachments) ? attachments : [])
+    .filter(file => file && typeof file === 'object' && typeof file.dataUrl === 'string' && file.dataUrl.startsWith('data:'))
+    .slice(0, 3);
   const body = String(text ?? '').trim();
-  if (body === '') return { ok: false, reason: 'TEXT_REQUIRED' };
+  if (body === '' && files.length === 0) return { ok: false, reason: 'TEXT_REQUIRED' };
   const createdAt = clock();
-  const prefixed = `${mentions.join(' ')} ${body}`;
+  const prefixed = body === '' ? '' : `${mentions.join(' ')} ${body}`;
   return {
     ok: true,
     message: {
@@ -129,7 +135,8 @@ export function buildMessage({ sender, target, text, clock = () => Date.now(), r
       status: 'pending',
       replyTo: replyTo ?? '',
       room: CHAT_ROOM,
-      v: CHAT_MESSAGE_VERSION
+      v: CHAT_MESSAGE_VERSION,
+      ...(files.length ? { attachments: files, attachmentsV: 1 } : {})
     }
   };
 }
