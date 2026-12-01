@@ -3899,7 +3899,7 @@ function plLifeHTML(ds, vm) {
   return `
     <div class="pl-sums">
       <div class="pl-sum"><b>${o.score == null ? '—' : o.score + '%'}</b><span>${PL_STATE.year} 종합 달성률</span></div>
-      <div class="pl-sum"><b>${o.coverage == null ? '—' : o.coverage + '%'}</b><span>측정률</span></div>
+      <div class="pl-sum"><b>${o.measuredGoals === 0 || o.coverage == null ? '—' : o.coverage + '%'}</b><span>측정률</span></div>
       <div class="pl-sum"><b>Lv ${g.level || 1}</b><span>성장 단계 · ${g.verified ? '검증' : '제안값'}</span></div>
       <div class="pl-sum"><b>${vm.demo ? '합성' : '미연결'}</b><span>데이터 상태</span></div>
     </div>
@@ -4074,7 +4074,7 @@ function bindPlannerLinks() {
 
 /* 열기 단축: Esc · 백드롭 · 도크/검색/건물 패널 */
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && PL_STATE.open) {
+  if (e.key === 'Escape' && PL_STATE.open && !modalOpen) {
     e.stopPropagation();
     closePlanner();
   }
