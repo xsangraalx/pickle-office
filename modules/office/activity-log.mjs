@@ -1,3 +1,4 @@
+import { normalizeProjectId } from "./tasks.mjs";
 
 /**
  * Pickle AI Village
@@ -78,7 +79,8 @@ const SOURCE_TYPES = Object.freeze({
   ],
   office_03: [
     "approval.requested",
-    "approval.decided"
+    "approval.decided",
+    "approval.invalidated"
   ],
   office_04: [
     "notification.created",
@@ -364,7 +366,7 @@ export function createActivityLog({
       actorId,
       staffId,
       taskId,
-      projectId: optional(input.projectId),
+      projectId: input.projectId == null ? null : normalizeProjectId(input.projectId),
       approvalId: optional(input.approvalId),
       notificationId: optional(
         input.notificationId

@@ -13,7 +13,8 @@ import {
   createApprovalStore
 } from "../../modules/office/approvals.mjs";
 
-const taskStore = createTaskStore();
+let internal;
+const taskStore = createTaskStore({ bindInternalMutations: value => { internal = value; } });
 
 // Synthetic authorization adapter.
 // TEST ONLY. Never deploy as real authentication.
@@ -21,6 +22,7 @@ const TEST_OWNER_CONTEXT = Symbol("test-owner");
 
 const approvals = createApprovalStore({
   taskStore,
+  applyApprovalDecision: internal.applyApprovalDecision,
   authorizeDecision: async ({ context }) => ({
     allowed: context === TEST_OWNER_CONTEXT,
     actorId: context === TEST_OWNER_CONTEXT
@@ -49,7 +51,7 @@ function createPendingTask() {
 
 // 1. Authorization adapter is mandatory.
 assert.throws(
-  () => createApprovalStore({ taskStore }),
+  () => createApprovalStore({ taskStore, applyApprovalDecision: internal.applyApprovalDecision }),
   /AUTHORIZATION_ADAPTER_REQUIRED/
 );
 
@@ -243,11 +245,11 @@ const summary = approvals.summary();
 
 assert.equal(summary.total, 5);
 assert.equal(summary.byStatus.approved, 2);
-assert.equal(summary.byStatus.pending, 1);
+assert.equal(summary.byStatus.invalidated, 1);
 assert.equal(summary.byStatus.revision_requested, 1);
 assert.equal(summary.byStatus.rejected, 1);
 
 // 17. Event delivery.
-assert.equal(events.length, 9);
+assert.equal(events.length, 10);
 
 console.log("OFFICE-03: ALL TESTS PASSED");

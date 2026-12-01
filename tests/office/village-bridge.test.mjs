@@ -42,7 +42,8 @@ let offset = 0;
 
 const clock = () => Date.now() + offset;
 
-const taskStore = createTaskStore();
+let internal;
+const taskStore = createTaskStore({ bindInternalMutations: value => { internal = value; } });
 
 const staffStore = createStaffStatusStore({
   clock
@@ -62,6 +63,7 @@ const staffContexts = {
 // TEST ONLY. No production authentication.
 const approvalStore = createApprovalStore({
   taskStore,
+  applyApprovalDecision: internal.applyApprovalDecision,
 
   authorizeDecision: async ({ context }) => ({
     allowed: context === ownerContext,
@@ -74,6 +76,7 @@ const approvalStore = createApprovalStore({
 
 const handoffStore = createHandoffStore({
   taskStore,
+  applyHandoff: internal.applyHandoff,
   clock,
 
   authorizeAction: async ({ context }) => {

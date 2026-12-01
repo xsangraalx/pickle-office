@@ -61,6 +61,7 @@ function textArray(value) {
 
 export function createHandoffStore({
   taskStore,
+  applyHandoff,
   authorizeAction,
   clock = () => Date.now()
 } = {}) {
@@ -68,7 +69,7 @@ export function createHandoffStore({
   if (
     !taskStore ||
     typeof taskStore.get !== "function" ||
-    typeof taskStore.applyHandoff !== "function"
+    typeof applyHandoff !== "function"
   ) {
     throw new Error("TASK_STORE_REQUIRED");
   }
@@ -351,7 +352,7 @@ export function createHandoffStore({
           );
         }
 
-        taskStore.applyHandoff(item.taskId, {
+        applyHandoff(item.taskId, {
           handoffId: item.id,
           fromStaffId: item.fromStaffId,
           toStaffId: item.toStaffId,

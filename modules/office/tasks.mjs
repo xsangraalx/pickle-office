@@ -43,10 +43,16 @@ const TRANSITIONS = {
   cancelled: []
 };
 
+export function normalizeProjectId(value) {
+  if (value == null) return "ai-village";
+  if (value !== "ai-village") throw new Error("INVALID_PROJECT_ID");
+  return value;
+}
+
 const copy = value => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
 
-export function createTaskStore() {
+export function createTaskStore({ bindInternalMutations } = {}) {
   const tasks = new Map();
   const listeners = new Set();
 
@@ -99,7 +105,7 @@ export function createTaskStore() {
       title,
       description: String(input.description ?? ""),
       assigneeId: input.assigneeId,
-      projectId: String(input.projectId ?? "ai-village"),
+      projectId: normalizeProjectId(input.projectId),
       goalIds: Array.isArray(input.goalIds)
         ? [...new Set(input.goalIds.map(String))]
         : [],
@@ -349,14 +355,16 @@ export function createTaskStore() {
     return copy(task);
   }
 
+  if (bindInternalMutations !== undefined) {
+    if (typeof bindInternalMutations !== "function") throw new Error("INVALID_MUTATION_BINDER");
+    bindInternalMutations(Object.freeze({ applyApprovalDecision, applyHandoff }));
+  }
   return Object.freeze({
     create,
     get,
     list,
     transition,
     addEvidence,
-    applyApprovalDecision,
-    applyHandoff,
     summary,
     subscribe
   });

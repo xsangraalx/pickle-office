@@ -33,7 +33,8 @@ let currentTime = Date.parse(
 
 const clock = () => currentTime;
 
-const taskStore = createTaskStore();
+let internal;
+const taskStore = createTaskStore({ bindInternalMutations: value => { internal = value; } });
 
 const staffStore = createStaffStatusStore({
   clock
@@ -41,6 +42,7 @@ const staffStore = createStaffStatusStore({
 
 const approvalStore = createApprovalStore({
   taskStore,
+  applyApprovalDecision: internal.applyApprovalDecision,
   authorizeDecision: async () => ({
     allowed: false,
     actorId: "unknown"

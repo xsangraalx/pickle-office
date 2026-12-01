@@ -75,7 +75,8 @@ const EVENT_TYPES = Object.freeze({
   ],
   office_03: [
     "approval.requested",
-    "approval.decided"
+    "approval.decided",
+    "approval.invalidated"
   ],
   office_04: [
     "notification.created",

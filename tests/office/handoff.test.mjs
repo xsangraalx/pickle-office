@@ -14,7 +14,8 @@ import {
   createHandoffStore
 } from "../../modules/office/handoff.mjs";
 
-const taskStore = createTaskStore();
+let internal;
+const taskStore = createTaskStore({ bindInternalMutations: value => { internal = value; } });
 
 // TEST ONLY. Not production authentication.
 const contexts = {
@@ -26,6 +27,7 @@ const contexts = {
 
 const handoffs = createHandoffStore({
   taskStore,
+  applyHandoff: internal.applyHandoff,
   authorizeAction: async ({ context }) => {
     const actorId = Object.keys(contexts)
       .find(key => contexts[key] === context);
@@ -76,7 +78,7 @@ function payload(taskId, overrides = {}) {
 
 // 1. Authorization adapter required.
 assert.throws(
-  () => createHandoffStore({ taskStore }),
+  () => createHandoffStore({ taskStore, applyHandoff: internal.applyHandoff }),
   /AUTHORIZATION_ADAPTER_REQUIRED/
 );
 

@@ -19,7 +19,8 @@ export const APPROVAL_STATUS = Object.freeze({
   PENDING: "pending",
   APPROVED: "approved",
   REVISION_REQUESTED: "revision_requested",
-  REJECTED: "rejected"
+  REJECTED: "rejected",
+  INVALIDATED: "invalidated"
 });
 
 export const APPROVAL_CATEGORY = Object.freeze({
@@ -36,13 +37,14 @@ const copy = value =>
 
 export function createApprovalStore({
   taskStore,
+  applyApprovalDecision,
   authorizeDecision
 } = {}) {
 
   if (
     !taskStore ||
     typeof taskStore.get !== "function" ||
-    typeof taskStore.applyApprovalDecision !== "function"
+    typeof applyApprovalDecision !== "function"
   ) {
     throw new Error("TASK_STORE_REQUIRED");
   }
@@ -54,6 +56,8 @@ export function createApprovalStore({
   const approvals = new Map();
   const listeners = new Set();
   const deciding = new Set();
+  const applying = new Set();
+  const fingerprints = new Map();
 
   const now = () => new Date().toISOString();
 
@@ -72,6 +76,24 @@ export function createApprovalStore({
       }
     }
   }
+
+  function invalidateIfChanged(approval) {
+    if (approval.status !== "pending" || applying.has(approval.id)) return false;
+    const task = taskStore.get(approval.taskId);
+    if (task && JSON.stringify(task) === fingerprints.get(approval.id)) return false;
+    const timestamp = now();
+    Object.assign(approval, { status: "invalidated", updatedAt: timestamp,
+      decidedAt: timestamp, decidedBy: "system", decisionNote: "TASK_CHANGED_AFTER_REQUEST" });
+    approval.history.push({ status: "invalidated", timestamp, actorId: "system", note: approval.decisionNote });
+    emit("approval.invalidated", approval);
+    return true;
+  }
+
+  taskStore.subscribe(event => {
+    for (const approval of approvals.values()) {
+      if (approval.taskId === event.task.id) invalidateIfChanged(approval);
+    }
+  });
 
   function request(input = {}) {
     const task = taskStore.get(input.taskId);
@@ -145,6 +167,7 @@ export function createApprovalStore({
       }]
     };
 
+    fingerprints.set(approval.id, JSON.stringify(task));
     approvals.set(approval.id, approval);
     emit("approval.requested", approval);
 
@@ -176,6 +199,7 @@ export function createApprovalStore({
       throw new Error("APPROVAL_NOT_FOUND");
     }
 
+    if (approval.status === "invalidated") throw new Error("TASK_CHANGED_AFTER_REQUEST");
     if (approval.status !== APPROVAL_STATUS.PENDING) {
       throw new Error("APPROVAL_ALREADY_DECIDED");
     }
@@ -219,6 +243,7 @@ export function createApprovalStore({
         throw new Error("APPROVAL_NOT_AUTHORIZED");
       }
 
+      if (approval.status !== "pending" || invalidateIfChanged(approval)) throw new Error("TASK_CHANGED_AFTER_REQUEST");
       const task = taskStore.get(approval.taskId);
 
       if (
@@ -238,7 +263,8 @@ export function createApprovalStore({
 
       const timestamp = now();
 
-      taskStore.applyApprovalDecision(task.id, {
+      applying.add(id);
+      applyApprovalDecision(task.id, {
         approvalId: approval.id,
         status,
         note
@@ -262,6 +288,7 @@ export function createApprovalStore({
       return copy(approval);
 
     } finally {
+      applying.delete(id);
       deciding.delete(id);
     }
   }

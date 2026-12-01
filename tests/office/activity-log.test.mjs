@@ -32,7 +32,7 @@ function payload(overrides = {}) {
     actorId: "owner",
     staffId: "gomdeng",
     taskId: "TEST-TASK-001",
-    projectId: "TEST-PROJECT",
+    projectId: "ai-village",
     goalIds: ["M04", "M04-01", "M03"],
     evidenceType: "module_event",
     evidenceRef: "TEST-EVIDENCE",
