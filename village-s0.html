@@ -384,7 +384,8 @@ a{color:inherit}
 .pl-head .pi svg{width:17px;height:17px}
 .pl-head h2{font-size:15px;font-weight:800;letter-spacing:-.3px}
 .pl-head p{font-size:10px;font-weight:700;color:var(--ink4);margin-top:2px}
-.pl-x{margin-left:auto;flex:none;height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink3);display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800}
+.pl-x{margin-left:auto;flex:none;background:#fff;border:1px solid var(--line)}
+.modal-x{margin-left:auto}
 .pl-x b{font-size:10.5px;font-weight:800;color:var(--ink3)}
 .pl-x:hover{border-color:var(--line3);color:var(--ink2)}
 .pl-tabs{display:flex;gap:6px;padding:9px 15px 0;flex-wrap:wrap;flex:none}
@@ -4463,7 +4464,8 @@ function openModal(cfg) {
   const formHtml = cfg.form ? `<input class="modal-input" id="modalInput" type="text" placeholder="${cfg.form.placeholder || ''}" />` : '';
   root.innerHTML = `<div class="modal-card" role="document">
     <div class="mh"><span class="mi">${cfg.icon || '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5M12 16h.01"/></svg>'}</span>
-      <div><h3>${cfg.title}</h3><p>${cfg.sub || ''}</p></div></div>
+      <div><h3>${cfg.title}</h3><p>${cfg.sub || ''}</p></div>
+      <button class="xbtn modal-x" type="button" id="modalClose" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <p class="mb">${cfg.body || ''}</p>
     ${formHtml}
     ${cfg.note ? `<div class="mnote">${cfg.note}</div>` : ''}
@@ -4493,6 +4495,8 @@ function openModal(cfg) {
       close();
     });
   });
+  const mx = el('modalClose');
+  if (mx) mx.addEventListener('click', close);
   root.querySelector('.modal-card').addEventListener('click', (e) => e.stopPropagation());
   root.addEventListener('click', close);
 }
@@ -4880,7 +4884,7 @@ function renderPlanner() {
       <div class="pl-head">
         <span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${PL_GRID_ICON}</svg></span>
         <div><h2>Life Planner · ${PL_STATE.year} 만다라트</h2><p>8영역 64목표 구조 · ${plDemo() ? '합성 데모 · 실제 실적 아님' : '공개 모드 · 실제 값 미연결'}</p></div>
-        <button class="pl-x" type="button" id="plClose" aria-label="닫기"><span aria-hidden="true">✕</span><b>닫기</b></button>
+        <button class="xbtn pl-x" type="button" id="plClose" aria-label="Life Planner 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="pl-tabs">${PL_TABS.map(t => `<button class="pl-tab ${t.id === tab ? 'is-on' : ''}" type="button" data-pltab="${t.id}">${t.label}</button>`).join('')}</div>
       <div class="pl-body">${body}</div>
