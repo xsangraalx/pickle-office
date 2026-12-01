@@ -127,6 +127,11 @@ a{color:inherit}
 .p-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:15px 15px 9px}
 .eyebrow{font-size:9px;font-weight:800;letter-spacing:1.4px;color:var(--ink4);text-transform:uppercase}
 .p-head h2{font-size:16.5px;font-weight:800;letter-spacing:-.35px;margin-top:2px}
+.p-head-act{display:flex;align-items:center;gap:6px;flex:none}
+.panel-close{display:none;align-items:center;gap:4px;flex:none;height:34px;padding:0 10px;border-radius:10px;
+  border:1px solid var(--line);background:#fff;color:var(--ink3);font-size:12px;font-weight:800}
+.panel-close b{font-size:10.5px;font-weight:800}
+.panel-close:hover{border-color:var(--line3);color:var(--ink2)}
 .ghost{flex:none;font-size:10.5px;font-weight:800;color:var(--sage);border:1px solid #D7E2D2;background:rgba(255,255,255,.75);
   padding:5px 9px;border-radius:999px;transition:.14s ease}
 .ghost:hover{background:var(--sagel);border-color:var(--sagem)}
@@ -316,7 +321,8 @@ a{color:inherit}
 .pl-head .pi svg{width:17px;height:17px}
 .pl-head h2{font-size:15px;font-weight:800;letter-spacing:-.3px}
 .pl-head p{font-size:10px;font-weight:700;color:var(--ink4);margin-top:2px}
-.pl-x{margin-left:auto;flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink3);display:grid;place-items:center;font-size:13px;font-weight:800}
+.pl-x{margin-left:auto;flex:none;height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink3);display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800}
+.pl-x b{font-size:10.5px;font-weight:800;color:var(--ink3)}
 .pl-x:hover{border-color:var(--line3);color:var(--ink2)}
 .pl-tabs{display:flex;gap:6px;padding:9px 15px 0;flex-wrap:wrap;flex:none}
 .pl-tab{font-size:11px;font-weight:800;color:var(--ink3);padding:7px 11px;border-radius:10px;border:1px solid transparent;background:none}
@@ -364,6 +370,20 @@ a{color:inherit}
 .pl-month span{display:block;font-size:9px;font-weight:700;color:var(--ink4);margin-top:3px}
 .pl-empty{padding:14px;border-radius:12px;border:1px dashed var(--line3);background:#FFFDF7;font-size:10.5px;font-weight:700;color:var(--ink4);line-height:1.6}
 .pl-note{margin-top:10px;font-size:9.5px;font-weight:600;color:var(--ink4);line-height:1.6}
+.pl-tag{font-style:normal;font-size:8.5px;font-weight:800;color:#8A6A3E;background:#FBF1E4;border:1px solid #EEDCC4;border-radius:5px;padding:1px 4px;margin-left:2px;vertical-align:1px}
+.pl-flag{margin:0 0 11px;padding:9px 11px;border-radius:11px;border:1px dashed #DCCFB8;background:#FFFBF2;font-size:10px;font-weight:600;color:var(--ink3);line-height:1.6}
+.pl-flag b{color:var(--ink2);font-weight:800}
+.pl-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pl-years{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pl-year{display:flex;flex-direction:column;gap:2px;text-align:left;padding:9px 10px;border-radius:11px;border:1px solid var(--line2);background:#fff;min-width:0}
+.pl-year b{font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px}
+.pl-year .ph{font-size:9px;font-weight:800;color:var(--ink4)}
+.pl-year .sm{font-size:9px;font-weight:650;color:var(--ink4);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pl-year i{font-style:normal;font-size:8.5px;font-weight:800;color:#8A8073;margin-top:2px}
+.pl-year.is-on{border-color:var(--sagem);background:var(--sagel);box-shadow:var(--shadow-s)}
+.pl-year:hover{border-color:var(--line3)}
+.pl-periods.is-weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}
+.pl-periods.is-weeks .pl-period{text-align:center;padding:6px 2px}
 .pl-links{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
 .staff[data-staff]{cursor:pointer}
 .staff[data-staff]:hover{background:#FFFDF7}
@@ -375,15 +395,61 @@ a{color:inherit}
   .pl-sums{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pl-rows{grid-template-columns:minmax(0,1fr)}
   .pl-months{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .pl-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .pl-years{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pl-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .pl-tab{white-space:nowrap}
   .mcell{font-size:clamp(5px,2.1vw,7px)}
+}
+/* 390px — 9×9 격자·필터·모달 가독성 */
+@media (max-width:540px){
+  .planner{padding:0;place-items:stretch}
+  .planner-card{width:100%;max-height:100dvh;height:100dvh;border-radius:0;border:0}
+  .pl-head{padding:10px 12px;gap:8px}
+  .pl-head .pi{width:30px;height:30px;border-radius:10px}
+  .pl-head h2{font-size:13.5px}
+  .pl-head p{font-size:9px}
+  .pl-x{height:36px;padding:0 10px}
+  .pl-x b{font-size:11px}
+  .pl-tabs{padding:8px 10px 0;gap:5px}
+  .pl-tab{font-size:11px;padding:8px 10px}
+  .pl-body{padding:9px 10px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+  .mgrid{gap:2px;max-width:none}
+  .mcell{font-size:9px;border-radius:5px;padding:0;gap:0;line-height:1}
+  .mcell .dot{display:none}
+  .mcell.area{font-size:7.5px;letter-spacing:-.2px}
+  .mcell.center{font-size:8px}
+  .pl-legend{gap:8px;font-size:8.5px;margin-top:8px}
+  .pl-sums{gap:6px}
+  .pl-sum{padding:8px 9px;border-radius:10px}
+  .pl-sum b{font-size:13.5px}
+  .pl-sum span{font-size:8.5px;margin-top:2px}
+  .pl-tag{font-size:8px}
+  .pl-flag{font-size:9.5px;padding:8px 9px;line-height:1.55}
+  .pl-h{font-size:11px;margin:12px 0 7px}
+  .pl-filter{gap:6px}
+  .pl-select{font-size:11px;padding:7px 10px;flex:1;min-width:96px}
+  .pl-seg button{font-size:10.5px;padding:6px 9px}
+  .pl-periods{gap:4px}
+  .pl-periods.is-weeks{grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
+  .pl-period{font-size:9.5px;padding:7px 6px;min-height:30px}
+  .pl-months{gap:5px}
+  .pl-month{padding:8px 7px}
+  .pl-month b{font-size:10px}
+  .pl-month span{font-size:8.5px}
+  .pl-years{gap:5px}
+  .pl-year{padding:8px}
+  .pl-year b{font-size:12px}
+  .pl-year .sm{font-size:8.5px}
+  .pl-rows{gap:5px}
+  .pl-row{font-size:10px;padding:8px}
+  .pl-buckets{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:4px}
+  .pl-note{font-size:9px;line-height:1.55}
 }
 
 [hidden]{display:none !important}
 .modal{position:absolute;inset:0;z-index:55;display:grid;place-items:center;padding:20px}
-.modal-card{width:min(430px,94vw);background:linear-gradient(180deg,#FFFDF9,#FAF4E8);border:1px solid var(--line);
-  border-radius:20px;box-shadow:0 40px 80px -40px rgba(46,32,18,.75);padding:18px 18px 16px;animation:pop .22s ease}
+.modal-card{width:min(430px,94vw);max-height:88dvh;overflow:auto;background:linear-gradient(180deg,#FFFDF9,#FAF4E8);border:1px solid var(--line);
+  border-radius:20px;box-shadow:0 40px 80px -40px rgba(46,32,18,.75);padding:18px 18px 16px;animation:pop .22s ease;-webkit-overflow-scrolling:touch}
 @keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
 .modal-card .mh{display:flex;align-items:center;gap:9px}
 .modal-card .mi{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--sagel);color:var(--sage);border:1px solid #D9E4D4;flex:none}
@@ -392,6 +458,14 @@ a{color:inherit}
 .modal-card .mb{font-size:11.5px;font-weight:600;color:var(--ink2);line-height:1.65;margin:12px 0 0}
 .modal-card .mnote{margin-top:11px;padding:9px 10px;border-radius:10px;background:#FBF7EE;border:1px solid var(--line2);font-size:10px;font-weight:600;color:var(--ink3);line-height:1.55}
 .modal-card .ma{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}
+@media (max-width:540px){
+  .modal{padding:10px}
+  .modal-card{width:100%;padding:15px 14px 13px;border-radius:16px}
+  .modal-card h3{font-size:14.5px}
+  .modal-card .mb{font-size:12px;line-height:1.7}
+  .modal-card .mnote{font-size:10.5px;line-height:1.6}
+  .modal-card .ma .btn{min-height:40px;padding:10px 15px;font-size:12px}
+}
 .btn{font-size:11px;font-weight:800;padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink2)}
 .btn:hover{border-color:var(--line3)}
 .btn.primary{background:var(--saged);border-color:var(--saged);color:#fff}
@@ -477,12 +551,21 @@ a{color:inherit}
   .stage-tools{right:10px;bottom:calc(var(--dock) + 14px);flex-direction:row;gap:5px}
   .tool{width:32px;height:32px;border-radius:9px;font-size:15px}
   .hint{bottom:calc(var(--dock) + 56px);font-size:10px;padding:6px 10px}
-  #dock{left:0;right:0;bottom:8px;max-width:none;transform:none;padding:0 8px}
-  .dock-in{padding:5px;gap:0;border-radius:15px}
-  .dbtn{padding:6px 8px;font-size:9.5px;gap:4px}
+  .panel-close{display:inline-flex}
+  #panel-left .p-head{padding:12px 12px 8px}
+  #panel-right .tabs{padding-right:8px;align-items:center}
+  #dock{left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));max-width:none;transform:none;padding:0 8px}
+  #app{padding-bottom:env(safe-area-inset-bottom)}
+  .dock-in{padding:5px 6px;gap:0;border-radius:15px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  .dock-in::after{content:"";flex:none;width:6px}
+  .dbtn{padding:8px 9px;font-size:9.5px;gap:4px;min-height:38px;scroll-snap-align:start}
   .dbtn svg{width:13px;height:13px}
   .dsep{display:none}
-  .toast{bottom:calc(var(--dock) + 58px);font-size:10.5px}
+  #panel-right{bottom:calc(var(--dock) + 10px + env(safe-area-inset-bottom));height:min(62vh,500px)}
+  #panel-left{bottom:calc(var(--dock) + 12px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(var(--dock) + 58px + env(safe-area-inset-bottom));font-size:10.5px}
+  .hint{bottom:calc(var(--dock) + 58px + env(safe-area-inset-bottom))}
+  .stage-tools{bottom:calc(var(--dock) + 66px + env(safe-area-inset-bottom));right:10px}
   .mm-label{display:none}
 }
 @media (max-width:540px){
@@ -592,7 +675,10 @@ a{color:inherit}
         <p class="eyebrow">Village Map</p>
         <h2>마을 구역</h2>
       </div>
-      <button class="ghost" id="btnOverview" type="button">전체 보기</button>
+      <div class="p-head-act">
+        <button class="ghost" id="btnOverview" type="button">전체 보기</button>
+        <button class="panel-close" type="button" data-close-sheet="left" aria-label="건물 패널 닫기"><span aria-hidden="true">✕</span><b>닫기</b></button>
+      </div>
     </div>
     <div class="legend">4개 구역 · 10개 건물</div>
     <div class="zones" id="zoneList"></div>
@@ -606,6 +692,7 @@ a{color:inherit}
     <div class="tabs" role="tablist" aria-label="오른쪽 패널 보기">
       <button class="tab is-on" data-tab="info" role="tab" aria-selected="true" type="button">건물 · 직원</button>
       <button class="tab" data-tab="brief" role="tab" aria-selected="false" type="button">CEO 모닝 브리핑</button>
+      <button class="panel-close" type="button" data-close-sheet="right" aria-label="직원 패널 닫기"><span aria-hidden="true">✕</span><b>닫기</b></button>
     </div>
     <div id="tab-info" class="tabpane"></div>
     <div id="tab-brief" class="tabpane" hidden></div>
@@ -1409,10 +1496,10 @@ for (let i = 0; i < 4; i++) {
   };
   const types = [mk(LEAF()), mk(LEAF2()), mk(LEAF3())];
   const spots = [];
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2 + 0.14 + Math.sin(i * 2.1) * 0.06;
-    const r = 31.5 + (i % 4) * 2.1 + Math.sin(i * 1.7) * 1.2;
-    spots.push([Math.sin(a) * r, Math.cos(a) * r, 0.82 + (i % 5) * 0.09]);
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2 + 0.14 + Math.sin(i * 2.1) * 0.06;
+    const r = 32.0 + (i % 4) * 2.1 + Math.sin(i * 1.7) * 1.2;
+    spots.push([Math.sin(a) * r, Math.cos(a) * r, 0.82 + (i % 5) * 0.09, (i % 3) * 0.35 + 0.8]);
   }
   [[-13.5, 4.5, 0.92], [14.5, 3.6, 0.88], [-4.5, 15.5, 0.82], [5.6, -14.6, 0.9], [-19.5, 15.8, 0.86], [18.5, -14.5, 0.84]].forEach(s => spots.push(s));
   const buckets = [[], [], []];
@@ -1429,6 +1516,154 @@ for (let i = 0; i < 4; i++) {
     inst.instanceMatrix.needsUpdate = true;
     world.add(inst);
   });
+})();
+
+/* 완만한 자연 지형 — 평평한 원판 대신 언덕과 숲 바닥 결을 둔다 */
+(function knolls() {
+  const spots = [[-33, 16, 8.5, 1.15], [31, -19, 9.0, 1.25], [4, -35, 8.0, 1.0], [-34, -15, 7.0, 0.95], [34, 22, 7.5, 0.9], [-10, 34, 6.5, 0.8], [21, 31, 6.0, 0.75]];
+  spots.forEach(([x, z, r, h], i) => {
+    const g = new THREE.SphereGeometry(1, 18, 12);
+    batchEnvironment.add(g, i % 2 ? grass2 : grassMat, { x, y: GROUND_Y - h * 0.74, z, sx: r, sy: h * 1.7, sz: r * 0.84, ry: i * 0.7 });
+    g.dispose();
+  });
+  /* 숲 바닥 그늘 패치 */
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.3;
+    const r = 29 + (i % 3) * 4;
+    const g = new THREE.CircleGeometry(5 + (i % 3), 26);
+    batchEnvironment.add(g, M(0xA8C08C, { rough: 1 }), { x: Math.sin(a) * r, y: GROUND_Y + 0.008, z: Math.cos(a) * r, rx: -Math.PI / 2 });
+    g.dispose();
+  }
+})();
+
+/* 개울 — 연못에서 숲 가장자리로 흐르고, 오솔길이 작은 나무다리로 건넌다 */
+(function stream() {
+  const a = Math.atan2(-16.5, 12.5);
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const r = 25.2 + i * 1.95;
+    const sway = Math.sin(i * 0.9) * 0.9;
+    pts.push({ x: Math.sin(a) * r + Math.cos(a) * sway, z: Math.cos(a) * r - Math.sin(a) * sway, w: 1.5 + i * 0.22 });
+  }
+  pts.forEach((p, i) => {
+    const g = new THREE.CircleGeometry(p.w / 2, 22);
+    batchEnvironment.add(g, waterMat, { x: p.x, y: GROUND_Y + 0.045, z: p.z, rx: -Math.PI / 2, sy: 0.9 });
+    g.dispose();
+    if (i % 2 === 0) {
+      [-1, 1].forEach(sg => {
+        const st = new THREE.DodecahedronGeometry(0.3 + (i % 3) * 0.06, 0);
+        batchEnvironment.add(st, stoneMat2, {
+          x: p.x + Math.cos(a) * sg * (p.w / 2 + 0.2), y: GROUND_Y + 0.1, z: p.z - Math.sin(a) * sg * (p.w / 2 + 0.2), sy: 0.7
+        });
+        st.dispose();
+      });
+    }
+  });
+  /* 나무다리 */
+  const bx = Math.sin(a) * 31.5, bz = Math.cos(a) * 31.5;
+  for (let i = 0; i < 7; i++) {
+    const off = -1.35 + i * 0.45;
+    batchEnvironment.add(new THREE.BoxGeometry(0.4, 0.08, 2.5), i % 2 ? OAKM() : OAKLM(), {
+      x: bx + Math.cos(a) * off, y: GROUND_Y + 0.16, z: bz - Math.sin(a) * off, ry: a
+    });
+  }
+  [-1, 1].forEach(sg => {
+    batchEnvironment.add(new THREE.BoxGeometry(0.08, 0.06, 2.6), WALM(), {
+      x: bx + Math.cos(a) * sg * 1.45, y: GROUND_Y + 0.58, z: bz - Math.sin(a) * sg * 1.45, ry: a
+    });
+    [-1, 1].forEach(e => {
+      batchEnvironment.add(new THREE.BoxGeometry(0.1, 0.52, 0.1), WALM(), {
+        x: bx + Math.cos(a) * sg * 1.45 + Math.sin(a) * e * 1.1, y: GROUND_Y + 0.34, z: bz - Math.sin(a) * sg * 1.45 + Math.cos(a) * e * 1.1
+      });
+    });
+  });
+})();
+
+/* 바위 · 숲 가장자리 넓은잎나무 · 길가 랜턴 (instancing 유지) */
+(function forestEdge() {
+  /* 바위 군락 */
+  const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+  const rocks = [
+    [-27, 22, 0.55], [-24.5, 24.5, 0.35], [29, 13, 0.45], [26, 16, 0.3], [-6, -29, 0.5],
+    [9, -28.5, 0.34], [33, -3, 0.4], [-33, 2, 0.36], [18, 31, 0.42], [-18, 30, 0.3], [12, 34, 0.28]
+  ];
+  const rockMat = M(0xD5C8B4, { rough: 0.95, flat: true });
+  const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, rocks.length);
+  rockInst.castShadow = true; rockInst.receiveShadow = true;
+  const rm = new THREE.Matrix4();
+  rocks.forEach(([x, z, s], i) => {
+    rm.compose(new THREE.Vector3(x, GROUND_Y + s * 0.34, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i * 1.7, 0.12)), new THREE.Vector3(s, s * 0.72, s * 1.1));
+    rockInst.setMatrixAt(i, rm);
+  });
+  rockInst.instanceMatrix.needsUpdate = true;
+  world.add(rockInst);
+  rockGeo.dispose();
+
+  /* 넓은잎나무 — 줄기 + 구형 수관 3단을 합쳐 한 번에 */
+  const leafGeo = (() => {
+    const parts = [];
+    const push = (geo, p) => {
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0), new THREE.Quaternion(), new THREE.Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1));
+      parts.push(geo.clone().applyMatrix4(m)); geo.dispose();
+    };
+    push(new THREE.CylinderGeometry(0.16, 0.24, 2.2, 6), { y: 1.1 });
+    push(new THREE.SphereGeometry(1.15, 10, 8), { y: 2.75, sy: 0.95 });
+    push(new THREE.SphereGeometry(0.78, 9, 7), { x: 0.7, y: 3.2, z: -0.25 });
+    push(new THREE.SphereGeometry(0.62, 8, 6), { x: -0.65, y: 3.05, z: 0.3 });
+    return mergeGeometries(parts, false);
+  })();
+  const spots = [
+    [-19, 18, 0.85], [-9, 18.5, 0.75], [3, 17, 0.8], [13, 16, 0.7], [24, 8, 0.85], [27, -6, 0.75],
+    [17, -19, 0.8], [4, -22, 0.7], [-8, -20, 0.85], [-18, -21, 0.78], [-26, -6, 0.8], [-27, 6, 0.72],
+    [-14, 27, 0.9], [16, 27, 0.85], [31, 5, 0.7], [-31, -2, 0.68]
+  ];
+  [LEAF2(), LEAF3()].forEach((mat, ti) => {
+    const list = spots.filter((_, i) => i % 2 === ti);
+    const inst = new THREE.InstancedMesh(leafGeo, mat, list.length);
+    inst.castShadow = true; inst.receiveShadow = true;
+    const m = new THREE.Matrix4();
+    list.forEach(([x, z, s], i) => {
+      m.compose(new THREE.Vector3(x, GROUND_Y + 0.02, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (i * 2.4) % 6.28, 0)), new THREE.Vector3(s, s, s));
+      inst.setMatrixAt(i, m);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    world.add(inst);
+  });
+  leafGeo.dispose();
+
+  /* 길가 랜턴 — 밤에 산책로를 밝힌다 */
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    [12.2, 19.6].forEach((r, k) => {
+      const x = Math.sin(a) * r, z = Math.cos(a) * r;
+      batchEnvironment.add(new THREE.CylinderGeometry(0.07, 0.1, 0.9, 6), DARK(), { x, y: GROUND_Y + 0.45, z });
+      batchEnvironment.add(new THREE.SphereGeometry(0.13, 10, 8), LAMP(), { x, y: GROUND_Y + 0.95, z });
+      if (k === 0) batchEnvironment.add(new THREE.CylinderGeometry(0.16, 0.1, 0.08, 8), DARK(), { x, y: GROUND_Y + 1.05, z });
+    });
+  }
+
+  /* 광장 스트링 라이트 — 이른 저녁부터 분위기를 만든다 */
+  const postR = 16.9;
+  for (let s = 0; s < 4; s++) {
+    const a0 = (s / 4) * Math.PI * 2 + Math.PI / 8;
+    const a1 = ((s + 1) / 4) * Math.PI * 2 + Math.PI / 8;
+    const x0 = Math.sin(a0) * postR, z0 = Math.cos(a0) * postR;
+    const x1 = Math.sin(a1) * postR, z1 = Math.cos(a1) * postR;
+    const n = 12;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const sag = Math.sin(t * Math.PI) * 0.55;
+      batchEnvironment.add(new THREE.SphereGeometry(i % 2 ? 0.07 : 0.05, 8, 6), LAMP(), {
+        x: x0 + (x1 - x0) * t, y: GROUND_Y + 2.28 - sag, z: z0 + (z1 - z0) * t
+      });
+      if (i < n) {
+        batchEnvironment.add(new THREE.BoxGeometry(0.02, 0.02, Math.hypot(x1 - x0, z1 - z0) / n * 1.05), DARK(), {
+          x: x0 + (x1 - x0) * (t + 0.5 / n), y: GROUND_Y + 2.29 - Math.sin((t + 0.5 / n) * Math.PI) * 0.55, z: z0 + (z1 - z0) * (t + 0.5 / n),
+          ry: Math.atan2(x1 - x0, z1 - z0)
+        });
+      }
+    }
+  }
 })();
 
 /* 덤불 */
@@ -1741,11 +1976,11 @@ function shell(ctx, opt = {}) {
     box(0.28, H0, D - 0.28, col, { y: B0 + H0 / 2, x: W / 2 - 0.14 });
   }
   if (!opt.cleanFront) {
-  // 앞 기둥 · 보
-  box(0.36, H0, 0.36, trim, { x: -W / 2 + 0.24, y: B0 + H0 / 2, z: D / 2 - 0.24 });
-  box(0.36, H0, 0.36, trim, { x: W / 2 - 0.24, y: B0 + H0 / 2, z: D / 2 - 0.24 });
-  box(W, 0.34, 0.34, colD, { y: B0 + H0 - 0.17, z: D / 2 - 0.24 });
-  box(W - 0.5, 0.16, 0.22, trim, { y: B0 + 0.14, z: D / 2 - 0.14 });
+  // 앞 기둥 · 보 — 내부가 보이도록 얇게(가로 프레임 최소화)
+  box(0.24, H0, 0.24, trim, { x: -W / 2 + 0.2, y: B0 + H0 / 2, z: D / 2 - 0.2 });
+  box(0.24, H0, 0.24, trim, { x: W / 2 - 0.2, y: B0 + H0 / 2, z: D / 2 - 0.2 });
+  box(W, 0.18, 0.22, colD, { y: B0 + H0 - 0.09, z: D / 2 - 0.18 });
+  box(W - 0.5, 0.1, 0.16, trim, { y: B0 + 0.1, z: D / 2 - 0.1 });
   }
   if (!opt.dynamicWalls) {
     // 벽 하단 띠
@@ -2119,6 +2354,11 @@ function flushBuildingSigns(parent) {
 }
 
 /* --- 실내 라벨 --- */
+function flushEntranceSigns(ctx) {
+  const slots = (ctx.g.userData && ctx.g.userData.signSlot) || [];
+  slots.forEach(s => roomTag(ctx, s.text, s.x, s.y, s.z, s.ry, s.w));
+  if (ctx.g.userData) ctx.g.userData.signSlot = [];
+}
 function roomTag(ctx, text, x, y, z, ry = 0, w = 1.5) {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 128;
@@ -2272,6 +2512,7 @@ function buildHq(def) {
     }
     flushBatchTo(RB,grp); ctx.g.add(grp); ctx.g.userData.facade[key]=grp;
   }
+  landscape(ctx, 'hq');
   B.build(ctx.g);
   ctx.g.userData.def = def;
   buildingSign({...ctx, b: def});
@@ -2308,13 +2549,38 @@ function frontGlass(ctx, o = {}) {
   const { W, D, H, box } = ctx;
   const x0 = o.x0 ?? -W / 2 + 0.52, x1 = o.x1 ?? W / 2 - 0.52;
   const y0 = o.y0 ?? B0 + 2.02, y1 = o.y1 ?? B0 + H - 0.4;
-  const z = D / 2 - 0.21;
+  const z = D / 2 - (o.slim ? 0.12 : 0.21);
   if (x1 - x0 < 0.3 || y1 - y0 < 0.15) return;
+  const rail = o.slim ? 0.045 : 0.08;
+  const mull = o.slim ? 0.05 : 0.07;
+  const step = o.slim ? 2.35 : 1.45;
   box(x1 - x0, y1 - y0, 0.05, GLASS(), { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z });
-  const n = Math.max(2, Math.round((x1 - x0) / 1.45));
-  for (let i = 0; i <= n; i++) box(0.07, y1 - y0 + 0.06, 0.13, WALM(), { x: x0 + (x1 - x0) * i / n, y: (y0 + y1) / 2, z });
-  box(x1 - x0 + 0.14, 0.08, 0.13, WALM(), { x: (x0 + x1) / 2, y: y1 + 0.02, z });
-  box(x1 - x0 + 0.14, 0.07, 0.11, WALM(), { x: (x0 + x1) / 2, y: y0 - 0.03, z });
+  const n = Math.max(2, Math.round((x1 - x0) / step));
+  for (let i = 0; i <= n; i++) box(mull, y1 - y0 + 0.04, o.slim ? 0.09 : 0.13, WALM(), { x: x0 + (x1 - x0) * i / n, y: (y0 + y1) / 2, z });
+  box(x1 - x0 + 0.1, rail, o.slim ? 0.09 : 0.13, WALM(), { x: (x0 + x1) / 2, y: y1 + 0.01, z });
+  if (!o.noBottom) box(x1 - x0 + 0.1, rail, 0.1, WALM(), { x: (x0 + x1) / 2, y: y0 - 0.02, z });
+}
+
+/* 앞면 개방 — 얇은 모서리 기둥과 상인방만 남겨 내부 시야를 가리지 않는다 */
+function openFront(ctx, o = {}) {
+  const { box, W, D, H } = ctx;
+  const t = o.t ?? 0.14;
+  box(t, H, t, OAKM(), { x: -W / 2 + t / 2 + 0.05, y: B0 + H / 2, z: D / 2 - t / 2 - 0.05 });
+  box(t, H, t, OAKM(), { x: W / 2 - t / 2 - 0.05, y: B0 + H / 2, z: D / 2 - t / 2 - 0.05 });
+  box(W, 0.1, 0.18, OAKM(), { y: B0 + H - 0.05, z: D / 2 - 0.12 });
+  /* 상인방 아래 매립 조명 — 밤에 내부를 은은하게 밝힌다 */
+  box(W * 0.72, 0.035, 0.06, LAMP(), { y: B0 + H - 0.12, z: D / 2 - 0.2 });
+}
+
+/* 입구 옆 낮은 안내 사인 — 개구부를 가리지 않는다 */
+function entranceSign(ctx, text, x, z, w = 1.35) {
+  const { box } = ctx;
+  box(0.1, 0.9, 0.1, WALM(), { x: x - w / 2 + 0.1, y: B0 + 0.45, z });
+  box(0.1, 0.9, 0.1, WALM(), { x: x + w / 2 - 0.1, y: B0 + 0.45, z });
+  box(w, 0.5, 0.08, IVOM(), { x, y: B0 + 0.86, z });
+  /* 면은 roomTag가 담당(텍스트 텍스처) */
+  ctx.g.userData.signSlot = ctx.g.userData.signSlot || [];
+  ctx.g.userData.signSlot.push({ text, x, y: B0 + 0.86, z: z + 0.05, ry: 0, w: w - 0.16 });
 }
 
 /* 모서리 유리(사이드 라이트) */
@@ -2439,6 +2705,130 @@ function counter(ctx, x, z, w, o = {}) {
   ctx.cs(x, z, w + 0.15, d + 0.15);
 }
 
+/* ------------------------------------------------------------
+   VILLAGE-FINAL-POLISH 조경 — 건물별 앞마당 · 오솔길 · 화단
+   기존 merge 배치를 그대로 쓰므로 draw call은 늘지 않는다(재질 패밀리 재사용).
+   ------------------------------------------------------------ */
+function lsBed(ctx, x, z, w, d, flowers = 0xE8A9B8, ry = 0) {
+  const { box, B } = ctx;
+  box(w, 0.09, d, M(0xB6906A, { rough: 0.95 }), { x, y: B0 + 0.045, z, ry });
+  const n = Math.max(3, Math.round(w * 3));
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0.5 : i / (n - 1);
+    const px = x + Math.cos(ry) * (-w / 2 + 0.18 + t * (w - 0.36));
+    const pz = z - Math.sin(ry) * (-w / 2 + 0.18 + t * (w - 0.36));
+    B.add(new THREE.SphereGeometry(0.1 + (i % 3) * 0.02, 6, 5), M(i % 2 ? flowers : 0xF5E9C8, { rough: 0.92, flat: true }), {
+      x: px, y: B0 + 0.17, z: pz, sy: 0.8
+    });
+  }
+}
+function lsShrub(ctx, x, z, s = 1) {
+  const { B } = ctx;
+  B.add(new THREE.SphereGeometry(0.36, 9, 7), LEAF2(), { x, y: B0 + 0.26 * s, z, sx: s, sy: 0.78 * s, sz: s });
+  B.add(new THREE.SphereGeometry(0.24, 8, 6), LEAF(), { x: x + 0.3 * s, y: B0 + 0.2 * s, z: z + 0.12 * s, sy: 0.8 });
+}
+function lsStone(ctx, x, z, r = 0.3) {
+  const { B } = ctx;
+  B.add(new THREE.DodecahedronGeometry(r, 0), stoneMat2, { x, y: B0 + r * 0.5, z, ry: (x + z) * 0.7, sy: 0.72 });
+}
+function lsTree(ctx, x, z, s = 1) {
+  const { B } = ctx;
+  B.add(new THREE.CylinderGeometry(0.11 * s, 0.17 * s, 1.2 * s, 6), WALM(), { x, y: B0 + 0.6 * s, z });
+  B.add(new THREE.SphereGeometry(0.78 * s, 9, 7), LEAF3(), { x, y: B0 + 1.55 * s, z, sy: 0.92 });
+  B.add(new THREE.SphereGeometry(0.55 * s, 8, 6), LEAF2(), { x: x + 0.35 * s, y: B0 + 1.95 * s, z: z - 0.18 * s });
+  B.add(new THREE.SphereGeometry(0.42 * s, 8, 6), LEAF(), { x: x - 0.4 * s, y: B0 + 1.78 * s, z: z + 0.2 * s });
+}
+function lsPine(ctx, x, z, s = 1) {
+  const { B } = ctx;
+  B.add(new THREE.CylinderGeometry(0.09 * s, 0.14 * s, 1.0 * s, 6), WALM(), { x, y: B0 + 0.5 * s, z });
+  [0.0, 0.55, 1.05].forEach((y, i) => B.add(new THREE.ConeGeometry((0.62 - i * 0.14) * s, 0.85 * s, 7), i % 2 ? LEAF3() : LEAF(), {
+    x, y: B0 + (0.95 + y) * s, z
+  }));
+}
+function lsLantern(ctx, x, z, ry = 0) {
+  const { box } = ctx;
+  box(0.26, 0.12, 0.26, stoneMat2, { x, y: B0 + 0.06, z, ry });
+  box(0.14, 0.5, 0.14, stoneMat2, { x, y: B0 + 0.36, z, ry });
+  box(0.34, 0.16, 0.34, M(0xFFF1CE, { emis: 0xFFD27A, emisI: 0.9, rough: 0.5 }), { x, y: B0 + 0.69, z, ry });
+  box(0.42, 0.08, 0.42, stoneMat2, { x, y: B0 + 0.82, z, ry });
+}
+function lsBench(ctx, x, z, ry = 0) {
+  const { box } = ctx;
+  box(1.5, 0.09, 0.42, OAKM(), { x, y: B0 + 0.42, z, ry });
+  box(1.5, 0.34, 0.08, OAKM(), { x: x - Math.sin(ry) * 0.2, y: B0 + 0.6, z: z - Math.cos(ry) * 0.2, ry });
+  [-0.6, 0.6].forEach(o => box(0.09, 0.4, 0.34, WALM(), { x: x + Math.cos(ry) * o, y: B0 + 0.2, z: z - Math.sin(ry) * o, ry }));
+}
+function lsPath(ctx, fromZ, len = 2.6, width = 0.9) {
+  const { box } = ctx;
+  for (let i = 0; i < 5; i++) {
+    const z = fromZ + 0.35 + i * (len / 5);
+    const x = Math.sin(i * 1.15) * 0.22;
+    box(width - i * 0.06, 0.035, 0.34, stoneMat2, { x, y: B0 + 0.02, z, ry: i * 0.22 });
+  }
+}
+function landscape(ctx, kind) {
+  const { W, D } = ctx;
+  const fx = W / 2 + 0.55, fz = D / 2 + 0.45;
+  /* 공통 — 모서리 화단·관목·오솔길 */
+  lsBed(ctx, -fx + 0.15, fz - 0.35, 1.5, 0.9, 0xE8A9B8);
+  lsBed(ctx, fx - 0.15, fz - 0.35, 1.5, 0.9, 0xF3CE7A);
+  lsShrub(ctx, -fx - 0.25, fz + 0.42, 0.95);
+  lsShrub(ctx, fx + 0.22, fz + 0.5, 0.85);
+  lsStone(ctx, -W / 2 - 0.55, D / 2 + 0.1, 0.28);
+  lsStone(ctx, W / 2 + 0.5, D / 2 + 0.05, 0.22);
+  lsPath(ctx, D / 2);
+  switch (kind) {
+    case 'hq':
+      lsPine(ctx, -W / 2 - 1.25, D / 2 + 1.3, 1.15);
+      lsPine(ctx, W / 2 + 1.2, D / 2 + 1.15, 0.95);
+      lsBed(ctx, 0, fz + 0.75, 2.4, 0.7, 0xC9A7E8);
+      break;
+    case 'meeting':
+      for (let i = 0; i < 5; i++) lsShrub(ctx, -2.6 + i * 1.3, fz + 0.95, 0.8 + (i % 2) * 0.15);
+      lsStone(ctx, -3.6, D / 2 + 0.7, 0.34);
+      break;
+    case 'poniq':
+      lsBed(ctx, -1.6, fz + 0.55, 2.0, 0.8, 0xE88AA6);
+      lsTree(ctx, W / 2 + 1.15, D / 2 + 1.2, 0.85);
+      break;
+    case 'automation':
+      lsBed(ctx, 1.4, fz + 0.5, 1.8, 0.8, 0x7FC9A8);
+      lsPine(ctx, -W / 2 - 1.15, D / 2 + 1.15, 0.9);
+      break;
+    case 'revenue':
+      lsBed(ctx, 0, fz + 0.6, 2.6, 0.7, 0xF0C64E);
+      lsLantern(ctx, -W / 2 - 0.4, D / 2 + 0.9);
+      break;
+    case 'learning':
+      lsTree(ctx, -W / 2 - 1.3, D / 2 + 1.5, 1.25);
+      lsBench(ctx, -W / 2 - 0.35, D / 2 + 1.55, Math.PI / 2);
+      lsBed(ctx, 1.5, fz + 0.55, 2.2, 0.75, 0xA7C9E8);
+      break;
+    case 'investment':
+      lsStone(ctx, -W / 2 - 1.3, D / 2 + 1.2, 0.42);
+      lsStone(ctx, -W / 2 - 0.6, D / 2 + 1.75, 0.3);
+      lsPine(ctx, W / 2 + 1.25, D / 2 + 1.4, 0.9);
+      break;
+    case 'cafe':
+      lsBed(ctx, -1.8, fz + 0.7, 2.2, 0.8, 0xE8A9B8);
+      lsBed(ctx, 1.7, fz + 0.7, 1.8, 0.8, 0xC9A7E8);
+      lsLantern(ctx, W / 2 + 0.35, D / 2 + 1.5);
+      lsLantern(ctx, -W / 2 - 0.35, D / 2 + 1.5);
+      break;
+    case 'residence':
+      lsShrub(ctx, -2.0, fz + 0.85, 1.0);
+      lsShrub(ctx, 0.0, fz + 0.9, 0.85);
+      lsShrub(ctx, 2.0, fz + 0.85, 1.0);
+      lsTree(ctx, W / 2 + 1.2, D / 2 + 1.35, 0.8);
+      break;
+    case 'lifehouse':
+      lsTree(ctx, W / 2 + 1.25, D / 2 + 1.4, 1.0);
+      lsLantern(ctx, -W / 2 - 0.5, D / 2 + 1.3);
+      lsBed(ctx, 1.6, fz + 0.6, 2.4, 0.9, 0xF3CE7A);
+      break;
+  }
+}
+
 function buildMeeting(def) {
   const ctx = makeCtx(def);
   const { B, W, D, H } = ctx;
@@ -2495,6 +2885,7 @@ function buildMeeting(def) {
   pendant(ctx, -1.5, -1.6, B0 + H - 0.6);
   pendant(ctx, 1.5, -1.6, B0 + H - 0.6);
   pendant(ctx, 0, 1.6, B0 + H - 0.6);
+  landscape(ctx, 'meeting');
   B.build(ctx.g);
   buildingSign(ctx);
 }
@@ -2554,6 +2945,7 @@ function buildPoniq(def) {
   awning(ctx, 1.2, D / 2 + 0.35, 2.6, 0xF3B8CC);
   roofResort(ctx, { cover: 0.54 });
   roofKit(ctx, { ac: true, planter: true });
+  landscape(ctx, 'poniq');
   B.build(ctx.g);
   buildingSign(ctx);
 }
@@ -2604,6 +2996,7 @@ function buildAutomation(def) {
   finScreen(ctx, -W / 2 - 0.07, B0 + 1.5, -0.6, Math.PI / 2, 3.0, 1.9, 0x128C7E, 8);
   roofResort(ctx, { cover: 0.55 });
   roofKit(ctx, { ac: true, solar: true });
+  landscape(ctx, 'automation');
   B.build(ctx.g);
   buildingSign(ctx);
 }
@@ -2642,6 +3035,7 @@ function buildRevenue(def) {
   finScreen(ctx, -W / 2 + 1.4, B0 + 1.55, D / 2 + 0.02, 0, 2.2, 1.9, 0xE5A21C, 7);
   roofResort(ctx, { cover: 0.58 });
   roofKit(ctx, { solar: true, planter: true });
+  landscape(ctx, 'revenue');
   B.build(ctx.g);
   buildingSign(ctx);
 }
@@ -2650,10 +3044,11 @@ function buildLearning(def) {
   const ctx = makeCtx(def);
   const { box, B, W, D, H } = ctx;
   const acc = M(def.accent ?? 0x3F9C6B, { rough: 0.68 });
-  shell(ctx);
+  shell(ctx, { cleanFront: true });
   oakFloor(ctx);
-  frontGlass(ctx, { y0: B0 + 2.15, y1: B0 + H - 0.42 });
-  canopy(ctx, { w: 3.6, x: 0.4 });
+  openFront(ctx);
+  frontGlass(ctx, { y0: B0 + 2.15, y1: B0 + H - 0.42, slim: true });
+  canopy(ctx, { w: 2.8, x: -1.8 });
   /* 책장 벽 */
   [-2.4, -0.35, 1.7].forEach(x => bookshelf(ctx, x, -D / 2 + 0.5, 0, { w: 1.85, h: 2.25, color: 0xEFE0C8 }));
   /* 긴 학습 테이블 + 6석 */
@@ -2683,9 +3078,12 @@ function buildLearning(def) {
   pendant(ctx, -1.8, 0.2, B0 + 2.55);
   pendant(ctx, 0.0, 0.2, B0 + 2.55);
   roomTag(ctx, '러닝 데스크', -0.9, B0 + 2.35, -D / 2 + 0.28, 0, 1.8);
+  entranceSign(ctx, '러닝센터', W / 2 - 1.2, D / 2 + 0.55, 1.25);
   accentBay(ctx, -1, 0x3F9C6B, { w: 2.4, z: 0.6, y: 1.4 });
   roofResort(ctx, { cover: 0.52 });
   roofKit(ctx, { planter: true, solar: false });
+  flushEntranceSigns(ctx);
+  landscape(ctx, 'learning');
   B.build(ctx.g);
   buildingSign(ctx);
 }
@@ -2734,6 +3132,7 @@ function buildInvestment(def) {
   floorLamp(ctx, -R + 1.1, 0.2, 1.4);
   pendant(ctx, 0, -1.2, B0 + H - 0.55);
   pendant(ctx, 2.0, 0.2, B0 + H - 0.55);
+  landscape(ctx, 'investment');
   B.build(ctx.g);
   buildingSign(ctx);
 }
@@ -2742,10 +3141,11 @@ function buildCafe(def) {
   const ctx = makeCtx(def);
   const { box, B, W, D, H } = ctx;
   const acc = M(def.accent ?? 0xE9735A, { rough: 0.66 });
-  shell(ctx);
+  shell(ctx, { cleanFront: true });
   oakFloor(ctx);
-  frontGlass(ctx, { y0: B0 + 2.05, y1: B0 + H - 0.4 });
-  canopy(ctx, { w: 3.2, x: -0.6, z: D / 2 + 0.8 });
+  openFront(ctx);
+  frontGlass(ctx, { y0: B0 + 2.05, y1: B0 + H - 0.4, slim: true, noBottom: true });
+  canopy(ctx, { w: 3.0, x: -1.0, z: D / 2 + 0.8 });
   /* 바 카운터 — 오크 전면 + 대리석 상판 */
   box(4.2, 0.9, 0.66, OAKM(), { x: -0.9, y: B0 + 0.45, z: -2.6 });
   box(4.4, 0.08, 0.8, M(0xF7F1E6, { rough: 0.4 }), { x: -0.9, y: B0 + 0.94, z: -2.6 });
@@ -2783,10 +3183,13 @@ function buildCafe(def) {
   pendant(ctx, -1.8, 0.9, B0 + 2.1);
   pendant(ctx, 1.6, 0.9, B0 + 2.1);
   pendant(ctx, -0.2, 1.9, B0 + 2.1);
-  roomTag(ctx, '카페 라운지', 0, B0 + 2.3, D / 2 + 0.02, 0, 1.9);
-  awning(ctx, -0.6, D / 2 + 0.3, 3.0, 0xF0C9B4);
+  entranceSign(ctx, '카페 라운지', W / 2 - 1.15, D / 2 + 0.5, 1.45);
+  roomTag(ctx, '카페 라운지', 0, B0 + 2.5, -D / 2 + 0.3, 0, 1.7);
+  awning(ctx, -1.4, D / 2 + 2.5, 2.8, 0xF0C9B4);
   roofResort(ctx, { cover: 0.5 });
   roofKit(ctx, { planter: true });
+  flushEntranceSigns(ctx);
+  landscape(ctx, 'cafe');
   B.build(ctx.g);
   buildingSign(ctx);
 }
@@ -2825,9 +3228,10 @@ function buildResidence(def) {
   plant(ctx, 0.0, 2.9, 0.95);
   floorLamp(ctx, 2.0, 2.9, 1.4);
   pendant(ctx, 0.9, 1.7, B0 + 2.3);
-  finScreen(ctx, 0.9, B0 + 1.45, D / 2 + 0.02, 0, 2.4, 1.7, 0x7A6BD0, 7);
+  finScreen(ctx, W / 2 + 0.12, B0 + 1.45, 1.2, Math.PI / 2, 2.2, 1.7, 0x7A6BD0, 6);
   roofResort(ctx, { cover: 0.6 });
   roofKit(ctx, { ac: true, planter: true });
+  landscape(ctx, 'residence');
   B.build(ctx.g);
   buildingSign(ctx);
 }
@@ -2874,6 +3278,7 @@ function buildLifeHouse(def) {
   accentBay(ctx, 1, 0x2FA3A8, { w: 2.0, z: -0.9, y: 1.4 });
   roofResort(ctx, { cover: 0.52 });
   roofKit(ctx, { planter: true });
+  landscape(ctx, 'lifehouse');
   B.build(ctx.g);
   buildingSign(ctx);
 }
@@ -3754,38 +4159,83 @@ const PL_TABS = [
 ];
 const PL_AREA_IDS = ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08'];
 const PL_SLOT_POS = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]];
-const PL_YEARS = [2027, 2028, 2029, 2030, 2031];
+/* 장기 로드맵 기본 범위 — 데이터에 연도가 추가되면 이 범위 밖으로도 늘어난다 */
+const PL_BASE_YEAR = 2027;
+const PL_PLAN_SPAN = 10;          // 2027 ~ 2036
+const PL_YEAR_MIN = 2027;
+const PL_YEAR_MAX = 2046;
 const PL_BUCKET_IDS = Array.from({ length: 40 }, (_, i) => 'B' + String(i + 1).padStart(2, '0'));
-const PL_STATE = { open: false, tab: 'mandalart', year: 2027, periodType: 'quarter', periodKey: null, module: null, loading: null };
+const PL_STATE = { open: false, tab: 'mandalart', year: PL_BASE_YEAR, periodType: 'quarter', periodKey: null, module: null, loading: null, years: null };
 const PL_GRID_ICON = '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>';
 
 function plX(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 function plDemo() { return Boolean(SYSTEM.ready && SYSTEM.demo); }
+function plPad2(n) { return String(n).padStart(2, '0'); }
 
-/* 2027 만다라트 v3.0 골격 — 연도만 바꾸면 같은 구조로 확장된다. */
+/* 연도 목록은 데이터에서 뽑는다 — 로드맵 키·목표 ID·명시 연도. 비어 있으면 2027년부터 10년 구조. */
+function plYearList(ds) {
+  const set = new Set();
+  const add = (v) => {
+    const m = String(v == null ? '' : v).match(/((?:19|20)\d{2})/);
+    const n = m ? Number(m[1]) : NaN;
+    if (Number.isFinite(n) && n >= PL_YEAR_MIN && n <= PL_YEAR_MAX) set.add(n);
+  };
+  if (ds) {
+    (ds.years || []).forEach(add);
+    add(ds.year);
+    Object.keys(ds.roadmap || {}).forEach(add);
+    (ds.goals || []).forEach(g => { add(g.year); add(g.id); });
+  }
+  for (let i = 0; i < PL_PLAN_SPAN; i++) set.add(PL_BASE_YEAR + i);
+  const list = [...set].sort((a, b) => a - b);
+  const out = [];
+  for (let y = list[0]; y <= list[list.length - 1]; y++) out.push(y);
+  return out;
+}
+function plYears() {
+  return PL_STATE.years && PL_STATE.years.length ? PL_STATE.years : plYearList(null);
+}
+
+/* ISO 8601 주차 수 — 어떤 해는 53주다(예: 2032). */
+function plIsoWeeks(year) {
+  const d = new Date(Date.UTC(year, 11, 28));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const start = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d - start) / 86400000 + 1) / 7);
+}
+
+/* 만다라트 골격 — 연도만 바꾸면 같은 구조로 확장된다. 공개 모드에는 비공개 메타데이터를 담지 않는다. */
 function plDataset() {
   const demo = plDemo();
   const yy = String(PL_STATE.year).slice(2);
-  const areas = PL_AREA_IDS.map((id, i) => ({ id, title: demo ? `합성 ${String(i + 1).padStart(2, '0')}` : null }));
+  const areas = PL_AREA_IDS.map((id, i) => ({ id, title: demo ? `합성 ${plPad2(i + 1)}` : null }));
+  /* 담당자·실행자·측정 방식·목표값은 승인된 비공개 데이터의 몫이다.
+     공개 모드에서는 값 자체를 만들지 않고, 데모에서만 '합성' 값으로 채운다. */
+  const meta = demo
+    ? { target: null, unit: 'count', method: 'sum', owner: '사용자', executor: '피클' }
+    : { target: null, unit: null, method: null, owner: null, executor: null };
   const goals = [];
   areas.forEach((area, i) => {
     for (let s = 1; s <= 8; s++) {
-      goals.push({
-        id: `M${yy}-0${i + 1}-0${s}`, area: i + 1, slot: s,
-        title: demo ? `합성 목표 ${String(i + 1).padStart(2, '0')}-${String(s).padStart(2, '0')}` : null,
-        target: null, unit: 'count', method: 'sum', owner: '사용자', executor: '피클',
+      goals.push(Object.assign({
+        id: `M${yy}-0${i + 1}-0${s}`, year: PL_STATE.year, area: i + 1, slot: s,
+        title: demo ? `합성 목표 ${plPad2(i + 1)}-${plPad2(s)}` : null,
         due: null, privacy: 'private', weight: 1, bucket_ids: []
-      });
+      }, meta));
     }
   });
-  return {
+  const ds = {
     version: '3.0', year: PL_STATE.year, vision: null, timezone: 'Asia/Seoul', approval: null,
     areas, goals,
-    buckets: PL_BUCKET_IDS.map((id, i) => ({ id, title: demo ? `합성 버킷 ${String(i + 1).padStart(2, '0')}` : null, goal_ids: [] })),
-    roadmap: {}, sources: [], rules: { roles: {} }
+    buckets: PL_BUCKET_IDS.map((id, i) => ({ id, title: demo ? `합성 버킷 ${plPad2(i + 1)}` : null, goal_ids: [] })),
+    roadmap: {}, sources: [], rules: { roles: {} }, years: []
   };
+  ds.years = plYearList(ds);
+  PL_STATE.years = ds.years;
+  return ds;
 }
 
 /* 9×9 격자 — 가운데 3×3은 8영역 라벨 + 중심 목표, 나머지 블록은 영역별 8목표 */
@@ -3852,27 +4302,52 @@ function plView(ds) {
   };
 }
 
+/* 성장 단계 — 검증된 기록이 없으면 Lv1은 달성 레벨이 아니라 '시작값'이다(미검증). */
+function plGrowthState(g) {
+  if (!g) return { key: 'unknown', label: '미확인', detail: '성장 데이터가 연결되지 않았습니다.' };
+  if (g.verified) return { key: 'verified', label: '검증됨', detail: '검증된 기록으로 계산했습니다.' };
+  if (g.basis === 'structure_only') return { key: 'structure', label: '미검증 · 구조만', detail: '측정된 기록이 없어 Lv 1은 달성 레벨이 아니라 시작값입니다.' };
+  return { key: 'proposed', label: '미검증 · 제안값', detail: '검증 전 계산값이므로 실제 진행과 다를 수 있습니다.' };
+}
+
 function plPeriods() {
   const y = PL_STATE.year;
   if (PL_STATE.periodType === 'month') {
-    return Array.from({ length: 12 }, (_, i) => ({ key: `${y}-${String(i + 1).padStart(2, '0')}`, label: `${i + 1}월` }));
+    return Array.from({ length: 12 }, (_, i) => ({ key: `${y}-${plPad2(i + 1)}`, label: `${i + 1}월` }));
   }
   if (PL_STATE.periodType === 'week') {
-    return Array.from({ length: 52 }, (_, i) => ({ key: `${y}-W${String(i + 1).padStart(2, '0')}`, label: `W${i + 1}` }));
+    const n = plIsoWeeks(y);
+    return Array.from({ length: n }, (_, i) => ({ key: `${y}-W${plPad2(i + 1)}`, label: `W${i + 1}` }));
   }
   return ['Q1', 'Q2', 'Q3', 'Q4'].map((q, i) => ({ key: `${y}-Q${i + 1}`, label: q }));
 }
 
+/* 장기 로드맵 — 연도별 단계·요약은 승인 데이터에 있을 때만 표시한다. */
+function plRoadmapYears(ds) {
+  const rm = (ds && ds.roadmap) || {};
+  return plYears().map((year) => {
+    const node = rm[String(year)] || rm[year] || null;
+    const count = (ds && ds.goals ? ds.goals : []).filter(g => String(g.id).startsWith('M' + String(year).slice(2) + '-')).length;
+    return {
+      year,
+      stage: node && typeof node.stage === 'string' ? node.stage : null,
+      summary: node && typeof node.summary === 'string' ? node.summary : null,
+      quarters: node && Array.isArray(node.quarters) ? node.quarters.length : 4,
+      goals: count || null
+    };
+  });
+}
+
 function plCellHTML(cell) {
-  if (!cell || cell.kind === 'blank') return '<div class="mcell blank"></div>';
+  if (!cell || cell.kind === 'blank') return '<div class="mcell blank" aria-hidden="true"></div>';
   if (cell.kind === 'area') return `<div class="mcell area" title="${plX(cell.areaId)}">${plX(cell.text || cell.areaId)}</div>`;
   if (cell.kind === 'center') return `<div class="mcell center">${cell.text ? plX(cell.text) : '중심 목표<br>미연결'}</div>`;
   if (cell.kind === 'goal') {
     const g = cell.goal;
     const label = g.title ? (g.title.length <= 8 ? plX(g.title) : g.id.slice(-5)) : g.id.slice(-2);
-    return `<button class="mcell goal" type="button" data-goal="${plX(g.id)}" title="${plX(g.id)} · 상세 보기">${label}<span class="dot"></span></button>`;
+    return `<button class="mcell goal" type="button" data-goal="${plX(g.id)}" aria-label="목표 ${plX(g.id)} 상세" title="${plX(g.id)} · 상세 보기">${label}<span class="dot"></span></button>`;
   }
-  return `<div class="mcell">${String(cell.slot).padStart(2, '0')}<span class="dot"></span></div>`;
+  return `<div class="mcell">${plPad2(cell.slot)}<span class="dot"></span></div>`;
 }
 
 function plMandalartHTML(ds, vm) {
@@ -3891,49 +4366,71 @@ function plMandalartHTML(ds, vm) {
       <span><i style="background:var(--sagel)"></i>중심 목표</span>
       <span><i style="background:var(--sagem);border-color:var(--sagem)"></i>연결 시 상태 점</span>
     </div>
-    <p class="pl-note">목표를 누르면 상세가 열립니다. 지금은 모두 <b>미측정</b>이고 목표 제목·목표값·실적은 승인된 비공개 데이터가 연결된 뒤에만 표시합니다. 연도를 바꾸면 같은 구조에 데이터만 추가하면 됩니다.</p>`;
+    <p class="pl-note">목표를 누르면 상세가 열립니다. 지금은 모두 <b>미측정</b>이고 목표 제목·목표값·실적은 승인된 비공개 데이터가 연결된 뒤에만 표시합니다. 공개 화면에는 담당자·실행자·측정 방식도 내보내지 않습니다.</p>`;
 }
 
 function plLifeHTML(ds, vm) {
   const o = vm.overall || {};
   const g = vm.growth || {};
+  const gs = plGrowthState(g);
   const periods = plPeriods();
-  const rows = vm.areas.map(a => `<div class="pl-row"><span class="id">${plX(a.id)}</span><span>${plX(a.title || '영역 제목 미연결')}</span><span class="st">목표 ${a.goalCount} · 미측정</span></div>`).join('');
+  const measured = Number(o.measuredGoals || 0);
+  const eligible = Number(o.eligibleGoals || 64);
+  const progress = measured ? `${measured}/${eligible}` : '기록 없음';
+  const rows = vm.areas.map(a => `<div class="pl-row"><span class="id">${plX(a.id)}</span><span>${plX(a.title || '영역 제목 미연결')}</span><span class="st">${a.progress == null ? '목표 ' + a.goalCount + ' · 미측정' : '달성 ' + a.progress + '%'}</span></div>`).join('');
+  const weekNote = PL_STATE.periodType === 'week' ? `ISO ${plIsoWeeks(PL_STATE.year)}주` : '분기 · 월 · 주';
   return `
     <div class="pl-sums">
       <div class="pl-sum"><b>${o.score == null ? '—' : o.score + '%'}</b><span>${PL_STATE.year} 종합 달성률</span></div>
-      <div class="pl-sum"><b>${o.measuredGoals === 0 || o.coverage == null ? '—' : o.coverage + '%'}</b><span>측정률</span></div>
-      <div class="pl-sum"><b>Lv ${g.level || 1}</b><span>성장 단계 · ${g.verified ? '검증' : '제안값'}</span></div>
-      <div class="pl-sum"><b>${vm.demo ? '합성' : '미연결'}</b><span>데이터 상태</span></div>
+      <div class="pl-sum"><b>${measured === 0 || o.coverage == null ? '—' : o.coverage + '%'}</b><span>측정률</span></div>
+      <div class="pl-sum"><b>Lv ${g.level || 1}${g.verified ? '' : ' <em class="pl-tag">미검증</em>'}</b><span>성장 단계 · ${plX(gs.label)}</span></div>
+      <div class="pl-sum"><b>${progress}</b><span>실제 진행</span></div>
     </div>
+    <div class="pl-flag"><b>성장 단계 구분</b> Lv ${g.level || 1}은 ${plX(gs.detail)} 실제 진행은 위의 <b>측정 목표 ${measured}/${eligible}</b>로 따로 표시합니다.</div>
     <div class="pl-h">기간 선택 <span class="num">연도 · 분기 · 월 · 주</span></div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <select id="plYear" class="pl-select" aria-label="연도">${PL_YEARS.map(y => `<option value="${y}"${y === PL_STATE.year ? ' selected' : ''}>${y}년</option>`).join('')}</select>
+    <div class="pl-filter">
+      <select id="plYear" class="pl-select" aria-label="연도">${plYears().map(y => `<option value="${y}"${y === PL_STATE.year ? ' selected' : ''}>${y}년</option>`).join('')}</select>
       <span class="pl-seg">${[['quarter', '분기'], ['month', '월'], ['week', '주']].map(([k, l]) => `<button type="button" data-plperiod="${k}" class="${PL_STATE.periodType === k ? 'is-on' : ''}">${l}</button>`).join('')}</span>
-      <span class="pl-chip">${plX(PL_STATE.periodKey || '기간 미선택')}</span>
+      <span class="pl-chip">${plX(PL_STATE.periodKey || weekNote)}</span>
     </div>
-    <div class="pl-periods">${periods.map(p => `<button type="button" class="pl-period${p.key === PL_STATE.periodKey ? ' is-on' : ''}" data-plkey="${plX(p.key)}">${plX(p.label)}</button>`).join('')}</div>
-    <p class="pl-note">고른 기간의 계획·실적은 KPI 계층이 연결된 뒤 표시합니다. 지금은 기간만 고를 수 있고 값은 비워 둡니다.</p>
+    <div class="pl-periods${PL_STATE.periodType === 'week' ? ' is-weeks' : ''}">${periods.map(p => `<button type="button" class="pl-period${p.key === PL_STATE.periodKey ? ' is-on' : ''}" data-plkey="${plX(p.key)}">${plX(p.label)}</button>`).join('')}</div>
+    <p class="pl-note">고른 기간의 계획·실적은 KPI 계층이 연결된 뒤 표시합니다. 지금은 기간만 고를 수 있고 값은 비워 둡니다. 주차는 ISO 기준이라 해에 따라 53주까지 있습니다(올해 ${plIsoWeeks(PL_STATE.year)}주).</p>
     <div class="pl-h">8개 영역 <span class="num">${vm.areas.length}</span></div>
     <div class="pl-rows">${rows}</div>
     <p class="pl-note">영역 제목은 승인 데이터 연결 전까지 표시하지 않습니다. 공개 화면에는 ID와 개수만 남깁니다.</p>`;
 }
 
+/* 장기 로드맵(연도)과 월별 실행계획을 분리해서 보여 준다 */
 function plBucketHTML(ds, vm) {
-  const buckets = ds.buckets.map(b => `<div class="pl-bucket" title="${plX(b.id)}">${plX(b.id)}</div>`).join('');
+  const years = plRoadmapYears(ds);
+  const yearCards = years.map(y => `
+    <button type="button" class="pl-year${y.year === PL_STATE.year ? ' is-on' : ''}" data-plyear="${y.year}" aria-pressed="${y.year === PL_STATE.year}">
+      <b>${y.year}</b>
+      <span class="ph">${y.stage ? plX(y.stage) : '단계 미연결'}</span>
+      <span class="sm">${y.summary ? plX(y.summary) : '승인 로드맵 데이터 없음'}</span>
+      <i>${y.goals ? '목표 ' + y.goals : '목표 구조 64'} · 분기 ${y.quarters}</i>
+    </button>`).join('');
   const months = Array.from({ length: 12 }, (_, i) => `<div class="pl-month"><b>${i + 1}월</b><span>계획 미연결</span></div>`).join('');
+  const buckets = ds.buckets.map(b => `<div class="pl-bucket" title="${plX(b.id)}">${plX(b.id)}</div>`).join('');
   return `
-    <div class="pl-bar"><span class="pl-chip on">${PL_STATE.year}</span><span class="pl-chip">버킷 ${ds.buckets.length}</span><span class="pl-chip ${vm.demo ? 'warn' : ''}">${vm.demo ? '합성 데모' : '미연결'}</span></div>
+    <div class="pl-bar"><span class="pl-chip on">${PL_STATE.year}</span><span class="pl-chip">버킷 ${ds.buckets.length}</span><span class="pl-chip ${vm.demo ? 'warn' : ''}">${vm.demo ? '합성 데모' : '미연결'}</span><span class="pl-chip">${years[0].year}–${years[years.length - 1].year}</span></div>
+    <div class="pl-h">장기 로드맵 <span class="num">${years[0].year}–${years[years.length - 1].year} · ${years.length}년</span></div>
+    <div class="pl-years">${yearCards}</div>
+    <p class="pl-note">연도를 누르면 그 해의 <b>월별 실행계획</b>으로 바뀝니다. 연도별 단계·요약은 승인된 로드맵 데이터가 연결되면 채워집니다.</p>
+    <div class="pl-h">${PL_STATE.year}년 월별 실행계획 <span class="num">12개월</span></div>
+    <div class="pl-months">${months}</div>
+    <p class="pl-note">월별 실행계획은 장기 로드맵과 분리합니다. 로드맵 승인 전에는 월 카드만 두고 값을 만들지 않습니다.</p>
     <div class="pl-h">버킷리스트 <span class="num">B01–B40</span></div>
     <div class="pl-buckets">${buckets}</div>
-    <p class="pl-note">버킷 제목과 목표 연결은 승인 데이터가 들어오면 같은 자리에 표시됩니다.</p>
-    <div class="pl-h">장기 로드맵 <span class="num">12개월</span></div>
-    <div class="pl-months">${months}</div>
-    <p class="pl-note">로드맵 승인 전에는 월별 카드만 두고 값은 만들지 않습니다.</p>`;
+    <p class="pl-note">버킷 제목과 목표 연결은 승인 데이터가 들어오면 같은 자리에 표시됩니다.</p>`;
 }
 
 function plGrowthHTML(ds, vm) {
   const g = vm.growth || {};
+  const gs = plGrowthState(g);
+  const o = vm.overall || {};
+  const measured = Number(o.measuredGoals || 0);
+  const eligible = Number(o.eligibleGoals || 64);
   const api = sysApi();
   const snap = api ? api.officeSnapshot() : null;
   const demo = Boolean(snap && snap.status === 'demo');
@@ -3942,11 +4439,12 @@ function plGrowthHTML(ds, vm) {
     : '<div class="pl-empty">성취 기록은 Office 활동 로그가 연결된 뒤 표시됩니다. 3D 캐릭터 연출 행동은 실적으로 기록하지 않습니다.</div>';
   return `
     <div class="pl-sums">
-      <div class="pl-sum"><b>Lv ${g.level || 1}</b><span>성장 단계</span></div>
+      <div class="pl-sum"><b>Lv ${g.level || 1}</b><span>성장 단계 · ${plX(gs.label)}</span></div>
       <div class="pl-sum"><b>${g.basis === 'structure_only' ? '구조만' : plX(g.basis || '—')}</b><span>산정 근거</span></div>
       <div class="pl-sum"><b>${g.verified ? '검증' : '미검증'}</b><span>성장 레벨 상태</span></div>
-      <div class="pl-sum"><b>${vm.overall && vm.overall.complete ? '완료' : '진행 중'}</b><span>${PL_STATE.year} 목표</span></div>
+      <div class="pl-sum"><b>${measured ? measured + '/' + eligible : '기록 없음'}</b><span>실제 진행(측정 목표)</span></div>
     </div>
+    <div class="pl-flag"><b>미검증과 실제 진행</b> ${plX(gs.detail)} 검증된 업무·발행·목표 기록이 쌓이면 같은 화면에서 '검증됨'으로 바뀝니다.</div>
     <div class="pl-h">성취 기록 <span class="num">최근</span></div>
     <div class="pl-rows">${items}</div>
     <p class="pl-note">검증된 업무·발행·목표 기록만 성취로 셉니다. 미연결 상태에서는 빈 화면 대신 연결 상태를 안내합니다.</p>`;
@@ -3967,7 +4465,7 @@ function renderPlanner() {
       <div class="pl-head">
         <span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${PL_GRID_ICON}</svg></span>
         <div><h2>Life Planner · ${PL_STATE.year} 만다라트</h2><p>8영역 64목표 구조 · ${plDemo() ? '합성 데모 · 실제 실적 아님' : '공개 모드 · 실제 값 미연결'}</p></div>
-        <button class="pl-x" type="button" id="plClose" aria-label="닫기">✕</button>
+        <button class="pl-x" type="button" id="plClose" aria-label="닫기"><span aria-hidden="true">✕</span><b>닫기</b></button>
       </div>
       <div class="pl-tabs">${PL_TABS.map(t => `<button class="pl-tab ${t.id === tab ? 'is-on' : ''}" type="button" data-pltab="${t.id}">${t.label}</button>`).join('')}</div>
       <div class="pl-body">${body}</div>
@@ -3993,9 +4491,14 @@ function bindPlanner() {
     PL_STATE.periodKey = b.dataset.plkey;
     renderPlanner();
   }));
+  root.querySelectorAll('[data-plyear]').forEach(b => b.addEventListener('click', () => {
+    PL_STATE.year = Number(b.dataset.plyear) || PL_BASE_YEAR;
+    PL_STATE.periodKey = null;
+    renderPlanner();
+  }));
   const year = root.querySelector('#plYear');
   if (year) year.addEventListener('change', () => {
-    PL_STATE.year = Number(year.value) || 2027;
+    PL_STATE.year = Number(year.value) || PL_BASE_YEAR;
     PL_STATE.periodKey = null;
     renderPlanner();
   });
@@ -4023,13 +4526,18 @@ function openGoalDetail(goalId) {
   if (!goal) return;
   const area = ds.areas[goal.area - 1];
   const demo = plDemo();
+  /* 공개 모드: 담당자·실행자·측정 방식·단위를 모달에 넣지 않는다(비공개 메타데이터). */
+  const note = demo && goal.owner
+    ? `담당 ${plX(goal.owner)} · 실행 ${plX(goal.executor)} · 측정 ${plX(goal.method)} · 단위 ${plX(goal.unit)} · 합성 데모 값(실적 아님)`
+    : '공개 모드 — 담당자·실행자·측정 방식·목표값은 비공개 데이터가 연결된 뒤에만 표시합니다.';
+  const body = demo && goal.title
+    ? `목표명: <b>${plX(goal.title)}</b><br>상태: 미측정 · 목표값 — · 실적 —`
+    : '목표명: <b>비공개</b> · 상태: 미측정 · 목표값 — · 실적 —<br>승인된 비공개 데이터가 연결되면 제목과 수치가 이 자리에 표시됩니다.';
   openModal({
     title: `목표 ${goal.id}`,
-    sub: `${PL_STATE.year} 만다라트 · ${area ? (area.title || area.id) : '영역'} · 슬롯 ${String(goal.slot).padStart(2, '0')}`,
-    body: goal.title
-      ? `목표명: <b>${plX(goal.title)}</b><br>상태: 미측정 · 목표값 — · 실적 —`
-      : '목표명: <b>비공개</b> · 상태: 미측정 · 목표값 — · 실적 —<br>승인된 비공개 데이터가 연결되면 제목과 수치가 이 자리에 표시됩니다.',
-    note: `방법 ${plX(goal.method)} · 담당 ${plX(goal.owner)} · 실행 ${plX(goal.executor)} · 단위 ${plX(goal.unit)}${demo ? ' · 합성 데모 값(실적 아님)' : ''}`,
+    sub: `${PL_STATE.year} 만다라트 · ${area ? (area.title || area.id) : '영역'} · 슬롯 ${plPad2(goal.slot)}`,
+    body,
+    note,
     actions: [{ label: '닫기', kind: 'primary' }]
   });
 }
@@ -4274,6 +4782,9 @@ function zoomBy(f) {
 }
 function cancelFlightSoon() { /* 비행 중 컨트롤은 도착 후 다시 켠다 */ }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
+document.querySelectorAll('[data-close-sheet]').forEach(b => {
+  b.addEventListener('click', closeSheets);
+});
 el('mobilebar').querySelectorAll('[data-sheet]').forEach(b => {
   b.addEventListener('click', () => {
     const side = b.dataset.sheet;
@@ -4344,25 +4855,25 @@ const TIME_PRESETS = {
     fill: { color: 0xC9D3F0, intensity: 0.16 },
     sky: { top: 0xD9C3C8, mid: 0xFBDCC4, bot: 0xEFCBA8 },
     fog: { color: 0xF2D9C4, near: 110, far: 290 },
-    exposure: 1.02,
-    lamp: 0.95,
+    exposure: 1.04,
+    lamp: 1.18,
     interior: 0.55,
     window: 0.7,
     env: 0.85
   },
   NIGHT: {
     label: '밤',
-    sun: { color: 0xAFC3E8, intensity: 0.55, dir: [-0.35, 0.72, -0.55] },
-    hemi: { sky: 0x2E3A55, ground: 0x2A2C2A, intensity: 0.22 },
-    amb: 0.05,
-    fill: { color: 0x8FA6CE, intensity: 0.1 },
-    sky: { top: 0x1C2740, mid: 0x2B3A57, bot: 0x333F55 },
-    fog: { color: 0x2A3550, near: 90, far: 260 },
-    exposure: 1.05,
-    lamp: 1.35,
+    sun: { color: 0xA9BFE8, intensity: 0.42, dir: [-0.35, 0.72, -0.55] },
+    hemi: { sky: 0x24304C, ground: 0x23262A, intensity: 0.19 },
+    amb: 0.04,
+    fill: { color: 0x7F98C8, intensity: 0.09 },
+    sky: { top: 0x131C33, mid: 0x24324C, bot: 0x2C3648 },
+    fog: { color: 0x22304A, near: 82, far: 245 },
+    exposure: 1.14,
+    lamp: 1.85,
     interior: 1.0,
     window: 1.0,
-    env: 0.55
+    env: 0.5
   }
 };
 
@@ -4405,7 +4916,7 @@ function applyTimePreset(name, opts = {}) {
   /* 밤에는 창이 은은하게 밝아진다(실내 조명 대체, 광원 추가 없음) */
   if (_glassMat) {
     _glassMat.emissive.setHex(0xFFD9A0);
-    _glassMat.emissiveIntensity = 0.04 + T.interior * 0.55;
+    _glassMat.emissiveIntensity = 0.04 + T.interior * 0.62;
   }
   syncFamilyMaterials();
   INTERIOR_LEVEL = T.interior;
@@ -4451,8 +4962,8 @@ function applyEnvIntensity(k) {
 /* ---------- S0-15 품질 프리셋 3단 ---------- */
 const QUALITY = {
   low:    { label: '낮음', dpr: 1.0, shadow: 1024, frustum: 22, cs: 0.55, interior: 1, aa: false },
-  medium: { label: '보통', dpr: 1.5, shadow: 1536, frustum: 20, cs: 1.0, interior: 2, aa: true },
-  high:   { label: '높음', dpr: 1.7, shadow: 2048, frustum: 18, cs: 1.0, interior: 2, aa: true }
+  medium: { label: '보통', dpr: 1.5, shadow: 1536, frustum: 20, cs: 1.0, interior: 3, aa: true },
+  high:   { label: '높음', dpr: 1.7, shadow: 2048, frustum: 18, cs: 1.0, interior: 3, aa: true }
 };
 function applyQuality(name, opts = {}) {
   const Q = QUALITY[name] ? name : 'medium';
@@ -4493,7 +5004,7 @@ function applyShadowFocus() {
 let INTERIOR_LEVEL = 0;
 const interior = { group: new THREE.Group(), lights: [] };
 world.add(interior.group);
-for (let i = 0; i < 2; i++) {
+for (let i = 0; i < 3; i++) {
   const L = new THREE.PointLight(0xFFD7A3, 0, 12, 2);
   L.castShadow = false;
   L.name = 'interior-light-' + i;
@@ -4508,13 +5019,15 @@ function updateInteriorLights() {
   const list = interior.lights;
   const spots = [
     { x: -b.w * 0.16, y: 2.05, z: -b.d * 0.10 },
-    { x: b.w * 0.16, y: b.H > 4 ? 2.85 : 2.2, z: b.d * 0.06 }
+    { x: b.w * 0.16, y: b.H > 4 ? 2.85 : 2.2, z: b.d * 0.06 },
+    { x: 0, y: 1.95, z: b.d * 0.34 }
   ];
   list.forEach((L, i) => {
     const s = spots[i % spots.length];
     L.position.set(s.x, s.y, s.z);
-    L.intensity = INTERIOR_LEVEL * (i === 0 ? 9 : 7);
-    L.color.set(S0.timePreset === 'NIGHT' ? 0xFFD08A : 0xFFE3BE);
+    L.intensity = INTERIOR_LEVEL * [13, 10, 8][i % 3];
+    L.color.set(S0.timePreset === 'NIGHT' ? 0xFFC77A : 0xFFE3BE);
+    L.distance = i === 2 ? 9 : 12;
   });
 }
 
@@ -5111,13 +5624,24 @@ const ACTOR_ROUTINE = {
 const ACTORS = [];
 let actorsVisible = true;
 
+/* 직무별 복장·소품·동물 특징 — 색과 실루엣으로 한눈에 구분되게 한다 */
+const ACTOR_LOOK = {
+  gomdeng: { kind: 'bear', outfit: 'suit', tie: 0x2C2620, badge: 0xD9A05B, scale: 1.07, prop: null },
+  mungchi: { kind: 'rabbit', outfit: 'vest', tie: null, badge: 0xB7A6EA, scale: 1.02, prop: 'clipboard' },
+  chati:   { kind: 'cat', outfit: 'blazer', tie: 0x2E5C8A, badge: 0x8FC0EE, scale: 1.0, prop: 'tablet', glasses: true },
+  kkoomi:  { kind: 'dog', outfit: 'apron', tie: null, badge: 0xE8A6B8, scale: 0.94, prop: 'camera' },
+  porori:  { kind: 'squirrel', outfit: 'satchel', tie: null, badge: 0x9CC082, scale: 0.93, prop: 'notebook' },
+  buffett: { kind: 'owl', outfit: 'jacket', tie: 0x8E2F3A, badge: 0x8FB0E8, scale: 0.99, prop: 'chart', glasses: true }
+};
 function makeActorMesh(staff) {
   const base = new THREE.Color(staff.color);
   const light = base.clone().lerp(new THREE.Color(0xffffff), 0.42);
   const deep = base.clone().lerp(new THREE.Color(0x2A2018), 0.42);
   const skin = new THREE.Color(0xF6E2CE);
   const ink = new THREE.Color(0x2A241E);
-  const parts = [];
+  const look = ACTOR_LOOK[staff.id] || { kind: 'none', outfit: 'suit', badge: staff.color, scale: 1, prop: null };
+  const cloth = new THREE.Color(look.tie != null ? 0xFFFFFF : 0xFFFFFF);
+  const part = [];
   const add = (geo, color, p = {}) => {
     const m = new THREE.Matrix4().compose(
       new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0),
@@ -5127,7 +5651,7 @@ function makeActorMesh(staff) {
     const g = geo.clone().applyMatrix4(m);
     bakeVertexColor(g, color);
     ensureIndexed(g);
-    parts.push(g);
+    part.push(g);
     geo.dispose();
   };
   /* 다리 · 발 */
@@ -5138,6 +5662,24 @@ function makeActorMesh(staff) {
   /* 몸통 · 배 패치 */
   add(rboxGeo(0.36, 0.42, 0.3, 0.12, 3), base, { y: 0.52 });
   add(rboxGeo(0.2, 0.2, 0.03, 0.06, 2), light, { y: 0.5, z: 0.152 });
+  /* 복장 — 직무별 */
+  if (look.outfit === 'suit' || look.outfit === 'blazer' || look.outfit === 'jacket') {
+    const coat = deep.clone().lerp(new THREE.Color(0x2B2622), 0.45);
+    add(rboxGeo(0.4, 0.4, 0.34, 0.09, 3), coat, { y: 0.5, z: -0.02 });
+    add(rboxGeo(0.34, 0.2, 0.03, 0.05, 2), light, { y: 0.6, z: 0.17 });
+    add(rboxGeo(0.12, 0.16, 0.02, 0.03, 2), new THREE.Color(look.tie != null ? look.tie : 0x3A332C), { y: 0.55, z: 0.19 });
+    add(rboxGeo(0.09, 0.05, 0.02, 0.02), new THREE.Color(look.badge), { x: -0.11, y: 0.68, z: 0.185 });
+  } else if (look.outfit === 'vest') {
+    add(rboxGeo(0.3, 0.34, 0.05, 0.04, 2), deep, { y: 0.52, z: 0.13 });
+    add(rboxGeo(0.05, 0.26, 0.04, 0.02), new THREE.Color(look.badge), { x: -0.1, y: 0.56, z: 0.17 });
+    add(rboxGeo(0.09, 0.05, 0.02, 0.02), new THREE.Color(look.badge), { x: 0.1, y: 0.68, z: 0.185 });
+  } else if (look.outfit === 'apron') {
+    add(rboxGeo(0.32, 0.34, 0.04, 0.03, 2), light, { y: 0.46, z: 0.14 });
+    add(rboxGeo(0.34, 0.05, 0.05, 0.02), deep, { y: 0.64, z: 0.13 });
+    add(rboxGeo(0.09, 0.05, 0.02, 0.02), new THREE.Color(look.badge), { x: -0.11, y: 0.68, z: 0.185 });
+  } else {
+    add(rboxGeo(0.09, 0.05, 0.02, 0.02), new THREE.Color(look.badge), { x: -0.11, y: 0.68, z: 0.185 });
+  }
   /* 팔 */
   add(rboxGeo(0.09, 0.28, 0.1, 0.04, 2), base, { x: -0.21, y: 0.53, rz: 0.14 });
   add(rboxGeo(0.09, 0.28, 0.1, 0.04, 2), base, { x: 0.21, y: 0.53, rz: -0.14 });
@@ -5145,20 +5687,85 @@ function makeActorMesh(staff) {
   add(new THREE.CylinderGeometry(0.07, 0.08, 0.08, 10), skin, { y: 0.75 });
   add(new THREE.SphereGeometry(0.185, 20, 16), base, { y: 0.9 });
   add(new THREE.SphereGeometry(0.115, 18, 14), skin, { y: 0.865, z: 0.115, sy: 0.86 });
-  /* 귀 */
-  add(new THREE.SphereGeometry(0.062, 12, 10), deep, { x: -0.145, y: 1.055, z: -0.01, sy: 1.15 });
-  add(new THREE.SphereGeometry(0.062, 12, 10), deep, { x: 0.145, y: 1.055, z: -0.01, sy: 1.15 });
   /* 눈 · 코 */
   add(new THREE.SphereGeometry(0.026, 10, 8), ink, { x: -0.066, y: 0.925, z: 0.155 });
   add(new THREE.SphereGeometry(0.026, 10, 8), ink, { x: 0.066, y: 0.925, z: 0.155 });
   add(new THREE.SphereGeometry(0.022, 8, 8), deep, { y: 0.888, z: 0.2 });
+  /* 동물 귀 · 꼬리 — 직무별 실루엣 */
+  if (look.kind === 'bear') {
+    add(new THREE.SphereGeometry(0.062, 12, 10), deep, { x: -0.145, y: 1.055, z: -0.01, sy: 1.1 });
+    add(new THREE.SphereGeometry(0.062, 12, 10), deep, { x: 0.145, y: 1.055, z: -0.01, sy: 1.1 });
+    add(new THREE.SphereGeometry(0.032, 8, 6), skin, { x: -0.145, y: 1.05, z: 0.03 });
+    add(new THREE.SphereGeometry(0.032, 8, 6), skin, { x: 0.145, y: 1.05, z: 0.03 });
+  } else if (look.kind === 'rabbit') {
+    add(rboxGeo(0.07, 0.3, 0.05, 0.03), base, { x: -0.075, y: 1.16, z: -0.02, rz: 0.14 });
+    add(rboxGeo(0.07, 0.3, 0.05, 0.03), base, { x: 0.075, y: 1.16, z: -0.02, rz: -0.14 });
+    add(rboxGeo(0.035, 0.2, 0.02, 0.02), light, { x: -0.075, y: 1.17, z: 0.012, rz: 0.14 });
+    add(rboxGeo(0.035, 0.2, 0.02, 0.02), light, { x: 0.075, y: 1.17, z: 0.012, rz: -0.14 });
+    add(new THREE.SphereGeometry(0.07, 10, 8), light, { y: 0.76, z: -0.19 });
+  } else if (look.kind === 'dog') {
+    add(new THREE.SphereGeometry(0.07, 10, 8), deep, { x: -0.17, y: 0.96, z: 0, sy: 1.6, sx: 0.7 });
+    add(new THREE.SphereGeometry(0.07, 10, 8), deep, { x: 0.17, y: 0.96, z: 0, sy: 1.6, sx: 0.7 });
+    add(new THREE.SphereGeometry(0.05, 10, 8), light, { y: 0.86, z: 0.2, sz: 0.6 });
+    add(new THREE.SphereGeometry(0.05, 8, 6), base, { y: 0.72, z: -0.19, sy: 1.4 });
+  } else if (look.kind === 'squirrel') {
+    add(new THREE.ConeGeometry(0.06, 0.14, 6), deep, { x: -0.1, y: 1.08, z: -0.01, rz: 0.18 });
+    add(new THREE.ConeGeometry(0.06, 0.14, 6), deep, { x: 0.1, y: 1.08, z: -0.01, rz: -0.18 });
+    [[0.06, 0.7, -0.24], [0.08, 0.82, -0.3], [0.08, 0.94, -0.33], [0.06, 1.04, -0.3]].forEach(([r, y, z], i) => {
+      add(new THREE.SphereGeometry(r, 8, 6), i % 2 ? light : base, { y, z, sx: 1.15, sy: 1.1 });
+    });
+  } else if (look.kind === 'cat') {
+    add(new THREE.ConeGeometry(0.065, 0.15, 5), base, { x: -0.1, y: 1.07, z: -0.01, rz: 0.1 });
+    add(new THREE.ConeGeometry(0.065, 0.15, 5), base, { x: 0.1, y: 1.07, z: -0.01, rz: -0.1 });
+    add(new THREE.SphereGeometry(0.055, 8, 6), light, { y: 0.87, z: 0.2, sz: 0.6 });
+    add(new THREE.CylinderGeometry(0.03, 0.02, 0.014, 8), deep, { y: 0.885, z: 0.215 });
+  } else if (look.kind === 'owl') {
+    add(new THREE.ConeGeometry(0.05, 0.12, 5), deep, { x: -0.09, y: 1.09, z: -0.01, rz: 0.24 });
+    add(new THREE.ConeGeometry(0.05, 0.12, 5), deep, { x: 0.09, y: 1.09, z: -0.01, rz: -0.24 });
+    add(new THREE.SphereGeometry(0.045, 8, 6), light, { x: -0.06, y: 0.87, z: 0.165, sx: 1.1 });
+    add(new THREE.SphereGeometry(0.045, 8, 6), light, { x: 0.06, y: 0.87, z: 0.165, sx: 1.1 });
+  }
+  /* 안경 */
+  if (look.glasses) {
+    add(new THREE.TorusGeometry(0.05, 0.012, 5, 14), ink, { x: -0.066, y: 0.928, z: 0.172 });
+    add(new THREE.TorusGeometry(0.05, 0.012, 5, 14), ink, { x: 0.066, y: 0.928, z: 0.172 });
+    add(new THREE.BoxGeometry(0.04, 0.012, 0.012), ink, { y: 0.93, z: 0.174 });
+  }
+  /* 직무 소품 */
+  if (look.prop === 'clipboard') {
+    add(rboxGeo(0.2, 0.26, 0.03, 0.015), new THREE.Color(0xF6EEE0), { x: -0.3, y: 0.5, z: 0.08, rz: 0.16 });
+    add(rboxGeo(0.16, 0.04, 0.035, 0.01), new THREE.Color(0x9AA3AA), { x: -0.3, y: 0.62, z: 0.08, rz: 0.16 });
+  } else if (look.prop === 'tablet') {
+    add(rboxGeo(0.22, 0.16, 0.02, 0.012), new THREE.Color(0x2B3238), { x: 0.29, y: 0.52, z: 0.1, rz: -0.3 });
+    add(rboxGeo(0.18, 0.12, 0.01, 0.008), new THREE.Color(0x86DDF0), { x: 0.29, y: 0.52, z: 0.115, rz: -0.3 });
+  } else if (look.prop === 'camera') {
+    add(rboxGeo(0.14, 0.1, 0.08, 0.02), new THREE.Color(0x3C434A), { y: 0.62, z: 0.17 });
+    add(new THREE.CylinderGeometry(0.045, 0.05, 0.06, 12), new THREE.Color(0x22282D), { y: 0.62, z: 0.22, rx: Math.PI / 2 });
+    add(new THREE.CylinderGeometry(0.032, 0.032, 0.012, 12), new THREE.Color(0x8FD8E8), { y: 0.62, z: 0.25, rx: Math.PI / 2 });
+    add(rboxGeo(0.32, 0.05, 0.04, 0.02), deep, { y: 0.66, z: 0.02 });
+  } else if (look.prop === 'notebook') {
+    add(rboxGeo(0.18, 0.24, 0.02, 0.01), new THREE.Color(0xF3E9D6), { x: -0.27, y: 0.5, z: 0.09, rz: 0.2 });
+    add(rboxGeo(0.02, 0.24, 0.026, 0.008), new THREE.Color(0x7C5334), { x: -0.35, y: 0.5, z: 0.09, rz: 0.2 });
+    add(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), new THREE.Color(0xD9A05B), { x: -0.2, y: 0.53, z: 0.11, rz: 0.5 });
+  } else if (look.prop === 'chart') {
+    add(rboxGeo(0.26, 0.18, 0.02, 0.01), new THREE.Color(0x2B3238), { x: -0.3, y: 0.52, z: 0.1, rz: 0.14 });
+    add(rboxGeo(0.2, 0.12, 0.01, 0.008), new THREE.Color(0xF6EEE0), { x: -0.3, y: 0.52, z: 0.115, rz: 0.14 });
+    add(rboxGeo(0.02, 0.08, 0.012, 0.006), new THREE.Color(0x3D6FD0), { x: -0.35, y: 0.5, z: 0.125, rz: 0.14 });
+    add(rboxGeo(0.02, 0.05, 0.012, 0.006), new THREE.Color(0xD9553F), { x: -0.3, y: 0.515, z: 0.125, rz: 0.14 });
+    add(rboxGeo(0.02, 0.1, 0.012, 0.006), new THREE.Color(0x3F9C6B), { x: -0.25, y: 0.49, z: 0.125, rz: 0.14 });
+  }
+  if (look.outfit === 'satchel') {
+    add(new THREE.BoxGeometry(0.05, 0.42, 0.03), new THREE.Color(0x7C5334), { x: -0.02, y: 0.56, z: 0.15, rz: 0.5 });
+    add(rboxGeo(0.2, 0.16, 0.09, 0.03), new THREE.Color(0xB0824F), { x: 0.22, y: 0.4, z: -0.1 });
+  }
   /* 목걸이(소속 표식) */
   add(new THREE.CylinderGeometry(0.155, 0.155, 0.035, 16), deep, { y: 0.72 });
-  const geo = mergeGeometries(parts, false);
-  parts.forEach(g => g.dispose());
+  const geo = mergeGeometries(part, false);
+  part.forEach(g => g.dispose());
   const mesh = new THREE.Mesh(geo, ACTOR_MAT);
   mesh.castShadow = true;
   mesh.receiveShadow = false;
+  mesh.scale.setScalar(look.scale || 1);
   return mesh;
 }
 
