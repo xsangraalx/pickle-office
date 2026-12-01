@@ -466,11 +466,6 @@ a{color:inherit}
   .mcell{font-size:clamp(5px,2.1vw,7px)}
 }
 /* 390px — 독을 두 줄 그리드로: 어떤 항목도 잘리지 않게 */
-/* 태블릿·가로 화면: 독을 내용 폭만큼 가운데로 */
-@media (min-width:541px) and (max-width:900px){
-  #dock{left:50%;right:auto;width:auto;max-width:calc(100% - 16px);transform:translateX(-50%)}
-  .dock-in{padding:5px 10px;overflow:visible}
-}
 @media (max-width:540px){
   :root{--dock:64px}
   #dock{padding:0 8px}
@@ -737,6 +732,11 @@ a{color:inherit}
  #app.board-open .stage-tools{right:calc(min(430px,46vw) + 44px)}
 }
 @media(min-width:901px) and (max-width:1240px){#app.show-right .stage-tools{right:352px}}
+/* 태블릿·가로 화면: 독을 내용 폭만큼 가운데로 */
+@media (min-width:541px) and (max-width:900px){
+  #dock{left:50%;right:auto;width:auto;max-width:calc(100% - 16px);transform:translateX(-50%)}
+  .dock-in{padding:5px 10px;overflow:visible}
+}
 </style>
 </head>
 <body>
