@@ -1563,16 +1563,16 @@ for (let i = 0; i < 4; i++) {
   const bx = Math.sin(a) * 31.5, bz = Math.cos(a) * 31.5;
   for (let i = 0; i < 7; i++) {
     const off = -1.35 + i * 0.45;
-    batchEnvironment.add(new THREE.BoxGeometry(0.4, 0.08, 2.5), i % 2 ? OAKM() : OAKLM(), {
+    batchEnvironment.add(new THREE.BoxGeometry(0.4, 0.08, 2.5), i % 2 ? WOOD() : WOODL(), {
       x: bx + Math.cos(a) * off, y: GROUND_Y + 0.16, z: bz - Math.sin(a) * off, ry: a
     });
   }
   [-1, 1].forEach(sg => {
-    batchEnvironment.add(new THREE.BoxGeometry(0.08, 0.06, 2.6), WALM(), {
+    batchEnvironment.add(new THREE.BoxGeometry(0.08, 0.06, 2.6), WOODD(), {
       x: bx + Math.cos(a) * sg * 1.45, y: GROUND_Y + 0.58, z: bz - Math.sin(a) * sg * 1.45, ry: a
     });
     [-1, 1].forEach(e => {
-      batchEnvironment.add(new THREE.BoxGeometry(0.1, 0.52, 0.1), WALM(), {
+      batchEnvironment.add(new THREE.BoxGeometry(0.1, 0.52, 0.1), WOODD(), {
         x: bx + Math.cos(a) * sg * 1.45 + Math.sin(a) * e * 1.1, y: GROUND_Y + 0.34, z: bz - Math.sin(a) * sg * 1.45 + Math.cos(a) * e * 1.1
       });
     });
