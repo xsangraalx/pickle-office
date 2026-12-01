@@ -29,6 +29,17 @@ import {
   BUCKET_ID_SPEC
 } from "../integration/contract/mapping.mjs";
 import { createAuthLifecycleGate } from "../integration/session/auth-lifecycle.mjs";
+import { createOfficeDataSource, DATA_MODE, LIVE_DATA_APPROVED, syntheticOfficeData } from "./village-office-data.src.js";
+import {
+  ceoBriefing,
+  deadlineCounts,
+  staffBoard,
+  detectBottlenecks,
+  buildInbox,
+  villageStorePlan,
+  visibleSchedule,
+  kstToday
+} from "./village-ceo.src.js";
 
 export { CONTRACT_VERSION, GOAL_ID_SPEC, BUCKET_ID_SPEC };
 
@@ -316,6 +327,19 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
   });
   auth.subscribe(() => { try { notify(); } catch (e) { /* noop */ } });
 
+  /*
+   * CEO WORKSPACE 데이터 — 기존 RTDB `/officeData` 모양을 읽는 레이어.
+   * 기본은 locked(값 없음). `?demo=1` 이면 합성 fixture 로 같은 계산 경로를 통과시킨다.
+   * live(실제 인증·비공개 데이터)는 대표님 승인 전이므로 열지 않는다(LIVE_DATA_APPROVED=false).
+   */
+  const officeSource = createOfficeDataSource({
+    mode: demo ? DATA_MODE.DEMO : DATA_MODE.LOCKED,
+    fixture: demo ? syntheticOfficeData(kstToday(nowMs())) : null,
+    adapter: null,
+    now: nowMs
+  });
+  officeSource.load();
+
   const dataBridge = createVillageDataBridge({
     now: nowMs(),
     connections: {
@@ -587,6 +611,104 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
     }
   }
 
+  /* ---------------- CEO WORKSPACE (W0~W2) ---------------- */
+
+  function officeDataView() {
+    return officeSource.view();
+  }
+
+  function staffIdByName(name) {
+    const view = officeDataView();
+    if (!view) return null;
+    const hit = view.agents.find(a => a.name === name);
+    return hit ? hit.id : null;
+  }
+
+  function approvalItems() {
+    const view = officeDataView();
+    if (!view) return [];
+    return view.approvals.map(a => ({ ...a, status: "pending", staffId: staffIdByName(a.owner) }));
+  }
+
+  function staffBoardView() {
+    const view = officeDataView();
+    if (!view) return null;
+    const agents = view.agents.map(a => ({
+      id: a.id,
+      name: a.name,
+      quotaStatus: a.quota_status,
+      quotaLabel: a.quota_label,
+      reportedStatus: a.status,
+      reportedAt: view.freshness.at
+    }));
+    return staffBoard({
+      agents,
+      tasks: view.tasks,
+      approvals: approvalItems(),
+      blockers: view.blockers,
+      now: nowMs()
+    });
+  }
+
+  function bottleneckView() {
+    const view = officeDataView();
+    const board = staffBoardView();
+    if (!view || !board) return null;
+    return detectBottlenecks(board, { tasks: view.tasks });
+  }
+
+  function ceoBriefingView() {
+    const view = officeDataView();
+    if (!view) return null;
+    return ceoBriefing({
+      schedule: visibleSchedule(view.schedule, view.hiddenKeys),
+      deadlines: view.deadlines,
+      approvals: approvalItems(),
+      blockers: view.blockers,
+      freshness: view.freshness,
+      bottlenecks: bottleneckView()
+    }, nowMs());
+  }
+
+  function deadlineListView({ kind = "all", owner = "all", range = "all" } = {}) {
+    const view = officeDataView();
+    if (!view) return null;
+    const list = view.deadlines.filter(d => {
+      if (kind !== "all" && d.kind !== kind) return false;
+      if (owner !== "all" && d.owner !== owner) return false;
+      if (range === "today" && d.dday !== 0) return false;
+      if (range === "week" && !(d.dday !== null && d.dday >= 0 && d.dday <= 7)) return false;
+      if (range === "over" && !(d.dday !== null && d.dday < 0 && !d.done)) return false;
+      return true;
+    });
+    return { items: list, counts: deadlineCounts(view.deadlines, view.todayISO) };
+  }
+
+  function scheduleView() {
+    const view = officeDataView();
+    if (!view) return null;
+    return visibleSchedule(view.schedule, view.hiddenKeys);
+  }
+
+  function inboxView() {
+    const view = officeDataView();
+    if (!view) return null;
+    const demoSnap = officeSnapshot();
+    return buildInbox({
+      approvals: approvalItems(),
+      blockers: view.blockers,
+      notifications: demoSnap.status === "demo" ? demoSnap.notifications : [],
+      messages: view.messages,
+      nameOf: (id) => ({
+        gomdeng: "곰뎅", chatty: "채티", kkomi: "꼬미", porori: "포로리", mungchi: "뭉치", buffett: "버핏"
+      })[id] || id
+    });
+  }
+
+  function villageStore() {
+    return villageStorePlan();
+  }
+
   function summaryView() {
     if (!demo) {
       return {
@@ -659,6 +781,13 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
       privateTransport: "pending",
       auth: auth.state(),
       lastAuthClear,
+      ceoWorkspace: {
+        dataMode: officeSource.mode,
+        dataStatus: officeSource.status(),
+        liveApproved: LIVE_DATA_APPROVED,
+        freshness: officeDataView() ? officeDataView().freshness : null,
+        store: villageStorePlan()
+      },
       pendingEventTypes: dataBridge.pendingEventTypes()
     };
   }
@@ -688,6 +817,15 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
     officeSnapshot,
     summaryView,
     submitInstruction,
+    /* CEO WORKSPACE — 일정·마감·브리핑·수신함·직원 병목 (데이터 없으면 null) */
+    officeData: officeDataView,
+    schedule: scheduleView,
+    deadlines: deadlineListView,
+    ceoBriefing: ceoBriefingView,
+    inbox: inboxView,
+    staffBoard: staffBoardView,
+    bottlenecks: bottleneckView,
+    villageStore,
     /* 인증 준비 API — 세션을 스스로 만들지 않는다(승인 전 비활성). */
     authState: () => auth.state(),
     onAuthChange: (fn) => auth.subscribe(fn),
@@ -794,6 +932,44 @@ export function runSelfTest() {
   check("data_office_link_uses_guard", () => {
     const link = integration.systemInfo().dataOfficeLink;
     return typeof link.guardVersion === "string" && link.guardVersion.length > 0;
+  });
+  check("ceo_briefing_has_five_lines", () => {
+    const b = integration.ceoBriefing();
+    return Boolean(b) && b.lines.length === 5 && b.lines.every(l => typeof l.value === "string" && l.value !== "");
+  });
+  check("staff_board_covers_eight_state_set", () => {
+    const board = integration.staffBoard();
+    const allowed = ["working", "quota_exhausted", "waiting_dependency", "waiting_approval", "tech_error", "completed", "resting", "unknown"];
+    return Boolean(board) && board.length === 5 && board.every(s => allowed.includes(s.state));
+  });
+  check("staff_board_marks_no_fake_tokens", () => {
+    const board = integration.staffBoard();
+    return board.every(s => s.quota.tokenBalance === null);
+  });
+  check("bottlenecks_detected_with_suggestion", () => {
+    const b = integration.bottlenecks();
+    return Boolean(b) && b.count >= 2 && b.items.every(i => typeof i.suggestion === "string");
+  });
+  check("schedule_merges_deadlines_without_calendar_write", () => {
+    const s = integration.schedule();
+    const withDeadline = s.days.some(d => (d.deadlineCount || 0) > 0);
+    const emptyDayOk = s.days.every(d => Array.isArray(d.events));
+    return withDeadline && emptyDayOk;
+  });
+  check("inbox_unifies_sources", () => {
+    const inbox = integration.inbox();
+    const sources = new Set(inbox.items.map(i => i.source));
+    return inbox.count > 0 && sources.has("approval") && sources.has("blocker");
+  });
+  check("village_store_write_disabled", () => {
+    const plan = integration.villageStore();
+    return plan.path === "/village" && plan.writeEnabled === false && plan.readOnly === "/officeData";
+  });
+  check("public_mode_has_no_ceo_values", () => {
+    const publicOnly = createVillageIntegration({ demo: false });
+    const out = publicOnly.ceoBriefing() === null && publicOnly.staffBoard() === null && publicOnly.schedule() === null;
+    publicOnly.dispose();
+    return out;
   });
 
   integration.dispose();
