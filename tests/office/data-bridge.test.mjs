@@ -3,7 +3,9 @@
  * 합성 데이터만 사용한다. 네트워크·저장 없음.
  *
  * 계약 경계(contracts/README.md) 중 Data 부분을 확인한다.
- *  - interface version 불일치·연결 상태 오류는 이전 정상 상태를 덮지 않는다.
+ *  - interface version 불일치·연결 상태 형식 오류는 이전 정상 상태를 덮지 않는다.
+ *  - GAP1: 생산자가 보고한 error 연결 상태는 보존되어 뷰에 드러난다.
+ *  - GAP2: 금액 지표의 음수(취소·차감·손실)는 허용되고 0 으로 자르지 않는다.
  *  - null(모름) 과 0(실측 0) 을 구분한다.
  *  - 지표 증거는 sourceId/sourceRecordId/metric/period 로 중복 제거한다.
  *  - 세금·순이익류는 증거 없이 만들지 않는다.
@@ -87,8 +89,23 @@ console.log("DATA-BRIDGE: tests start");
     assert.ok([DATA_ERROR.INTERFACE_VERSION_MISMATCH, DATA_ERROR.SNAPSHOT_REQUIRED].includes(result.code));
   }
 
+  // GAP1: 생산자가 보고한 error 상태는 거부되지 않고 보존되어 뷰·브리핑에 드러난다.
   assert.equal(
-    bridge.applySnapshot(snapshot({ connection: { status: "error" } })).code,
+    bridge.applySnapshot(snapshot({ connection: { status: "error", checkedAt: "2026-12-01T08:56:00.000Z" } })).accepted,
+    true,
+    "error 연결 상태는 적용된다"
+  );
+  const errorView = bridge.getViewModel();
+  assert.equal(errorView.status, "error", "error 상태는 정상 상태로 덮이지 않는다");
+  assert.equal(errorView.counts.business, 1, "장애 보고가 마지막 정상 지표를 지우지 않는다");
+  assert.ok(errorView.notes.includes("CONNECTION_ERROR"));
+
+  // 실패한 입력도 error 상태를 덮지 않는다.
+  bridge.applySnapshot(snapshot({ interfaceVersion: "9.9.9" }));
+  assert.equal(bridge.getViewModel().status, "error");
+
+  assert.equal(
+    bridge.applySnapshot(snapshot({ connection: { status: "degraded" } })).code,
     DATA_ERROR.INVALID_CONNECTION_STATUS
   );
   assert.equal(
@@ -98,6 +115,7 @@ console.log("DATA-BRIDGE: tests start");
 
   // 실패는 마지막 정상 스냅샷을 덮지 않는다.
   assert.equal(bridge.applySnapshot(snapshot()).accepted, true);
+  assert.equal(bridge.getViewModel().status, "connected", "정상 보고로 회복된다");
   bridge.applySnapshot(snapshot({ interfaceVersion: "9.9.9" }));
   assert.equal(bridge.getViewModel().status, "connected");
   assert.equal(bridge.getViewModel().counts.business, 1);
@@ -123,7 +141,21 @@ console.log("DATA-BRIDGE: tests start");
   assert.equal(zero.value, 0);
   assert.notEqual(unknown.value, zero.value);
 
-  for (const bad of ["120", -1, Number.NaN, Number.POSITIVE_INFINITY, true, {}]) {
+  // GAP2: 금액 지표의 음수는 실측값(취소·차감·손실 등)이므로 0 으로 자르거나 거부하지 않는다.
+  assert.equal(
+    bridge.applySnapshot(snapshot({
+      metrics: [metric({ sourceRecordId: "record-negative", metric: "revenue", value: -32000, unit: "krw" })]
+    })).accepted,
+    true,
+    "음수 금액은 허용된다"
+  );
+  assert.equal(
+    bridge.listMetrics().find(item => item.sourceRecordId === "record-negative").value,
+    -32000,
+    "음수는 0 으로 잘리지 않는다"
+  );
+
+  for (const bad of ["120", Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, true, {}]) {
     assert.equal(
       bridge.applySnapshot(snapshot({ metrics: [metric({ value: bad })] })).code,
       DATA_ERROR.INVALID_METRIC_VALUE,
@@ -202,6 +234,14 @@ console.log("DATA-BRIDGE: tests start");
     })).accepted,
     true,
     "증거가 붙은 실측 순이익은 허용"
+  );
+
+  assert.equal(
+    bridge.applySnapshot(snapshot({
+      metrics: [metric({ metric: "net_profit", value: -500000, evidenceRef: "synthetic:pnl-2" })]
+    })).accepted,
+    true,
+    "증거가 붙은 음수 순이익(손실)도 허용"
   );
 
   assert.equal(

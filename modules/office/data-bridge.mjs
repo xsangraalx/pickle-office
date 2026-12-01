@@ -11,6 +11,8 @@
  * 계약 경계(contracts/README.md):
  *  - connection(연결)과 freshness(최신성)는 별개다.
  *  - null 은 "모름", 0 은 "실측 0" 이다. 서로 바꾸지 않는다.
+ *  - GAP2: 금액 지표의 음수(취소·차감·손실 등)는 실측값이므로 0 으로 자르거나 거부하지 않는다.
+ *  - GAP1: 생산자가 보고한 연결 장애(error)는 보존해 뷰·브리핑에 그대로 드러낸다. 정상 상태로 덮지 않는다.
  *  - 세금·순이익 추정치는 만들지 않는다.
  *  - 지표 증거는 sourceId/sourceRecordId/metric/period 로 중복 제거한다.
  *  - 비공개 데이터·목표 레지스트리는 공개 저장소에 올리지 않는다(public 뷰에서 제외).
@@ -63,10 +65,12 @@ export const DATA_ERROR = Object.freeze({
   ADAPTER_DISPOSED: "DATA_ADAPTER_DISPOSED"
 });
 
-const CONNECTABLE_STATUSES = Object.freeze([
+const ACCEPTED_STATUSES = Object.freeze([
   DATA_STATUS.NOT_CONNECTED,
   DATA_STATUS.CONNECTED,
-  DATA_STATUS.PARTIAL
+  DATA_STATUS.PARTIAL,
+  // GAP1: 생산자가 보고한 장애(error)는 경고로 남긴다. 정상 상태로 덮거나 거부하지 않는다.
+  DATA_STATUS.ERROR
 ]);
 
 const IDENTITY_PATTERN = /^[A-Za-z0-9._:-]{1,64}$/;
@@ -169,10 +173,11 @@ export function createDataBridgeAdapter({
       return { error: DATA_ERROR.INVALID_METRIC_IDENTITY, index };
     }
 
-    // null = 모름. 숫자 0 = 실측 0. 문자열·음수·NaN 은 거부한다.
+    // null = 모름. 숫자 0 = 실측 0. 문자열·NaN 은 거부한다.
+    // GAP2: 금액 지표의 음수(취소·차감·손실 등)는 실측값이므로 0으로 자르거나 거부하지 않는다.
     const value = raw.value;
 
-    if (value !== null && !(typeof value === "number" && Number.isFinite(value) && value >= 0)) {
+    if (value !== null && !(typeof value === "number" && Number.isFinite(value))) {
       return { error: DATA_ERROR.INVALID_METRIC_VALUE, index };
     }
 
@@ -250,7 +255,7 @@ export function createDataBridgeAdapter({
     }
 
     const connection = input.connection ?? {};
-    if (!CONNECTABLE_STATUSES.includes(connection.status)) {
+    if (!ACCEPTED_STATUSES.includes(connection.status)) {
       return fail(DATA_ERROR.INVALID_CONNECTION_STATUS);
     }
 
@@ -280,12 +285,25 @@ export function createDataBridgeAdapter({
     const merged = dedupe(validated);
 
     // 원자적으로 교체한다.
-    applied = merged.metrics;
+    // GAP1: 장애(error) 보고에 지표가 없으면 마지막 정상 지표를 지우지 않고 그대로 보존한다.
+    const keepLastMetrics =
+      connection.status === DATA_STATUS.ERROR &&
+      merged.metrics.length === 0 &&
+      applied !== null;
+
+    if (!keepLastMetrics) applied = merged.metrics;
+
     status = connection.status;
     checkedAt = nextCheckedAt;
     appliedAt = nowIso();
     appliedCount += 1;
     duplicateCount += merged.duplicates;
+
+    if (status === DATA_STATUS.ERROR) {
+      notes.add("CONNECTION_ERROR");
+    } else {
+      notes.delete("CONNECTION_ERROR");
+    }
 
     if (connection.status === DATA_STATUS.CONNECTED && merged.metrics.length === 0) {
       notes.add("CONNECTED_WITHOUT_METRICS");
