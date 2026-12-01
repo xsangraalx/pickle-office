@@ -3734,7 +3734,7 @@ function applyTimePreset(name, opts = {}) {
   /* 밤에는 창이 은은하게 밝아진다(실내 조명 대체, 광원 추가 없음) */
   if (_glassMat) {
     _glassMat.emissive.setHex(0xFFD9A0);
-    _glassMat.emissiveIntensity = 0.04 + T.interior * 0.34;
+    _glassMat.emissiveIntensity = 0.04 + T.interior * 0.55;
   }
   syncFamilyMaterials();
   INTERIOR_LEVEL = T.interior;
