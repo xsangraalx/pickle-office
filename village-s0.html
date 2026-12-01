@@ -4189,8 +4189,8 @@ function renderBrief() {
       <p>${heroText}</p>
       <small>${heroSmall}</small>
     </div>
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>승인 대기</span><span class="val amber">${valApproval}</span></div>
-    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span>업무 · 루틴</span><span class="val">${valTasks}</span></div>
+    ${ceoApi() && ceoApi().ceoBriefing() ? '' : `<div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>승인 대기</span><span class="val amber">${valApproval}</span></div>
+    <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span>업무 · 루틴</span><span class="val">${valTasks}</span></div>`}
     <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg></span><span>데이터 연결</span><span class="val">${valData}</span></div>
     <div class="brief-row"><span class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/></svg></span><span>계절 · 날씨</span><span class="val">${w}</span></div>
     ${briefDataHtml()}

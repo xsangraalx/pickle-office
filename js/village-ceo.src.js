@@ -335,7 +335,7 @@ export function staffState({ agent, tasks, approvals, blockers, now = Date.now()
     cause = '오늘 완료';
   }
 
-  if (stale && state !== CEO_STATUS.WORKING) evidence = EVIDENCE.STALE;
+  if (stale && evidence !== EVIDENCE.MEASURED) evidence = EVIDENCE.STALE;
 
   return Object.freeze({
     staffId,

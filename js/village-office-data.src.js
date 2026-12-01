@@ -67,7 +67,7 @@ export function syntheticOfficeData(todayISO = kstToday()) {
         { id: 'b2', title: '[합성] 정책 확인', owner: '곰뎅', tone: 'info', type: 'policy', note: '막힘 건수에서 제외되는 항목' }
       ],
       deadlines: [
-        { id: 'd1', campaign: '[합성] 케어 공구', platform: '레뷰', owner: '곰뎅', due: day(1), kind: '공동구매', status: '원고 작성 중', deliverable: '블로그 1편', completed: false },
+        { id: 'd1', campaign: '[합성] 케어 공구', platform: '레뷰', owner: '곰뎅', due: day(0), kind: '공동구매', status: '원고 작성 중', deliverable: '블로그 1편', completed: false },
         { id: 'd2', campaign: '[합성] 리빙 체험단', platform: '브랜드커넥트', owner: '꼬미', due: day(3), kind: '체험단', status: '제출 대기', deliverable: '블로그 + 클립', completed: false,
           deliverables: [{ name: '블로그 후기', publish: '발행 완료', submit: '미제출', note: '합성' }, { name: '네이버 클립', publish: '미발행', submit: '미제출', note: '합성' }] },
         { id: 'd3', campaign: '[합성] 기자단 인터뷰', platform: '직접', owner: '채티', due: day(8), status: '일정 조율', deliverable: '기사 1건', completed: false },
@@ -109,7 +109,7 @@ export function syntheticOfficeData(todayISO = kstToday()) {
       { id: 't2', title: '[합성] 리빙 원고 발행', assigneeId: 'kkoomi', status: 'blocked', blockedAt: `${day(0)}T08:10:00+09:00`, waitingOn: 'chati' },
       { id: 't3', title: '[합성] 공구 원고 등록', assigneeId: 'gomdeng', status: 'approval_pending', startedAt: `${day(0)}T08:30:00+09:00` },
       { id: 't4', title: '[합성] 방문자 지수 정리', assigneeId: 'porori', status: 'ready' },
-      { id: 't5', title: '[합성] 주간 리뷰', assigneeId: 'mungchi', status: 'completed', completedAt: `${day(0)}T07:20:00+09:00` }
+      { id: 't5', title: '[합성] 주간 리뷰 자료', assigneeId: 'mungchi', status: 'blocked', blockedAt: `${day(0)}T07:40:00+09:00`, waitingOn: 'porori' }
     ]
   };
 }
