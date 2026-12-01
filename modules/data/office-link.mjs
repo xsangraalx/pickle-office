@@ -1,7 +1,7 @@
 /**
  * Pickle AI Village
  * DATA-TO-OFFICE | 연결 계층 (Data → Office)
- * Version: 1.1.0 (GAP1~4)
+ * Version: 1.2.0 (DATA-RC-FINAL)
  *
  * Data 브리지(`modules/data/village-bridge.mjs`)의 읽기 전용 결과를
  * Office 통합 어댑터(`modules/office/data-bridge.mjs`, 곰뎅 담당)가 받는
@@ -16,21 +16,26 @@
  * 경계(양쪽 계약에서 확인한 사실):
  *  - 연결(`connection.status`)과 최신성(`sourceObservedAt` 으로 Office 가 계산)은 별개입니다.
  *  - `null` 은 모름, `0` 은 실측 0, 음수는 실제 손실입니다. 셋을 서로 바꾸지 않습니다.
- *  - 지표 중복은 `sourceId|sourceRecordId|metric|period` 로 제거되고 최신 관측이 이깁니다.
- *  - 집계 기간(`period`)은 그 값이 가리키는 관측 시점의 서울 날짜입니다.
- *    조회 시각(`checkedAt`)으로 기간을 만들지 않습니다. 확인할 수 없으면 `null`(미확인)입니다.
+ *  - 음수 허용은 **단위(unit)** 로만 판정합니다. 금액 단위(`MONEY_UNITS`)만 유한 음수를 받고,
+ *    건수·시간·달성률·미등록 단위의 음수는 값으로 세우지 않습니다. 지표 이름(metric)으로
+ *    금액 여부를 추정하지 않습니다(DATA-RC-FINAL GAP2).
+ *  - 집계 기간(`period`)은 **원본 데이터가 밝힌 집계 대상 기간**만 씁니다.
+ *    관측 시각(`sourceObservedAt`)·조회 시각(`checkedAt`/`collectedAt`·fetchedAt)으로 기간을
+ *    만들지 않습니다. 확인할 수 없으면 `null`(미확인)이고, 어댑터 호환용 고정 표식
+ *    `UNKNOWN_PERIOD("unknown")` 는 집계 기간으로 세지 않습니다(DATA-RC-FINAL GAP3).
  *  - 공통 계약의 연결 상태는 `not_connected`·`connected`·`partial`·`error` 네 가지이고,
  *    브리지 `DEGRADED` 는 계약에서 `error` 입니다.
- *  - 현 Office 어댑터(참조 사본 3db726a)는 `error` 상태와 음수 값을 받지 않습니다.
- *    이 두 가지는 **어댑터 측 병목**이며, 연결 계층은 값을 잃지 않고
- *    `contractStatus`·진단(`linkNotes`)에 원본을 남긴 뒤 어댑터가 받는 형태로만 옮깁니다.
+ *  - Office 어댑터는 `3db726a`(error·음수 거부) → `8dc3ce1`(OFFICE-RC-FINAL: error 수용,
+ *    금액 단위 음수만 수용)로 갱신되었습니다. 연결 계층은 **가장 충실한 형태를 먼저** 넣어 보고,
+ *    어댑터가 거부할 때만 다음 형태로 내려갑니다. 거부된 적용은 어댑터의 마지막 정상 상태를
+ *    덮지 않으므로(어댑터 계약) 이 순서는 안전합니다.
  *  - `data_integration/source.checked` 는 예약(비활성) 상태 그대로입니다.
- *  - 3D 건물 ID 매핑은 포로리 확정 전까지 `PENDING` 입니다.
+ *  - 3D 건물 ID 는 바꾸지 않고, 경계에서 공통 계약 ID 로 옮깁니다(3D `life` → 계약 `lifehouse`).
  */
 
 import { SHARED_CONTRACT } from "./village-bridge.mjs";
 
-export const OFFICE_LINK_VERSION = "1.1.0";
+export const OFFICE_LINK_VERSION = "1.2.0";
 
 /** Office `data-bridge.mjs` 가 요구하는 인터페이스 버전(1.x). */
 export const OFFICE_INTERFACE_VERSION = "1.0.0";
@@ -43,7 +48,7 @@ export const CONTRACT_CONNECTION_STATUSES = Object.freeze([
   "error"
 ]);
 
-/** 현 Office 어댑터(3db726a)가 실제로 받는 연결 상태. 계약의 `error` 는 없습니다. */
+/** 참조 사본(3db726a)이 받는 연결 상태. 계약의 `error` 는 없습니다. */
 export const OFFICE_CONNECTION_STATUSES = Object.freeze([
   "not_connected",
   "connected",
@@ -62,7 +67,7 @@ export const CONTRACT_STATUS_MAP = Object.freeze({
 });
 
 /**
- * 브리지 `dataStatus()` → 현 Office 어댑터 연결 상태.
+ * 브리지 `dataStatus()` → 구 어댑터(3db726a) 연결 상태.
  * `error` 를 받지 않는 어댑터 때문에 `DEGRADED`→`partial` 로만 옮깁니다.
  * 낮춘 사실은 스냅샷 `connection.contractStatus` 와 진단에 남습니다.
  */
@@ -74,11 +79,27 @@ export const CONNECTION_STATUS_MAP = Object.freeze({
 });
 
 /**
+ * 음수를 실측값(취소·차감·손실)으로 받는 금액 단위의 명시적 허용 목록.
+ * 곰뎅 어댑터(OFFICE-RC-FINAL `8dc3ce1`)의 기준과 같습니다. 대소문자·앞뒤 공백만 정규화합니다.
+ * 목록에 없는 단위(건수·시간·달성률·미등록/누락)는 음수를 받지 않습니다.
+ */
+export const MONEY_UNITS = Object.freeze(["krw", "원", "usd"]);
+
+export function normalizeUnit(unit) {
+  return typeof unit === "string" ? unit.trim().toLowerCase() : "";
+}
+
+/** 단위만으로 금액 여부를 판정합니다. 지표 이름은 보지 않습니다. */
+export function isMoneyUnit(unit) {
+  return MONEY_UNITS.includes(normalizeUnit(unit));
+}
+
+/**
  * 스냅샷 호환 모드.
- * - `contract`: 계약 값 그대로(오류 상태·음수·미확인 기간). 어댑터 준비 전에는 적용되지 않습니다.
- * - `adapter` : 현 Office 어댑터가 받는 형태로만 옮기고, 옮긴 사실을 진단에 남깁니다.
- * - `auto`    : `pushToOffice` 기본값. 계약 스냅샷을 그대로 넣을 수 있으면 그대로,
- *               어댑터가 거부할 부분이 있으면 `adapter` 형태로 옮겨서 넣습니다.
+ * - `contract`: 계약 값 그대로(오류 상태·실제 음수·미확인 기간 `null`).
+ * - `adapter` : 구 어댑터(3db726a)가 받는 형태로만 옮기고, 옮긴 사실을 진단에 남깁니다.
+ * - `auto`    : `pushToOffice` 기본값. 가장 충실한 형태부터 넣어 보고, 어댑터가 거부할 때만
+ *               한 단계씩 내려갑니다.
  */
 export const COMPATIBILITY = Object.freeze({
   CONTRACT: "contract",
@@ -87,18 +108,90 @@ export const COMPATIBILITY = Object.freeze({
 });
 
 /**
- * 현 Office 어댑터가 받지 못하는 형태(어댑터 측 병목).
- * 곰뎅 어댑터가 준비되면 이 목록을 갱신하는 것으로 전달 형태가 바뀝니다.
+ * Office 어댑터 세대별 수용 범위. 값은 어댑터 원본에서 확인한 사실만 적습니다.
+ * `reference` = 3db726a(OFFICE-INTEGRATION), `current` = 8dc3ce1(OFFICE-RC-FINAL).
  */
-export const ADAPTER_LIMITS = Object.freeze({
-  connectionStatuses: OFFICE_CONNECTION_STATUSES,
-  acceptsErrorStatus: false,
-  acceptsNegativeValue: false,
-  requiresKnownPeriod: true
+export const OFFICE_ADAPTER_PROFILES = Object.freeze({
+  reference: Object.freeze({
+    commit: "3db726a",
+    acceptsErrorStatus: false,
+    acceptsNegativeValue: false,
+    requiresKnownPeriod: true
+  }),
+  current: Object.freeze({
+    commit: "8dc3ce1",
+    acceptsErrorStatus: true,
+    acceptsNegativeValue: "money",
+    moneyUnits: MONEY_UNITS,
+    requiresKnownPeriod: true
+  })
 });
+
+/** 현 Office 어댑터(OFFICE-RC-FINAL `8dc3ce1`)의 수용 범위. */
+export const ADAPTER_LIMITS = OFFICE_ADAPTER_PROFILES.current;
+
+/** 구 참조 사본(3db726a)의 수용 범위. 호환 경로 검증용입니다. */
+export const REFERENCE_ADAPTER_LIMITS = OFFICE_ADAPTER_PROFILES.reference;
 
 /** 집계 기간을 확인할 수 없을 때 어댑터 식별자 자리에만 쓰는 고정 표식(날짜가 아님). */
 export const UNKNOWN_PERIOD = "unknown";
+
+/* ---- 건물 ID 매핑 (DATA-RC-FINAL) ------------------------------------ */
+
+/**
+ * 공통 계약 V1.0 의 건물 ID. 원본은 `contracts/shared-contract.mjs` 이고 여기서 고치지 않습니다.
+ */
+export const CONTRACT_BUILDING_IDS = Object.freeze([...SHARED_CONTRACT.buildingIds]);
+
+/**
+ * 3D(`village.html` BUILDINGS) ID → 공통 계약 ID.
+ * 3D 원본 ID 는 바꾸지 않고, 이 표로만 계약 어휘로 옮깁니다.
+ * 9개는 같은 ID 이고 `life`(Life House)만 계약 ID `lifehouse` 입니다.
+ */
+export const BUILDING_ID_MAP = Object.freeze({
+  hq: "hq",
+  meeting: "meeting",
+  poniq: "poniq",
+  automation: "automation",
+  revenue: "revenue",
+  learning: "learning",
+  investment: "investment",
+  cafe: "cafe",
+  residence: "residence",
+  life: "lifehouse"
+});
+
+/** 3D 건물 ID 목록(매핑표의 키). 3D 파일은 이 순서를 그대로 씁니다. */
+export const SCENE_BUILDING_IDS = Object.freeze(Object.keys(BUILDING_ID_MAP));
+
+/** 실적 연결이 없는 건물(값을 만들지 않고 연결 없음으로 표시). */
+export const NO_PERFORMANCE_LINK = Object.freeze(["cafe", "residence"]);
+
+/**
+ * 3D 건물 ID → 공통 계약 ID. 이미 계약 ID 인 값은 그대로 돌려줍니다(멱등).
+ * 모르는 ID 는 `null`(새 ID 를 만들지 않음).
+ */
+export function toContractBuildingId(sceneId) {
+  if (typeof sceneId !== "string") return null;
+  if (Object.prototype.hasOwnProperty.call(BUILDING_ID_MAP, sceneId)) {
+    return BUILDING_ID_MAP[sceneId];
+  }
+  return CONTRACT_BUILDING_IDS.includes(sceneId) ? sceneId : null;
+}
+
+/** 공통 계약 ID → 3D 건물 ID. 모르는 ID 는 `null`. */
+export function toSceneBuildingId(contractId) {
+  for (const [sceneId, mapped] of Object.entries(BUILDING_ID_MAP)) {
+    if (mapped === contractId) return sceneId;
+  }
+  return null;
+}
+
+/** 계약 건물 ID 의 실적 연결 상태: `NO_PERFORMANCE_LINK` 또는 `linked`. 모르는 ID 는 `null`. */
+export function buildingPerformanceLink(contractId) {
+  if (!CONTRACT_BUILDING_IDS.includes(contractId)) return null;
+  return NO_PERFORMANCE_LINK.includes(contractId) ? "NO_PERFORMANCE_LINK" : "linked";
+}
 
 /** 데이터를 실제로 제공하는 출처 상태. 그 밖의 출처는 지표를 만들지 않습니다. */
 const PROVIDING_STATUSES = Object.freeze(["connected", "manual"]);
@@ -111,6 +204,7 @@ const SUMMARY_RECORD_ID = "summary";
  *
  * `field` 는 `businessMetrics()` / `personalMetrics()` 의 필드 이름이고,
  * `audience` 가 `personal` 인 항목은 비공개(인증) 요청에서만 나갑니다.
+ * `unit` 은 값의 단위이며 음수 허용 판정의 유일한 근거입니다(GAP2).
  */
 export const OFFICE_METRIC_MAP = Object.freeze([
   Object.freeze({ scope: "business", sourceId: "blog", metric: "published", field: "blogPublished", unit: "count" }),
@@ -145,6 +239,20 @@ export const LINK_NOTE = Object.freeze({
   INVALID_COMPATIBILITY: "INVALID_COMPATIBILITY"
 });
 
+/** 값이 실리지 않은 이유(진단 전용, 고정 문자열). */
+export const VALUE_REASON = Object.freeze({
+  NOT_A_NUMBER: "NOT_A_NUMBER",
+  NEGATIVE_NOT_MONEY_UNIT: "NEGATIVE_NOT_MONEY_UNIT",
+  ADAPTER_VALUE_RANGE: "ADAPTER_VALUE_RANGE"
+});
+
+/** 집계 기간을 세우지 못한 이유(진단 전용, 고정 문자열). */
+export const PERIOD_REASON = Object.freeze({
+  NOT_REPORTED: "SOURCE_PERIOD_NOT_REPORTED",
+  MULTIPLE_PERIODS: "MULTIPLE_SOURCE_PERIODS",
+  INVALID: "SOURCE_PERIOD_INVALID"
+});
+
 /** `pushToOffice` 가 그대로 전달해도 되는 고정 코드(그 밖의 값은 정규화합니다). */
 const FIXED_CODE_PATTERN = /^[A-Z][A-Z0-9_]{2,63}$/;
 
@@ -163,6 +271,13 @@ const ADAPTER_THROW_CODES = Object.freeze([
 
 const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
 
+/** 스냅샷 작성 형태. 계약 값 → 어댑터 값으로 내려가는 세 단계입니다. */
+const FORM = Object.freeze({
+  CONTRACT: Object.freeze({ key: "contract", period: "source", connection: "contract", value: "money" }),
+  DELIVERY: Object.freeze({ key: "delivery", period: "marker", connection: "contract", value: "money" }),
+  LEGACY: Object.freeze({ key: "legacy", period: "marker", connection: "adapter", value: "adapter" })
+});
+
 const isObject = value =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -180,7 +295,7 @@ function isoOrNull(value) {
   return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
 }
 
-/* ---- 값 · 상태 · 기간 -------------------------------------------------- */
+/* ---- 값 · 단위 ------------------------------------------------------- */
 
 /**
  * 값의 실제 종류. `null`(모름)·0(실측 0)·음수(실제 손실)를 코드에서도 구분합니다.
@@ -196,13 +311,102 @@ export function classifyValue(raw) {
 }
 
 /**
- * 집계 기간 = 그 값이 가리키는 관측 시점의 서울 날짜.
- * 조회 시각은 인자로 받지 않습니다(임의 생성 금지). 확인할 수 없으면 `null`.
+ * 값 + 단위로 전달 가능 여부를 판정합니다(GAP2).
+ * 금액 단위(`MONEY_UNITS`)만 유한 음수를 실측값으로 받습니다. 그 밖의 단위는 음수를 받지 않습니다.
+ * 지표 이름은 인자로도 받지 않으므로, 이름으로 금액을 추정할 방법이 없습니다.
+ *
+ * @returns {{kind: string, value: number|null, accepted: boolean, reason: string|null}}
  */
-export function aggregationPeriod(sourceObservedAt) {
-  const iso = isoOrNull(sourceObservedAt);
-  return iso === null ? null : seoulDate(iso);
+export function classifyAmount(raw, unit) {
+  const classified = classifyValue(raw);
+  if (classified.kind === "not_a_number") {
+    return { ...classified, accepted: false, reason: VALUE_REASON.NOT_A_NUMBER };
+  }
+  if (classified.kind === "negative" && !isMoneyUnit(unit)) {
+    return { ...classified, accepted: false, reason: VALUE_REASON.NEGATIVE_NOT_MONEY_UNIT };
+  }
+  return { ...classified, accepted: true, reason: null };
 }
+
+/* ---- 집계 기간 ------------------------------------------------------- */
+
+function validPeriodLabel(value) {
+  return typeof value === "string" &&
+    value !== "" &&
+    value !== UNKNOWN_PERIOD &&
+    value.length <= 64 &&
+    /^[A-Za-z0-9._:-]+$/.test(value);
+}
+
+/** 수익 리포트의 월별 집계 라벨. 브리지가 비공개 열람을 허용할 때만 읽습니다. */
+function revenueMonthlyPeriods(bridge) {
+  if (typeof bridge.buildingData !== "function") return null;
+  try {
+    const view = bridge.buildingData("revenue", { audience: "private" });
+    const monthly = view?.payload?.revenue?.monthly;
+    if (!Array.isArray(monthly)) return null;
+    const periods = [];
+    for (const item of monthly) {
+      const label = typeof item?.period === "string" ? item.period.trim() : "";
+      if (validPeriodLabel(label) && !periods.includes(label)) periods.push(label);
+    }
+    return periods;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 원본 데이터가 밝힌 집계 대상 기간만 고릅니다(DATA-RC-FINAL GAP3).
+ *
+ * - 출처 행이 집계 기간을 함께 보고하면(`aggregationPeriod`/`period`) 그 라벨을 씁니다.
+ * - 수익 `observed_balance` 는 그 값이 합산한 월별 라벨을 씁니다. 한 달이면 그 달,
+ *   여러 달이면 단일 기간으로 표현할 수 없으므로 `null`(미확인)입니다.
+ * - 그 밖의 요약값(건수·달성률·총계)은 원본이 집계 기간을 밝히지 않으므로 `null`.
+ *
+ * 관측 시각·조회 시각은 인자로 받지 않습니다. 날짜를 만들어 내지 않습니다.
+ *
+ * @returns {{period: string|null, reason: string|null}}
+ */
+export function sourceAggregationPeriod(source, entry, monthlyPeriods = null) {
+  const reported = source?.aggregationPeriod ?? source?.period;
+  if (reported !== undefined && reported !== null) {
+    const label = typeof reported === "string" ? reported.trim() : "";
+    if (validPeriodLabel(label)) return { period: label, reason: null };
+    return { period: null, reason: PERIOD_REASON.INVALID };
+  }
+
+  if (entry?.sourceId === "revenue" && entry?.metric === "observed_balance") {
+    if (!Array.isArray(monthlyPeriods)) {
+      return { period: null, reason: PERIOD_REASON.NOT_REPORTED };
+    }
+    if (monthlyPeriods.length === 1) return { period: monthlyPeriods[0], reason: null };
+    if (monthlyPeriods.length > 1) {
+      return { period: null, reason: PERIOD_REASON.MULTIPLE_PERIODS };
+    }
+    return { period: null, reason: PERIOD_REASON.NOT_REPORTED };
+  }
+
+  return { period: null, reason: PERIOD_REASON.NOT_REPORTED };
+}
+
+/**
+ * 스냅샷의 집계 기간 집계표. 어댑터 호환 표식 `"unknown"` 은 기간으로 세지 않습니다.
+ * 확인된 기간이 하나도 없으면 `periods` 는 빈 배열입니다(집계 제외).
+ */
+export function periodCoverage(snapshot) {
+  const metrics = Array.isArray(snapshot?.metrics) ? snapshot.metrics : [];
+  const confirmed = metrics.filter(metric => validPeriodLabel(metric?.period));
+  const periods = [...new Set(confirmed.map(metric => metric.period))].sort();
+  return {
+    total: metrics.length,
+    confirmed: confirmed.length,
+    unknown: metrics.length - confirmed.length,
+    periods
+  };
+}
+
+/* ---- 스냅샷 --------------------------------------------------------- */
 
 function contractStatusOf(bridge, bridgeStatus) {
   // 브리지는 이미 계약 어휘로 옮기는 규칙(`contractView().dataStatus`)을 갖고 있습니다.
@@ -286,8 +490,12 @@ function dedupeByIdentity(metrics) {
   return { metrics: [...byKey.values()], duplicates };
 }
 
+function isFaithfulForm(form) {
+  return form.period === "source" && form.connection === "contract" && form.value === "money";
+}
+
 /** 스냅샷 한 장을 만듭니다. 조회 시각은 한 번만 계산해 모든 필드가 같은 시점을 쓰게 합니다. */
-function buildSnapshot(bridge, { compatibility, audience, now }) {
+function buildSnapshot(bridge, { form, audience, now }) {
   const bridgeStatus = bridge.dataStatus();
   if (bridgeStatus === "DISPOSED" || bridge.isDisposed?.() === true) {
     throw new Error(LINK_NOTE.BRIDGE_DISPOSED);
@@ -295,7 +503,7 @@ function buildSnapshot(bridge, { compatibility, audience, now }) {
 
   const checkedAt = new Date(now).toISOString();
   const contractStatus = contractStatusOf(bridge, bridgeStatus);
-  const deliveredStatus = compatibility === COMPATIBILITY.ADAPTER
+  const deliveredStatus = form.connection === "adapter"
     ? adapterStatusOf(contractStatus)
     : contractStatus;
 
@@ -316,6 +524,9 @@ function buildSnapshot(bridge, { compatibility, audience, now }) {
 
   const notes = [];
   const collected = [];
+  const needsRevenuePeriod = audience === "private" &&
+    OFFICE_METRIC_MAP.some(entry => entry.sourceId === "revenue" && entry.metric === "observed_balance");
+  const monthlyPeriods = needsRevenuePeriod ? revenueMonthlyPeriods(bridge) : null;
 
   for (const entry of OFFICE_METRIC_MAP) {
     const bucket = pool.find(item => item.scope === entry.scope);
@@ -332,35 +543,45 @@ function buildSnapshot(bridge, { compatibility, audience, now }) {
     // 비인증 호출은 관측 시각을 받지 못합니다(공개 메타데이터 제한).
     const sourceObservedAt = audience === "private" ? isoOrNull(source.sourceObservedAt) : null;
 
-    // 집계 기간은 관측 시점에서만 나옵니다. 조회 시각으로 만들지 않습니다(GAP3).
-    const observedPeriod = aggregationPeriod(sourceObservedAt);
-    let period = observedPeriod;
-    if (observedPeriod === null) {
-      notes.push({ sourceId: entry.sourceId, metric: entry.metric, code: LINK_NOTE.PERIOD_UNKNOWN });
-      if (compatibility === COMPATIBILITY.ADAPTER) period = UNKNOWN_PERIOD;
+    // 집계 기간은 원본이 밝힌 집계 대상 기간에서만 옵니다(GAP3).
+    const aggregation = sourceAggregationPeriod(source, entry, monthlyPeriods);
+    let period = aggregation.period;
+    if (period === null) {
+      notes.push({
+        sourceId: entry.sourceId,
+        metric: entry.metric,
+        code: LINK_NOTE.PERIOD_UNKNOWN,
+        reason: aggregation.reason
+      });
+      if (form.period === "marker") period = UNKNOWN_PERIOD;
     }
 
-    const classified = classifyValue(raw);
-    let value = classified.value;
+    const amount = classifyAmount(raw, entry.unit);
+    let value = amount.value;
 
-    if (classified.kind === "not_a_number") {
+    if (!amount.accepted) {
+      // 단위 규칙상 실을 수 없는 값입니다. 0 으로 바꾸지 않고 값은 모름으로 두되,
+      // 원래 값은 진단에 남겨 손실이 조용히 사라지지 않게 합니다(GAP2).
       value = null;
       notes.push({
         sourceId: entry.sourceId,
         metric: entry.metric,
         code: LINK_NOTE.VALUE_NOT_REPRESENTABLE,
-        observedKind: classified.kind
+        reason: amount.reason,
+        observedKind: amount.kind,
+        observedValue: amount.value
       });
-    } else if (classified.kind === "negative" && compatibility === COMPATIBILITY.ADAPTER) {
-      // 현 어댑터는 음수를 받지 않습니다. 0 으로 바꾸지 않고 모름으로 두되,
-      // 실제 값은 진단에 남겨 손실을 숨기지 않습니다(GAP2, 어댑터 병목).
+    } else if (amount.kind === "negative" && form.value === "adapter") {
+      // 구 어댑터(3db726a)는 어떤 음수도 받지 않습니다. 계약 형태는 그대로 보내고,
+      // 호환 형태에서만 모름으로 두되 실제 값은 진단에 남깁니다.
       value = null;
       notes.push({
         sourceId: entry.sourceId,
         metric: entry.metric,
         code: LINK_NOTE.VALUE_NOT_REPRESENTABLE,
-        observedKind: classified.kind,
-        observedValue: classified.value
+        reason: VALUE_REASON.ADAPTER_VALUE_RANGE,
+        observedKind: amount.kind,
+        observedValue: amount.value
       });
     }
 
@@ -409,7 +630,8 @@ function buildSnapshot(bridge, { compatibility, audience, now }) {
       // 계약 정본 상태. 어댑터 사정으로 낮춰 보내더라도 여기에는 원본이 남습니다(GAP1).
       contractStatus,
       checkedAt,
-      compatibility,
+      compatibility: isFaithfulForm(form) ? COMPATIBILITY.CONTRACT : COMPATIBILITY.ADAPTER,
+      form: { period: form.period, connection: form.connection, value: form.value },
       errorSources
     },
     metrics
@@ -427,8 +649,8 @@ function buildSnapshot(bridge, { compatibility, audience, now }) {
 /**
  * Data 브리지 → Office 어댑터 스냅샷.
  *
- * 기본값(`compatibility: 'adapter'`)은 현 Office 어댑터에 그대로 넣을 수 있는 형태입니다.
- * 계약 값 그대로(오류 상태·음수·미확인 기간)가 필요하면 `compatibility: 'contract'`.
+ * 기본값(`compatibility: 'adapter'`)은 구 어댑터(3db726a)에 그대로 넣을 수 있는 형태입니다.
+ * 계약 값 그대로(오류 상태·음수·미확인 기간 `null`)가 필요하면 `compatibility: 'contract'`.
  *
  * @param {object} bridge  createVillageDataBridge(...) 결과
  * @param {object} [options]
@@ -446,56 +668,91 @@ export function toOfficeSnapshot(bridge, options = {}) {
   if (!Number.isFinite(now)) throw new Error("INVALID_CLOCK");
 
   return buildSnapshot(bridge, {
-    compatibility,
+    form: compatibility === COMPATIBILITY.CONTRACT ? FORM.CONTRACT : FORM.LEGACY,
     audience: resolveAudience(options.audience),
     now
   });
 }
 
 /**
- * 현 Office 어댑터가 받을 수 없는 부분을 미리 찾습니다(적용 전 점검).
- * 여기서 나온 항목은 어댑터 측 병목이며, `pushToOffice` 가 전달 형태를 바꿉니다.
+ * 어댑터 수용 범위 기준으로 스냅샷을 미리 점검합니다.
+ * `profile` 기본값은 현 Office 어댑터(`8dc3ce1`)입니다. 구 사본은 `REFERENCE_ADAPTER_LIMITS`.
  */
-export function officeAdapterBlockers(input) {
+export function officeAdapterBlockers(input, profile = ADAPTER_LIMITS) {
   const blockers = [];
   const connection = isObject(input?.connection) ? input.connection : {};
+  const acceptsError = profile?.acceptsErrorStatus === true;
+  const acceptsMoneyNegative = profile?.acceptsNegativeValue === "money";
 
-  if (!OFFICE_CONNECTION_STATUSES.includes(connection.status)) {
+  if (!OFFICE_CONNECTION_STATUSES.includes(connection.status) &&
+    !(acceptsError && connection.status === "error")) {
     blockers.push({ code: "CONNECTION_STATUS_NOT_ACCEPTED", status: connection.status ?? null });
   }
 
   const metrics = Array.isArray(input?.metrics) ? input.metrics : [];
   for (const metric of metrics) {
-    if (typeof metric?.period !== "string") {
+    if (typeof metric?.period !== "string" || metric.period === "") {
       blockers.push({ code: "PERIOD_NOT_CONFIRMED", sourceId: metric?.sourceId ?? null, metric: metric?.metric ?? null });
     }
     if (typeof metric?.value === "number" && metric.value < 0) {
-      blockers.push({ code: "NEGATIVE_VALUE_NOT_ACCEPTED", sourceId: metric.sourceId, metric: metric.metric });
+      const allowed = acceptsMoneyNegative && isMoneyUnit(metric.unit);
+      if (!allowed) {
+        blockers.push({ code: "NEGATIVE_VALUE_NOT_ACCEPTED", sourceId: metric.sourceId, metric: metric.metric });
+      }
     }
   }
 
   return blockers;
 }
 
+/** 거부 코드가 그 형태의 차이 때문에 나온 것인지 판단합니다(불필요한 재시도 금지). */
+function rejectionExplained(code, form, { statusIsError, hasMoneyNegative }) {
+  if (code === "INVALID_CONNECTION_STATUS") {
+    return form.connection === "contract" && statusIsError;
+  }
+  if (code === "INVALID_METRIC_VALUE") {
+    return form.value === "money" && hasMoneyNegative;
+  }
+  return false;
+}
+
+/** 전달한 스냅샷이 계약 스냅샷보다 무엇을 잃었는지 진단에서 확인합니다. */
+function downgradeReasonsFor(snapshot, form) {
+  if (form && isFaithfulForm(form)) return [];
+  const notes = snapshot.linkNotes ?? [];
+  const reasons = [];
+  if (notes.some(note => note.code === LINK_NOTE.PERIOD_UNKNOWN)) reasons.push("PERIOD_NOT_CONFIRMED");
+  if (notes.some(note => note.code === LINK_NOTE.CONNECTION_STATUS_TRANSLATED)) reasons.push("CONNECTION_STATUS_NOT_ACCEPTED");
+  if (notes.some(note =>
+    note.code === LINK_NOTE.VALUE_NOT_REPRESENTABLE &&
+    note.reason === VALUE_REASON.ADAPTER_VALUE_RANGE)) {
+    reasons.push("NEGATIVE_VALUE_NOT_ACCEPTED");
+  }
+  return reasons;
+}
+
 /**
  * 스냅샷을 Office 어댑터에 적용합니다. 브리지·어댑터 상태 문제로는 예외를 던지지 않고
  * 고정 코드만 돌려줍니다(GAP4).
  *
- * `compatibility` 기본값 `auto`: 계약 스냅샷을 그대로 넣을 수 있으면 그대로 넣고,
- * 어댑터가 거부할 부분이 있으면 `adapter` 형태로 옮겨 넣습니다. 옮긴 사실은
- * `downgraded`/`downgradeReasons` 와 스냅샷 `connection.contractStatus`·진단에 남습니다.
+ * `compatibility` 기본값 `auto`: 가장 충실한 계약 스냅샷부터 넣어 보고, 어댑터가 거부할 때만
+ *  1) 기간 표식을 쓰는 형태 → 2) 구 어댑터 호환 형태 순으로 내려갑니다.
+ *  현 어댑터(`8dc3ce1`)가 `error`·금액 음수를 받으므로 그 값들은 그대로 전달됩니다.
+ *  거부된 적용은 어댑터의 마지막 정상 상태를 덮지 않습니다(어댑터 계약).
  *
- * @returns {{accepted: boolean, code: string|null, compatibility: string|null,
- *            downgraded: boolean, downgradeReasons: string[], stage: string|null,
- *            snapshot: object|null, result: object|null}}
+ * @returns {{accepted: boolean, code: string|null, compatibility: string|null, form: object|null,
+ *            downgraded: boolean, downgradeReasons: string[], attempts: number,
+ *            stage: string|null, snapshot: object|null, result: object|null}}
  */
 export function pushToOffice(adapter, bridge, options = {}) {
   const empty = {
     accepted: false,
     code: null,
     compatibility: null,
+    form: null,
     downgraded: false,
     downgradeReasons: [],
+    attempts: 0,
     stage: null,
     snapshot: null,
     result: null
@@ -531,80 +788,119 @@ export function pushToOffice(adapter, bridge, options = {}) {
 
   let contractSnapshot;
   try {
-    contractSnapshot = buildSnapshot(bridge, { compatibility: COMPATIBILITY.CONTRACT, audience, now });
+    contractSnapshot = buildSnapshot(bridge, { form: FORM.CONTRACT, audience, now });
   } catch (error) {
     return { ...empty, code: fixedCodeOf(error, SNAPSHOT_ERROR_CODES, LINK_NOTE.PUSH_FAILED), stage: "snapshot" };
   }
 
-  const blockers = officeAdapterBlockers(contractSnapshot);
+  // 어댑터는 어떤 세대든 기간이 문자열이어야 합니다. 미확인 기간이 있으면 계약 형태는
+  // 반드시 식별자에서 거부되므로 시도하지 않습니다(어댑터 진단을 불필요하게 오염시키지 않음).
+  const missingPeriod = contractSnapshot.metrics.some(metric => metric.period === null);
+  const statusIsError = contractSnapshot.connection.status === "error";
+  const hasMoneyNegative = contractSnapshot.metrics.some(metric =>
+    typeof metric.value === "number" && metric.value < 0 && isMoneyUnit(metric.unit));
 
-  let snapshot = contractSnapshot;
-  let compatibility = COMPATIBILITY.CONTRACT;
-  const downgradeReasons = [];
+  const order = [];
+  if (requested === COMPATIBILITY.CONTRACT) {
+    order.push(FORM.CONTRACT);
+  } else if (requested === COMPATIBILITY.ADAPTER) {
+    order.push(FORM.LEGACY);
+  } else if (!missingPeriod) {
+    order.push(FORM.CONTRACT);
+    // 기간만 문제가 아니고 상태/음수가 거부되면 한 번에 호환 형태로 내려갑니다.
+    if (statusIsError || hasMoneyNegative) order.push(FORM.LEGACY);
+  } else {
+    order.push(FORM.DELIVERY);
+    if (statusIsError || hasMoneyNegative) order.push(FORM.LEGACY);
+  }
 
-  if (requested === COMPATIBILITY.ADAPTER || (requested === COMPATIBILITY.AUTO && blockers.length > 0)) {
-    if (blockers.length > 0) {
-      for (const blocker of blockers) {
-        if (!downgradeReasons.includes(blocker.code)) downgradeReasons.push(blocker.code);
-      }
-    }
+  let attempts = 0;
+  let last = null;
+
+  for (const form of order) {
+    let snapshot;
     try {
-      snapshot = buildSnapshot(bridge, { compatibility: COMPATIBILITY.ADAPTER, audience, now });
+      snapshot = form.key === "contract" && !missingPeriod
+        ? contractSnapshot
+        : buildSnapshot(bridge, { form, audience, now });
     } catch (error) {
       return {
         ...empty,
-        compatibility: COMPATIBILITY.ADAPTER,
-        downgraded: downgradeReasons.length > 0,
-        downgradeReasons,
+        attempts,
+        compatibility: isFaithfulForm(form) ? COMPATIBILITY.CONTRACT : COMPATIBILITY.ADAPTER,
+        form: { ...form },
         code: fixedCodeOf(error, SNAPSHOT_ERROR_CODES, LINK_NOTE.PUSH_FAILED),
         stage: "snapshot"
       };
     }
-    compatibility = COMPATIBILITY.ADAPTER;
-  }
 
-  const downgraded = downgradeReasons.length > 0;
+    attempts += 1;
 
-  let result;
-  try {
-    result = adapter.applySnapshot(snapshot);
-  } catch (error) {
-    // 어댑터 dispose 같은 고정 코드만 전달하고, 원시 예외 메시지는 반환하지 않습니다(GAP4).
-    return {
-      ...empty,
-      compatibility,
-      downgraded,
-      downgradeReasons,
-      code: fixedCodeOf(error, ADAPTER_THROW_CODES, LINK_NOTE.PUSH_FAILED),
+    let result;
+    try {
+      result = adapter.applySnapshot(snapshot);
+    } catch (error) {
+      // 어댑터 dispose 같은 고정 코드만 전달하고, 원시 예외 메시지는 반환하지 않습니다(GAP4).
+      return {
+        ...empty,
+        attempts,
+        compatibility: isFaithfulForm(form) ? COMPATIBILITY.CONTRACT : COMPATIBILITY.ADAPTER,
+        form: { ...form },
+        downgraded: downgradeReasonsFor(snapshot, form).length > 0,
+        downgradeReasons: downgradeReasonsFor(snapshot, form),
+        code: fixedCodeOf(error, ADAPTER_THROW_CODES, LINK_NOTE.PUSH_FAILED),
+        stage: "apply",
+        snapshot
+      };
+    }
+
+    if (!isObject(result)) {
+      return {
+        ...empty,
+        attempts,
+        compatibility: isFaithfulForm(form) ? COMPATIBILITY.CONTRACT : COMPATIBILITY.ADAPTER,
+        form: { ...form },
+        downgraded: downgradeReasonsFor(snapshot, form).length > 0,
+        downgradeReasons: downgradeReasonsFor(snapshot, form),
+        code: LINK_NOTE.ADAPTER_INVALID,
+        stage: "apply",
+        snapshot
+      };
+    }
+
+    if (result.accepted === true) {
+      const reasons = downgradeReasonsFor(snapshot, form);
+      return {
+        accepted: true,
+        code: null,
+        compatibility: isFaithfulForm(form) ? COMPATIBILITY.CONTRACT : COMPATIBILITY.ADAPTER,
+        form: { ...form },
+        downgraded: reasons.length > 0,
+        downgradeReasons: reasons,
+        attempts,
+        stage: "apply",
+        snapshot,
+        result
+      };
+    }
+
+    const code = normalizeAdapterCode(result.code, LINK_NOTE.ADAPTER_INVALID);
+    last = {
+      attempts,
+      compatibility: isFaithfulForm(form) ? COMPATIBILITY.CONTRACT : COMPATIBILITY.ADAPTER,
+      form: { ...form },
+      downgraded: downgradeReasonsFor(snapshot, form).length > 0,
+      downgradeReasons: downgradeReasonsFor(snapshot, form),
+      code,
       stage: "apply",
-      snapshot
+      snapshot,
+      result
     };
+
+    if (!rejectionExplained(code, form, { statusIsError, hasMoneyNegative })) break;
   }
 
-  if (!isObject(result)) {
-    return {
-      ...empty,
-      compatibility,
-      downgraded,
-      downgradeReasons,
-      code: LINK_NOTE.ADAPTER_INVALID,
-      stage: "apply",
-      snapshot
-    };
-  }
-
-  const accepted = result.accepted === true;
-
-  return {
-    accepted,
-    code: accepted ? null : normalizeAdapterCode(result.code, LINK_NOTE.ADAPTER_INVALID),
-    compatibility,
-    downgraded,
-    downgradeReasons,
-    stage: "apply",
-    snapshot,
-    result
-  };
+  return { ...empty, ...last };
 }
 
 /**
@@ -621,36 +917,50 @@ export function compatibilityReport() {
       bridgeToContract: { ...CONTRACT_STATUS_MAP },
       bridgeToOffice: { ...CONNECTION_STATUS_MAP },
       officeAccepts: [...OFFICE_CONNECTION_STATUSES],
-      gap: "contract 'error' is preserved as connection.contractStatus; the Office adapter rejects 'error' so delivery uses 'partial' (adapter bottleneck)"
+      currentOfficeAccepts: [...CONTRACT_CONNECTION_STATUSES],
+      gap: "the current Office adapter (8dc3ce1) accepts 'error'; the reference copy (3db726a) does not, so the legacy form still exists"
     },
     metricIdentity: "sourceId|sourceRecordId|metric|period (newest sourceObservedAt wins)",
-    value: "null(unknown) | 0(measured zero) | finite number (negative = real loss, preserved)",
-    period: "Asia/Seoul calendar date of the source observation; null when unconfirmed (never the check time)",
-    freshness: "computed by the Office adapter from sourceObservedAt; 24h limit",
+    value: "null(unknown) | 0(measured zero) | finite number (negative = real loss, only for MONEY_UNITS)",
+    moneyUnits: [...MONEY_UNITS],
+    period: "the source's own aggregation period only; null when unconfirmed (never the observation date or the check time); the 'unknown' adapter marker is not a period",
+    freshness: "computed by the Office adapter from sourceObservedAt (24h); during an error it is lowered to stale/unknown",
+    adapterProfiles: {
+      reference: { ...OFFICE_ADAPTER_PROFILES.reference },
+      current: { ...OFFICE_ADAPTER_PROFILES.current }
+    },
     adapterLimits: { ...ADAPTER_LIMITS },
+    buildings: {
+      contractIds: [...CONTRACT_BUILDING_IDS],
+      sceneIds: [...SCENE_BUILDING_IDS],
+      sceneToContract: { ...BUILDING_ID_MAP },
+      noPerformanceLink: [...NO_PERFORMANCE_LINK],
+      status: "confirmed",
+      contractField: SHARED_CONTRACT.buildingMappingStatus
+    },
+    buildingMapping: SHARED_CONTRACT.buildingMappingStatus,
     metrics: OFFICE_METRIC_MAP.map(entry => ({ ...entry })),
     privateScope: "personal metrics are omitted unless audience='private' and the bridge authorizes",
     events: { "source.checked": "reserved (inactive)", adapterRegistersEvents: false },
-    buildingMapping: SHARED_CONTRACT.buildingMappingStatus,
     privateTransport: SHARED_CONTRACT.privateTransport,
     gaps: {
       GAP1: {
-        title: "connection error is kept, not collapsed into partial",
+        title: "connection error is delivered as it is when the adapter accepts it",
         data: "fixed",
-        evidence: "connection.contractStatus + connection.errorSources + CONNECTION_STATUS_TRANSLATED note",
-        bottleneck: "Office adapter rejects 'error' (DATA_ERROR.INVALID_CONNECTION_STATUS)"
+        evidence: "pushToOffice tries the faithful form first; the current adapter keeps connection.status='error' and lowers overall freshness to stale/unknown",
+        bottleneck: "reference copy 3db726a rejects 'error' (DATA_ERROR.INVALID_CONNECTION_STATUS); the legacy form still exists for it"
       },
       GAP2: {
-        title: "a real negative amount is kept, never turned into 0",
+        title: "only money units may carry a negative value",
         data: "fixed",
-        evidence: "compatibility 'contract' keeps the negative value; 'adapter' keeps it in the VALUE_NOT_REPRESENTABLE note",
-        bottleneck: "Office adapter accepts value >= 0 only (DATA_ERROR.INVALID_METRIC_VALUE)"
+        evidence: "classifyAmount(raw, unit) with MONEY_UNITS krw/원/usd; count/minute/score/unregistered negatives are not set as values and stay in the diagnostic",
+        bottleneck: "reference copy 3db726a rejects every negative value (DATA_ERROR.INVALID_METRIC_VALUE)"
       },
       GAP3: {
-        title: "aggregation period is separated from checkedAt/sourceObservedAt",
+        title: "the aggregation period is the source's own period, never the observation or fetch time",
         data: "fixed",
-        evidence: "period = Seoul date of the source observation; null when unconfirmed; the check time is never used",
-        bottleneck: "Office adapter needs a non-null period, so delivery carries the fixed 'unknown' marker"
+        evidence: "sourceAggregationPeriod() reads only a reported period (source row or the revenue monthly labels); otherwise null; the 'unknown' adapter marker is excluded from periodCoverage()",
+        bottleneck: "the adapter requires a period string, so delivery carries the fixed 'unknown' marker for an unconfirmed period"
       },
       GAP4: {
         title: "pushToOffice returns fixed codes only",
