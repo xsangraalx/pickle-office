@@ -3358,7 +3358,7 @@ function refreshSystemUI() {
   if (infoPane) renderInfo(selectedId || 'hq');
   const briefPane = el('tab-brief');
   if (briefPane && !briefPane.hidden) renderBrief();
-  if (drawerOpen && (drawerKind === 'notes' || drawerKind === 'approve')) openDrawer(drawerKind);
+
 }
 
 /* 오른쪽 패널 — 건물 · 직원 */
@@ -3382,7 +3382,7 @@ function renderInfo(id) {
         <span class="savatar">${s.initial}</span>
         <div class="si"><b>${s.name}</b><span class="role">${s.role}</span>
           <small>${s.dept} · ${s.room}${visit ? ' · 방문' : ''}</small>
-          <small style="color:var(--ink4)">화면 연출 · <b class="cact" data-act="${s.id}">${actorStatusText(s.id)}</b> <span class="syssyn">연출</span></small></div>
+          <small style="color:var(--ink4)">화면 연출 · <b class="cact" data-act="${s.id}">${actorStatusText(s.id)}</b></small></div>
         ${visit ? `<button class="sgo" type="button" data-home="${s.home}">이동</button>` : ''}
       </div>`;
     }).join('') : `<div class="block"><div class="bt">상주 직원 없음 <span class="pending">공용 공간</span></div><p>이 건물은 상주 없이 필요할 때 방문하는 공간입니다. 빈 건물을 직원으로 채우지 않습니다.</p></div>`}

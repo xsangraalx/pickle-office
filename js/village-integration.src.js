@@ -101,8 +101,12 @@ const CONNECTION_LABEL = Object.freeze({
   partial: "일부 연결",
   manual: "수동 입력",
   not_connected: "미연결",
-  error: "오류"
+  error: "오류",
+  none: "성과 데이터 없음"
 });
+
+/** 건물 연결 표시는 실제 성과 데이터 출처만 센다(레지스트리·검증은 내장 모듈). */
+const INTERNAL_MODULE_IDS = Object.freeze(["registry", "validation"]);
 
 const FRESHNESS_LABEL = Object.freeze({
   fresh: "최신",
@@ -256,29 +260,6 @@ function seedDemoOffice(system) {
   };
 
   notify({
-    type: "approval_request",
-    title: "[합성] 승인 대기 1건",
-    message: "승인 대기 업무가 있습니다. (합성 데모)",
-    source: "office_03",
-    evidenceRef: "synthetic:demo-notification-1",
-    dedupeKey: "demo-approval-1",
-    taskId: d.id,
-    approvalId: approval ? approval.id : null,
-    staffId: "chatty",
-    buildingId: "hq"
-  });
-  notify({
-    type: "task_blocked",
-    title: "[합성] 중단된 업무 1건",
-    message: "KPI 취합 업무가 중단 상태입니다. (합성 데모)",
-    source: "office_01",
-    evidenceRef: "synthetic:demo-notification-2",
-    dedupeKey: "demo-blocked-1",
-    taskId: c.id,
-    staffId: "porori",
-    buildingId: "learning"
-  });
-  notify({
     type: "task_overdue",
     title: "[합성] 마감 지난 업무 1건",
     message: "마감일이 지난 업무가 있습니다. (합성 데모)",
@@ -430,6 +411,16 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
       id,
       label: DATA_MODULE_LABEL[id] || id
     }));
+    const sources = record ? record.connection.sources : [];
+    const external = sources.filter(source => !INTERNAL_MODULE_IDS.includes(source.id));
+    const externalConnected = external.filter(source => source.status === "connected" || source.status === "manual").length;
+    const displayState = !record
+      ? "not_connected"
+      : external.length === 0
+        ? "none"
+        : externalConnected === 0
+          ? "not_connected"
+          : externalConnected < external.length ? "partial" : "connected";
     return {
       pageId: pageBuildingId,
       contractId: map.contract,
@@ -437,11 +428,12 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
       mappingNote: map.note || null,
       hold: map.contract === "poniq",
       modules,
-      connection: record ? record.connection.state : "not_connected",
-      connectionLabel: CONNECTION_LABEL[record ? record.connection.state : "not_connected"] || "미연결",
+      connection: displayState,
+      connectionLabel: CONNECTION_LABEL[displayState] || "미연결",
+      buildingConnection: record ? record.connection.state : "not_connected",
       freshness: record ? record.connection.freshness : "not_connected",
       freshnessLabel: FRESHNESS_LABEL[record ? record.connection.freshness : "not_connected"] || "미연결",
-      sources: record ? record.connection.sources : [],
+      sources,
       demo: record && record.demo ? { synthetic: true, values: record.demo.values } : null
     };
   }
@@ -484,7 +476,7 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
         typeLabel: NOTIFICATION_TYPE_LABEL[n.type] || "알림",
         priority: n.priority,
         title: full ? full.title : "",
-        message: full ? full.message : "",
+        message: (full && full.message) || "Office 모듈이 생성한 알림입니다. (합성 데모)",
         staffId: n.staffId,
         createdAt: kstDateLabel(n.createdAt),
         readAt: n.readAt,
