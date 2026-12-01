@@ -921,7 +921,7 @@ const stage = el('stage');
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xF0EFE2, 120, 300);
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 420);
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 900);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : window.innerWidth >= 1600 ? 1.4 : 1.7));
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -956,7 +956,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.075;
 controls.minDistance = 8;
-controls.maxDistance = 240;
+controls.maxDistance = 420;
 controls.minPolarAngle = 0.18;
 controls.maxPolarAngle = Math.PI * 0.46;
 controls.rotateSpeed = 0.62;
@@ -2456,34 +2456,42 @@ function cancelFlight() {
   flight.active = false;
   controls.enabled = true;
 }
+let camMode = 'WORLD';
 function focusPoint(b, close = 1) {
-  const size = Math.max(b.w, b.d);
-  const hHalf = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.max(0.3, camera.aspect));
-  const widthFit = (size * 1.15) / (2 * Math.tan(hHalf)) + size * 0.45;
-  const dist = Math.max(size * 1.15 + 8.0, widthFit * (camera.aspect < 0.9 ? 0.82 : 0.92)) * close;
-  const pos = new THREE.Vector3(
-    b.x + b.front.x * dist * 0.9,
-    GROUND_Y + b.H * 0.55 + dist * 0.5,
-    b.z + b.front.z * dist * 0.9
-  );
+  const aspect = Math.max(0.2, camera.aspect);
+  const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
+  const hHalf = Math.atan(Math.tan(vHalf) * aspect);
   const tgt = new THREE.Vector3(b.x, GROUND_Y + b.H * 0.5, b.z);
-  return { pos, tgt };
+  const dir = new THREE.Vector3(b.front.x * 0.9, 0.5, b.front.z * 0.9).normalize();
+  const radius = Math.hypot(b.w / 2, b.d / 2, b.H / 2 + 1.2);
+  const mobile = aspect < 0.9;
+  const margin = mobile ? 1.18 : 1.08;
+  const fitDist = radius * margin / Math.sin(Math.min(vHalf, hHalf));
+  const preferredDist = (Math.max(b.w, b.d) * 1.15 + 8) * close;
+  const dist = Math.max(fitDist, preferredDist);
+  return { pos: tgt.clone().addScaledVector(dir, dist), tgt };
 }
 function focusBuilding(id, dur = 1.0) {
   const b = buildingById[id];
   const { pos, tgt } = focusPoint(b);
+  camMode = 'BUILDING';
   flyTo(pos, tgt, dur);
 }
-function overview(dur = 1.15) {
-  const fov = camera.fov * Math.PI / 180;
-  const aspect = camera.aspect;
-  const radius = window.innerWidth < 900 ? 27 : 38;
-  const vFit = radius / Math.tan(fov / 2);
-  const hFit = radius / (Math.tan(fov / 2) * Math.max(0.35, aspect));
-  const dist = Math.max(vFit, hFit) * 1.05 + 9;
+function overviewPose() {
+  const aspect = Math.max(0.2, camera.aspect);
+  const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
+  const hHalf = Math.atan(Math.tan(vHalf) * aspect);
+  const radius = 46;
+  const margin = 1.08;
+  const dist = radius * margin / Math.sin(Math.min(vHalf, hHalf));
   const dir = new THREE.Vector3(0, 0.92, 0.98).normalize();
-  const pos = new THREE.Vector3(0, 0, 0).addScaledVector(dir, dist);
-  flyTo(pos, new THREE.Vector3(0, 1.4, 0), dur);
+  const tgt = new THREE.Vector3(0, 1.4, 0);
+  return { pos: tgt.clone().addScaledVector(dir, dist), tgt };
+}
+function overview(dur = 1.15) {
+  camMode = 'WORLD';
+  const { pos, tgt } = overviewPose();
+  flyTo(pos, tgt, dur);
   showTab('info', true);
 }
 
@@ -3656,11 +3664,14 @@ function updateS0UI() {
   if (exp) exp.value = String(S0.exposure);
   const tone = el('s0tone');
   if (tone) tone.value = S0.tone;
+}
+function updateS0Stats() {
   const st = el('s0stats');
-  if (st) {
-    const s = rendererStats();
-    st.textContent = `draw ${s.calls} · tri ${(s.triangles / 1000).toFixed(1)}k · tex ${s.textures} · geo ${s.geometries}`;
-  }
+  if (!st) return;
+  const s = rendererStats();
+  st.textContent = `draw ${s.calls} · ` +
+    `tri ${(s.triangles / 1000).toFixed(1)}k · ` +
+    `tex ${s.textures} · geo ${s.geometries}`;
 }
 function buildS0UI() {
   const css = document.createElement('style');
@@ -3731,10 +3742,8 @@ function setView(v, opts = {}) {
   if (v === 'WORLD') {
     overview(opts.dur ?? 1.1);
   } else if (v === 'EXTERIOR') {
-    const size = Math.max(b.w, b.d);
-    const dist = (size * 1.15 + 8.0) * 1.55;
-    const pos = new THREE.Vector3(b.x + b.front.x * dist * 0.75, GROUND_Y + b.H * 0.7 + dist * 0.42, b.z + b.front.z * dist * 0.75);
-    const tgt = new THREE.Vector3(b.x, GROUND_Y + b.H * 0.45, b.z);
+    const { pos, tgt } = focusPoint(b, 1.55);
+    camMode = 'BUILDING';
     flyTo(pos, tgt, opts.dur ?? 1.0);
   } else {
     const { pos, tgt } = focusPoint(b, 0.86);
@@ -3906,19 +3915,33 @@ function s0Tick(now) {
     updateInteriorLights();
   }
   if (_s0Frame % 4 === 0) updateFacade(camera.position);
-  if (_s0Frame % 20 === 0) updateS0UI();
 }
 
 /* ------------------------------------------------------------
    7. 시작 · 루프
    ------------------------------------------------------------ */
+let resizeTimer;
 function onResize() {
-  const w = window.innerWidth, h = window.innerHeight;
+  const w = window.innerWidth;
+  const h = Math.max(1, window.innerHeight);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   const cap = (QUALITY[S0.quality] || QUALITY.medium).dpr;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
   renderer.setSize(w, h);
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (camMode === 'WORLD') {
+      const { pos, tgt } = overviewPose();
+      flyTo(pos, tgt, 0.35);
+      return;
+    }
+    const b = buildingById[selectedId || 'hq'];
+    if (!b) return;
+    const close = S0.view === 'EXTERIOR' ? 1.55 : 1;
+    const { pos, tgt } = focusPoint(b, close);
+    flyTo(pos, tgt, 0.35);
+  }, 150);
 }
 window.addEventListener('resize', onResize);
 window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
@@ -3934,13 +3957,11 @@ initS0();
 
 /* 초기 화면: 마을 조감 → 본사 CEO실 */
 (function initCamera() {
-  const fov = camera.fov * Math.PI / 180;
-  const aspect = window.innerWidth / window.innerHeight;
-  const radius = window.innerWidth < 900 ? 30 : 39;
-  const dist = Math.max(radius / Math.tan(fov / 2), radius / (Math.tan(fov / 2) * Math.max(0.35, aspect))) * 1.05 + 9;
-  camera.position.set(0, dist * 0.66, dist * 0.72);
-  controls.target.set(0, 1.4, 0);
-  camera.lookAt(controls.target);
+  const { pos, tgt } = overviewPose();
+  camera.position.copy(pos);
+  controls.target.copy(tgt);
+  camera.lookAt(tgt);
+  controls.update();
 })();
 
 selectBuilding('hq', { fly: false, tab: 'brief', keepTab: true });
@@ -3953,6 +3974,7 @@ setTimeout(() => {
   loading.classList.add('is-out');
   setTimeout(() => { loading.style.display = 'none'; }, 600);
   const { pos, tgt } = focusPoint(buildingById.hq);
+  camMode = 'BUILDING';
   flyTo(pos, tgt, 2.0);
 }, 420);
 
@@ -3985,6 +4007,7 @@ function tick(now) {
 
   s0Tick(now);
   renderer.render(scene, camera);
+  if (_s0Frame % 20 === 0) { updateS0UI(); updateS0Stats(); }
 
   const sec = Math.floor(now / 1000);
   if (sec !== clockSec) { clockSec = sec; paintClock(); }
