@@ -1,0 +1,26 @@
+--- a/modules/office/village-view.mjs
++++ b/modules/office/village-view.mjs
+@@ -6,11 +6,11 @@
+  * 3D 화면(포로리 담당 village.html)이 Office·브리핑·Data 상태를 읽는 단일 창구.
+  * - 읽기 전용 뷰모델만 반환한다(functions/DOM/Three.js 없음).
+  * - 실제 업무 활동과 합성 데이터를 화면에서 구분할 수 있도록 mode/label/synthetic 플래그를 고정한다.
+- * - 건물 ID 매핑은 공통 계약상 pending 이므로, 보고된 buildingId 를 그대로 전달하고
+- *   알 수 없는 값은 null 로 둔다(추측 금지).
++ * - 건물 ID 매핑 상태는 공통 계약(V1.0 FINAL)의 값을 그대로 읽는다(하드코딩 금지).
++ *   보고된 buildingId 는 그대로 전달하고, 알 수 없는 값은 null 로 둔다(추측 금지).
+  */
+ 
+-import { CONTRACT_VERSION } from "../../contracts/shared-contract.mjs";
++import { CONTRACT_VERSION, BUILDING_MAPPING_STATUS } from "../../contracts/shared-contract.mjs";
+ 
+ export const VIEW_SCHEMA_VERSION = "0.1.0";
+ 
+@@ -243,7 +243,7 @@
+         liveAgentConnection: false,
+         persistentStorage: false,
+         productionAuthorization: false,
+-        buildingMappingStatus: "pending"
++        buildingMappingStatus: BUILDING_MAPPING_STATUS
+       }
+     });
+   }

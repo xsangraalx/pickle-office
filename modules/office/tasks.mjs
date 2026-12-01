@@ -52,15 +52,21 @@ export function normalizeProjectId(value) {
 }
 
 const copy = value => JSON.parse(JSON.stringify(value));
-const now = () => new Date().toISOString();
 
-export function createTaskStore({ bindInternalMutations, goalRegistry = null } = {}) {
+// RC-01: 이벤트 시각은 주입된 단일 clock 을 따른다. 미주입 시 기존 동작(실시간)과 같다.
+export function createTaskStore({ bindInternalMutations, goalRegistry = null, clock = () => Date.now() } = {}) {
   const tasks = new Map();
   const listeners = new Set();
 
   if (goalRegistry !== null && !isGoalRegistry(goalRegistry)) {
     throw new Error("INVALID_GOAL_REGISTRY");
   }
+
+  if (typeof clock !== "function") {
+    throw new Error("INVALID_CLOCK");
+  }
+
+  const now = () => new Date(clock()).toISOString();
 
   function emit(type, task) {
     const event = {
@@ -237,7 +243,7 @@ export function createTaskStore({ bindInternalMutations, goalRegistry = null } =
       if (
         !closed &&
         task.dueAt &&
-        Date.parse(task.dueAt) < Date.now()
+        Date.parse(task.dueAt) < clock()
       ) {
         result.overdue++;
       }

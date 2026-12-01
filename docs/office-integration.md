@@ -109,7 +109,7 @@ system.dataBridge.applySnapshot({
     scope: "business",                            // business | personal
     sourceId: "naver_blog", sourceRecordId: "r1",  // 식별자(영숫자 . _ : -)
     metric: "visitors", period: "2026-11-30",
-    value: 120,                                    // number>=0 또는 null(모름)
+    value: 120,                                    // 유한한 수 또는 null(모름) · 금액 단위(krw·원·USD)만 음수 허용
     unit: "count",
     sourceObservedAt: "2026-12-01T08:30:00.000Z",  // 원천 관측 시각
     collectedAt: "2026-12-01T08:55:00.000Z",       // 수집 시각(관측 시각과 별개)
@@ -124,11 +124,11 @@ system.dataBridge.applySnapshot({
 | --- | --- |
 | 스냅샷 객체 아님 | `DATA_SNAPSHOT_REQUIRED` |
 | `interfaceVersion` 이 `1.x` 아님 | `INTERFACE_VERSION_MISMATCH` |
-| 연결 상태가 `not_connected`·`connected`·`partial` 아님 | `INVALID_CONNECTION_STATUS` |
+| 연결 상태가 `not_connected`·`connected`·`partial`·`error` 아님 | `INVALID_CONNECTION_STATUS` |
 | `checkedAt` 형식 오류 | `INVALID_CHECKED_AT` |
 | 스코프가 `business`·`personal` 아님 | `INVALID_METRIC_SCOPE` |
 | `sourceId`·`sourceRecordId`·`metric`·`period` 누락/형식 오류 | `INVALID_METRIC_IDENTITY` |
-| `value` 가 null·0 이상 실수 아님(문자열·음수·NaN·Infinity) | `INVALID_METRIC_VALUE` |
+| `value` 가 null·유한한 수 아님(문자열·NaN·Infinity) 이거나, 금액 단위가 아닌데 음수 | `INVALID_METRIC_VALUE` |
 | 관측·수집 시각 형식 오류 | `INVALID_METRIC_TIMESTAMP` |
 | `net`·`tax` 계열인데 증거·실측값·관측시각 없음 | `ESTIMATE_REQUIRES_EVIDENCE` |
 | 지표 500건 초과 | `METRIC_LIMIT_EXCEEDED` |
@@ -137,6 +137,9 @@ system.dataBridge.applySnapshot({
 그 외 계약 준수:
 
 - **null 은 모름, 0 은 실측 0** — 서로 바꾸지 않는다.
+- **GAP2 — 음수는 금액 단위에서만 실측값이다** — 단위 기준 허용 목록(`MONEY_UNITS`: `krw`·`원`·`usd`, 대소문자·앞뒤 공백 무시)의 금액 지표는 취소·차감·손실 같은 음수를 0 으로 자르거나 거부하지 않는다. `count`·`min`·`hour`·`sec`·`percent`·`%` 와 미등록 단위의 음수는 `INVALID_METRIC_VALUE` 로 거부하며, 지표 이름(`metric`)만으로 금액 여부를 추정하지 않는다. `null`(모름)과 `0`(실측 0) 구분은 그대로다. 다만 `net`·`tax` 계열의 증거 요구 원칙은 유지한다(증거·실측값·관측시각 없으면 `ESTIMATE_REQUIRES_EVIDENCE`).
+- **GAP1 — 장애 중 지표** — 생산자가 `error` 를 보고하고 지표를 싣지 않으면 마지막 정상 지표를 유지하되, 각 지표의 `sourceObservedAt` 과 지표별 최신성은 그대로 보존한다(`appliedAt` 만 갱신). 장애 중 전체 최신성은 `fresh` 로 표시하지 않고 `unknown`(미확인)으로 낮추며, 과거 값을 새로운 실적으로 집계하지 않는다. 정상 보고가 오면 `CONNECTION_ERROR` 표시가 해제된다.
+- **GAP1 — error 연결 상태는 보존된다** — 생산자가 보고한 `error` 는 적용되어 뷰(`data.status`)·브리핑(`businessMetrics.status`)에 그대로 드러나고, 정상 보고가 오기 전까지 다른 상태로 덮이지 않는다. 장애 보고에 지표가 없으면 마지막 정상 지표를 지우지 않고 `notes` 에 `CONNECTION_ERROR` 를 남긴다.
 - 중복은 `sourceId|sourceRecordId|metric|period` 로 제거하고, **가장 최근 `sourceObservedAt` 이 이긴다**.
 - 연결(`status`)과 신선도(`freshness`)는 별개다. 신선도 기준 24시간(`freshnessLimitMs`).
 - 개인 스코프는 `getViewModel()` 기본값에서 제외(`counts.personal: null`). `includePrivate: true` 는 로컬 전용.

@@ -3,7 +3,10 @@
  * 합성 데이터만 사용한다. 네트워크·저장 없음.
  *
  * 계약 경계(contracts/README.md) 중 Data 부분을 확인한다.
- *  - interface version 불일치·연결 상태 오류는 이전 정상 상태를 덮지 않는다.
+ *  - interface version 불일치·연결 상태 형식 오류는 이전 정상 상태를 덮지 않는다.
+ *  - GAP1: 생산자가 보고한 error 연결 상태는 보존되어 뷰에 드러나고, 유지된 지표의 관측 시각·최신성은 보존된다.
+ *  - GAP2: 금액 단위(krw·원·USD) 지표의 음수(취소·차감·손실)는 허용되고 0 으로 자르지 않는다.
+ *    건수·시간·달성률·미등록 단위의 음수는 거부하며, 지표 이름으로 금액 여부를 추정하지 않는다.
  *  - null(모름) 과 0(실측 0) 을 구분한다.
  *  - 지표 증거는 sourceId/sourceRecordId/metric/period 로 중복 제거한다.
  *  - 세금·순이익류는 증거 없이 만들지 않는다.
@@ -87,8 +90,38 @@ console.log("DATA-BRIDGE: tests start");
     assert.ok([DATA_ERROR.INTERFACE_VERSION_MISMATCH, DATA_ERROR.SNAPSHOT_REQUIRED].includes(result.code));
   }
 
+  // GAP1: 생산자가 보고한 error 상태는 거부되지 않고 보존되어 뷰·브리핑에 드러난다.
   assert.equal(
-    bridge.applySnapshot(snapshot({ connection: { status: "error" } })).code,
+    bridge.applySnapshot(snapshot({ connection: { status: "error", checkedAt: "2026-12-01T08:56:00.000Z" } })).accepted,
+    true,
+    "error 연결 상태는 적용된다"
+  );
+  const errorView = bridge.getViewModel();
+  assert.equal(errorView.status, "error", "error 상태는 정상 상태로 덮이지 않는다");
+  assert.equal(errorView.counts.business, 1, "장애 보고가 마지막 정상 지표를 지우지 않는다");
+  assert.ok(errorView.notes.includes("CONNECTION_ERROR"));
+
+  // GAP1: 장애 중에도 마지막 정상 지표의 관측 시각과 지표별 최신성은 보존된다.
+  const kept = bridge.listMetrics()[0];
+  assert.equal(kept.sourceObservedAt, "2026-12-01T08:30:00.000Z", "관측 시각은 장애 보고로 덮이지 않는다");
+  assert.equal(kept.freshness, DATA_FRESHNESS.FRESH, "지표별 최신성은 관측 시각 기준 그대로다");
+  assert.notEqual(errorView.freshness, DATA_FRESHNESS.FRESH, "장애 중 과거 값을 최신 확정값으로 보이지 않는다");
+  assert.equal(errorView.freshness, DATA_FRESHNESS.UNKNOWN);
+
+  // 관측 시각이 오래되면 장애 여부와 무관하게 stale 로 떨어지고, 값을 새 실적으로 만들지 않는다.
+  const beforeOffset = offset;
+  offset = 25 * 60 * 60 * 1000;
+  assert.equal(bridge.listMetrics()[0].freshness, DATA_FRESHNESS.STALE, "오래된 지표는 stale");
+  assert.equal(bridge.getViewModel().freshness, DATA_FRESHNESS.STALE);
+  assert.equal(bridge.getViewModel().counts.business, 1, "관측 시각이 지나도 지표 수가 늘거나 줄지 않는다");
+  offset = beforeOffset;
+
+  // 실패한 입력도 error 상태를 덮지 않는다.
+  bridge.applySnapshot(snapshot({ interfaceVersion: "9.9.9" }));
+  assert.equal(bridge.getViewModel().status, "error");
+
+  assert.equal(
+    bridge.applySnapshot(snapshot({ connection: { status: "degraded" } })).code,
     DATA_ERROR.INVALID_CONNECTION_STATUS
   );
   assert.equal(
@@ -98,6 +131,7 @@ console.log("DATA-BRIDGE: tests start");
 
   // 실패는 마지막 정상 스냅샷을 덮지 않는다.
   assert.equal(bridge.applySnapshot(snapshot()).accepted, true);
+  assert.equal(bridge.getViewModel().status, "connected", "정상 보고로 회복된다");
   bridge.applySnapshot(snapshot({ interfaceVersion: "9.9.9" }));
   assert.equal(bridge.getViewModel().status, "connected");
   assert.equal(bridge.getViewModel().counts.business, 1);
@@ -123,7 +157,72 @@ console.log("DATA-BRIDGE: tests start");
   assert.equal(zero.value, 0);
   assert.notEqual(unknown.value, zero.value);
 
-  for (const bad of ["120", -1, Number.NaN, Number.POSITIVE_INFINITY, true, {}]) {
+  // GAP2: 금액 단위의 음수는 실측값(취소·차감·손실 등)이므로 0 으로 자르거나 거부하지 않는다.
+  assert.equal(
+    bridge.applySnapshot(snapshot({
+      metrics: [metric({ sourceRecordId: "record-negative", metric: "revenue", value: -32000, unit: "krw" })]
+    })).accepted,
+    true,
+    "음수 금액은 허용된다"
+  );
+  assert.equal(
+    bridge.listMetrics().find(item => item.sourceRecordId === "record-negative").value,
+    -32000,
+    "음수는 0 으로 잘리지 않는다"
+  );
+
+  // GAP2(unit 기준): 금액 단위는 명시적 허용 목록(krw·원·USD)으로만 판정한다.
+  const moneyUnits = ["krw", "KRW", " 원 ", "usd"];
+  moneyUnits.forEach((moneyUnit, index) => {
+    assert.equal(
+      bridge.applySnapshot(snapshot({
+        metrics: [metric({ sourceRecordId: `record-money-${index}`, metric: "refund", value: -1500, unit: moneyUnit })]
+      })).accepted,
+      true,
+      `금액 단위 ${moneyUnit} 의 음수는 허용`
+    );
+  });
+
+  // GAP2(unit 기준): 건수·시간·달성률·미등록 단위의 음수는 거부한다(기존 제한 유지).
+  let nonMoneyIndex = 0;
+  for (const nonMoney of [
+    { unit: "count", metric: "orders", label: "건수" },
+    { unit: "count", metric: "visitors", label: "건수(방문자)" },
+    { unit: "min", metric: "focus_time", label: "시간(분)" },
+    { unit: "hour", metric: "focus_time", label: "시간(시)" },
+    { unit: "sec", metric: "load_time", label: "시간(초)" },
+    { unit: "percent", metric: "progress", label: "달성률(%)" },
+    { unit: "%", metric: "progress", label: "달성률(%) 기호" },
+    { unit: undefined, metric: "orders", label: "미등록(단위 없음)" },
+    { unit: "unknown", metric: "revenue", label: "미등록 단위" }
+  ]) {
+    assert.equal(
+      bridge.applySnapshot(snapshot({
+        metrics: [metric({ sourceRecordId: `record-neg-${nonMoneyIndex++}`, metric: nonMoney.metric, value: -5, unit: nonMoney.unit })]
+      })).code,
+      DATA_ERROR.INVALID_METRIC_VALUE,
+      `${nonMoney.label} 음수는 거부`
+    );
+  }
+
+  // 음수 금액 거부 규칙이 0·양수·null 처리를 바꾸지 않는다.
+  for (const okCase of [
+    { value: 0, unit: "count" },
+    { value: 0, unit: "krw" },
+    { value: 12, unit: "percent" },
+    { value: null, unit: "count" },
+    { value: null, unit: "krw" }
+  ]) {
+    assert.equal(
+      bridge.applySnapshot(snapshot({
+        metrics: [metric({ sourceRecordId: `record-ok-${okCase.value}-${okCase.unit}`, metric: "orders", value: okCase.value, unit: okCase.unit })]
+      })).accepted,
+      true,
+      `value=${String(okCase.value)} unit=${okCase.unit} 는 허용`
+    );
+  }
+
+  for (const bad of ["120", Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, true, {}]) {
     assert.equal(
       bridge.applySnapshot(snapshot({ metrics: [metric({ value: bad })] })).code,
       DATA_ERROR.INVALID_METRIC_VALUE,
@@ -202,6 +301,14 @@ console.log("DATA-BRIDGE: tests start");
     })).accepted,
     true,
     "증거가 붙은 실측 순이익은 허용"
+  );
+
+  assert.equal(
+    bridge.applySnapshot(snapshot({
+      metrics: [metric({ metric: "net_profit", value: -500000, unit: "krw", evidenceRef: "synthetic:pnl-2" })]
+    })).accepted,
+    true,
+    "증거가 붙은 음수 순이익(손실)도 허용"
   );
 
   assert.equal(

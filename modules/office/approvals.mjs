@@ -38,7 +38,8 @@ const copy = value =>
 export function createApprovalStore({
   taskStore,
   applyApprovalDecision,
-  authorizeDecision
+  authorizeDecision,
+  clock = () => Date.now()
 } = {}) {
 
   if (
@@ -53,13 +54,17 @@ export function createApprovalStore({
     throw new Error("AUTHORIZATION_ADAPTER_REQUIRED");
   }
 
+  if (typeof clock !== "function") {
+    throw new Error("INVALID_CLOCK");
+  }
+
   const approvals = new Map();
   const listeners = new Set();
   const deciding = new Set();
   const applying = new Set();
   const fingerprints = new Map();
 
-  const now = () => new Date().toISOString();
+  const now = () => new Date(clock()).toISOString();
 
   function emit(type, approval) {
     const event = {

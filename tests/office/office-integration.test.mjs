@@ -192,6 +192,36 @@ await system.tick();
   assert.equal(system.getVillageView().data.status, "connected");
   offset = 0;
 
+  // GAP1: 생산자가 보고한 error 상태는 뷰·브리핑에 그대로 드러나고, 정상 보고로만 회복된다.
+  assert.equal(system.dataBridge.applySnapshot({
+    interfaceVersion: "1.0.0",
+    connection: { status: "error", checkedAt: "2026-12-01T08:58:00.000Z" },
+    metrics: []
+  }).accepted, true);
+  assert.equal(system.getVillageView().data.status, "error");
+  assert.equal(system.getBriefing().businessMetrics.status, "error");
+  assert.equal(system.getVillageView().data.counts.business, 2, "장애 보고가 마지막 지표를 지우지 않는다");
+  assert.notEqual(system.getVillageView().data.freshness, "fresh", "장애 중 유지된 지표를 최신 확정값으로 보이지 않는다");
+  assert.equal(system.getVillageView().data.freshness, "unknown");
+  assert.equal(
+    system.dataBridge.listMetrics().find(item => item.sourceRecordId === "r2").sourceObservedAt,
+    "2026-12-01T08:40:00.000Z",
+    "장애 보고가 지표의 관측 시각을 덮지 않는다"
+  );
+
+  system.dataBridge.applySnapshot({
+    interfaceVersion: "1.0.0",
+    connection: { status: "connected", checkedAt: "2026-12-01T08:59:00.000Z" },
+    metrics: [
+      { scope: "business", sourceId: "naver_blog", sourceRecordId: "r1", metric: "visitors",
+        period: "2026-11-30", value: 140, sourceObservedAt: "2026-12-01T08:50:00.000Z" },
+      { scope: "business", sourceId: "smartstore", sourceRecordId: "r2", metric: "orders",
+        period: "2026-11-30", value: 0, sourceObservedAt: "2026-12-01T08:40:00.000Z" }
+    ]
+  });
+  assert.equal(system.getVillageView().data.status, "connected");
+  assert.equal(system.getVillageView().data.freshness, "fresh", "정상 보고로 회복되면 최신성도 돌아온다");
+
   console.log("  INT-03 Data 어댑터 → 브리핑·뷰 반영 PASS");
 }
 

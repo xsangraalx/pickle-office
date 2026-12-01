@@ -1,10 +1,10 @@
 import { createTaskStore } from "./tasks.mjs";
 import { createApprovalStore } from "./approvals.mjs";
 import { createHandoffStore } from "./handoff.mjs";
-export function createOfficeSystem({ authorizeDecision, authorizeAction, clock, goalRegistry = null } = {}) {
+export function createOfficeSystem({ authorizeDecision, authorizeAction, clock = () => Date.now(), goalRegistry = null } = {}) {
   let internal;
-  const taskStore = createTaskStore({ bindInternalMutations: value => { internal = value; }, goalRegistry });
-  const approvalStore = createApprovalStore({ taskStore, authorizeDecision, applyApprovalDecision: internal.applyApprovalDecision });
+  const taskStore = createTaskStore({ bindInternalMutations: value => { internal = value; }, goalRegistry, clock });
+  const approvalStore = createApprovalStore({ taskStore, authorizeDecision, applyApprovalDecision: internal.applyApprovalDecision, clock });
   const handoffStore = createHandoffStore({ taskStore, authorizeAction, clock, applyHandoff: internal.applyHandoff });
   return Object.freeze({ taskStore, approvalStore, handoffStore });
 }

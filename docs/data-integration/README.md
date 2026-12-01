@@ -16,6 +16,7 @@
 | DATA-09 | `validation.mjs` | 통합 데이터 검증 | [validation.md](validation.md) |
 | DATA-10 | `village-bridge.mjs` | Village·Office 데이터 브리지 | [village-bridge.md](village-bridge.md) |
 | DATA-TO-OFFICE | `office-link.mjs` | Data → Office 연결 계층(스냅샷 변환) | [office-link.md](office-link.md) |
+| MASTER-INTEGRATION | `integration/` | 공통 계약 FINAL · ID 확정표 · GAP4 가드 · 인증 · 실행 계약 | [`integration/README.md`](../../integration/README.md) |
 
 ## 실행
 
@@ -27,7 +28,10 @@ for f in tests/data/*.test.mjs; do node "$f" || exit 1; done
 
 `tests/data/office-integration.test.mjs` 는 곰뎅 담당 OFFICE-INTEGRATION 어댑터의 무수정 참조 사본
 (`tests/fixtures/office-ref/`, 출처 `3db726a`)으로 Data → Office → Village `data` 뷰까지 확인합니다.
-사본의 출처·sha256 은 [office-link.md](office-link.md) 6절과 `tests/fixtures/office-ref/README.md` 에 있습니다.
+`tests/data/office-gap.test.mjs` 는 `TASK: DATA-RC-FINAL` 기준(장애 보존·단위 기준 음수·원본 집계 기간·
+건물 ID 매핑·고정 코드)을 현 어댑터 사본(`tests/fixtures/office-ref-rc/`, 출처 `8dc3ce1`)과
+구 사본 두 세대로 고정합니다.
+사본의 출처·sha256 은 [office-link.md](office-link.md) 7절과 각 사본의 `README.md` 에 있습니다.
 
 모든 테스트는 합성 데이터만 사용합니다. 합격 기준은 각 파일의 마지막 줄
 `ALL n TEST GROUPS PASSED`와 종료 코드 0입니다.
