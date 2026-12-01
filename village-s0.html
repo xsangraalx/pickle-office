@@ -3731,6 +3731,11 @@ function applyTimePreset(name, opts = {}) {
   LAMP().emissiveIntensity = T.lamp;
   SCREEN().emissiveIntensity = 0.35 + T.window * 0.45;
   SCREEN().needsUpdate = false;
+  /* 밤에는 창이 은은하게 밝아진다(실내 조명 대체, 광원 추가 없음) */
+  if (_glassMat) {
+    _glassMat.emissive.setHex(0xFFD9A0);
+    _glassMat.emissiveIntensity = 0.04 + T.interior * 0.34;
+  }
   syncFamilyMaterials();
   INTERIOR_LEVEL = T.interior;
   updateInteriorLights();
@@ -4664,7 +4669,7 @@ function actorTickActors(dt, now) {
       v.project(camera);
       const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
       const x = (v.x * 0.5 + 0.5) * w, y2 = (-v.y * 0.5 + 0.5) * h;
-      if (!inFront || dist > 130 || x < 4 || x > w - 4 || y2 < 60 || y2 > h - 40) {
+      if (!inFront || dist > 62 || x < 4 || x > w - 4 || y2 < 60 || y2 > h - 40) {
         a.labelEl.style.display = 'none';
       } else {
         a.labelEl.style.display = 'flex';
