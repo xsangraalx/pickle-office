@@ -89,3 +89,85 @@ export function normalizeSnsAccountStatuses({
 export function getSnsAccountMeta(accountId) {
   return ACCOUNT_BY_ID.get(accountId) || null;
 }
+
+/**
+ * VILLAGE-V1.2 | SNS 현황 대시보드 뷰 구성
+ * - 최상단: 네이버 인플루언서 키워드챌린지 순위
+ * - 상단: 주요 3개 블로그 (솔직한꼬미, 매력녀곰뎅, 핏챌린저)
+ * - 하단: 그 외 운영 블로그 (티스토리 등)
+ */
+export function buildSnsDashboardView({
+  metricsByAccount = {},
+  campaigns = [],
+  contents = [],
+  crmItems = [],
+  secondaryBlogs = [],
+  influencerKeywordChallenge = null,
+} = {}) {
+  const primaryBlogs = normalizeSnsAccountStatuses({
+    metricsByAccount,
+    campaigns,
+    contents,
+    crmItems,
+  });
+
+  const aggregatedRanks = [];
+  const aggregatedDropped = [];
+  for (const acct of primaryBlogs) {
+    for (const r of acct.keywordChallengeRanks) {
+      aggregatedRanks.push({ accountId: acct.accountId, accountName: acct.name, ...r });
+    }
+    for (const d of acct.droppedKeywords) {
+      aggregatedDropped.push({ accountId: acct.accountId, accountName: acct.name, ...(typeof d === 'string' ? { keyword: d } : d) });
+    }
+  }
+
+  const ranks = Array.isArray(influencerKeywordChallenge?.ranks)
+    ? influencerKeywordChallenge.ranks
+    : aggregatedRanks;
+  const droppedKeywords = Array.isArray(influencerKeywordChallenge?.droppedKeywords)
+    ? influencerKeywordChallenge.droppedKeywords
+    : aggregatedDropped;
+
+  const normalizedRanks = ranks.map((r) => {
+    const currentRank = typeof r.currentRank === 'number' ? r.currentRank : (typeof r.rank === 'number' ? r.rank : null);
+    const previousRank = typeof r.previousRank === 'number' ? r.previousRank : null;
+    const rankDelta = currentRank != null && previousRank != null ? previousRank - currentRank : (typeof r.rankDelta === 'number' ? r.rankDelta : null);
+    const needsReinforcement =
+      typeof r.needsReinforcement === 'boolean'
+        ? r.needsReinforcement
+        : Boolean((rankDelta != null && rankDelta <= -5) || (currentRank != null && currentRank > 20));
+    return {
+      accountId: r.accountId || null,
+      accountName: r.accountName || null,
+      topic: r.topic || null,
+      keyword: r.keyword || '',
+      currentRank,
+      previousRank,
+      rankDelta,
+      lastPublishedAt: r.lastPublishedAt || r.updated || null,
+      needsReinforcement,
+    };
+  });
+
+  const normalizedSecondary = (Array.isArray(secondaryBlogs) ? secondaryBlogs : []).map((b, idx) => ({
+    blogId: b.blogId || b.id || `secondary-${idx + 1}`,
+    name: b.name || '미확인 블로그',
+    platform: b.platform || b.group || 'tistory',
+    url: b.url || null,
+    ownerAgent: b.ownerAgent || b.owner_id || null,
+    status: b.status || 'unconfirmed',
+    note: b.note || null,
+  }));
+
+  return {
+    influencerKeywordChallenge: {
+      status: normalizedRanks.length > 0 ? (influencerKeywordChallenge?.status || 'measured') : 'unconfirmed',
+      measuredAt: influencerKeywordChallenge?.measuredAt || null,
+      ranks: normalizedRanks,
+      droppedKeywords,
+    },
+    primaryBlogs,
+    secondaryBlogs: normalizedSecondary,
+  };
+}

@@ -21,12 +21,23 @@ import {
 import { buildCeoBriefing } from '../../integration/daily-ops/briefing.mjs';
 import { normalizeKidsNoteNotices } from '../../integration/daily-ops/kidsnote.mjs';
 import { WATCH_STATES, evaluateAgentWatch } from '../../integration/daily-ops/watch-backup.mjs';
-import { normalizeSnsAccountStatuses } from '../../integration/daily-ops/sns.mjs';
-import { normalizeRevenueCenter } from '../../integration/daily-ops/revenue.mjs';
+import { buildSnsDashboardView, normalizeSnsAccountStatuses } from '../../integration/daily-ops/sns.mjs';
+import { normalizeRevenueCenter, normalizeRevenueCenterByPeriod } from '../../integration/daily-ops/revenue.mjs';
 import {
+  normalizePrivateMandalart,
   summarizeMandalartSupport,
   syncDynamicMandalart,
 } from '../../integration/daily-ops/mandalart-support.mjs';
+import {
+  deduplicateVideosById,
+  normalizeEducationVideo,
+  toSecondBrainItem,
+} from '../../integration/daily-ops/education-center.mjs';
+import { buildTrendRadar } from '../../integration/daily-ops/trend-radar.mjs';
+import {
+  buildCeoAdvisorySignals,
+  calculateFreedomMetrics,
+} from '../../integration/daily-ops/freedom-simulator.mjs';
 
 // 1. Date & Dedup Key
 assert.equal(normalizeDate('2026. 12. 02.'), '2026-12-02');
@@ -311,5 +322,72 @@ const mYear2028 = syncDynamicMandalart({
 });
 assert.equal(mYear2028.year, 2028);
 assert.equal(mYear2028.goals[0].achievementRate, 20);
+
+// 12. VILLAGE-V1.2-K: SNS Dashboard View, Revenue Period & Never-Zero, Mandalart Adapter
+const snsView = buildSnsDashboardView({
+  metricsByAccount: {
+    mirca1004: { keywordChallengeRanks: [{ keyword: '마카', currentRank: 1, previousRank: 2 }] },
+    xsangraalx: { keywordChallengeRanks: [{ keyword: '눈주름', currentRank: 59, previousRank: 40 }] },
+  },
+  secondaryBlogs: [{ id: 'ts-askskin', name: '티스토리 (피부·뷰티)', platform: 'tistory', status: '수동 관리' }],
+});
+assert.equal(snsView.primaryBlogs.length, 3);
+assert.equal(snsView.secondaryBlogs.length, 1);
+assert.equal(snsView.influencerKeywordChallenge.ranks.length, 2);
+assert.equal(snsView.influencerKeywordChallenge.ranks[1].needsReinforcement, true);
+
+const revErr = normalizeRevenueCenterByPeriod([], { year: 2026, month: '2026-12', fetchFailed: true });
+assert.equal(revErr.current.status, 'error');
+assert.equal(revErr.current.actualAmount, null);
+assert.equal(revErr.neverShowZeroOnFailure, true);
+
+const privMand = normalizePrivateMandalart({
+  version: '3.0',
+  year: 2027,
+  areas: Array.from({ length: 8 }, (_, i) => ({ id: `A${i + 1}`, title: `Area ${i + 1}` })),
+  goals: Array.from({ length: 64 }, (_, i) => ({ id: `G-${i + 1}`, area: `A${(i % 8) + 1}`, title: `Goal ${i + 1}`, bucket_ids: ['B-1'] })),
+  buckets: Array.from({ length: 40 }, (_, i) => ({ id: `B-${i + 1}`, title: `Bucket ${i + 1}`, goal_ids: ['G-1'] })),
+});
+assert.equal(privMand.valid, true);
+assert.equal(privMand.goals.length, 64);
+assert.equal(privMand.buckets.length, 40);
+
+// 13. K1 Education Center (no fabricated summary without transcript)
+const vidNoTranscript = normalizeEducationVideo({
+  url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  title: 'AI 자동화 실무',
+  channelName: '테스트채널',
+  viewCount: 10000,
+  transcriptVerified: false,
+  summary3Lines: ['should be ignored'],
+});
+assert.equal(vidNoTranscript.summary3Lines, null);
+assert.equal(vidNoTranscript.aiSummaryDone, false);
+const dedupedVids = deduplicateVideosById([vidNoTranscript, vidNoTranscript]);
+assert.equal(dedupedVids.length, 1);
+assert.equal(toSecondBrainItem(vidNoTranscript).status, 'collected');
+
+// 14. K2 Trend Radar (no fabricated searchVolume)
+const radar = buildTrendRadar({
+  trends: [{ category: 'living', keyword: '마카', title: '마카', searchVolumeVerified: false, searchVolume: 9999 }],
+  keywordChallengeRanks: snsView.influencerKeywordChallenge.ranks,
+});
+assert.equal(radar.items[0].searchVolume, null);
+assert.equal(radar.items[0].keywordChallenge.currentRank, 1);
+
+// 15. K3 Freedom Simulator & CEO Advisory Signals
+const freedom = calculateFreedomMetrics({
+  revenueCurrent: { status: 'connected', actualDeposit: 3000000, netProfit: 2000000 },
+  assumptions: { targetSalaryMonthly: 5000000, livingExpenseMonthly: 2625022, hoursWorkedMonthly: 80 },
+});
+assert.equal(freedom.dataBasis, 'actual_and_assumptions');
+assert.equal(freedom.calculated.salaryReplacementRate, 40);
+const signals = buildCeoAdvisorySignals({
+  revenueCurrent: { status: 'connected', actualAmount: 4000000 },
+  revenuePrevious: { status: 'connected', actualAmount: 5000000 },
+  keywordChallengeRanks: snsView.influencerKeywordChallenge.ranks,
+});
+assert.equal(signals.some((s) => s.type === 'revenue_drop'), true);
+assert.equal(signals.some((s) => s.type === 'keyword_rank_drop'), true);
 
 console.log('daily-ops.test.mjs PASS');
