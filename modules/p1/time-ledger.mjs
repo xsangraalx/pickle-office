@@ -25,6 +25,7 @@ import {
   kstDateKey
 } from "./constants.mjs";
 import { guardPrivate, PRIVATE_DOMAIN } from "./privacy.mjs";
+import { periodRange, TIME_PERIOD } from "./interactive.mjs";
 
 export const SCHEMA_VERSION = "0.1.0";
 export const TASK_ID = "P1-05";
@@ -201,6 +202,77 @@ export function listWeeks(entries) {
 }
 
 /**
+ * 기간(일·주·월) 집계 — 기록된 값만 합산하고, 기록이 없는 시간은 `미기록`으로 둡니다.
+ * 업무 시간을 24시간에서 빼서 추정하지 않습니다(수면·개인 시간을 모르기 때문).
+ */
+export function buildPeriodView(entries, { period = TIME_PERIOD.WEEK, today, monthlyNetProfit = null } = {}) {
+  const range = periodRange(period, today);
+  const rows = entries.filter(entry => entry.date >= range.from && entry.date <= range.to);
+  const hoursByCategory = {};
+  for (const category of CATEGORIES) hoursByCategory[category] = 0;
+  for (const entry of rows) hoursByCategory[entry.category] = round(hoursByCategory[entry.category] + entry.hours, 2);
+
+  const total = round(sum(rows.map(entry => entry.hours)), 2);
+  const coreWork = hoursByCategory[TIME_CATEGORY.CORE_WORK];
+  const sideWork = hoursByCategory[TIME_CATEGORY.SIDE_WORK];
+  const workHours = round(coreWork + sideWork, 2);
+  const businessRows = rows.filter(entry => isFiniteNumber(entry.revenue));
+  const businessRevenue = sum(businessRows.map(entry => entry.revenue));
+  const billedHours = sum(businessRows.map(entry => entry.hours));
+  const daily = {};
+  for (const entry of rows) daily[entry.date] = round((daily[entry.date] ?? 0) + entry.hours, 2);
+  const days = Object.entries(daily).sort(([a], [b]) => a.localeCompare(b)).map(([date, hours]) => ({ date, hours }));
+
+  const flags = [];
+  if (total > range.capacityHours) {
+    flags.push({ code: "PERIOD_OVER_RECORDED", detail: `기록 합계 ${total}시간 — ${range.label} 기준 ${range.capacityHours}시간을 넘습니다.` });
+  }
+  if (period === TIME_PERIOD.WEEK && coreWork > FREEDOM_TARGET.weeklyCoreHours) {
+    flags.push({
+      code: "CORE_HOURS_OVER_TARGET",
+      detail: `핵심 업무 ${coreWork}시간 — 목표 ${FREEDOM_TARGET.weeklyCoreHours}시간을 넘었습니다.`
+    });
+  }
+
+  return Object.freeze({
+    period,
+    label: range.label,
+    from: range.from,
+    to: range.to,
+    days: range.days,
+    capacityHours: range.capacityHours,
+    entries: rows.length,
+    hours: Object.freeze({
+      total,
+      coreWork,
+      sideWork,
+      work: workHours,
+      unrecorded: round(Math.max(0, range.capacityHours - total), 2),
+      byCategory: Object.freeze(hoursByCategory)
+    }),
+    revenue: Object.freeze({
+      recorded: businessRows.length > 0 ? businessRevenue : null,
+      billedHours: round(billedHours, 2),
+      hourlyRevenue: billedHours > 0 && businessRows.length > 0 ? round(businessRevenue / billedHours, 0) : null,
+      monthlyNetProfitUsed: isFiniteNumber(monthlyNetProfit) ? monthlyNetProfit : null,
+      hourlyProfitFromNet: isFiniteNumber(monthlyNetProfit) && workHours > 0
+        ? round((monthlyNetProfit * ((range.days / 7) * (7 / 30.4))) / workHours, 0)
+        : null,
+      estimated: isFiniteNumber(monthlyNetProfit)
+    }),
+    coreWorkTarget: Object.freeze({
+      target: FREEDOM_TARGET.weeklyCoreHours,
+      value: coreWork,
+      remaining: round(Math.max(0, FREEDOM_TARGET.weeklyCoreHours - coreWork), 2),
+      achievement: period === TIME_PERIOD.WEEK ? percent(coreWork, FREEDOM_TARGET.weeklyCoreHours) : null,
+      applies: period === TIME_PERIOD.WEEK
+    }),
+    days: Object.freeze(days),
+    flags: Object.freeze(flags)
+  });
+}
+
+/**
  * 시간 가계부 뷰.
  * context.monthlyNetProfit 은 수익관리센터의 월 순이익(소유자 전용)입니다.
  */
@@ -214,6 +286,13 @@ export function buildTimeView(dataset = {}, context = {}) {
   }).ok;
   const monthlyNet = owner && isFiniteNumber(context.monthlyNetProfit) ? context.monthlyNetProfit : null;
   const weekly = selected ? buildWeekView(normalized.items, selected, { monthlyNetProfit: monthlyNet }) : null;
+  const today = kstDateKey(context.now ?? Date.now());
+  const period = Object.values(TIME_PERIOD).includes(context.period) ? context.period : TIME_PERIOD.WEEK;
+  const periodView = buildPeriodView(normalized.items, { period, today, monthlyNetProfit: monthlyNet });
+  const range = periodRange(period, today);
+  const visibleEntries = owner
+    ? normalized.items.filter(entry => entry.date >= range.from && entry.date <= range.to)
+    : [];
 
   const categoryTotals = {};
   for (const category of CATEGORIES) {
@@ -230,6 +309,10 @@ export function buildTimeView(dataset = {}, context = {}) {
     weekKeys: Object.freeze(weeks),
     weekKey: selected,
     weekly,
+    period,
+    periodView,
+    entries: Object.freeze(visibleEntries),
+    timer: context.timer ?? null,
     allWeeks: Object.freeze(weeks.map(weekKey => Object.freeze({
       weekKey,
       hours: round(sum(normalized.items.filter(entry => entry.week === weekKey).map(entry => entry.hours)), 2),
@@ -249,7 +332,7 @@ export function buildTimeView(dataset = {}, context = {}) {
     }),
     errors: normalized.errors,
     warnings: normalized.warnings,
-    today: kstDateKey(context.now ?? Date.now())
+    today
   });
 }
 

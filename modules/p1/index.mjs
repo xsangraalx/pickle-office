@@ -24,7 +24,7 @@ import { buildTrendView } from "./trend-radar.mjs";
 import { buildTimeView } from "./time-ledger.mjs";
 import { buildVisionView } from "./vision-board.mjs";
 import { buildRoutineView } from "./life-routines.mjs";
-import { buildSajuView } from "./saju/fortune.mjs";
+import { buildSajuView, buildOtherLookupView } from "./saju/fortune.mjs";
 import { buildLifePlannerView } from "../data/mandalart.mjs";
 
 export const P1_MODULES = Object.freeze([
@@ -66,10 +66,11 @@ export const MOUNT_POINTS = Object.freeze({
     cafe: Object.freeze([]),
     residence: Object.freeze([]),
     lifehouse: Object.freeze([
-      Object.freeze({ id: "time", module: "time", title: "시간 가계부", view: "weekly", render: "time-weekly" }),
-      Object.freeze({ id: "vision", module: "vision", title: "인생 비전보드", view: "grid", render: "vision-grid" }),
-      Object.freeze({ id: "saju", module: "saju", title: "사주 · 운세", view: "today", render: "saju-today", ownerOnly: true }),
-      Object.freeze({ id: "routines", module: "routines", title: "건강 · 생활 루틴", view: "today", render: "routines-today", ownerOnly: true })
+      Object.freeze({ id: "time", module: "time", title: "시간", view: "weekly", render: "time-weekly" }),
+      Object.freeze({ id: "vision", module: "vision", title: "비전", view: "grid", render: "vision-grid" }),
+      Object.freeze({ id: "saju", module: "saju", title: "사주", view: "today", render: "saju-today", ownerOnly: true }),
+      Object.freeze({ id: "other", module: "saju", title: "타인", view: "other", render: "saju-other", ownerOnly: true }),
+      Object.freeze({ id: "routines", module: "routines", title: "건강", view: "today", render: "routines-today", ownerOnly: true })
     ])
   }),
   dock: Object.freeze({
@@ -84,10 +85,11 @@ export const MOUNT_POINTS = Object.freeze({
       Object.freeze({ id: "publish", module: "trend", title: "발행 후보", view: "candidates", render: "trend-publish" })
     ]),
     life: Object.freeze([
-      Object.freeze({ id: "time", module: "time", title: "시간 가계부", view: "weekly", render: "time-weekly" }),
-      Object.freeze({ id: "vision", module: "vision", title: "인생 비전보드", view: "grid", render: "vision-grid" }),
-      Object.freeze({ id: "saju", module: "saju", title: "사주 · 운세", view: "today", render: "saju-today", ownerOnly: true }),
-      Object.freeze({ id: "routines", module: "routines", title: "건강 루틴", view: "today", render: "routines-today", ownerOnly: true })
+      Object.freeze({ id: "time", module: "time", title: "시간", view: "weekly", render: "time-weekly" }),
+      Object.freeze({ id: "vision", module: "vision", title: "비전", view: "grid", render: "vision-grid" }),
+      Object.freeze({ id: "saju", module: "saju", title: "사주", view: "today", render: "saju-today", ownerOnly: true }),
+      Object.freeze({ id: "other", module: "saju", title: "타인", view: "other", render: "saju-other", ownerOnly: true }),
+      Object.freeze({ id: "routines", module: "routines", title: "건강", view: "today", render: "routines-today", ownerOnly: true })
     ])
   })
 });
@@ -164,19 +166,30 @@ export function buildP1View(dataset = {}, context = {}) {
     ...context,
     datasetTrends: context.trends ?? dataset.trends ?? []
   }));
-  run("time", () => buildTimeView(dataset, context));
-  run("vision", () => buildVisionView(dataset, context));
-  run("saju", () => buildSajuView(
-    context.profile ?? dataset.profile ?? (dataset.birthDate ? dataset : {}),
-    context
-  ));
-  run("routines", () => buildRoutineView(dataset, context));
+  const owner = context.owner === true || context.scope === "owner" || context.viewer === "owner";
+  const ownerContext = {
+    ...context,
+    scope: owner ? "owner" : context.scope,
+    viewer: owner ? "owner" : context.viewer,
+    channel: owner ? "owner_private_panel" : context.channel
+  };
+  const profile = context.profile ?? dataset.profile ?? (dataset.birthDate ? dataset : {});
+
+  run("time", () => buildTimeView(dataset, ownerContext));
+  run("vision", () => buildVisionView(dataset, { ...context, images: context.images ?? {} }));
+  run("saju", () => buildSajuView(profile, ownerContext));
+  if (owner) {
+    run("sajuBriefing", () => buildSajuView(profile, { ...ownerContext, channel: "owner_briefing" }));
+  }
+  run("sajuOther", () => buildOtherLookupView(context.otherLookup ?? null, ownerContext));
+  run("routines", () => buildRoutineView(dataset, ownerContext));
 
   return Object.freeze({
     schemaVersion: P1_VERSION,
     task: P1_TASK_ID,
     generatedAt: new Date(now).toISOString(),
     views: Object.freeze(views),
+    ui: Object.freeze({ ...(context.ui ?? {}) }),
     errors: Object.freeze(errors),
     mountPoints: listMountPoints()
   });

@@ -95,13 +95,37 @@ export function createP1PanelAdapter({
     return list.find(section => section.id === active) ?? list[0] ?? null;
   }
 
+  let clockTimer = null;
+
+  function stopClock() {
+    if (clockTimer && typeof clearInterval === 'function') clearInterval(clockTimer);
+    clockTimer = null;
+  }
+
+  /** 타이머가 도는 동안 분 표시만 갱신합니다(다시 그리지 않음). */
+  function startClock() {
+    stopClock();
+    const clock = typeof root.querySelector === 'function' ? root.querySelector('[data-p1-timer-clock]') : null;
+    if (!clock || typeof setInterval !== 'function') return;
+    const startedAt = Number(clock.getAttribute?.('data-start'));
+    if (!Number.isFinite(startedAt)) return;
+    clockTimer = setInterval(() => {
+      const target = typeof root.querySelector === 'function' ? root.querySelector('[data-p1-timer-clock]') : null;
+      if (!target) { stopClock(); return; }
+      target.textContent = `${Math.max(0, Math.floor((Date.now() - startedAt) / 60000))}분`;
+    }, 1000);
+    if (clockTimer && typeof clockTimer.unref === 'function') clockTimer.unref();
+  }
+
   function render() {
+    stopClock();
     const list = sections();
     const section = currentSection();
     active = section?.id ?? null;
     root.innerHTML = list.length === 0
       ? '<p class="p1-empty">이 화면에 붙는 P1 섹션이 없습니다.</p>'
       : `${tabsHtml(list, active)}${bodyHtml(view, section, owner)}`;
+    startClock();
     return root.innerHTML;
   }
 
@@ -126,6 +150,44 @@ export function createP1PanelAdapter({
       return String(element.selectedOptions[0].value ?? "");
     }
     return String(element.value ?? "");
+  }
+
+  function readValues() {
+    const out = {};
+    if (typeof root.querySelectorAll !== 'function') return out;
+    for (const element of root.querySelectorAll('[data-p1-field]')) {
+      const name = element.getAttribute?.('data-p1-field');
+      if (!name) continue;
+      if (element.type === 'checkbox') out[name] = Boolean(element.checked);
+      else out[name] = String(element.value ?? '');
+    }
+    return out;
+  }
+
+  function act(action, detail = {}) {
+    const payload = { action, detail, values: readValues() };
+    const next = typeof onAction === 'function' ? onAction(payload) : null;
+    if (next) refresh(next);
+    else if (action === 'time-period') {
+      view = { ...view, ui: { ...(view.ui ?? {}), period: detail.period } };
+      render();
+    } else render();
+    return payload;
+  }
+
+  function handleChange(event) {
+    const input = event?.target;
+    const kind = input?.getAttribute?.('data-p1-file');
+    if (!kind) return undefined;
+    const file = input.files?.[0];
+    if (!file) return undefined;
+    const bucketId = input.getAttribute('data-p1-id');
+    let url = null;
+    try {
+      url = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null;
+    } catch (error) { url = null; }
+    if (!url) return { action: 'bucket-image', bucketId, ok: false };
+    return act('bucket-image', { bucketId, url, name: file.name });
   }
 
   function handleClick(event) {
@@ -162,8 +224,20 @@ export function createP1PanelAdapter({
       event.preventDefault?.();
       const detail = { bucketId: element.getAttribute("data-p1-id") };
       dispatch(doc, win, "p1:bucket", detail);
-      if (typeof onAction === "function") onAction({ action, detail });
-      return { action, detail };
+      return act(action, detail);
+    }
+    if (action === "profile-edit" || action === "profile-cancel" || action === "profile-save"
+      || action === "other-lookup" || action === "other-reset"
+      || action === "time-add" || action === "time-remove"
+      || action === "time-timer-start" || action === "time-timer-stop"
+      || action === "achievement-add") {
+      event.preventDefault?.();
+      const detail = action === "time-remove" ? { id: element.getAttribute("data-p1-id") } : {};
+      return act(action, detail);
+    }
+    if (action === "time-period") {
+      event.preventDefault?.();
+      return act(action, { period: element.getAttribute("data-p1-period") });
     }
     return undefined;
   }
@@ -178,6 +252,7 @@ export function createP1PanelAdapter({
     sections,
     current: currentSection,
     handleClick,
+    handleChange,
     get html() {
       return root.innerHTML;
     },
@@ -185,6 +260,7 @@ export function createP1PanelAdapter({
       return { kind, id, section: active };
     },
     destroy() {
+      stopClock();
       if (typeof root.remove === "function") root.remove();
       else root.innerHTML = "";
     }

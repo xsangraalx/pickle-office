@@ -103,6 +103,7 @@ function labelOf(score) {
 }
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const redactedTenGod = (dayStem, targetStem) => (Number.isInteger(targetStem) ? tenGod(dayStem, targetStem) : null);
 
 /**
  * 원국(사주) 만들기 — 계산만. 소유자 여부는 호출자가 정합니다.
@@ -356,6 +357,102 @@ export function aiInterpretationRequest(chart) {
 }
 
 /**
+ * 상세 운세 — 사업·재물·업무·대인관계.
+ * 이미 계산된 일진의 규칙 신호만 나눠 담습니다. 새 예측을 만들지 않습니다.
+ */
+export function detailFortune(chart, dateKey) {
+  const base = dailyFortune(chart, dateKey);
+  if (!base?.ok) return Object.freeze({ ok: false, code: base?.code ?? SAJU_ERROR.PROFILE_INVALID, categories: Object.freeze([]) });
+  const configs = [
+    { id: "business", label: "사업운", gods: ["정관", "편관", "정재", "편재", "식신", "상관"], branch: ["combine", "form"], element: [] },
+    { id: "wealth", label: "재물운", gods: ["정재", "편재"], branch: [], element: ["wealth"] },
+    { id: "work", label: "업무운", gods: ["정관", "편관", "식신", "상관"], branch: ["combine", "clash"], element: [] },
+    { id: "social", label: "대인관계운", gods: ["비견", "겁재", "정인", "편인"], branch: ["combine", "same", "clash"], element: ["resource", "same"] }
+  ];
+  const categories = configs.map(config => {
+    const reasons = [];
+    for (const reason of base.reasons ?? []) {
+      if (reason.code?.startsWith("TEN_GOD_")) {
+        const god = reason.code.slice("TEN_GOD_".length);
+        if (config.gods.includes(god)) reasons.push(reason);
+        continue;
+      }
+      if (reason.code?.startsWith("BRANCH_")) {
+        const relation = reason.code.slice("BRANCH_".length).toLowerCase();
+        if (config.branch.includes(relation)) reasons.push(reason);
+        continue;
+      }
+      if (reason.code?.startsWith("ELEMENT_")) {
+        const relation = reason.code.slice("ELEMENT_".length).toLowerCase();
+        if (config.element.includes(relation)) reasons.push(reason);
+      }
+    }
+    const score = reasons.reduce((total, reason) => total + (Number.isFinite(reason.score) ? reason.score : 0), 0);
+    const label = reasons.length > 0 ? labelOf(score) : { label: "보통", tone: "neutral" };
+    return Object.freeze({
+      id: config.id,
+      label: config.label,
+      score,
+      tone: label.tone,
+      labelText: label.label,
+      reasons: Object.freeze(reasons.map(reason => Object.freeze({ code: reason.code, text: reason.text, score: reason.score }))),
+      basis: reasons.length > 0 ? "rule_signal" : "no_signal"
+    });
+  });
+  return Object.freeze({
+    ok: true,
+    date: base.date,
+    categories: Object.freeze(categories),
+    ruleset: RULESET_ID,
+    disclaimer: "전통 규칙을 항목별로 나눈 참고값입니다. 미래를 예측하거나 의사결정을 단정하지 않습니다."
+  });
+}
+
+/**
+ * 타인 만세력 조회 뷰 — 소유자 전용, 결과는 저장하지 않습니다.
+ */
+export function buildOtherLookupView(input = null, context = {}) {
+  const guard = guardPrivate(PRIVATE_DOMAIN.BIRTH, { viewer: context.viewer, channel: context.channel });
+  if (!guard.ok) {
+    return Object.freeze({
+      schemaVersion: SCHEMA_VERSION,
+      task: TASK_ID,
+      ownerOnly: true,
+      state: METRIC_STATE.NOT_CONNECTED,
+      label: "소유자 전용",
+      input: null,
+      result: null,
+      notice: "로그인한 소유자만 조회할 수 있습니다.",
+      persisted: false
+    });
+  }
+  if (!input || !input.date) {
+    return Object.freeze({
+      schemaVersion: SCHEMA_VERSION,
+      task: TASK_ID,
+      ownerOnly: false,
+      state: METRIC_STATE.EMPTY,
+      input: null,
+      result: null,
+      notice: "생년월일을 입력하면 그 자리에서 계산합니다. 조회 결과는 저장하지 않습니다.",
+      persisted: false
+    });
+  }
+  const result = lookupOtherPerson(input, context);
+  return Object.freeze({
+    schemaVersion: SCHEMA_VERSION,
+    task: TASK_ID,
+    ownerOnly: false,
+    state: result.ok ? METRIC_STATE.OK : METRIC_STATE.PARTIAL,
+    input: Object.freeze({ ...input }),
+    result,
+    notice: "조회 결과는 저장하지 않습니다(새로고침하면 사라집니다).",
+    disclaimer: "전통 문헌의 규칙을 정리한 참고용입니다. 단정적 예측이나 의사결정 근거로 쓰지 않습니다.",
+    persisted: false
+  });
+}
+
+/**
  * 소유자 사주 뷰.
  * profile: { birthDate, birthTime, gender, calendar, leap, timezoneMinutes, longitudeCorrectionMinutes, ziHourRule }
  */
@@ -427,8 +524,11 @@ export function buildSajuView(profile = {}, context = {}) {
   const monthKey = context.month ?? todayKey.slice(0, 7);
   const [yearNumber, monthNumber] = monthKey.split("-").map(Number);
   const calendar = dailyCalendar(chart, { year: yearNumber, month: monthNumber });
-  const seun = seunList(Number(todayKey.slice(0, 4)), 5);
-  const wolun = wolunOfYear(Number(todayKey.slice(0, 4)));
+  const detail = detailFortune(chart, todayKey);
+  const seun = seunList(Number(todayKey.slice(0, 4)), 5)
+    .map(item => Object.freeze({ ...item, tenGod: tenGod(chart.dayMaster.stem, item.stem) }));
+  const wolun = wolunOfYear(Number(todayKey.slice(0, 4)))
+    .map(item => Object.freeze({ ...item, tenGod: redactedTenGod(chart.dayMaster.stem, item.stem) }));
   const storage = checkStoragePath(profile.storagePath ?? `/private/saju/${context.ownerId ?? "owner"}`, PRIVATE_DOMAIN.BIRTH);
 
   return Object.freeze({
@@ -438,7 +538,8 @@ export function buildSajuView(profile = {}, context = {}) {
     ownerOnly: false,
     dataIntegration: LINK.MANUAL,
     chart,
-    today,
+    profileInput: Object.freeze({ ...profile }),
+    today: Object.freeze({ ...today, categories: detail.categories, detailDisclaimer: detail.disclaimer }),
     todayInOwnerBriefing: briefingGate.ok,
     briefing: briefingGate.ok
       ? Object.freeze({ date: todayKey, label: today.label, tone: today.tone, score: today.score, tenGod: today.tenGod })
