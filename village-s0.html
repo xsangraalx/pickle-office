@@ -2368,7 +2368,9 @@ const LAND = { trail: [], clearing: null };
       }
       if (!blocked && Math.hypot(x - LAND.clearing.x, z - LAND.clearing.z) < LAND.clearing.r + 2.2) blocked = true;
       const dAng = Math.atan2(Math.sin(a - gardenAngle), Math.cos(a - gardenAngle));
-      if (!blocked && r < 60 && Math.abs(dAng) < 0.32) blocked = true;
+      if (!blocked && r < 74 && Math.abs(dAng) < 0.42) blocked = true;
+      /* 정원 뒤쪽은 숲 가장자리를 조금 더 물려 정원·과수원이 숨 쉬게 */
+      if (!blocked && r < 56 && Math.abs(dAng) < 0.6) blocked = true;
       if (blocked) continue;
       const kind = rnd() < band.pine ? 'pine' : 'broad';
       const pal = kind === 'pine' ? pinePal : palettes;
@@ -2427,7 +2429,7 @@ const LAND = { trail: [], clearing: null };
     const a = rnd() * Math.PI * 2;
     const r = 44 + rnd() * 52;
     const dAng = Math.atan2(Math.sin(a - gardenAngle), Math.cos(a - gardenAngle));
-    if (r < 62 && Math.abs(dAng) < 0.34) continue;
+    if (r < 74 && Math.abs(dAng) < 0.42) continue;
     const x = Math.sin(a) * r, z = Math.cos(a) * r;
     const sc = 0.55 + rnd() * 0.85;
     batchEnvironment.add(blob, rnd() < 0.5 ? LEAF3() : LEAF2(), {
@@ -2444,11 +2446,11 @@ const LAND = { trail: [], clearing: null };
   const blossom = [0xF7C9D6, 0xFBEFE8, 0xEFB6C6, 0xF8DDE2];
   let seed = 424242;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-  for (let i = 0; i < 16; i++) {
-    const u = (i % 8 - 3.5) * 3.2 + (rnd() - 0.5) * 1.1;
-    const v = 15.5 + Math.floor(i / 8) * 8.5 + (rnd() - 0.5) * 2.0;
+  for (let i = 0; i < 18; i++) {
+    const u = (i % 9 - 4) * 3.4 + (rnd() - 0.5) * 1.2;
+    const v = 17.5 + Math.floor(i / 9) * 9.5 + (rnd() - 0.5) * 2.2;
     const x = hq.x + vx * v + ux * u, z = hq.z + vz * v + uz * u;
-    const sc = 0.62 + rnd() * 0.3;
+    const sc = 0.52 + rnd() * 0.22;
     const y = groundAt(x, z);
     batchEnvironment.add(new THREE.CylinderGeometry(0.1 * sc, 0.16 * sc, 1.7 * sc, 5), WOODD(), { x, y: y + 0.85 * sc, z });
     batchEnvironment.add(new THREE.SphereGeometry(1.05 * sc, 8, 6), M(blossom[i % 4], { rough: 0.92, flat: true }), { x, y: y + 2.2 * sc, z, sy: 0.92 });
@@ -2468,9 +2470,9 @@ const LAND = { trail: [], clearing: null };
   const oakD = MAT('WOOD', 0x8A6238, { rough: 0.7 });
   const hedge = M(0x6F9C5B, { rough: 0.95 });
   const hedgeL = M(0x84AE6A, { rough: 0.95 });
-  const gravel = M(0xEADFC8, { rough: 0.98 });
+  const gravel = M(0xE2CFAC, { rough: 0.98 });
   const soil = M(0x8A6A4C, { rough: 1 });
-  const lawn = M(0xC7DAA6, { rough: 1 });
+  const lawn = M(0xBBD398, { rough: 1 });
   /* 중앙 잔디와 십자 산책로 */
   B.add(new THREE.CircleGeometry(6.0, 44), lawn, { x: ox, y: GROUND_Y + 0.02, z: oz, rx: -Math.PI / 2 });
   for (let i = 0; i < 13; i++) {
@@ -2528,6 +2530,15 @@ const LAND = { trail: [], clearing: null };
     B.add(new THREE.CylinderGeometry(0.05, 0.07, 1.15, 7), DARK(), { x: p.x, y: GROUND_Y + 0.58, z: p.z });
     B.add(new THREE.BoxGeometry(0.24, 0.26, 0.24), LAMP(), { x: p.x, y: GROUND_Y + 1.25, z: p.z });
     B.add(new THREE.BoxGeometry(0.28, 0.04, 0.28), DARK(), { x: p.x, y: GROUND_Y + 1.4, z: p.z });
+  });
+  /* 정원 뒤 낮은 돌담 — 숲과 정원의 경계를 만든다 */
+  [-1, 1].forEach((sgn) => {
+    for (let i = 0; i < 4; i++) {
+      const p = pt(sgn * (3.4 + i * 1.05), 8.6);
+      if (sgn < 0 && i === 3) return;
+      if (sgn > 0 && i === 0) return;
+      B.add(new THREE.BoxGeometry(1.02, 0.5, 0.5), i % 2 ? stoneMat2 : stoneMat, { x: p.x, y: GROUND_Y + 0.25, z: p.z, ry: ga });
+    }
   });
   /* 잔디 가장자리 돌 테두리 */
   for (let i = 0; i < 30; i++) {
