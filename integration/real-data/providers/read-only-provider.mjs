@@ -30,6 +30,12 @@ export const ALLOWED_COMMANDS = Object.freeze([
   'gh repo view'
 ]);
 
+/**
+ * 시트 값 표시 형식 — `gog sheets get --render` 와 같은 이름만 허용합니다.
+ * 금액은 `UNFORMATTED_VALUE`(숫자 원본)로 읽습니다(FINAL-G03).
+ */
+export const SHEET_RENDERS = Object.freeze(['FORMATTED_VALUE', 'UNFORMATTED_VALUE', 'FORMULA']);
+
 export const PROVIDER_ERROR = Object.freeze({
   ACCESS_DENIED: REASON.ACCESS_DENIED,
   RATE_LIMITED: REASON.RATE_LIMITED,
@@ -228,10 +234,23 @@ export function createReadOnlyProvider({
   return Object.freeze({
     request,
     callLog: () => callLog.map(item => ({ ...item })),
-    /** 시트 값 읽기 — 범위 문자열 그대로. */
-    async sheetsGet(spreadsheetId, range) {
-      const { value } = await request('gog --readonly sheets get', [spreadsheetId, range]);
-      return { range: value?.range ?? range, values: sheetValues(value, range) };
+    /**
+     * 시트 값 읽기 — 범위 문자열 그대로.
+     * @param {string} spreadsheetId
+     * @param {string} range A1 범위
+     * @param {{render?: 'FORMATTED_VALUE'|'UNFORMATTED_VALUE'|'FORMULA'}} [options]
+     *   금액·날짜를 표시 문자열이 아니라 원본 값으로 받으려면 `UNFORMATTED_VALUE` 를 넘깁니다.
+     *   (기본값은 지금까지와 같은 표시 문자열입니다 — 호출부를 바꾸지 않은 reader 는 그대로 동작합니다.)
+     */
+    async sheetsGet(spreadsheetId, range, options = {}) {
+      const requested = options && options.render ? String(options.render) : null;
+      if (requested !== null && !SHEET_RENDERS.includes(requested)) {
+        throw new ProviderError(PROVIDER_ERROR.INVALID_RESPONSE, 'SHEET_RENDER_NOT_ALLOWED');
+      }
+      const args = [spreadsheetId, range];
+      if (requested) args.push('--render', requested);
+      const { value } = await request('gog --readonly sheets get', args);
+      return { range: value?.range ?? range, values: sheetValues(value, range), render: requested ?? 'FORMATTED_VALUE' };
     },
     /** 시트 탭 목록(이름·행수). */
     async sheetsMetadata(spreadsheetId) {

@@ -186,34 +186,38 @@ a{color:inherit}
 .ghost:hover{background:var(--sagel);border-color:var(--sagem)}
 .legend{padding:0 15px 10px;font-size:10.5px;font-weight:700;color:var(--ink3);display:flex;align-items:center;gap:6px}
 .legend::before{content:"";width:14px;height:1px;background:var(--line3)}
-.zones{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 9px 8px;scrollbar-width:thin}
+.zones{flex:none;overflow:visible;padding:0 9px 4px;scrollbar-width:thin}
 .zones::-webkit-scrollbar{width:5px}
 .zones::-webkit-scrollbar-thumb{background:#E2D6C4;border-radius:3px}
-.zone{margin:0 0 5px;border-radius:13px;border:1px solid transparent;transition:.15s ease}
+/* 좌층 패널 — 목록과 미니맵을 한 스크롤에 두고, 목록에 높이를 먼저 준다(FINAL-G03-RC). */
+.p-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column}
+.p-scroll::-webkit-scrollbar{width:5px}
+.p-scroll::-webkit-scrollbar-thumb{background:#E2D6C4;border-radius:3px}
+.zone{margin:0 0 3px;border-radius:13px;border:1px solid transparent;transition:.15s ease}
 .zone+.zone{border-top:1px solid var(--line2)}
-.zone-head{display:flex;align-items:center;gap:7px;width:100%;padding:9px 8px 5px;text-align:left}
+.zone-head{display:flex;align-items:center;gap:7px;width:100%;padding:6px 8px 3px;text-align:left}
 .zone-dot{width:9px;height:9px;border-radius:3px;flex:none;background:var(--zc);box-shadow:0 0 0 3px rgba(0,0,0,.05)}
 .zone-name{font-size:11px;font-weight:800;letter-spacing:.1px;color:var(--ink2);flex:1}
 .zone-n{font-size:9.5px;font-weight:800;color:var(--ink4);border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:rgba(255,255,255,.7)}
 .zone-chev{width:12px;height:12px;color:var(--ink4);transition:transform .2s ease}
 .zone.is-closed .zone-chev{transform:rotate(-90deg)}
 .zone.is-closed .zone-body{display:none}
-.zone-body{padding:1px 3px 6px}
-.brow{display:flex;align-items:center;gap:8px;width:100%;padding:7px 7px;border-radius:10px;text-align:left;transition:.14s ease;position:relative}
+.zone-body{padding:0 3px 3px}
+.brow{display:flex;align-items:center;gap:7px;width:100%;padding:4px 7px;border-radius:9px;text-align:left;transition:.14s ease;position:relative}
 .brow:hover{background:rgba(255,255,255,.8)}
 .brow.is-on{background:linear-gradient(90deg,rgba(238,243,236,.95),rgba(255,255,255,.7));box-shadow:inset 0 0 0 1px #D7E3D2}
-.brow .sw{width:22px;height:22px;border-radius:7px;flex:none;background:var(--bc);
+.brow .sw{width:18px;height:18px;border-radius:6px;flex:none;background:var(--bc);
   box-shadow:0 2px 5px -3px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35)}
 .brow .bt{min-width:0;flex:1}
-.brow .bt b{display:block;font-size:12px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brow .bt small{display:block;font-size:9.5px;font-weight:700;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.brow .bt b{display:block;font-size:11.5px;font-weight:800;letter-spacing:-.2px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow .bt small{display:block;font-size:9px;font-weight:700;line-height:1.2;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:0}
 .brow .bn{flex:none;font-size:9.5px;font-weight:800;color:var(--ink3);background:rgba(255,255,255,.85);border:1px solid var(--line2);
   border-radius:6px;padding:2px 5px;min-width:20px;text-align:center}
 .brow.is-on .bn{background:var(--saged);border-color:var(--saged);color:#fff}
-.mini-wrap{margin:4px 10px 11px;padding:9px 9px 5px;border-radius:15px;background:linear-gradient(180deg,rgba(247,241,230,.9),rgba(255,253,249,.85));border:1px solid var(--line2);flex:none}
+.mini-wrap{margin:6px 10px 8px;padding:8px 9px 4px;border-radius:15px;background:linear-gradient(180deg,rgba(247,241,230,.9),rgba(255,253,249,.85));border:1px solid var(--line2);flex:none}
 .mini-head{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;font-weight:800;color:var(--ink2);letter-spacing:.2px;padding:0 2px 4px}
 .mini-head .mini-hint{color:var(--ink4);font-weight:700;letter-spacing:0}
-.minimap{display:block;width:100%;border-radius:11px;overflow:hidden;background:
+.minimap{display:block;width:min(100%,206px);margin:0 auto;border-radius:11px;overflow:hidden;background:
   radial-gradient(80% 80% at 50% 45%,#F3F7EC 0%,#EAF0E1 70%,#E3EAD9 100%);
   border:1px solid #E4E9D9}
 .minimap svg{display:block;width:100%;height:auto;touch-action:manipulation}
@@ -687,7 +691,9 @@ a{color:inherit}
   #panel-right{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--dock) + 10px);height:min(58vh,470px);transform:translateY(calc(100% + 20px));max-width:none}
   #app.show-left #panel-left{transform:translateX(0)}
   #app.show-right #panel-right{transform:translateY(0)}
-  .zone-body{padding-bottom:4px}
+  .zone-body{padding-bottom:2px}
+  #panel-left .legend{padding:0 12px 6px;font-size:10px}
+  #panel-left .p-scroll{padding-bottom:calc(4px + env(safe-area-inset-bottom))}
   .stage-tools{right:10px;bottom:calc(var(--dock) + 14px);flex-direction:row;gap:5px}
   .tool{width:32px;height:32px;border-radius:9px;font-size:15px}
   .hint{bottom:calc(var(--dock) + 66px);font-size:10px;padding:6px 10px;max-width:calc(100% - 24px);text-align:center}
@@ -709,6 +715,15 @@ a{color:inherit}
   .hint{bottom:calc(var(--dock) + 58px + env(safe-area-inset-bottom))}
   .stage-tools{bottom:calc(var(--dock) + 66px + env(safe-area-inset-bottom));right:10px}
   .mm-label{display:none}
+}
+@media (max-height:820px){
+  /* 화면 높이가 짧으면 미니맵을 줄여 캐릭터 목록에 높이를 넘긴다 */
+  .minimap{width:min(100%,168px)}
+  .mini-wrap{padding:6px 8px 2px}
+  .mini-head{padding-bottom:2px}
+}
+@media (max-height:700px){
+  .minimap{width:min(100%,140px)}
 }
 @media (max-width:540px){
   .brand-t h1{font-size:13.5px;letter-spacing:-.4px}
@@ -856,11 +871,13 @@ a{color:inherit}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <div class="legend">4개 구역 · 10개 건물</div>
-    <div class="zones" id="zoneList"></div>
-    <div class="mini-wrap">
-      <div class="mini-head"><span>미니맵</span><button class="ghost" id="btnOverview" type="button">전체 보기</button></div>
-      <div class="minimap" id="minimap"></div>
+    <div class="legend">4개 구역 · 10개 건물 · 직원 6명</div>
+    <div class="p-scroll" id="panelScroll">
+      <div class="zones" id="zoneList"></div>
+      <div class="mini-wrap">
+        <div class="mini-head"><span>미니맵</span><button class="ghost" id="btnOverview" type="button">전체 보기</button></div>
+        <div class="minimap" id="minimap"></div>
+      </div>
     </div>
   </aside>
 

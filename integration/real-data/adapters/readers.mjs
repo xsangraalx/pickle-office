@@ -460,6 +460,11 @@ export async function readCrm({ provider, config, clock = Date.now() }) {
 /**
  * 대상 4 | 전체 수익현황
  * DATA-05 `buildRevenueReport` 입력(2027 원장 + 2026 기록)을 만들어 그대로 넘깁니다.
+ *
+ * FINAL-G03 (2026-12-02): 금액은 `--render UNFORMATTED_VALUE` 로 읽습니다. 예전에는 기본
+ * `FORMATTED_VALUE` 라 `39,599원` 이 문자열로 들어와 `INVALID_AMOUNT` 로 버려지고 0건처럼 보였습니다.
+ * 옛 형식이 섞여 와도 DATA-05 금액 파서가 `원`·쉼표를 벗겨 읽고, 그래도 못 읽으면
+ * `amountStatus`/`invalidAmounts` 와 `AMOUNT_PARSE_FAILED` 사유로 **연동 오류**를 남깁니다(0원 표기 금지).
  */
 export async function readRevenue({ provider, config, clock = Date.now() }) {
   const collectedAt = nowIso(clock);
@@ -472,14 +477,14 @@ export async function readRevenue({ provider, config, clock = Date.now() }) {
   let legacyRows = null;
 
   try {
-    const ledger = await provider.sheetsGet(spreadsheetId, "'2027 전체 수익현황'!A1:G700");
+    const ledger = await provider.sheetsGet(spreadsheetId, "'2027 전체 수익현황'!A1:G700", { render: 'UNFORMATTED_VALUE' });
     ledgerRows = ledger.values.map(row => (Array.isArray(row) ? row : []));
   } catch (error) {
     issues.push({ code: reasonOfError(error), tab: '2027 전체 수익현황' });
   }
 
   try {
-    const legacy = await provider.sheetsGet(spreadsheetId, "'전체 수익현황'!A1:O38");
+    const legacy = await provider.sheetsGet(spreadsheetId, "'전체 수익현황'!A1:O38", { render: 'UNFORMATTED_VALUE' });
     legacyRows = legacy.values.map(row => (Array.isArray(row) ? row : []));
   } catch (error) {
     issues.push({ code: reasonOfError(error), tab: '전체 수익현황', optional: true });
@@ -500,31 +505,55 @@ export async function readRevenue({ provider, config, clock = Date.now() }) {
   }
 
   const ledgerState = revenueReport?.ledger
-    ? { coverage: revenueReport.ledger.coverage, records: revenueReport.ledger.records.length, issues: revenueReport.ledger.issues.length }
+    ? { coverage: revenueReport.ledger.coverage, records: revenueReport.ledger.records.length, issues: revenueReport.ledger.issues.length, amountStatus: revenueReport.ledger.amountStatus ?? null, invalidAmounts: revenueReport.ledger.invalidAmounts ?? 0 }
     : null;
   const legacyState = revenueReport?.legacy
-    ? { coverage: revenueReport.legacy.coverage, records: revenueReport.legacy.records.length, issues: revenueReport.legacy.issues.length }
+    ? { coverage: revenueReport.legacy.coverage, records: revenueReport.legacy.records.length, issues: revenueReport.legacy.issues.length, amountStatus: revenueReport.legacy.amountStatus ?? null, invalidAmounts: revenueReport.legacy.invalidAmounts ?? 0 }
     : null;
+
+  /* FINAL-G03 — 금액을 읽지 못한 칸은 0원이 아닙니다. 사유를 남기고 연동 오류로 표시합니다. */
+  const invalidAmounts = (ledgerState?.invalidAmounts ?? 0) + (legacyState?.invalidAmounts ?? 0);
+  if (invalidAmounts > 0) {
+    issues.push({ code: REASON.AMOUNT_PARSE_FAILED, invalidAmounts });
+  }
+  const amountStatus = !revenueReport
+    ? 'error'
+    : invalidAmounts > 0
+      ? 'partial'
+      : (legacyState?.amountStatus ?? ledgerState?.amountStatus ?? 'empty');
 
   const status = revenueReport === null
     ? CONNECTION_STATUS.ERROR
-    : ledgerState && legacyState
+    : ledgerState && legacyState && invalidAmounts === 0
       ? CONNECTION_STATUS.CONNECTED
       : CONNECTION_STATUS.PARTIAL;
 
   return {
     id: 'revenue_overview',
     status,
-    reason: status === CONNECTION_STATUS.CONNECTED ? REASON.OK : status === CONNECTION_STATUS.ERROR ? REASON.MODULE_REJECTED : REASON.PARTIAL_TABS,
+    reason: issues.length === 0
+      ? REASON.OK
+      : status === CONNECTION_STATUS.ERROR
+        ? REASON.MODULE_REJECTED
+        : invalidAmounts > 0
+          ? REASON.AMOUNT_PARSE_FAILED
+          : REASON.PARTIAL_TABS,
     collectedAt,
     observedAt,
-    counts: { ledgerRecords: ledgerState?.records ?? null, legacyRecords: legacyState?.records ?? null, monthlyRows: revenueReport?.monthly?.length ?? null },
+    counts: {
+      ledgerRecords: ledgerState?.records ?? null,
+      legacyRecords: legacyState?.records ?? null,
+      legacyInvalidAmounts: legacyState?.invalidAmounts ?? null,
+      monthlyRows: revenueReport?.monthly?.length ?? null
+    },
     issues,
     boundary: [],
     inputs: { revenueInput: ledgerRows === null && legacyRows === null ? null : { ledgerRows, legacyRows } },
     detail: {
       ledgerCoverage: ledgerState?.coverage ?? null,
       legacyCoverage: legacyState?.coverage ?? null,
+      amountStatus,
+      invalidAmounts,
       ledgerPeriods: Array.isArray(revenueReport?.monthly) ? revenueReport.monthly.map(row => row.period) : []
     }
   };
