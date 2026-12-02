@@ -10,6 +10,7 @@
     "beauty_blog": "<BEAUTY_BLOG_SPREADSHEET_ID>",
     "living_blog": "<LIVING_BLOG_SPREADSHEET_ID>",
     "crm_dashboard": "<CRM_DASHBOARD_SPREADSHEET_ID>",
+    "education_crm": "<EDUCATION_CRM_SPREADSHEET_ID>",
     "mandalart": "<MANDALART_SPREADSHEET_ID>",
     "roadmap_90d": "<ROADMAP_90D_SPREADSHEET_ID>"
   },
@@ -21,6 +22,31 @@
   "learning": {
     "hubPage": "<GITHUB_OWNER/REPO or NOTION_PAGE_ID>",
     "bookSource": null
+  },
+  "education": {
+    "_readme": [
+      "제휴사 이름·제휴 ID·할인코드·건당 수수료·정산 금액은 실제 파일에만 넣습니다(공개 저장소 금지).",
+      "affiliateRules: 시트에 제휴사 열이 없을 때 콘텐츠 ID/캠페인 ID 접두로 묶는 규칙입니다.",
+      "affiliates[].settlements: 기존 수익 기록·CRM 제휴성과와 대조만 하며, 교육 리포트에는 금액을 넣지 않습니다."
+    ],
+    "affiliateLabels": {
+      "<AFFILIATE_PREFIX>": "<AFFILIATE_LABEL>"
+    },
+    "affiliateRules": [
+      { "column": "캠페인 ID", "prefix": "<CAMPAIGN_PREFIX>", "label": "<AFFILIATE_LABEL>" }
+    ],
+    "affiliates": [
+      {
+        "key": "<AFFILIATE_PREFIX>",
+        "label": "<AFFILIATE_LABEL>",
+        "affiliateId": "<AFFILIATE_ID>",
+        "discountCode": "<DISCOUNT_CODE>",
+        "unitCommission": 0,
+        "settlements": [
+          { "period": "<YYYY-MM>", "amount": 0, "recordedIn": "crm" }
+        ]
+      }
+    ]
   },
   "resources": [
     { "label": "업무 기준 시트", "provider": "sheets", "ref": "<SPREADSHEET_ID>", "scope": "hq" },

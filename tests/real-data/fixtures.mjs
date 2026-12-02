@@ -8,16 +8,44 @@ export const SETTINGS = Object.freeze({
     beauty_blog: 'SYNTH_BEAUTY_SHEET_ID_000000000000',
     living_blog: 'SYNTH_LIVING_SHEET_ID_000000000000',
     crm_dashboard: 'SYNTH_CRM_SHEET_ID_000000000000',
+    education_crm: 'SYNTH_EDUCATION_SHEET_ID_000000000',
     mandalart: 'SYNTH_MANDALART_SHEET_ID_00000000000',
     roadmap_90d: 'SYNTH_ROADMAP_SHEET_ID_000000000000'
   }),
   calendar: Object.freeze({ calendarId: 'primary', days: 7, enabled: true }),
   learning: Object.freeze({ hubPage: 'SYNTH-owner/SYNTH-repo', bookSource: null }),
+  education: Object.freeze({
+    affiliateLabels: Object.freeze({ SYNTH: '합성제휴A', 'SYNTH-B': '합성제휴B' }),
+    affiliateRules: Object.freeze([
+      Object.freeze({ column: '콘텐츠 ID', prefix: 'SYNTH-B-', label: '합성제휴B' })
+    ]),
+    affiliates: Object.freeze([
+      Object.freeze({
+        key: 'SYNTH',
+        label: '합성제휴A',
+        affiliateId: 'SYNTH-AFF-ID-001',
+        discountCode: 'SYNTHCODE',
+        unitCommission: 10000,
+        settlements: Object.freeze([
+          Object.freeze({ period: '2026-08', amount: 30000, paidAt: '2026-09-10', recordedIn: 'crm' })
+        ])
+      }),
+      Object.freeze({
+        key: 'SYNTH-B',
+        label: '합성제휴B',
+        affiliateId: 'SYNTH-AFF-ID-002',
+        discountCode: 'SYNTHCODE2',
+        unitCommission: 12000,
+        settlements: Object.freeze([])
+      })
+    ]),
+    configured: true
+  }),
   resources: Object.freeze([
     Object.freeze({ label: 'SYNTH docs', provider: 'drive', ref: 'SYNTH_DRIVE_FILE_ID_000000000000000', scope: 'hq' }),
     Object.freeze({ label: 'SYNTH notion', provider: 'notion', ref: '00000000000000000000000000000000', scope: 'hq' })
   ]),
-  configuredSheetCount: 5,
+  configuredSheetCount: 6,
   problems: Object.freeze([])
 });
 
@@ -180,6 +208,84 @@ export const CALENDAR_EVENTS = Object.freeze([
 ]);
 
 /**
+ * 교육 CRM 합성 시트 — 실제 시트 구조(30열·탭 4개)를 모사하지만 값은 전부 SYNTH 입니다.
+ * 제휴사 열이 없는 경우(캠페인 접두·설정 규칙으로 묶는 경로)를 검증합니다.
+ */
+const EDU_CONTENT_HEADERS = [
+  '콘텐츠 ID', '운영계정', '메인 키워드', '서브 키워드', '타깃', '콘텐츠 유형',
+  '제목 1안', '제목 2안', '최종 제목', '소구포인트', '실사용 경험 메모', '원고 본문',
+  '이미지 구성안', '이미지 Drive URL', '제휴 링크', '광고 표기 검수', '실사용 사실 검수',
+  '이미지 검수', '가격·수수료 조건 검수', '최종 검수', '발행 상태', '발행 예정일',
+  '실제 발행일', '발행 URL', '링크 ID', '캠페인 ID', '최종 수정일', '비고', '해시태그', '원고 파일 URL'
+];
+
+function eduContentRow({
+  id, account = 'SYNTH-account', keyword = 'SYNTH_KEYWORD', type = '가이드',
+  status = '', campaign = '', linkId = '', plan = '', actual = '', url = '',
+  reviews = ['', '', '', '', '']
+} = {}) {
+  const row = new Array(EDU_CONTENT_HEADERS.length).fill('');
+  row[0] = id;
+  row[1] = account;
+  row[2] = keyword;
+  row[5] = type;
+  row[20] = status;
+  row[21] = plan;
+  row[22] = actual;
+  row[23] = url;
+  row[24] = linkId;
+  row[25] = campaign;
+  [15, 16, 17, 18, 19].forEach((column, index) => { row[column] = reviews[index] ?? ''; });
+  return row;
+}
+
+export const EDUCATION_CONTENT_TAB = Object.freeze([
+  [...EDU_CONTENT_HEADERS],
+  eduContentRow({ id: 'SYNTH-ED-01', account: 'SYNTH-edu', status: '기획', campaign: 'SYNTH-AFF-ALWAYS', linkId: 'SYNTH-ED-LINK-1' }),
+  eduContentRow({
+    id: 'SYNTH-ED-02', account: 'SYNTH-edu', status: '검수필요', campaign: 'SYNTH-AFF-ALWAYS',
+    reviews: ['완료', '완료', '미완료', '미완료', '미완료']
+  }),
+  eduContentRow({
+    id: 'SYNTH-ED-03', account: 'SYNTH-edu', status: '발행완료', campaign: 'SYNTH-AFF-ALWAYS',
+    plan: '2026-12-01', actual: '2026-12-01', url: 'https://example.com/synth-ed-03',
+    reviews: ['완료', '완료', '완료', '완료', '완료']
+  }),
+  eduContentRow({ id: 'SYNTH-B-01', account: 'SYNTH-account', type: '비교' }),
+  eduContentRow({ id: 'SYNTH-B-02', account: 'SYNTH-account', status: '원고작성', reviews: ['미완료', '미완료', '미완료', '미완료', '미완료'] })
+]);
+
+export const EDUCATION_KEYWORD_TAB = Object.freeze([
+  ['블로그(운영계정)', '콘텐츠 ID', '구분', '키워드', '우선순위', '타깃', '메모', '검증 상태', '최종 확인일'],
+  ['SYNTH-edu', 'SYNTH-ED-01', '메인', 'SYNTH_KEYWORD_1', '1순위', 'SYNTH 타깃', '', '미검증', ''],
+  ['SYNTH-edu', 'SYNTH-ED-02', '확장', 'SYNTH_KEYWORD_2', '2순위', 'SYNTH 타깃', '', '검증완료', ''],
+  ['SYNTH-edu', '', '확장', 'SYNTH_KEYWORD_3', '2순위', 'SYNTH 타깃', '후속 후보', '미검증', '']
+]);
+
+export const EDUCATION_GUIDE_TAB = Object.freeze([
+  ['구분', '내용'],
+  ['■ SYNTH 가이드', 'SYNTH 안내'],
+  [],
+  ['1. 필수 표기', 'SYNTH 표기'],
+  ['2. 금지 표기', 'SYNTH 금지']
+]);
+
+export const EDUCATION_IMAGE_TAB = Object.freeze([
+  ['이미지 ID', '콘텐츠 ID', '파일명', '구분', '촬영·생성일', 'Drive URL', '사용 상태', '사용 콘텐츠', '메모'],
+  ['SYNTH-IMG-001', 'SYNTH-ED-01', 'SYNTH_01.png', '직접촬영', '2026-12-01', '', '예정', '', ''],
+  ['SYNTH-IMG-002', '공용', 'SYNTH_02.png', '직접촬영', '2026-12-01', '', '예정', '', '']
+]);
+
+/** 월별 제휴 성과 — 실제 대시보드 것과 같은 16열 앞부분만 합성으로 채움. */
+export const CRM_AFFILIATE_PERFORMANCE = Object.freeze([
+  ['SYNTH 제휴 성과'],
+  [],
+  ['발생월', '제휴사 ID', '제휴사', '플랫폼', '운영계정', '관입수', '가입수', '유료 전환수', '판매금액', '발생 수수료', '구매 전환율', 'EPC', '마지막 전환일', '최종 성과 확인일', '수집 완료 기준일', '데이터 상태'],
+  ['2026-08', 'SYNTH-AFF-ID-001', '합성제휴A', 'SYNTH', 'SYNTH', '', '', '', '30,000', '30,000', '', '', '', '2026-09-01', '2026-09-01', 'COVERED'],
+  ['2026-09', 'SYNTH-AFF-ID-001', '합성제휴A', 'SYNTH', 'SYNTH', '', '', '', '', '', '', '', '', '', '', 'UNVERIFIED']
+]);
+
+/**
  * 가짜 provider — 실제 네트워크를 쓰지 않습니다.
  * @param {object} [options]
  * @param {string[]} [options.failRanges]  이 범위를 요청하면 고정 코드로 실패합니다.
@@ -205,7 +311,12 @@ export function createFakeProvider({ failRanges = [], failCode = 'ACCESS_DENIED'
     "'2027 만다라트'!A1:L14": MANDALART_GRID,
     "'2027 실행 로드맵'!A1:J120": ROADMAP_VALUES,
     "'2027 KPI 관리'!A1:L40": KPI_VALUES,
-    "'주식수익률'!A1:AC200": STOCK_VALUES
+    "'주식수익률'!A1:AC200": STOCK_VALUES,
+    "'CRM_제휴성과'!A6:P200": CRM_AFFILIATE_PERFORMANCE,
+    "'콘텐츠관리'!A1:AD600": EDUCATION_CONTENT_TAB,
+    "'키워드관리'!A1:Z1000": EDUCATION_KEYWORD_TAB,
+    "'운영가이드'!A1:Z300": EDUCATION_GUIDE_TAB,
+    "'이미지라이브러리'!A1:Z500": EDUCATION_IMAGE_TAB
   };
 
   const provider = {

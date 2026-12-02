@@ -19,6 +19,7 @@ import {
   readBlog,
   readCrm,
   readRevenue,
+  readEducation,
   readMandalart,
   readKpi,
   readLearning,
@@ -26,6 +27,9 @@ import {
   readCalendar,
   readResources
 } from './adapters/readers.mjs';
+import { buildAutomationAreaView, AUTOMATION_BUILDING_ID } from './education/automation-area.mjs';
+import { verifyRevenueExclusion } from './education/revenue-guard.mjs';
+import { reconcileAffiliateRevenue } from './education/reconciliation.mjs';
 import { createVillageDataBridge } from '../../modules/data/village-bridge.mjs';
 import { pushToOffice } from '../../modules/data/office-link.mjs';
 import { createDataBridgeAdapter } from '../../modules/office/data-bridge.mjs';
@@ -37,6 +41,7 @@ const READERS = Object.freeze({
   readBlog,
   readCrm,
   readRevenue,
+  readEducation,
   readMandalart,
   readKpi,
   readLearning,
@@ -198,11 +203,40 @@ export async function collectRealData({
 
   const bridgeSnapshot = bridge.snapshot({ audience: 'private' });
 
+  /* ---- 교육 CRM → automation 건물 영역 확장 --------------------------- */
+  const educationResult = results.find(result => result.id === 'education_blog_automation') ?? null;
+  const educationReport = educationResult?.inputs?.educationReport ?? null;
+  const automationConnection = bridge.buildingData(AUTOMATION_BUILDING_ID, { audience: 'private' })?.connection ?? null;
+  const automationAreas = buildAutomationAreaView({
+    buildingId: AUTOMATION_BUILDING_ID,
+    connection: automationConnection,
+    blogReport: inputs.blogReport,
+    educationReport
+  });
+
+  /* ---- 교육 제휴 정산 ↔ 기존 수익 기록 대조(집계하지 않음) ------------ */
+  const revenuePayload = bridge.buildingData('revenue', { audience: 'private' })?.payload?.revenue ?? null;
+  const crmResult = results.find(result => result.id === 'crm_dashboard') ?? null;
+  const affiliateRevenue = reconcileAffiliateRevenue({
+    educationConfig: config.education ?? null,
+    revenueReport: revenuePayload,
+    affiliatePerformance: crmResult?.detail?.affiliatePerformance ?? null
+  });
+
   let office = null;
+  let officeMetrics = [];
   if (pushOffice) {
     const adapter = createDataBridgeAdapter({ clock });
     office = pushToOffice(adapter, bridge, { clock, audience: 'private' });
+    officeMetrics = adapter.listMetrics({ scope: null });
   }
+
+  const revenueGuard = verifyRevenueExclusion({
+    educationReport,
+    officeMetrics,
+    officeSnapshot: office?.snapshot ?? null,
+    buildingAreas: automationAreas
+  });
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -222,6 +256,11 @@ export async function collectRealData({
       sources: bridge.sourceStatus(),
       connections
     },
+    buildingAreas: {
+      [AUTOMATION_BUILDING_ID]: automationAreas
+    },
+    affiliateRevenue,
+    revenueGuard,
     bridgeSnapshot,
     office: office
       ? {
@@ -260,12 +299,28 @@ export function writeArtifacts(report, { outDir = DEFAULT_OUT_DIR, clock = () =>
     report: path.join(runDir, 'connection-report.json'),
     bridge: path.join(runDir, 'bridge-snapshot.json'),
     office: path.join(runDir, 'office-push.json'),
+    areas: path.join(runDir, 'building-areas.json'),
     latest: path.join(absolute, 'latest.json')
   };
   fs.writeFileSync(files.report, JSON.stringify(report, null, 2));
   fs.writeFileSync(files.bridge, JSON.stringify(report.bridgeSnapshot ?? null, null, 2));
   fs.writeFileSync(files.office, JSON.stringify(report.office ?? null, null, 2));
-  fs.writeFileSync(files.latest, JSON.stringify({ generatedAt: report.generatedAt, runDir, targets: report.targets.map(target => ({ id: target.id, status: target.status, reason: target.reason, observedAt: target.observedAt })) }, null, 2));
+  fs.writeFileSync(files.areas, JSON.stringify(report.buildingAreas ?? null, null, 2));
+  fs.writeFileSync(files.latest, JSON.stringify({
+    generatedAt: report.generatedAt,
+    runDir,
+    targets: report.targets.map(target => ({ id: target.id, status: target.status, reason: target.reason, observedAt: target.observedAt })),
+    buildingAreas: Object.fromEntries(Object.entries(report.buildingAreas ?? {}).map(([buildingId, view]) => [
+      buildingId,
+      {
+        status: view?.status ?? null,
+        areas: (view?.areas ?? []).map(area => ({ areaId: area.areaId, status: area.status }))
+      }
+    ])),
+    revenueGuard: report.revenueGuard
+      ? { ok: report.revenueGuard.ok, revenueSource: report.revenueGuard.revenueSource, educationRevenueExcluded: report.revenueGuard.educationRevenueExcluded }
+      : null
+  }, null, 2));
   return files;
 }
 
@@ -290,6 +345,44 @@ export function summarize(report) {
     bridgeDataStatus: report.bridge?.dataStatus ?? null,
     office: report.office,
     byStatus,
+    automationAreas: Object.fromEntries(Object.entries(report.buildingAreas ?? {}).map(([buildingId, view]) => [
+      buildingId,
+      {
+        status: view?.status ?? null,
+        areas: (view?.areas ?? []).map(area => ({
+          areaId: area.areaId,
+          status: area.status,
+          counts: area.areaId === 'education_crm'
+            ? {
+              contentRows: area.content?.rows ?? null,
+              affiliates: Array.isArray(area.affiliates) ? area.affiliates.length : null,
+              keywordRows: area.keywords?.rows ?? null,
+              imageRows: area.images?.rows ?? null
+            }
+            : null
+        }))
+      }
+    ])),
+    revenueGuard: report.revenueGuard
+      ? {
+        ok: report.revenueGuard.ok,
+        revenueSource: report.revenueGuard.revenueSource,
+        educationRevenueExcluded: report.revenueGuard.educationRevenueExcluded,
+        doubleCounted: report.revenueGuard.doubleCounted,
+        checks: (report.revenueGuard.checks ?? []).map(check => ({ id: check.id, ok: check.ok }))
+      }
+      : null,
+    affiliateRevenue: report.affiliateRevenue
+      ? {
+        revenueSource: report.affiliateRevenue.revenueSource,
+        countedInEducation: report.affiliateRevenue.countedInEducation,
+        totalSettlements: report.affiliateRevenue.totalSettlements,
+        matched: report.affiliateRevenue.matched,
+        unrecorded: report.affiliateRevenue.unrecorded,
+        ambiguous: report.affiliateRevenue.ambiguous,
+        duplicateCount: report.affiliateRevenue.duplicateCount
+      }
+      : null,
     targets: rows
   };
 }

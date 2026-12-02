@@ -1,7 +1,9 @@
-# 실제 데이터 연결 계층 (FINAL-G02)
+# 실제 데이터 연결 계층 (FINAL-G02 / FINAL-G02 추가)
 
-10개 연결 대상을 **읽기 전용**으로 수집해 꼬미의 DATA 모듈과 곰뎅의 Office 어댑터로 넘기는 계층입니다.
+11개 연결 대상을 **읽기 전용**으로 수집해 꼬미의 DATA 모듈과 곰뎅의 Office 어댑터로 넘기는 계층입니다.
 새 계산식·새 지표·새 저장소를 만들지 않고, 이미 동결된 계약·모듈을 그대로 통과시킵니다.
+교육 CRM(`CRM 교육 블로그 자동화`)은 계약에 소스 자리가 없어 `integration/real-data/education/` 에서
+`automation` 건물의 **영역 확장**(뷰티·리빙 + 교육)으로만 붙입니다.
 
 ```
 구글시트·캘린더·드라이브·노션·GitHub        (읽기 전용)
@@ -21,11 +23,17 @@ private-data/real-data/<시각>/{connection-report,bridge-snapshot,office-push}.
 
 | 파일 | 역할 |
 | --- | --- |
-| `catalog.mjs` | 대상 10개 정의(계약 소스 ID·건물 ID·읽기 함수)·상태 4개·사유 코드 |
-| `config.mjs` | 소스 설정 해석(환경변수 `RD_SHEET_*` 또는 `private-data/real-sources.json`) |
+| `catalog.mjs` | 대상 11개 정의(계약 소스 ID·건물 ID·읽기 함수)·상태 4개·사유 코드 |
+| `config.mjs` | 소스 설정 해석(환경변수 `RD_SHEET_*` 또는 `private-data/real-sources.json`) + 교육 제휴 설정 |
 | `providers/read-only-provider.mjs` | 명령 허용 목록·호출 간격·재시도·오류 고정 코드 |
-| `adapters/readers.mjs` | 대상별 읽기 → 모듈 입력 |
+| `adapters/readers.mjs` | 대상별 읽기 → 모듈 입력 (교육 CRM `readEducation` 포함) |
 | `adapters/structure.mjs` | 만다라트 9×9·로드맵·KPI 표 **구조만** 판독(값 생성 없음) |
+| `education/columns.mjs` | 교육 시트 헤더·상태 단계·검수 상태 판독 |
+| `education/affiliates.mjs` | 제휴사 동적 인식(시트 열 → 설정 규칙 → 캠페인 접두 → 미지정) |
+| `education/report.mjs` | 교육 CRM 4탭 집계(원고·키워드·가이드·이미지·제휴사) — 수익 제외 |
+| `education/automation-area.mjs` | `automation` 건물의 영역 뷰(뷰티·리빙 + 교육 CRM) |
+| `education/revenue-guard.mjs` | 수익 이중 집계 방지 검사 |
+| `education/reconciliation.mjs` | 제휴 정산 ↔ 기존 수익 기록 대조(집계 없음) |
 | `collect.mjs` | 수집 → 브리지 → Office 푸시 → 산출물 |
 | `sources.example.json` | 설정 예시(자리표시자만) |
 | `scripts/real-data/collect.mjs` | 실행 CLI |
@@ -43,7 +51,8 @@ node scripts/real-data/collect.mjs --no-office           # 브리지까지만
 
 - 기본 출력 `private-data/real-data/<시각>/`. `private-data/` 는 `.gitignore` 대상이며
   `writeArtifacts()` 가 `private-data/` 밖(저장소 안) 경로를 거부합니다.
-- `--print` 요약에는 상태·사유 코드·시각만 나갑니다. 금액·제목·키워드·ID 는 나가지 않습니다.
+- 산출물: `connection-report.json` · `bridge-snapshot.json` · `office-push.json` · `building-areas.json` · `latest.json`
+- `--print` 요약에는 상태·사유 코드·시각·개수만 나갑니다. 금액·제목·키워드·ID 는 나가지 않습니다.
 
 ## 재사용한 꼬미 모듈 (수정 없음)
 
@@ -87,15 +96,27 @@ Data 모듈·Office 모듈·계약 파일은 **한 줄도 고치지 않았습니
 - 큰 결과는 CLI 가 `data.saved_to` 파일로 넘기며, 그 파일을 읽기만 합니다.
 - 원본 시트·노션·캘린더·드라이브 수정 0건. 공유 설정 변경 0건. Apps Script 배포 0건. RTDB 쓰기 0건.
 
+## 교육 CRM 영역 — `automation` 건물 안의 별도 영역
+
+- 같은 건물(`automation`) 안에서 `beauty_living`(blog 소스) 옆에 `education_crm` 영역을 둡니다.
+  새 건물 ID 를 만들지 않습니다(`buildAutomationAreaView` 가 `automation` 외 ID 를 거부).
+- 교육 리포트는 원고·키워드·이미지·가이드 **개수와 상태** 만 집계합니다.
+  금액은 `revenue.excluded: true` / `revenueSource: 'crm'` 으로 빼고, 실제 수익은 `crm` 소스에서만 셉니다.
+- 제휴사는 코드에 없습니다. 시트의 제휴사 열 → 설정 규칙 → 캠페인 접두 순서로 찾고,
+  표시 이름이 설정에 없으면 원문을 쓰고 `unmapped: true` 로 표시합니다.
+- 제휴 정산은 설정에만 두고 `reconciliation.mjs` 가 기존 기록(2026 기록·2027 원장·CRM 제휴성과)과
+  **대조만** 합니다. 대조 결과는 `private-data/real-data/<시각>/connection-report.json` 의 `affiliateRevenue` 에 있습니다.
+
 ## 테스트
 
 ```bash
 node tests/real-data/catalog.test.mjs
 node tests/real-data/provider.test.mjs
 node tests/real-data/readers.test.mjs
+node tests/real-data/education.test.mjs
 node tests/real-data/collect.test.mjs
 node tests/real-data/privacy.test.mjs
-node integration/scripts/run-tests.mjs        # 전체(이 5개 포함)
+node integration/scripts/run-tests.mjs        # 전체(이 6개 포함)
 ```
 
 픽스처는 모두 합성(`SYNTH`)이고, `privacy.test.mjs` 가 추가 파일에 시트 ID·문서 URL·이메일·금액이

@@ -79,6 +79,14 @@ export const TARGETS = Object.freeze([
     note: 'DATA-03 normalizeBlogAccount 를 그대로 사용합니다(뷰티·리빙 두 시트).'
   },
   {
+    id: 'education_blog_automation',
+    name: 'CRM 교육 블로그 자동화 시트',
+    contractSource: null,
+    buildingIds: ['automation'],
+    reader: 'readEducation',
+    note: '교육 CRM — 공통 계약에 교육 소스 자리가 없어 automation 건물의 영역 확장(integration 계층)으로만 넘깁니다. 수익은 crm 소스에서만 집계합니다.'
+  },
+  {
     id: 'revenue_overview',
     name: '전체 수익현황',
     contractSource: 'revenue',
@@ -168,6 +176,12 @@ export const READ_PLAN = Object.freeze({
     { sheet: 'beauty_blog', tab: 'CRM 판매 실적_뷰티', range: "'CRM 판매 실적_뷰티'!A1:K1200", optional: true },
     { sheet: 'living_blog', tab: 'CRM 판매 실적_리빙', range: "'CRM 판매 실적_리빙'!A1:K900", optional: true }
   ]),
+  education_blog_automation: Object.freeze([
+    { sheet: 'education_crm', tab: '콘텐츠관리', range: "'콘텐츠관리'!A1:AD600" },
+    { sheet: 'education_crm', tab: '키워드관리', range: "'키워드관리'!A1:Z1000", optional: true },
+    { sheet: 'education_crm', tab: '운영가이드', range: "'운영가이드'!A1:Z300", optional: true },
+    { sheet: 'education_crm', tab: '이미지라이브러리', range: "'이미지라이브러리'!A1:Z500", optional: true }
+  ]),
   revenue_overview: Object.freeze([
     { sheet: 'mandalart', tab: '2027 전체 수익현황', range: "'2027 전체 수익현황'!A125:G700", required: true },
     { sheet: 'mandalart', tab: '전체 수익현황', range: "'전체 수익현황'!A1:N38", optional: true }
@@ -189,6 +203,7 @@ export const SHEET_KEYS = Object.freeze([
   'beauty_blog',
   'living_blog',
   'crm_dashboard',
+  'education_crm',
   'mandalart',
   'roadmap_90d'
 ]);
@@ -198,6 +213,7 @@ export const SHEET_ENV = Object.freeze({
   beauty_blog: 'RD_SHEET_BEAUTY_BLOG',
   living_blog: 'RD_SHEET_LIVING_BLOG',
   crm_dashboard: 'RD_SHEET_CRM_DASHBOARD',
+  education_crm: 'RD_SHEET_EDUCATION_CRM',
   mandalart: 'RD_SHEET_MANDALART',
   roadmap_90d: 'RD_SHEET_ROADMAP_90D'
 });
