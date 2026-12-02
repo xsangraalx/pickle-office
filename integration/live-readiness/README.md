@@ -26,6 +26,8 @@
 | `chat-bridge-live.mjs` | 기존 `createChatDirectiveBridge` 위에 집기·시작·답장·마감 안전 규칙 |
 | `rules.mjs` | 규칙안 생성기 + **같은 표**의 로컬 검사기(드리프트 없음) |
 | `rules/live-readiness-rules.proposal.json` | 콘솔에 **추가**할 규칙 조각(생성물) |
+| `docs/FINAL-K02-WRITE-SCOPE.md` | FINAL-K02 **통합 적용 지침(R2 기준)** — 규칙안 자체는 `docs/rtdb-rules-village-final.json`(꼬미 단일안) 하나뿐 |
+| `scripts/prepare-pages-preview.sh` | GitHub Pages RC 테스트용 `preview-rc1/` 생성(커밋·푸시 안 함) |
 | `patches/0001-chat-auth-fail-closed.patch` | 화면 해시 검사 fail-closed 패치(**미적용**) |
 | `scripts/verify-live-gate.mjs` | 비로그인 401/401/200 기준선 확인 |
 | `scripts/audit-live-messages.mjs` | 라이브 `/messages` 감사(읽기 전용, 본문 미출력) |
