@@ -1950,25 +1950,37 @@ const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, be
 
 /* 바다 — 섬을 감싸는 얕은 물빛 + 먼바다, 해안 거품 */
 (function resortSea() {
-  const deepMat = new THREE.MeshStandardMaterial({ color: 0x3E86A4, roughness: 0.3, metalness: 0.36, transparent: true, opacity: 0.98 });
-  deepMat.userData.envBase = 1.0;
-  const deep = new THREE.Mesh(new THREE.CircleGeometry(298, 96), deepMat);
+  /* 바다 — 안개 대신 3단 띠로 수평선을 만든다(먼 바다일수록 옅게).
+     fog:false 로 두어 화면 가장자리까지 물빛이 유지된다. */
+  const bands = [
+    { r0: 41.6, r1: 96, day: 0x5FBDCE, eve: 0xE2A98C, night: 0x274A63, op: 0.96 },
+    { r0: 96, r1: 180, day: 0x86CBD6, eve: 0xEDC3A6, night: 0x2C4F6B, op: 0.96 },
+    { r0: 180, r1: 298, day: 0xAFDCE1, eve: 0xF3DCC7, night: 0x355F7E, op: 0.96 }
+  ];
+  RESORT.seaMats = [];
+  bands.forEach((b, i) => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: b.day, roughness: 0.2 + i * 0.05, metalness: 0.36 - i * 0.06,
+      transparent: true, opacity: b.op, fog: false
+    });
+    mat.userData.envBase = 1.1 - i * 0.15;
+    mat.emissive = new THREE.Color(0x0B2A33);
+    mat.emissiveIntensity = 0.06;
+    const m = new THREE.Mesh(new THREE.RingGeometry(b.r0, b.r1, 160, 1), mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = SEA_Y - i * 0.01;
+    m.name = 'sea-band-' + i;
+    world.add(m);
+    RESORT.seaMats.push(mat);
+    if (i === 0) RESORT.seaMat = mat;
+  });
+  /* 바닥 — 띠 사이 틈으로 비치는 먼바닥 */
+  const deepMat = new THREE.MeshStandardMaterial({ color: 0x2F7E9C, roughness: 0.34, metalness: 0.3, fog: false });
+  const deep = new THREE.Mesh(new THREE.CircleGeometry(297, 96), deepMat);
   deep.rotation.x = -Math.PI / 2;
-  deep.position.y = SEA_Y - 0.06;
+  deep.position.y = SEA_Y - 0.05;
   deep.name = 'sea-deep';
-  deep.receiveShadow = false;
   world.add(deep);
-
-  const nearMat = new THREE.MeshStandardMaterial({ color: 0x6FC3D2, roughness: 0.15, metalness: 0.44, transparent: true, opacity: 0.92 });
-  nearMat.userData.envBase = 1.25;
-  nearMat.emissive = new THREE.Color(0x0B2A33);
-  nearMat.emissiveIntensity = 0.06;
-  RESORT.seaMat = nearMat;
-  const near = new THREE.Mesh(new THREE.RingGeometry(41.6, 298, 128, 1), nearMat);
-  near.rotation.x = -Math.PI / 2;
-  near.position.y = SEA_Y;
-  near.name = 'sea-near';
-  world.add(near);
 
   /* 해안 거품 — 섬 가장자리에 부서지는 물보라 */
   const foam = new THREE.Mesh(
@@ -1979,7 +1991,7 @@ const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, be
   foam.position.y = SEA_Y + 0.03;
   world.add(foam);
 
-  /* 잔물결 띠 — 해안 가까이에만 얇게 (먼바다는 안개에 맡긴다) */
+  /* 잔물결 띠 — 해안 가까이에만 얇게 */
   [44.8, 46.6].forEach((r, i) => {
     const m = new THREE.Mesh(
       new THREE.RingGeometry(r, r + 0.34, 128),
@@ -2249,10 +2261,17 @@ function resortApplyTime(name) {
   const night = name === 'NIGHT';
   RESORT.night = night;
   RESORT.evening = eve;
-  if (RESORT.seaMat) {
-    RESORT.seaMat.color.set(day ? 0x86CBD6 : eve ? 0xE0AF92 : 0x2E5670);
-    RESORT.seaMat.emissive.set(day ? 0x0B2A33 : eve ? 0x3A2418 : 0x0A1D2E);
-    RESORT.seaMat.emissiveIntensity = day ? 0.06 : eve ? 0.16 : 0.32;
+  if (RESORT.seaMats) {
+    const cols = day
+      ? [0x5FBDCE, 0x86CBD6, 0xAFDCE1]
+      : eve
+        ? [0xE2A98C, 0xEDC3A6, 0xF3DCC7]
+        : [0x274A63, 0x2C4F6B, 0x355F7E];
+    RESORT.seaMats.forEach((m, i) => {
+      m.color.set(cols[i] || cols[0]);
+      m.emissive.set(day ? 0x0B2A33 : eve ? 0x3A2418 : 0x0A1D2E);
+      m.emissiveIntensity = day ? 0.06 : eve ? 0.14 : 0.3;
+    });
   }
   if (RESORT.beamMat) {
     RESORT.beamMat.opacity = night ? 0.26 : eve ? 0.09 : 0;
