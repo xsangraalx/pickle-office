@@ -84,6 +84,11 @@ test('RF-04 K01 필드 검사가 하나도 빠지지 않는다', () => {
 test('RF-05 브라우저 상태 쓰기는 재시도 요청뿐, 실행 상태·배정 필드는 워커 전용', () => {
   const msgId = rules.messages.$msgId;
   assert.ok(msgId.status['.write'].endsWith("newData.val() === 'pending' && data.val() === 'error'"));
+  // 삭제는 쓰기와 다른 상태 집합을 쓴다(채티 CLOSE ③)
+  const write = msgId['.write'];
+  assert.ok(write.includes('newData.exists()'), '쓰기/삭제 분기');
+  assert.ok(write.includes("!newData.exists() && (data.child('status').val() === 'error' || (data.child('status').val() === 'pending' && !data.child('assignedTo').exists()))"));
+  assert.ok(!write.includes("!newData.exists() && (data.child('status').val() === 'received'"), 'received 는 삭제 불가');
   for (const field of ['retryCount', 'retriedAt', 'errorReason']) {
     assert.ok(msgId[field]['.write'].includes("data.parent().child('status').val() === 'error'"), field);
     assert.ok(msgId[field]['.validate'].includes("data.parent().child('status').val() === 'error'"), `${field} validate`);

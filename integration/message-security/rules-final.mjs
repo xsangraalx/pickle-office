@@ -78,8 +78,16 @@ export const IDENTITY_FIELDS = Object.freeze([
 /** 본문을 고칠 수 있는 상태(화면의 수정 버튼과 같은 기준: 전달 전·수신·오류). */
 export const EDITABLE_STATUSES = Object.freeze(['pending', 'received', 'error']);
 
-/** 수정·삭제가 허용되는 '안전한 업무 상태' — 처리 중(working)·끝난 기록(done/answered/sent)은 불변. */
+/** 본문 수정이 허용되는 '안전한 업무 상태' — 처리 중(working)·끝난 기록(done/answered/sent)은 불변. */
 export const SAFE_EDIT_STATUSES = EDITABLE_STATUSES;
+
+/**
+ * 삭제가 허용되는 상태 (2026-12-02 채티 CLOSE 판정 ③).
+ *  - `pending`: 아직 아무도 집지 않은 지시만. `assignedTo` 가 있으면 실행이 선점한 것으로 보고 막습니다.
+ *  - `error`: 실행이 끝난 실패 기록은 정리할 수 있게 남깁니다.
+ *  - `received` 는 **제외** — 실행이 막 집어 간 상태라 지우면 실행 기록이 사라집니다.
+ */
+export const DELETE_SAFE_STATUSES = Object.freeze([STATUS.PENDING, STATUS.ERROR]);
 
 export const AUTHOR_UID_POLICIES = Object.freeze({ REQUIRED: 'required', OPTIONAL: 'optional' });
 
@@ -177,13 +185,19 @@ export function messageWriteRule({
   const create =
     `(!data.exists() && newData.child('senderId').val() === '${BROWSER_SENDER.senderId}' && ` +
     `newData.child('sender').val() === '${BROWSER_SENDER.sender}' && ${authorUidClause})`;
-  const safe = SAFE_EDIT_STATUSES.map(status => `data.child('status').val() === '${status}'`).join(' || ');
+  const editSafe = SAFE_EDIT_STATUSES.map(status => `data.child('status').val() === '${status}'`).join(' || ');
+  const deleteSafe =
+    `(data.child('status').val() === '${STATUS.ERROR}' || ` +
+    `(data.child('status').val() === '${STATUS.PENDING}' && !data.child('assignedTo').exists()))`;
+  /* 작성자 분기 — 쓰기(본문)와 삭제를 newData.exists() 로 가릅니다(삭제면 newData 가 null). */
   const own =
-    `(data.exists() && data.child('authorUid').exists() && data.child('authorUid').val() === auth.uid && (${safe}))`;
+    `(data.exists() && data.child('authorUid').exists() && data.child('authorUid').val() === auth.uid && ` +
+    `((newData.exists() && (${editSafe})) || (!newData.exists() && ${deleteSafe})))`;
 
   let legacy = '';
   if (legacyPolicy === LEGACY_POLICIES.BROWSER_BOSS) {
-    legacy = `(data.exists() && !data.child('authorUid').exists() && data.child('senderId').val() === '${BROWSER_SENDER.senderId}' && (${safe}))`;
+    legacy = `(data.exists() && !data.child('authorUid').exists() && data.child('senderId').val() === '${BROWSER_SENDER.senderId}' && ` +
+      `((newData.exists() && (${editSafe})) || (!newData.exists() && ${deleteSafe})))`;
   } else if (legacyPolicy === LEGACY_POLICIES.ALLOWLIST) {
     legacy = "(data.exists() && !data.child('authorUid').exists())";
   } else if (legacyPolicy === LEGACY_POLICIES.OWNER_ONLY) {
@@ -460,7 +474,9 @@ export function authorize({
 
   if (op === 'delete') {
     if (!existing) return { ok: false, reason: 'MESSAGE_MISSING' };
-    if (!SAFE_EDIT_STATUSES.includes(String(existing.status ?? ''))) {
+    const status = String(existing.status ?? '');
+    const unclaimedPending = status === STATUS.PENDING && !(typeof existing.assignedTo === 'string' && existing.assignedTo);
+    if (!DELETE_SAFE_STATUSES.includes(status) || (status === STATUS.PENDING && !unclaimedPending)) {
       return { ok: false, reason: 'DELETE_NOT_SAFE_STATE', field: 'status' };
     }
     const touch = canTouchMessage(existing, auth, { ownerUid, legacyPolicy });

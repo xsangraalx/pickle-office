@@ -103,9 +103,14 @@ test('SIM-06 assignedTo·completedAtISO 는 워커 전용 (브라우저 쓰기 �
   assert.equal(rules.messages.$msgId.completedAtISO['.write'], undefined);
 });
 
-test('SIM-07 삭제는 작성자 + 안전한 상태에서만', () => {
+test('SIM-07 삭제는 작성자 + pending(미선점)/error 에서만', () => {
   assert.equal(run('delete', { existing: boss() }).ok, true);
   assert.equal(run('delete', { existing: boss(), auth: AUTH_B }).ok, false);
+  assert.equal(run('delete', { existing: boss({ status: 'error' }) }).ok, true, '끝난 실패 기록은 정리 가능');
+  // 채티 CLOSE ③: received 는 삭제 불가(실행이 막 집어 간 상태)
+  assert.equal(run('delete', { existing: boss({ status: 'received' }) }).ok, false);
+  // pending 이라도 실행이 선점(assignedTo)했으면 삭제 불가
+  assert.equal(run('delete', { existing: boss({ assignedTo: 'kkoomi' }) }).ok, false);
   assert.equal(run('delete', { existing: boss({ status: 'working' }) }).ok, false);
   assert.equal(run('delete', { existing: boss({ status: 'done' }) }).ok, false);
   assert.equal(run('delete', { existing: agent() }).ok, false, '직원 글은 브라우저에서 삭제 불가');

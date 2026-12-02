@@ -290,3 +290,36 @@ $msgId .write = <허용3·verified> && (
 ## R1-9. 데이터 연결 (채티 ⑧)
 
 우선순위 **블로그 → CRM → 수익 → 만다라트 → 주식** 유지, 실제 조회·배포 0건(변경 없음).
+
+---
+
+# 부록 2 — FINAL-K02-CLOSE (채티 인계 승인 후 마지막 수정, 2026-12-02 12:05 KST)
+
+채티 판정: R1 **조건부 PASS**(자체 시뮬레이터 기준, Firebase 실제 검증 필요) · **포로리 인계 승인** · Village 전체 삭제 비활성화 **승인**.
+CLOSE 지시 중 코드로 닿는 3건만 반영했습니다(나머지는 인계·공동 검증 항목).
+
+| # | CLOSE 지시 | 처리 |
+| --- | --- | --- |
+| ① | 개별 삭제 허용 상태에서 `received` 제외 | **반영** — 삭제는 `pending`(미선점)·`error` 만. `received` 는 실행이 막 집어 간 상태라 불가 |
+| ② | pending/error 도 실제 실행 선점 여부 확인 | **반영** — `pending` 이라도 `assignedTo` 가 있으면 삭제 거부(선점됨). 규칙: `!data.child('assignedTo').exists()` |
+| ③ | 쓰기(본문)와 삭제를 다른 상태 집합으로 | **반영** — `$msgId/.write` 가 `newData.exists()` 로 분기(삭제면 `newData` 가 null) |
+| ④ | 레거시 본문·삭제 금지 유지 | 유지(read_only). 재시도는 `error` 에서만 |
+| ⑤ | 원자적 선점·중복 실행 | **인계 항목** — ETag 조건부 쓰기·충돌 처리·실행 회차 검증은 포로리와 협의, 워커 변경은 별도 승인 |
+| ⑥ | Emulator 공식 검증 | **인계 항목** — 자체 시뮬레이터 통과와 Firebase 공식 검증을 문서에서 구분 |
+| ⑦ | Village 전체 삭제 버튼 | **포로리 몫** — `js/village-final.src.js` 의 `clearAll()` 이 `DELETE /messages.json` 호출 |
+
+**최종 규칙 요지 (삭제 분기)**
+
+```
+$msgId .write = <허용3> && (
+   생성(대표님+authorUid)                                   # 새 글
+|| (작성자 && newData.exists() && status ∈ {pending,received,error})   # 본문 수정
+|| (작성자 && !newData.exists() && (status=='error' || (status=='pending' && !assignedTo)))
+                                                            # 삭제: 끝난 실패 기록, 또는 아직 아무도 안 집은 지시
+)
+```
+
+**테스트**: 83파일 exit 0 유지 · 시뮬레이터 16그룹 · 시나리오 18그룹(S-08 에 `received` 삭제 거부·`assignedTo` 선점 거부·`error` 삭제 허용 추가) · 프라이버시 0건
+**커밋**: 이 부록과 함께 푸시한 커밋(아래 SHA는 인계 문서에 기재) — 규칙 JSON 재생성 포함.
+
+이후 꼬미는 **독립 재설계·반복 검증을 종료**하고, 포로리 통합 과정의 기술 지원만 합니다(채티 CLOSE ⑧).

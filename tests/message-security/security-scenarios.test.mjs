@@ -119,6 +119,9 @@ test('S-08 AI 직원이 쓴 글은 브라우저에서 본문·삭제 손대지 �
   // 전달된(sent) 직원 답장은 안전 상태가 아니라 본문 잠금이 먼저 걸린다.
   assert.equal(authorize({ op: 'patch', auth: A, existing: agentMessage(), patch: { text: '조작' } }).reason, 'NOT_SAFE_STATE');
   assert.equal(authorize({ op: 'delete', auth: A, existing: agentMessage() }).reason, 'DELETE_NOT_SAFE_STATE');
+  assert.equal(authorize({ op: 'delete', auth: A, existing: bossMessage({ status: 'received' }) }).reason, 'DELETE_NOT_SAFE_STATE');
+  assert.equal(authorize({ op: 'delete', auth: A, existing: bossMessage({ assignedTo: 'kkoomi' }) }).reason, 'DELETE_NOT_SAFE_STATE');
+  allow(authorize({ op: 'delete', auth: A, existing: bossMessage({ status: 'error' }) }));
   // 안전 상태(error)의 직원 글이면 레시 정책(read_only)이 판정한다.
   assert.equal(authorize({ op: 'patch', auth: A, existing: agentMessage({ status: 'error' }), patch: { text: '조작' } }).reason, 'LEGACY_READ_ONLY');
   assert.equal(authorize({ op: 'delete', auth: A, existing: agentMessage({ status: 'error' }) }).reason, 'LEGACY_READ_ONLY');

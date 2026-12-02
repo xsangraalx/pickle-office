@@ -133,6 +133,7 @@ $msgId .write =
 | 실행 상태 | `received`·`working`·`done`·`answered` | **불가** | 가능 |
 | 배정·완료 | `assignedTo`·`completedAtISO` | **불가**(값이 바뀌면 검증에서 거부) | 가능 |
 | 본문 | `text`·`target`·`mentions`·`editedAt`·`editedAtISO` | 작성자만, `pending`/`received`/`error` 에서만 | 가능 |
+| 삭제 | 메시지 한 건 | 작성자 + **`pending`(미선점)·`error`** 만 — `received`·`working`·끝난 기록 불가 | 가능 |
 | 신원 | `sender`·`senderId`·`authorUid`·`createdAt`… | 불변 | (신규 글에서만) |
 
 규칙 문자열(요지):
@@ -202,7 +203,7 @@ assignedTo·completedAtISO .validate = newData.val() === data.val()            #
 | `말하는 사람` 선택 | `senderId: state.speaker` | 직원 이름 선택 시 **거부** | 패치에서 선택기 감춤·`boss` 고정 |
 | 재시도 | `PATCH {status,retryCount,retriedAt,errorReason}` | 통과(기존 상태가 `error` 일 때) | 화면 버튼도 `error` 에서만 노출 |
 | 수정 | `PATCH {text,target,mentions,editedAt,editedAtISO}` | 작성자 + `pending/received/error` 에서만 | 통과(화면도 같은 상태에서만 버튼 노출) |
-| 삭제(한 건) | `DELETE /messages/{id}` | 작성자 + `pending`/`received`/`error` | 끝난 기록·레거시는 삭제 불가 |
+| 삭제(한 건) | `DELETE /messages/{id}` | 작성자 + `pending`(미선점)/`error` | `received`·끝난 기록·레거시는 삭제 불가 |
 | **대화 전체 삭제** | `DELETE /messages.json` | **거부(403)** | 버튼 감춤 — `clearAllMessages()` 는 안내 문구만 남김 |
 | 첨부 전용(`text:""`) | `POST` + `attachments` | 통과 | — |
 | 주간 일정 숨김 | `PATCH /officeData/weeklyScheduleHidden` | 통과 | 예외 1경로 유지 |
@@ -248,6 +249,9 @@ assignedTo·completedAtISO .validate = newData.val() === data.val()            #
 | V14 | `PATCH {senderId:"kkoomi"}` / `{createdAt}` | **거부**(불변) |
 | V15 | `POST {text: 5,001자}` / `{target:"@엉뚱"}` / `{status:"hacked"}` | **거부** |
 | V16 | `DELETE /messages.json` | **거부** |
+| V16-1 | `received` 상태 글 `DELETE /messages/{id}` | **거부** |
+| V16-2 | `pending` 이지만 `assignedTo` 있는 글 `DELETE` | **거부**(선점됨) |
+| V16-3 | `error` 상태 글 `DELETE` | 성공(작성자) |
 | V17 | `PATCH /officeData/weeklyScheduleHidden` | 성공(화면 토글) |
 
 - V1·V2·V4 는 `[TEST]` 로 만들고 끝나면 지웁니다. 나머지는 실패해야 정상이므로 아무 것도 남지 않습니다.
@@ -302,6 +306,8 @@ assignedTo·completedAtISO .validate = newData.val() === data.val()            #
 | D5 | `<OWNER_UID>` | **보류**(`/private` 는 `false` 로 안전) | 개인 영역 실사용 시점 |
 | D6 | 워커 원자적 선점(ETag) | **제안** — 승인 필요 | §10 |
 | D7 | `data.parent()` 벤더 검증 | **포로리 실측 대기** | §10-1 5 |
+| D8 | 개별 삭제 상태 | **`pending`(미선점)·`error` 만** — `received` 제외 | 채티 CLOSE ③ |
+| D9 | Village 전체 삭제 | **비활성화 확정**(기존 비서실과 같은 정책) | 채티 CLOSE ② |
 
 이 문서의 설계·검증 방향은 채티 **조건부 PASS** 판정을 받았습니다(2026-12-02).
 실제 운영 배포·Firebase 규칙 변경은 여전히 **대표님 승인 + 포로리 단일 실행**입니다.
