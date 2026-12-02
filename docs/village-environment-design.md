@@ -109,7 +109,7 @@
 
 ## 4. STEP 4 — 나머지 9개 건물 · CEO 집무실 · 성능
 
-브랜치 `feature/village-environment-design` · 최종 코드 커밋(이 문서 직전) `ec03893c5c46`.
+브랜치 `feature/village-environment-design` · 최종 코드 커밋 `ec03893c5c46` · 브랜치 head(문서·미리보기 배지 포함) `d6ea05edc5da`.
 
 ### 4-1. ① 본사 2층 — 실제 전용 집무실
 
