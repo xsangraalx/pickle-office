@@ -32,7 +32,13 @@ fi
 mkdir -p "${DEST}"
 
 # 런타임에 실제로 불리는 것만 담습니다: 화면 1개 + 번들/스타일 + 3D 에셋 + 패널 CSS 2개
+# + `js/village-access-boot.js` 가 동적으로 import 하는 `integration/access-control/*.mjs` (로그인 게이트 필수)
 git archive "${SOURCE_COMMIT}" village-s0.html js assets | tar -x -C "${DEST}"
+ACCESS_MJS="$(git ls-tree -r --name-only "${SOURCE_COMMIT}" integration/access-control | grep '\.mjs$' | grep -v '/scripts/')"
+if [ -n "${ACCESS_MJS}" ]; then
+  # shellcheck disable=SC2086
+  git archive "${SOURCE_COMMIT}" ${ACCESS_MJS} | tar -x -C "${DEST}"
+fi
 git archive "${SOURCE_COMMIT}" \
   integration/functional-upgrade/panel/panel.css \
   integration/investment-center/interior/interior.css | tar -x -C "${DEST}"
