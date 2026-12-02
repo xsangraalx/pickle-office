@@ -108,14 +108,109 @@ export function syncDynamicMandalart({
     });
   }
 
+  const sourceBuckets = Array.isArray(bucketList) && bucketList.length > 0
+    ? bucketList
+    : (Array.isArray(previousState?.bucketList) ? previousState.bucketList : []);
+
+  const bucketToGoals = new Map();
+  for (const g of nextGoals) {
+    for (const bId of g.linkedBucketIds || []) {
+      if (!bucketToGoals.has(bId)) bucketToGoals.set(bId, []);
+      bucketToGoals.get(bId).push(g.goalId);
+    }
+  }
+
+  const syncedBuckets = sourceBuckets.map((b, idx) => {
+    const bucketId = b.bucketId || b.id || `B-${idx + 1}`;
+    const linkedGoalIds = bucketToGoals.get(bucketId) || (Array.isArray(b.linkedGoalIds) ? b.linkedGoalIds : []);
+    return {
+      ...b,
+      bucketId,
+      linkedGoalIds,
+    };
+  });
+
+  const bucketLinks = syncedBuckets
+    .filter((b) => b.linkedGoalIds.length > 0)
+    .map((b) => ({ bucketId: b.bucketId, goalIds: b.linkedGoalIds }));
+
   return {
     year,
     dynamic: true,
     syncedAt,
     spec: MANDALART_SPEC,
     goals: nextGoals,
-    bucketList: Array.isArray(bucketList) ? bucketList : [],
+    bucketList: syncedBuckets,
+    bucketLinks,
     history,
+  };
+}
+
+/**
+ * /private/mandalart RTDB 저장용 페이로드 생성 (구글 시트 수정 시 버킷리스트 40개·연결 관계 동기화)
+ */
+export function buildPrivateMandalartRtdbPayload(syncedState = {}) {
+  return {
+    year: syncedState.year || 2027,
+    dynamic: true,
+    syncedAt: syncedState.syncedAt || new Date().toISOString(),
+    spec: syncedState.spec || MANDALART_SPEC,
+    goals: Array.isArray(syncedState.goals) ? syncedState.goals : [],
+    bucketList: Array.isArray(syncedState.bucketList) ? syncedState.bucketList : [],
+    bucketLinks: Array.isArray(syncedState.bucketLinks) ? syncedState.bucketLinks : [],
+    history: Array.isArray(syncedState.history) ? syncedState.history : [],
+  };
+}
+
+/**
+ * 확정된 mandalart_2027_v3_private JSON(areas 8 · goals 64 · buckets 40) 및
+ * village.v1.mandalart 스키마를 모두 수용해 일관된 구조로 정규화합니다. (임의 재설계 금지)
+ */
+export function normalizePrivateMandalart(payload = null) {
+  if (!payload || typeof payload !== 'object') {
+    return { valid: false, reason: 'missing_payload', areas: [], goals: [], buckets: [] };
+  }
+
+  const areas = Array.isArray(payload.areas) ? payload.areas : (Array.isArray(payload.pillars) ? payload.pillars : []);
+  let goals = Array.isArray(payload.goals) ? payload.goals : [];
+  if (goals.length === 0 && areas.length > 0) {
+    for (const area of areas) {
+      const sub = Array.isArray(area.goals) ? area.goals : (Array.isArray(area.cells) ? area.cells : []);
+      for (const g of sub) goals.push({ ...g, area: g.area || area.id });
+    }
+  }
+  const buckets = Array.isArray(payload.buckets)
+    ? payload.buckets
+    : (Array.isArray(payload.bucketList) ? payload.bucketList : []);
+
+  const valid = areas.length === MANDALART_SPEC.pillarsCount
+    && goals.length === MANDALART_SPEC.goalsCount
+    && buckets.length === MANDALART_SPEC.bucketListCount;
+
+  return {
+    valid,
+    reason: valid ? null : 'count_mismatch',
+    version: payload.version || payload.schema || 'v3.0',
+    year: payload.year || 2027,
+    areas,
+    goals: goals.map((g) => ({
+      goalId: g.id || g.goalId,
+      areaId: g.area || g.pillarId,
+      slot: g.slot ?? null,
+      title: g.title || '',
+      target: g.target ?? g.targetValue ?? null,
+      actual: g.actual ?? g.actualValue ?? null,
+      progress: g.progress ?? g.achievementRate ?? null,
+      kpi: g.formula || g.kpi || g.acceptance || null,
+      due: g.due || g.dueDate || null,
+      owner: g.owner || null,
+      bucketIds: Array.isArray(g.bucket_ids) ? g.bucket_ids : (Array.isArray(g.linkedBucketIds) ? g.linkedBucketIds : []),
+    })),
+    buckets: buckets.map((b) => ({
+      bucketId: b.id || b.bucketId,
+      title: b.title || '',
+      goalIds: Array.isArray(b.goal_ids) ? b.goal_ids : (Array.isArray(b.linkedGoalIds) ? b.linkedGoalIds : []),
+    })),
   };
 }
 
