@@ -94,7 +94,7 @@ test('미니맵은 줄이고 화면 높이에 반응한다', () => {
   assert.ok(/\.minimap\{display:block;width:min\(100%,206px\)/.test(html));
   assert.ok(html.includes('@media (max-height:820px)'));
   assert.ok(html.includes('@media (max-height:700px)'));
-  assert.ok(/\.minimap\{width:min\(100%,224px\)/.test(html)); // 모바일 390 — P08 명칭 판독 크기
+  assert.ok(/\.minimap\{width:min\(100%,212px\)/.test(html)); // 모바일 390 — P08-b 후속: 목록에 12px 더 주고 명칭은 3.3px로 판독 유지(뭉치 b9187d9)
 });
 test('기존 캐릭터 클릭·건물 이동 배선은 그대로', () => {
   assert.ok(/row\.addEventListener\('click', \(\) => selectBuilding\(row\.dataset\.b, \{ fly: true[^)]*\)\)/.test(html));
