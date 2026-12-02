@@ -1950,7 +1950,7 @@ const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, be
 
 /* 바다 — 섬을 감싸는 얕은 물빛 + 먼바다, 해안 거품 */
 (function resortSea() {
-  const deepMat = new THREE.MeshStandardMaterial({ color: 0x4F93AE, roughness: 0.32, metalness: 0.34, transparent: true, opacity: 0.97 });
+  const deepMat = new THREE.MeshStandardMaterial({ color: 0x3E86A4, roughness: 0.3, metalness: 0.36, transparent: true, opacity: 0.98 });
   deepMat.userData.envBase = 1.0;
   const deep = new THREE.Mesh(new THREE.CircleGeometry(298, 96), deepMat);
   deep.rotation.x = -Math.PI / 2;
@@ -1959,7 +1959,7 @@ const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, be
   deep.receiveShadow = false;
   world.add(deep);
 
-  const nearMat = new THREE.MeshStandardMaterial({ color: 0x86CBD6, roughness: 0.16, metalness: 0.42, transparent: true, opacity: 0.9 });
+  const nearMat = new THREE.MeshStandardMaterial({ color: 0x6FC3D2, roughness: 0.15, metalness: 0.44, transparent: true, opacity: 0.92 });
   nearMat.userData.envBase = 1.25;
   nearMat.emissive = new THREE.Color(0x0B2A33);
   nearMat.emissiveIntensity = 0.06;
@@ -1979,11 +1979,11 @@ const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, be
   foam.position.y = SEA_Y + 0.03;
   world.add(foam);
 
-  /* 잔물결 띠 — 정적인 얇은 흰 링 3겹 */
-  [56, 86, 126].forEach((r, i) => {
+  /* 잔물결 띠 — 해안 가까이에만 얇게 (먼바다는 안개에 맡긴다) */
+  [44.8, 46.6].forEach((r, i) => {
     const m = new THREE.Mesh(
-      new THREE.RingGeometry(r, r + 0.42 + i * 0.16, 128),
-      new THREE.MeshBasicMaterial({ color: 0xEAF7F8, transparent: true, opacity: 0.1 - i * 0.02, depthWrite: false, side: THREE.DoubleSide })
+      new THREE.RingGeometry(r, r + 0.34, 128),
+      new THREE.MeshBasicMaterial({ color: 0xEEFAFB, transparent: true, opacity: 0.16 - i * 0.05, depthWrite: false, side: THREE.DoubleSide })
     );
     m.rotation.x = -Math.PI / 2;
     m.position.y = SEA_Y + 0.012 + i * 0.002;
@@ -2047,18 +2047,22 @@ const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, be
   RESORT.lanternMat = lanternMat;
 
   /* 회전 불빛 — 밤에만 켜지는 얇은 원뿔 (그림자 없음) */
-  const beamGeo = new THREE.ConeGeometry(4.4, 36, 20, 1, true);
-  beamGeo.translate(0, -18, 0);
+  const beamGeo = new THREE.ConeGeometry(5.6, 42, 22, 1, true);
+  beamGeo.translate(0, -21, 0);
   const beamMat = new THREE.MeshBasicMaterial({
     color: 0xFFE2A8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
     depthWrite: false, side: THREE.DoubleSide, fog: false
   });
   const beam = new THREE.Mesh(beamGeo, beamMat);
   beam.rotation.z = Math.PI / 2;
+  const beam2 = new THREE.Mesh(beamGeo, beamMat);
+  beam2.rotation.z = -Math.PI / 2;
   beam.visible = false;
+  beam2.visible = false;
   const pivot = new THREE.Group();
   pivot.position.set(ix, baseY + 12.82, iz);
   pivot.add(beam);
+  pivot.add(beam2);
   world.add(pivot);
   RESORT.beamPivot = pivot;
   RESORT.beamMat = beamMat;
@@ -2215,19 +2219,21 @@ const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, be
 
 /* 반딧불 — 밤에만 은은하게 떠다니는 점광 (1 draw call) */
 (function resortFireflies() {
-  const N = 150;
+  const N = 84;
   const pos = new Float32Array(N * 3);
+  const clusters = [[-16.5, 12.5, 9], [-24, -21, 8], [18, 20, 8], [26, 4, 7]];
   for (let i = 0; i < N; i++) {
+    const c = clusters[i % clusters.length];
     const a = Math.random() * Math.PI * 2;
-    const r = 11 + Math.random() * 26;
-    pos[i * 3] = Math.sin(a) * r;
-    pos[i * 3 + 1] = GROUND_Y + 0.5 + Math.random() * 2.6;
-    pos[i * 3 + 2] = Math.cos(a) * r;
+    const r = Math.random() * c[2];
+    pos[i * 3] = c[0] + Math.sin(a) * r;
+    pos[i * 3 + 1] = GROUND_Y + 0.5 + Math.random() * 2.4;
+    pos[i * 3 + 2] = c[1] + Math.cos(a) * r;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.PointsMaterial({
-    color: 0xFFE9B0, size: 0.3, sizeAttenuation: true, transparent: true, opacity: 0,
+    color: 0xFFD98A, size: 0.22, sizeAttenuation: true, transparent: true, opacity: 0,
     depthWrite: false, blending: THREE.AdditiveBlending, fog: false
   });
   const pts = new THREE.Points(g, mat);
@@ -2249,7 +2255,8 @@ function resortApplyTime(name) {
     RESORT.seaMat.emissiveIntensity = day ? 0.06 : eve ? 0.16 : 0.32;
   }
   if (RESORT.beamMat) {
-    RESORT.beamMat.opacity = night ? 0.2 : eve ? 0.07 : 0;
+    RESORT.beamMat.opacity = night ? 0.26 : eve ? 0.09 : 0;
+    if (RESORT.beamPivot) RESORT.beamPivot.children.forEach(b => { b.visible = !day; });
     if (RESORT.beamPivot) RESORT.beamPivot.visible = !day;
   }
   if (RESORT.fireflies) RESORT.fireflies.opacity = night ? 0.85 : eve ? 0.4 : 0;
@@ -3076,13 +3083,27 @@ function buildHq(def) {
   for (const [key,sign] of [['roofRear',-1],['roofFront',1]]) {
     const grp = new THREE.Group(); grp.name = 'hq-' + key;
     const RB = new Batch();
-    const roofMat = MAT('WALL',0xE9E4D9,{rough:0.82});
+    const roofMat = MAT('WALL',0xF3EBDD,{rough:0.86});
+    const deckMat = MAT('WALL',0xE9DFCB,{rough:0.9});
     const edgeMat = MAT('WOOD',0xB99A77,{rough:0.7});
     RB.add(new THREE.BoxGeometry(W+0.65,0.22,D/2+0.325),roofMat,{y:B0+H+0.11,z:sign*(D/4+0.1625)});
     RB.add(new THREE.BoxGeometry(W+0.65,0.10,0.12),edgeMat,{y:B0+H+0.04,z:sign*(D/2+0.27)});
-    RB.add(new THREE.BoxGeometry(W-0.5,0.16,D/2-0.2),roofMat,{y:B0+H+0.30,z:sign*D/4});
+    RB.add(new THREE.BoxGeometry(W-0.5,0.16,D/2-0.2),deckMat,{y:B0+H+0.30,z:sign*D/4});
     if(sign===1){
       RB.add(new THREE.BoxGeometry(2.8,0.14,0.85),edgeMat,{x:-W/2+2.6,y:B0+2.5,z:D/2+0.38});
+      /* 1층 더블하이트 로비 위 천창 — 통유리 복층의 빛우물 */
+      RB.add(new THREE.BoxGeometry(2.9,0.12,2.0),MAT('WOOD',0xB99A77,{rough:0.66}),{x:-2.2,y:B0+H+0.24,z:0.95});
+      RB.add(new THREE.BoxGeometry(2.66,0.06,1.78),GLASS(),{x:-2.2,y:B0+H+0.31,z:0.95});
+      RB.add(new THREE.BoxGeometry(0.07,0.1,1.82),MAT('WOOD',0x8A6238,{rough:0.6}),{x:-2.2,y:B0+H+0.33,z:0.95});
+      /* 루프 가든 — 화분 3개와 관목 */
+      [[-3.9,-2.3],[0.6,-3.0],[3.6,-2.2]].forEach(([px,pz],i)=>{
+        RB.add(new THREE.BoxGeometry(1.5,0.34,0.72),MAT('WALL',0xE2D6BF,{rough:0.95}),{x:px,y:B0+H+0.42,z:pz});
+        RB.add(new THREE.SphereGeometry(0.34,9,7),i%2?LEAF2():LEAF3(),{x:px-0.34,y:B0+H+0.68,z:pz,sy:0.8});
+        RB.add(new THREE.SphereGeometry(0.26,8,6),i%2?LEAF():LEAF2(),{x:px+0.32,y:B0+H+0.64,z:pz,sy:0.8});
+      });
+      RB.add(new THREE.BoxGeometry(W+0.16,0.08,0.28),edgeMat,{y:B0+H+0.2,z:0});
+    } else {
+      RB.add(new THREE.BoxGeometry(W+0.16,0.08,0.28),edgeMat,{y:B0+H+0.2,z:0});
     }
     flushBatchTo(RB,grp); ctx.g.add(grp); ctx.g.userData.facade[key]=grp;
   }
