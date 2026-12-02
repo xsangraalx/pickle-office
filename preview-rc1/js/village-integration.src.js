@@ -29,7 +29,7 @@ import {
   BUCKET_ID_SPEC
 } from "../integration/contract/mapping.mjs";
 import { createAuthLifecycleGate } from "../integration/session/auth-lifecycle.mjs";
-import { createOfficeDataSource, DATA_MODE, LIVE_DATA_APPROVED, syntheticOfficeData } from "./village-office-data.src.js";
+import { createOfficeDataSource, createRtdbOfficeAdapter, DATA_MODE, LIVE_DATA_APPROVED, syntheticOfficeData } from "./village-office-data.src.js";
 import {
   ceoBriefing,
   deadlineCounts,
@@ -330,15 +330,63 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
   /*
    * CEO WORKSPACE 데이터 — 기존 RTDB `/officeData` 모양을 읽는 레이어.
    * 기본은 locked(값 없음). `?demo=1` 이면 합성 fixture 로 같은 계산 경로를 통과시킨다.
-   * live(실제 인증·비공개 데이터)는 대표님 승인 전이므로 열지 않는다(LIVE_DATA_APPROVED=false).
+   * live — FINAL-P07 3단계 승인으로 `LIVE_DATA_APPROVED=true`. 단, 값은 **로그인 세션의 ID 토큰**이 있을 때만
+   *        일회 GET 으로 읽는다(쓰기 없음). 실패하면 값을 만들지 않고 `연동 대기`로 남는다.
    */
+  const officeDataMode = demo ? DATA_MODE.DEMO : (LIVE_DATA_APPROVED ? DATA_MODE.LIVE : DATA_MODE.LOCKED);
   const officeSource = createOfficeDataSource({
-    mode: demo ? DATA_MODE.DEMO : DATA_MODE.LOCKED,
+    mode: officeDataMode,
     fixture: demo ? syntheticOfficeData(kstToday(nowMs())) : null,
-    adapter: null,
+    adapter: officeDataMode === DATA_MODE.LIVE ? createRtdbOfficeAdapter({
+      win: typeof window !== "undefined" ? window : null,
+      token: readOfficeToken
+    }) : null,
     now: nowMs
   });
   officeSource.load();
+
+  /** 승인 세션의 Firebase ID 토큰 — 세션이 없으면 AUTH_REQUIRED. */
+  function readOfficeToken() {
+    const win = typeof window !== "undefined" ? window : null;
+    const firebase = win && win.firebase;
+    const auth = firebase && typeof firebase.auth === "function" ? firebase.auth() : null;
+    const user = auth && auth.currentUser;
+    if (!user || typeof user.getIdToken !== "function") return Promise.reject(new Error("AUTH_REQUIRED"));
+    return Promise.resolve(user.getIdToken()).then((value) => {
+      if (!value) throw new Error("AUTH_REQUIRED");
+      return value;
+    });
+  }
+
+  function notifyOfficeData() {
+    try {
+      if (typeof document !== "undefined" && typeof document.dispatchEvent === "function" && typeof CustomEvent === "function") {
+        document.dispatchEvent(new CustomEvent("pav:office-data"));
+      }
+    } catch (e) { /* 이벤트 미지원 환경은 무시 */ }
+  }
+
+  /** 승인된 읽기 전용 실데이터를 다시 읽는다. live 가 아니면 아무 것도 하지 않는다. */
+  function refreshOfficeData() {
+    if (officeSource.mode !== DATA_MODE.LIVE) return Promise.resolve(null);
+    return officeSource.refreshAsync().then((view) => {
+      notifyOfficeData();
+      try { notify(); } catch (e) { /* notify 준비 전 호출은 무시 */ }
+      return view;
+    });
+  }
+
+  function bindOfficeAuth() {
+    const win = typeof window !== "undefined" ? window : null;
+    const access = win && win.VillageAccess;
+    if (!access || typeof access.onAuthChange !== "function") return false;
+    try {
+      access.onAuthChange(() => { refreshOfficeData(); });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 
   const dataBridge = createVillageDataBridge({
     now: nowMs(),
@@ -804,6 +852,19 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
 
   startTimer();
 
+  /* live 데이터 — 부트 스크립트가 세션을 올린 뒤 한 번 읽고, 로그인·로그아웃 때마다 다시 읽는다. */
+  if (officeDataMode === DATA_MODE.LIVE) {
+    refreshOfficeData();
+    if (!bindOfficeAuth()) {
+      let tries = 0;
+      const bindTimer = setInterval(() => {
+        tries += 1;
+        if (bindOfficeAuth() || tries >= 20) clearInterval(bindTimer);
+      }, 250);
+      if (bindTimer && typeof bindTimer.unref === "function") bindTimer.unref();
+    }
+  }
+
   return Object.freeze({
     demo: Boolean(demo),
     contractVersion: CONTRACT_VERSION,
@@ -819,6 +880,8 @@ export function createVillageIntegration({ demo = false, clock } = {}) {
     submitInstruction,
     /* CEO WORKSPACE — 일정·마감·브리핑·수신함·직원 병목 (데이터 없으면 null) */
     officeData: officeDataView,
+    /** 승인된 읽기 전용 실데이터 다시 읽기(live 전용). */
+    refreshOfficeData,
     schedule: scheduleView,
     deadlines: deadlineListView,
     ceoBriefing: ceoBriefingView,

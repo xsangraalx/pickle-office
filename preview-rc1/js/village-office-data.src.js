@@ -4,8 +4,9 @@
  * 원칙
  *  1. **새 저장소를 만들지 않는다.** 화면은 기존 `/officeData`(자동화가 쓰는 원본)를 읽기만 한다.
  *  2. **인증 없이는 아무 값도 가져오지 않는다.** 기본 모드는 `locked` 이며 숫자를 만들지 않는다.
- *  3. 실제 인증·비공개 데이터 연결은 대표님 승인 전이므로 `LIVE_DATA_APPROVED = false` 로 잠가 둔다.
- *     (켜려면 승인 후 이 상수와 페이지 배선을 함께 바꾼다 — 코드 한 줄로 실수로 켜지지 않게.)
+ *  3. 실제 인증·비공개 데이터 연결은 **FINAL-K02 보안 검증을 모두 통과한 뒤 FINAL-P07 3단계 조건부 승인**으로
+ *     `LIVE_DATA_APPROVED = true` 가 되었습니다. 다만 읽기는 로그인 세션(승인 계정)의 ID 토큰이 있을 때만 합니다.
+ *     (다시 잠그려면 이 상수를 false 로 바꾸면 adapter 가 붙어도 값이 오지 않습니다.)
  *  4. 인증은 **꼬미 인증 모듈과 중복 구현하지 않는다.** 이 파일은 `adapter`(세션·토큰을 주는 함수)를
  *     주입받기만 하고 Firebase·Apps Script 를 직접 부르지 않는다. 지금은 주입된 adapter 가 없다.
  *  5. `?demo=1` 은 **합성 fixture**로 같은 경로를 통과시킨다. 값은 전부 가짜이며 저장되지 않는다.
@@ -19,7 +20,11 @@ import {
   hoursSince
 } from './village-ceo.src.js';
 
-export const LIVE_DATA_APPROVED = false;
+export const LIVE_DATA_APPROVED = true;
+
+/** 기존 운영 RTDB — 새 저장소를 만들지 않습니다. */
+export const OFFICE_DB_URL = 'https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app';
+export const OFFICE_DATA_PATH = '/officeData';
 
 export const DATA_MODE = Object.freeze({ LOCKED: 'locked', DEMO: 'demo', LIVE: 'live' });
 
@@ -154,12 +159,40 @@ export function buildOfficeView(raw, { now = Date.now(), messages = null } = {})
 }
 
 /**
+ * 읽기 전용 RTDB adapter — 기존 `/officeData` 를 승인 세션의 ID 토큰으로 한 번 GET 합니다.
+ *  - 쓰기 API 는 없습니다(이 객체에는 load/loadAsync 만 있음).
+ *  - 토큰이 없으면 `AUTH_REQUIRED`, 응답이 실패하면 `HTTP_<코드>`, 본문이 비면 `EMPTY` 로 끝납니다.
+ *  - 어떤 실패에서도 값을 만들어 내지 않습니다(화면은 '연동 대기'로 남습니다).
+ */
+export function createRtdbOfficeAdapter({ win = typeof window !== 'undefined' ? window : null, token, dbUrl = OFFICE_DB_URL, path = OFFICE_DATA_PATH } = {}) {
+  const fetchImpl = win && typeof win.fetch === 'function' ? win.fetch.bind(win) : null;
+  const readToken = typeof token === 'function' ? token : null;
+  return Object.freeze({
+    /** 동기 경로 없음 — 화면은 `refreshAsync()` 만 씁니다. */
+    load() { return null; },
+    async loadAsync() {
+      if (!fetchImpl) throw new Error('FETCH_UNAVAILABLE');
+      if (!readToken) throw new Error('AUTH_REQUIRED');
+      const value = await readToken();
+      if (!value || typeof value !== 'string') throw new Error('AUTH_REQUIRED');
+      const res = await fetchImpl(`${dbUrl}${path}.json?auth=${encodeURIComponent(value)}`, { cache: 'no-store' });
+      if (!res || !res.ok) throw new Error('HTTP_' + (res ? res.status : 0));
+      const raw = await res.json();
+      if (!raw || typeof raw !== 'object') throw new Error('EMPTY');
+      return raw;
+    }
+  });
+}
+
+/**
  * 데이터 소스 — 화면은 이 객체만 본다.
  *  mode: 'locked'(기본, 값 없음) · 'demo'(합성) · 'live'(승인 후)
  */
 export function createOfficeDataSource({ mode = DATA_MODE.LOCKED, fixture = null, adapter = null, now = () => Date.now() } = {}) {
   let view = null;
   let error = null;
+  let pending = false;
+  let loadedAt = null;
 
   function load() {
     if (mode === DATA_MODE.LOCKED) {
@@ -187,12 +220,39 @@ export function createOfficeDataSource({ mode = DATA_MODE.LOCKED, fixture = null
     return null;
   }
 
+  /** live 전용 비동기 읽기 — 성공하면 view, 실패하면 null(값을 만들지 않음). */
+  async function refreshAsync() {
+    if (mode === DATA_MODE.LOCKED || mode === DATA_MODE.DEMO) return load();
+    if (!LIVE_DATA_APPROVED) { error = 'AUTH_REQUIRED'; view = null; return null; }
+    if (!adapter) { error = 'NO_ADAPTER'; view = null; return null; }
+    if (typeof adapter.loadAsync !== 'function') return load();
+    if (pending) return view;
+    pending = true;
+    try {
+      const raw = await adapter.loadAsync();
+      view = raw ? buildOfficeView(raw, { now: now() }) : null;
+      error = view ? null : 'EMPTY';
+      loadedAt = view ? now() : null;
+    } catch (e) {
+      const code = String((e && e.message) || e);
+      error = code === 'AUTH_REQUIRED' ? 'AUTH_REQUIRED' : 'LOAD_FAILED';
+      view = null;
+      loadedAt = null;
+    } finally {
+      pending = false;
+    }
+    return view;
+  }
+
   return Object.freeze({
     mode,
     load,
     refresh: load,
+    /** 승인된 읽기 전용 실데이터 로드(비동기). 실패 시 null. */
+    refreshAsync,
     view: () => view,
     error: () => error,
+    loadedAt: () => loadedAt,
     status: () => (mode === DATA_MODE.LOCKED ? 'locked' : (view ? view.status : (error || 'empty'))),
     /** 화면이 쓰지 않는 것을 명시: 이 소스는 쓰기 API 를 갖지 않는다. */
     writable: false

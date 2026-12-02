@@ -87,7 +87,7 @@ f1ad9219abe0d4f07db9cb9517fca8c5bc332f7edbd9fcee0afbdf2dd912c73a  ./js/village-f
 596cc79b526aa5d1340ad7b032ee7d6ff9efcd363676e483f2a9cfb8babdde2b  ./js/village-final.js
 027c36c5dd6cf44c6565a47e3f5f59f0c935c1452937f8bc9258ae86e3a61d1b  ./js/village-final.src.js
 51f6d11b78ae1a133a6397b7f78f550516de6482eb45d7b1476817326b85e7fa  ./js/village-firebase-config.mjs
-e985e301533d51951710f2032f216d3c82e8255047eb67da15518189c3b18542  ./js/village-integration.js
-42deecf04f68751bebed174c9b907e0e7115fba9006dc23a3b5549d77b87d08b  ./js/village-integration.src.js
-9774afc9ebb99c2fa4a333c96b8a1c74b432fc27e8eadc4b134917f8148b12f1  ./js/village-office-data.src.js
-3ba28cc164c0ba6ed38f28c85a0abc5be24916864779d9f21b95bd04ae4b6708  ./village-s0.html
+b9dadce66ff7800d305147b3e78ee6b68801a3bb235020bbd48f09a92eda5c62  ./js/village-integration.js
+541bf6db94825ab6e331e0ec3f856c9dd4dabf3763424768a671ed80b05eb076  ./js/village-integration.src.js
+be34b7adcc93bb9f88e9fc328502f46af7f714cb19aa18590bc1b97c060eec3a  ./js/village-office-data.src.js
+5ce5b603cef4cca0983779d1085777dae885f302dfc7c593727771b4fabd84e0  ./village-s0.html
