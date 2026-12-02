@@ -477,6 +477,20 @@ export function createRealtimeDirectiveRoom({
 /* ---------------------------------------------------------------- *
  * 실시간 지시 UI — `AI 직원 관리` 패널 안쪽
  * ---------------------------------------------------------------- */
+
+/**
+ * 스크롤이 바닥(가장 최근 메시지)에 가까운지 — 카톡식 자동 스크롤 판정.
+ * 과거 대화를 읽는 중(바닥에서 떨어져 있음)에는 강제로 끌어내리지 않습니다.
+ */
+export function isNearBottom({ scrollTop = 0, clientHeight = 0, scrollHeight = 0, threshold = 48 } = {}) {
+  const top = Number(scrollTop) || 0;
+  const height = Number(clientHeight) || 0;
+  const total = Number(scrollHeight) || 0;
+  const gap = Number(threshold) || 0;
+  const distance = Math.max(0, total - top - height);
+  return distance <= Math.max(0, gap);
+}
+
 function fmtBytes(bytes) {
   const value = Number(bytes) || 0;
   if (value < 1024) return value + 'B';
@@ -555,11 +569,64 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
   const root = doc.getElementById('sbChat');
   if (!root) return null;
   const board = doc.getElementById('staffBoard');
+  const view = doc.defaultView || null;
   let settingsOpen = false;
   let filterOpen = false;
   let notice = '';
   let bound = false;
+  let pendingNew = 0;
+  let stick = true;
   const atts = [];
+
+  function logEl() {
+    return root ? root.querySelector('[data-vd="log"]') : null;
+  }
+
+  /** 로그를 최신(맨 아래)으로 내립니다. 처음 채울 때는 애니메이션 없이 바로. */
+  function scrollLatest(behavior = 'auto') {
+    const log = logEl();
+    if (!log) return;
+    const startTop = log.scrollTop;
+    const toBottom = () => { log.scrollTop = log.scrollHeight; };
+    if (behavior === 'smooth' && typeof log.scrollTo === 'function') {
+      try { log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' }); } catch (error) { toBottom(); }
+    } else {
+      toBottom();
+    }
+    // 글꼴·첨부 그림이 늦게 자리를 잡으면 높이가 바뀝니다 — 한 번 더 바닥을 맞춥니다.
+    const settle = () => { if (isNearBottom({ scrollTop: log.scrollTop, clientHeight: log.clientHeight, scrollHeight: log.scrollHeight, threshold: 4 })) log.scrollTop = log.scrollHeight; };
+    // 부드러운 스크롤이 막힌 환경(웹뷰·헤드리스)에서도 바닥에 닿게 — 사용자가 그 사이 위로 올렸으면 그대로 둡니다.
+    const finish = () => {
+      if (log.scrollTop < startTop) return; // 읽으려고 올린 경우는 건드리지 않는다
+      settle();
+      if (!isNearBottom({ scrollTop: log.scrollTop, clientHeight: log.clientHeight, scrollHeight: log.scrollHeight, threshold: 4 })) toBottom();
+    };
+    const raf = view && typeof view.requestAnimationFrame === 'function' ? view.requestAnimationFrame.bind(view) : null;
+    if (raf) raf(settle);
+    const timer = view && typeof view.setTimeout === 'function' ? view.setTimeout.bind(view) : null;
+    if (timer) {
+      timer(settle, 120);
+      if (behavior === 'smooth') timer(finish, 320);
+    }
+  }
+
+  function paintNewBadge() {
+    const badge = root && root.querySelector('[data-vd="newmsg"]');
+    if (!badge) return;
+    if (pendingNew > 0) {
+      badge.hidden = false;
+      const count = badge.querySelector('[data-vd="newcount"]');
+      if (count) count.textContent = String(pendingNew);
+      else badge.textContent = '새 메시지 ' + pendingNew;
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  function clearNewBadge() {
+    pendingNew = 0;
+    paintNewBadge();
+  }
 
   function setNotice(text) { notice = String(text || ''); }
 
@@ -650,18 +717,36 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
   function render() {
     if (!root) return;
     const snap = room.snapshot();
-    const log = root.querySelector('[data-vd="log"]');
+    const log = logEl();
     if (log) {
       let items = snap.messages;
       if (filterOpen) items = items.filter(message => isDirective(message) && !statusOf(message).terminal);
       const inner = items.length
         ? items.map(messageHtml).join('')
         : `<p class="vd-empty">${filterOpen ? '회신을 기다리는 지시가 없습니다.' : '아직 표시할 대화가 없습니다. 아래에 대상을 고르고 지시를 적어 주세요.'}</p>`;
-      const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-      const wasEmpty = !log.dataset.filled;
+      // 카툭식 — 새 메시지는 아래로 쌓이고, 바닥을 보고 있으면 따라 내려갑니다.
+      const atBottom = isNearBottom({ scrollTop: log.scrollTop, clientHeight: log.clientHeight, scrollHeight: log.scrollHeight });
+      const firstPaint = !log.dataset.filled;
+      const visible = log.clientHeight > 0;
+      const previousCount = Number(log.dataset.count || 0) || 0;
       log.innerHTML = inner;
-      log.dataset.filled = '1';
-      if (stick || wasEmpty) log.scrollTop = log.scrollHeight;
+      log.dataset.count = String(items.length);
+      if (visible) log.dataset.filled = '1';
+      const arrived = Math.max(0, items.length - previousCount);
+      if (!visible) {
+        // 패널이 닫혀 있을 때는 쌓아 두고, 열 때 최신으로 내립니다.
+        if (arrived > 0) pendingNew += arrived;
+      } else if (firstPaint || atBottom) {
+        stick = true;
+        scrollLatest(firstPaint ? 'auto' : 'smooth');
+        clearNewBadge();
+      } else if (arrived > 0) {
+        stick = false;
+        pendingNew += arrived;
+        paintNewBadge();
+      } else {
+        paintNewBadge();
+      }
     }
     const chips = root.querySelector('[data-vd="targets"]');
     if (chips) chips.innerHTML = chipsHtml();
@@ -675,7 +760,8 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       if (snap.status === 'auth') parts.push('로그인 세션이 없습니다 — 지시는 저장되지 않습니다.');
       else if (snap.status === 'offline') parts.push('연결 실패 — 기존 대시보드와 같은 방에 연결하지 못했습니다. (' + esc(snap.error || '') + ')');
       if (!snap.principal.authenticated) parts.push('발신자는 로그인 계정에서만 정해집니다. 손님 이름으로는 보내지 않습니다.');
-      else if (snap.principal.ownerMode === 'allowlist_fallback') parts.push('소유자 계정 확인 전 — 승인 후 대표님 계정으로 고정됩니다.');
+      // 허용 계정으로 로그인했으면(allowlist_fallback) 발신자는 이미 대표님으로 고정됩니다.
+      // 상단 표시와 모순되던 소유자 설정 전 안내 문구는 지웠습니다(FINAL-G03-RC · 문구만 제거, 검증은 그대로).
       else if (snap.principal.ownerMode === 'not_owner') parts.push('이 계정은 대표님 이름으로 보낼 수 없습니다(소유자 전용).');
       if (snap.mentions && snap.mentions.length) parts.push('대상 ' + snap.mentions.join(' '));
       const who = root.querySelector('[data-vd="who"]');
@@ -705,7 +791,7 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     const mode = {
       owner_verified: '소유자 계정 · 확인됨',
       not_owner: '허용 계정 · 소유자 아님',
-      allowlist_fallback: '허용 계정 모드 (소유자 설정 전)',
+      allowlist_fallback: '허용 계정 · 확인됨',
       unauthenticated: '로그인 안 됨'
     }[snap.principal.ownerMode] || '—';
     panel.innerHTML = `
@@ -784,8 +870,15 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
         render();
         return;
       }
+      if (event.target.closest('[data-vd="newmsg"]')) {
+        stick = true;
+        scrollLatest('auto');
+        clearNewBadge();
+        return;
+      }
       if (event.target.closest('[data-vd="filter"]')) {
         filterOpen = !filterOpen;
+        clearNewBadge();
         render();
         return;
       }
@@ -816,6 +909,8 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
             setNotice('보냈습니다 · ' + out.message.mentions.join(' '));
           }
           render();
+          scrollLatest('smooth');
+          clearNewBadge();
         } else {
           setNotice(REASON_TEXT[out.reason] || ('전송하지 못했습니다 (' + out.reason + ')'));
           render();
@@ -846,6 +941,21 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
     }
     const textarea = root.querySelector('[data-vd="input"]');
+    const log = logEl();
+    if (log) {
+      // 과거 대화를 읽다가 다시 바닥으로 내리면 '새 메시지' 알림을 지웁니다.
+      log.addEventListener('scroll', () => {
+        stick = isNearBottom({ scrollTop: log.scrollTop, clientHeight: log.clientHeight, scrollHeight: log.scrollHeight });
+        if (stick && pendingNew) clearNewBadge();
+      });
+      // 패널을 열 때(높이 0 → 유효)나 첨부 그림이 늦게 자리를 잡을 때도 바닥을 유지합니다.
+      if (view && typeof view.ResizeObserver === 'function') {
+        const observer = new view.ResizeObserver(() => {
+          if (stick && log.clientHeight > 0) scrollLatest('auto');
+        });
+        observer.observe(log);
+      }
+    }
     if (textarea) {
       textarea.addEventListener('paste', (event) => {
         const files = Array.from((event.clipboardData && event.clipboardData.files) || []);
@@ -885,7 +995,14 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     root.hidden = !chat;
     const body = doc.getElementById('staffBody');
     if (body) body.hidden = chat;
-    if (chat) { room.start(); room.markSeen(); }
+    if (chat) {
+      room.start();
+      room.markSeen();
+      // 탭을 열면 항상 최신 대질부터 보입니다(카툭식).
+      render();
+      scrollLatest('auto');
+      clearNewBadge();
+    }
   }
 
   root.innerHTML = `
@@ -895,7 +1012,10 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     </div>
     <div class="vd-targets" data-vd="targets"></div>
     <div class="vd-summary" data-vd="summary" hidden></div>
-    <div class="vd-log" data-vd="log" aria-live="polite"></div>
+    <div class="vd-log-wrap">
+      <div class="vd-log" data-vd="log" aria-live="polite"></div>
+      <button class="vd-newmsg" type="button" data-vd="newmsg" hidden aria-label="새 메시지로 이동">새 메시지 <b data-vd="newcount">1</b></button>
+    </div>
     <div class="vd-settings" data-vd="settings" hidden></div>
     <div class="vd-atts" data-vd="atts" hidden></div>
     <div class="vd-compose">
@@ -908,8 +1028,18 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
 
   bind();
   doc.addEventListener('pav:chat-updated', () => render());
+  // 직원 관리 패널이 열릴 때 최신 대화부터 보입니다(카툭식). 채팅 탭이면 방을 시작합니다.
+  doc.addEventListener('pav:staff-board', event => {
+    if (!event || !event.detail || event.detail.open !== true) return;
+    if (root.hidden) return; // '직원 현황' 탭이면 대화를 시작하지 않습니다
+    room.start();
+    room.markSeen();
+    render();
+    scrollLatest('auto');
+    clearNewBadge();
+  });
   render();
-  return Object.freeze({ render, setTab, openSettings: () => { settingsOpen = true; render(); } });
+  return Object.freeze({ render, setTab, scrollLatest, openSettings: () => { settingsOpen = true; render(); } });
 }
 
 /* ---------------------------------------------------------------- *
