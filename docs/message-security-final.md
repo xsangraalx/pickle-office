@@ -3,6 +3,10 @@
 기준: `feature/village-message-security-final` (부모 `65309c9`) · 2026-12-02 · 꼬미 피클 · 포로리 합의 + **채티 R1 판정(조건부 PASS) 반영**
 **상태: 제안(PROPOSAL). Firebase 콘솔에 반영하지 않았습니다. 실제 반영은 승인 후 단일 담당자(포로리)만 합니다.**
 
+> **읽는 순서** — 본문 §3·§6 의 "업무 상태 6필드" 서술은 K02 초안이고, **부록 R1·R2(맨 아래)가 그것을 대체**합니다.
+> 최종 기준: 브라우저 상태 쓰기는 **재시도(`error→pending`) + `retryCount`·`retriedAt`·`errorReason`**, 실행 상태·`assignedTo`·`completedAtISO` 는 워커 전용,
+> 레거시는 `read_only`, 개별 삭제는 작성자 + 미선점 `pending`/`error` 만. 실제 규칙 문자열은 `docs/rtdb-rules-village-final.json` 이 정본입니다.
+
 | 산출물 | 경로 |
 | --- | --- |
 | 단일 규칙안(전체 규칙) | [`docs/rtdb-rules-village-final.json`](rtdb-rules-village-final.json) |
