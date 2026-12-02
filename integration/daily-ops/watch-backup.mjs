@@ -24,6 +24,7 @@ export function evaluateAgentWatch({
   messages = [],
   nowMs = Date.now(),
   primaryWatcherStatus = {},
+  backupWatcherAvailable = true,
   tokenLedger = {},
   alreadyAlertedIds = [],
 } = {}) {
@@ -33,7 +34,12 @@ export function evaluateAgentWatch({
       ? primaryWatcherStatus.healthy && (lastHeartbeat === 0 || nowMs - lastHeartbeat <= RESPONSE_DELAY_MS)
       : lastHeartbeat > 0 && nowMs - lastHeartbeat <= RESPONSE_DELAY_MS;
 
-  const backupActive = !watcherHealthy;
+  const backupActive = !watcherHealthy && backupWatcherAvailable;
+  const escalateToPorori = !watcherHealthy && !backupWatcherAvailable;
+  const activeWatcher = watcherHealthy ? 'mungchi' : (backupWatcherAvailable ? 'kkoomi' : 'porori');
+  const mode = watcherHealthy
+    ? 'primary_normal'
+    : (backupWatcherAvailable ? 'backup_takeover' : 'escalated_to_porori');
   const alertedSet = new Set(alreadyAlertedIds);
   const delayedMessages = [];
   const tokenExhaustedAgents = [];
@@ -78,9 +84,13 @@ export function evaluateAgentWatch({
   return {
     primaryWatcher: 'mungchi',
     backupWatcher: 'kkoomi',
+    secondaryBackupWatcher: 'porori',
+    backupChain: ['mungchi', 'kkoomi', 'porori'],
+    activeWatcher,
     watcherHealthy,
     backupActive,
-    mode: backupActive ? 'backup_takeover' : 'primary_normal',
+    escalateToPorori,
+    mode,
     delayedCount: delayedMessages.length,
     delayedMessages,
     tokenExhaustedAgents,

@@ -350,6 +350,24 @@ export function buildDeadlineItems({ campaigns = [], kidsnoteNotices = [] } = {}
 }
 
 /**
+ * 체험단 및 콘텐츠 목록: 완료 건 기본 숨김, 마감일 순 정렬, 계정별 필터링
+ */
+export function filterAndSortCampaigns(campaigns = [], { includeCompleted = false, accountId = null } = {}) {
+  return campaigns
+    .filter((c) => {
+      if (!includeCompleted && c.completed) return false;
+      if (accountId && c.accountId && c.accountId !== accountId) return false;
+      return true;
+    })
+    .slice()
+    .sort((a, b) => {
+      const da = a.dueDate || a.visitDate || '9999-12-31';
+      const db = b.dueDate || b.visitDate || '9999-12-31';
+      return da.localeCompare(db);
+    });
+}
+
+/**
  * 업무 결과 연결: 실제 원고 ID, 업무 ID, 원본 시트, 이미지 폴더, 결과 보고서를
  * 기존 업무 패널 항목으로 매핑합니다.
  */

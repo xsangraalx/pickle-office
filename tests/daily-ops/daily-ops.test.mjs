@@ -12,6 +12,7 @@ import {
 } from '../../integration/daily-ops/schema.mjs';
 import {
   buildDeadlineItems,
+  filterAndSortCampaigns,
   linkWorkResults,
   mergeUnifiedSchedule,
   normalizeCampaignItems,
@@ -20,6 +21,9 @@ import {
 import { buildCeoBriefing } from '../../integration/daily-ops/briefing.mjs';
 import { normalizeKidsNoteNotices } from '../../integration/daily-ops/kidsnote.mjs';
 import { WATCH_STATES, evaluateAgentWatch } from '../../integration/daily-ops/watch-backup.mjs';
+import { normalizeSnsAccountStatuses } from '../../integration/daily-ops/sns.mjs';
+import { normalizeRevenueCenter } from '../../integration/daily-ops/revenue.mjs';
+import { summarizeMandalartSupport } from '../../integration/daily-ops/mandalart-support.mjs';
 
 // 1. Date & Dedup Key
 assert.equal(normalizeDate('2026. 12. 02.'), '2026-12-02');
@@ -215,5 +219,59 @@ assert.equal(watchRes.delayedMessages[0].state, WATCH_STATES.DELAYED);
 assert.equal(watchRes.delayedMessages[0].shouldAlert, true);
 assert.equal(watchRes.delayedMessages[1].state, WATCH_STATES.TOKEN_EXHAUSTED);
 assert.equal(watchRes.delayedMessages[1].shouldAlert, false);
+
+// 10. VILLAGE-V1.1-K ① SNS 3계정 독립 관리(중복 수집 방지)·체험단 필터/정렬·수익센터·만다라트·감시 2차 인계
+const snsStatuses = normalizeSnsAccountStatuses({
+  metricsByAccount: {
+    mirca1004: { lastConfirmedScore: 68.4, lastConfirmedDate: '2026-11-27', visitors: 420 },
+    tatu1545: {},
+  },
+  campaigns: normalizeCampaignItems([
+    { id: 'S-1', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH리빙', dueDate: '2026-12-08' },
+    { id: 'S-2', type: CAMPAIGN_TYPES.PRODUCT, channel: '생활건강', title: 'SYNTH생건', dueDate: '2026-12-05' },
+    { id: 'S-3', type: CAMPAIGN_TYPES.PRODUCT, channel: '뷰티', title: 'SYNTH뷰티완료', dueDate: '2026-12-01', submittedDate: '2026-12-01' },
+  ]),
+});
+assert.equal(snsStatuses.length, 3);
+assert.equal(snsStatuses[0].blspiStatus, 'last_confirmed');
+assert.equal(snsStatuses[2].blspiStatus, 'unconfirmed');
+assert.equal(snsStatuses[0].assignedCampaigns.length, 1);
+assert.equal(snsStatuses[2].assignedCampaigns.length, 1);
+
+const filteredCamps = filterAndSortCampaigns(
+  normalizeCampaignItems([
+    { id: 'F-1', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH늦은마감', dueDate: '2026-12-10' },
+    { id: 'F-2', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH빠른마감', dueDate: '2026-12-04' },
+    { id: 'F-3', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH완료건', dueDate: '2026-12-01', submittedDate: '2026-12-01' },
+  ]),
+);
+assert.equal(filteredCamps.length, 2);
+assert.equal(filteredCamps[0].id, 'F-2');
+
+const rev = normalizeRevenueCenter({
+  status: 'connected',
+  month: '2026-12',
+  monthlyGoal: 3000000,
+  actualAmount: 500000,
+  expectedRevenue: 77715,
+  confirmedRevenue: 540000,
+  actualDeposit: 500000,
+  byIncomeType: { earned: 0, business: 500000, investment: 198591 },
+});
+assert.equal(rev.unit, 'KRW');
+assert.equal(rev.remainingToGoal, 2500000);
+
+const mandalartEmpty = summarizeMandalartSupport({ privateData: null });
+assert.equal(mandalartEmpty.status, 'unconfirmed');
+assert.equal(mandalartEmpty.spec.goalsCount, 64);
+
+const watchEsc = evaluateAgentWatch({
+  messages: [],
+  nowMs,
+  primaryWatcherStatus: { healthy: false },
+  backupWatcherAvailable: false,
+});
+assert.equal(watchEsc.escalateToPorori, true);
+assert.equal(watchEsc.activeWatcher, 'porori');
 
 console.log('daily-ops.test.mjs PASS');

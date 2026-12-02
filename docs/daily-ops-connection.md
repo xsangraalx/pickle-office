@@ -65,3 +65,13 @@
    - 자녀 개인정보·사진·상세 공지 원문은 공개 저장소에 저장하지 않고 정규화 단계에서도 차단.
 3. **직원 응답 감시 1차 백업 (`integration/daily-ops/watch-backup.mjs`)**
    - 뭉치 감시 중단 시 1차 백업 인계, 뭉치 본인 무응답 포함 5분 초과 시 `delayed`, 실제 토큰 소진 확인 시에만 `token_exhausted`, `alreadyAlertedIds`로 중복 알림 방지, 뭉치 복귀 시 정상화.
+
+---
+
+## 6. VILLAGE-V1.1-K SNS · 체험단 · 수익 · 만다라트 · 감시 2차 인계 (2026-12-02)
+
+1. **SNS 3계정 독립 관리 (`integration/daily-ops/sns.mjs`)**: `mirca1004`(솔직한꼬미)·`xsangraalx`(매력녀곰뎅)·`tatu1545`(핏챌린저) 분리, 블스피 실측/마지막 확인값만 표시, 중복 수집 차단.
+2. **체험단 정렬·필터 (`adapters.mjs`)**: `filterAndSortCampaigns()`로 완료 건 기본 숨김, 마감일 순 정렬, 원본 링크 제공.
+3. **수익관리센터 (`integration/daily-ops/revenue.mjs`)**: 원화 정수(`KRW`) 기준 목표/달성/남은금액/예상·확정·실입금/근로·사업·투자수익 정규화(원본 시트·수식 미변경).
+4. **만다라트 지원 (`integration/daily-ops/mandalart-support.mjs`)**: 8대 영역·64목표·40버킷리스트 구조 유지, 비공개 JSON 부재 시 `unconfirmed` 표기.
+5. **감시 2차 인계 (`watch-backup.mjs`)**: 뭉치 → 꼬미 → 포로리(`escalateToPorori`) 2차 백업 체인 반영.
