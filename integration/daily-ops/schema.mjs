@@ -33,6 +33,7 @@ export const CONTENT_STATUSES = Object.freeze({
   REVIEW_NEEDED: 'review_needed', // 검수 필요
   SCHEDULED: 'scheduled',       // 발행 예정
   PUBLISHED: 'published',       // 발행 완료
+  HOLD: 'hold',                 // 보류
   UNCONFIRMED: 'unconfirmed',   // 미확인
 });
 
@@ -51,8 +52,8 @@ export const SOURCE_CONNECTION = Object.freeze({
   UNCONFIRMED: 'unconfirmed',
 });
 
-/** 날짜 문자열(YYYY-MM-DD, YYYY. MM. DD., ISO 등)을 YYYY-MM-DD로 정규화합니다. */
-export function normalizeDate(raw) {
+/** 날짜 문자열(YYYY-MM-DD, YYYY. MM. DD., MM/DD(요일), ISO 등)을 YYYY-MM-DD로 정규화합니다. */
+export function normalizeDate(raw, defaultYear = 2026) {
   if (raw == null) return null;
   const s = String(raw).trim();
   if (!s) return null;
@@ -61,22 +62,40 @@ export function normalizeDate(raw) {
     const [, y, mo, d] = m;
     return `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;
   }
+  const m2 = s.match(/(?<!\d)(\d{1,2})\/(\d{1,2})(?!\d)/);
+  if (m2) {
+    const [, mo, d] = m2;
+    const month = Number(mo);
+    const day = Number(d);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return `${defaultYear}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
   return null;
 }
 
 /**
  * 기준일(baseDate: YYYY-MM-DD) 대비 targetDate(YYYY-MM-DD)의 D-day 차이를 구하고
  * 통합 일정 6개 버킷 중 하나로 분류합니다.
+ * 다일 일정(endDate)이 기준일 이후까지 이어지면 기한 초과로 분류하지 않습니다.
  */
-export function classifyScheduleBucket({ dueDate, completed = false, baseDate }) {
+export function classifyScheduleBucket({ dueDate, endDate = null, completed = false, baseDate }) {
   if (completed) return SCHEDULE_BUCKETS.COMPLETED;
   const target = normalizeDate(dueDate);
+  const end = normalizeDate(endDate);
   const base = normalizeDate(baseDate);
   if (!target || !base) return null;
 
   const tMs = Date.parse(`${target}T00:00:00Z`);
   const bMs = Date.parse(`${base}T00:00:00Z`);
   const diffDays = Math.round((tMs - bMs) / 86400000);
+
+  if (diffDays < 0 && end) {
+    const eMs = Date.parse(`${end}T00:00:00Z`);
+    const endDiff = Math.round((eMs - bMs) / 86400000);
+    if (endDiff === 0) return SCHEDULE_BUCKETS.DUE_TODAY;
+    if (endDiff > 0) return SCHEDULE_BUCKETS.THIS_WEEK;
+  }
 
   if (diffDays < 0) return SCHEDULE_BUCKETS.OVERDUE;
   if (diffDays === 0) return SCHEDULE_BUCKETS.DUE_TODAY;
