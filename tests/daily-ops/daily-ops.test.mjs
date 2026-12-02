@@ -23,7 +23,10 @@ import { normalizeKidsNoteNotices } from '../../integration/daily-ops/kidsnote.m
 import { WATCH_STATES, evaluateAgentWatch } from '../../integration/daily-ops/watch-backup.mjs';
 import { normalizeSnsAccountStatuses } from '../../integration/daily-ops/sns.mjs';
 import { normalizeRevenueCenter } from '../../integration/daily-ops/revenue.mjs';
-import { summarizeMandalartSupport } from '../../integration/daily-ops/mandalart-support.mjs';
+import {
+  summarizeMandalartSupport,
+  syncDynamicMandalart,
+} from '../../integration/daily-ops/mandalart-support.mjs';
 
 // 1. Date & Dedup Key
 assert.equal(normalizeDate('2026. 12. 02.'), '2026-12-02');
@@ -273,5 +276,40 @@ const watchEsc = evaluateAgentWatch({
 });
 assert.equal(watchEsc.escalateToPorori, true);
 assert.equal(watchEsc.activeWatcher, 'porori');
+
+// 11. 동적 만다라트 동기화 (목표값 변경 -> 달성률 재계산·ID 유지 / 목표 교체 -> 이력 보존·신규 ID / 2028년 확장)
+const mYear2027 = syncDynamicMandalart({
+  year: 2027,
+  sheetRows: [
+    { slotKey: 'P1-1', goalId: 'G-101', pillarId: 'P1', title: '월매출 달성', targetValue: 1000, actualValue: 500, linkedBucketIds: ['B-1'] },
+    { slotKey: 'P1-2', goalId: 'G-102', pillarId: 'P1', title: '기존목표', targetValue: 10, actualValue: 4 },
+  ],
+  syncedAt: '2027-01-01T00:00:00Z',
+});
+assert.equal(mYear2027.goals[0].achievementRate, 50);
+
+const mUpdated = syncDynamicMandalart({
+  year: 2027,
+  previousState: mYear2027,
+  sheetRows: [
+    { slotKey: 'P1-1', pillarId: 'P1', title: '월매출 상향 달성', targetValue: 2000, linkedBucketIds: ['B-1', 'B-2'] },
+    { slotKey: 'P1-2', pillarId: 'P1', title: '완전신규목표', targetValue: 20, isSameGoal: false },
+  ],
+  syncedAt: '2027-06-01T00:00:00Z',
+});
+assert.equal(mUpdated.goals[0].goalId, 'G-101');
+assert.equal(mUpdated.goals[0].actualValue, 500);
+assert.equal(mUpdated.goals[0].achievementRate, 25);
+assert.deepEqual(mUpdated.goals[0].linkedBucketIds, ['B-1', 'B-2']);
+assert.notEqual(mUpdated.goals[1].goalId, 'G-102');
+assert.equal(mUpdated.history.some((h) => h.changeType === 'goal_replaced' && h.previousGoalId === 'G-102'), true);
+
+const mYear2028 = syncDynamicMandalart({
+  year: 2028,
+  sheetRows: [{ slotKey: 'P1-1', pillarId: 'P1', title: '2028 신규목표', targetValue: 100, actualValue: 20 }],
+  syncedAt: '2028-01-01T00:00:00Z',
+});
+assert.equal(mYear2028.year, 2028);
+assert.equal(mYear2028.goals[0].achievementRate, 20);
 
 console.log('daily-ops.test.mjs PASS');
