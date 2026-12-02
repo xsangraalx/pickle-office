@@ -1984,27 +1984,31 @@ const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, be
   world.add(foam);
 
   /* 잔물결 띠 — 해안 가까이에만 얇게 */
-  [44.8, 46.6].forEach((r, i) => {
-    const m = new THREE.Mesh(
-      new THREE.RingGeometry(r, r + 0.34, 128),
-      new THREE.MeshBasicMaterial({ color: 0xEEFAFB, transparent: true, opacity: 0.16 - i * 0.05, depthWrite: false, side: THREE.DoubleSide })
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.position.y = SEA_Y + 0.012 + i * 0.002;
-    world.add(m);
-  });
+  const ripple = new THREE.Mesh(
+    new THREE.RingGeometry(45.0, 45.34, 128),
+    new THREE.MeshBasicMaterial({ color: 0xEEFAFB, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide })
+  );
+  ripple.rotation.x = -Math.PI / 2;
+  ripple.position.y = SEA_Y + 0.012;
+  world.add(ripple);
 
   /* 먼 섬 실루엣 — 안개에 잠기는 수평선 */
-  const farA = new THREE.MeshStandardMaterial({ color: 0x7EA088, roughness: 1 });
-  const farB = new THREE.MeshStandardMaterial({ color: 0x6B8C7A, roughness: 1 });
-  [[-150, -190, 34, 9], [96, -232, 46, 12], [204, 62, 40, 8], [-224, 44, 32, 7], [-60, 236, 38, 9]].forEach(([x, z, r, h], i) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), i % 2 ? farA : farB);
-    m.scale.set(r, h, r * 0.72);
-    m.position.set(x, SEA_Y - h * 0.3, z);
-    m.castShadow = false;
-    m.receiveShadow = false;
-    world.add(m);
+  const isleGeos = [];
+  [[-150, -190, 34, 9], [96, -232, 46, 12], [204, 62, 40, 8], [-224, 44, 32, 7], [-60, 236, 38, 9]].forEach(([x, z, r, h]) => {
+    const geo = new THREE.SphereGeometry(1, 18, 10);
+    const m = new THREE.Matrix4().compose(
+      new THREE.Vector3(x, SEA_Y - h * 0.3, z),
+      new THREE.Quaternion(),
+      new THREE.Vector3(r, h, r * 0.72)
+    );
+    isleGeos.push(geo.applyMatrix4(m));
   });
+  const isleMerged = mergeGeometries(isleGeos, false);
+  isleGeos.forEach(g => g.dispose());
+  const isles = new THREE.Mesh(isleMerged, new THREE.MeshStandardMaterial({ color: 0x7B9C85, roughness: 1 }));
+  isles.castShadow = false;
+  isles.receiveShadow = false;
+  world.add(isles);
 })();
 
 /* 등대 섬 — 바다 위 바위섬 · 등대 · 등대지기 오두막 · 나무부두 */
@@ -2244,6 +2248,7 @@ const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, be
   pts.name = 'fireflies';
   world.add(pts);
   RESORT.fireflies = mat;
+  RESORT.fireflyPts = pts;
 })();
 
 /* 시간대 연동 — 기존 시간 프리셋(낮/노을/밤)을 그대로 따른다 */
@@ -2261,7 +2266,10 @@ function resortApplyTime(name) {
     if (RESORT.beamPivot) RESORT.beamPivot.children.forEach(b => { b.visible = !day; });
     if (RESORT.beamPivot) RESORT.beamPivot.visible = !day;
   }
-  if (RESORT.fireflies) RESORT.fireflies.opacity = night ? 0.85 : eve ? 0.4 : 0;
+  if (RESORT.fireflies) {
+    RESORT.fireflies.opacity = night ? 0.85 : eve ? 0.4 : 0;
+    if (RESORT.fireflyPts) RESORT.fireflyPts.visible = !day;
+  }
   if (RESORT.lanternMat) RESORT.lanternMat.emissiveIntensity = night ? 1.55 : eve ? 1.05 : 0.32;
 }
 
@@ -3099,25 +3107,25 @@ function buildHq(def) {
       RB.add(new THREE.BoxGeometry(0.07,0.1,1.82),MAT('WOOD',0x8A6238,{rough:0.6}),{x:-2.2,y:B0+H+0.33,z:0.95});
       /* 루프 가든 — 화분 3개와 관목 */
       [[-3.9,-2.3],[0.6,-3.0],[3.6,-2.2]].forEach(([px,pz],i)=>{
-        RB.add(new THREE.BoxGeometry(1.5,0.34,0.72),MAT('WALL',0xE2D6BF,{rough:0.95}),{x:px,y:B0+H+0.42,z:pz});
-        RB.add(new THREE.SphereGeometry(0.34,9,7),i%2?LEAF2():LEAF3(),{x:px-0.34,y:B0+H+0.68,z:pz,sy:0.8});
-        RB.add(new THREE.SphereGeometry(0.26,8,6),i%2?LEAF():LEAF2(),{x:px+0.32,y:B0+H+0.64,z:pz,sy:0.8});
+        RB.add(new THREE.BoxGeometry(1.5,0.34,0.72),deckMat,{x:px,y:B0+H+0.42,z:pz});
+        RB.add(new THREE.SphereGeometry(0.34,9,7),LEAF2(),{x:px-0.34,y:B0+H+0.68,z:pz,sy:0.8});
+        RB.add(new THREE.SphereGeometry(0.26,8,6),LEAF2(),{x:px+0.32,y:B0+H+0.64,z:pz,sy:0.8});
       });
       RB.add(new THREE.BoxGeometry(W+0.16,0.08,0.28),edgeMat,{y:B0+H+0.2,z:0});
     } else {
       RB.add(new THREE.BoxGeometry(W+0.16,0.08,0.28),edgeMat,{y:B0+H+0.2,z:0});
     }
-    flushBatchTo(RB,grp); ctx.g.add(grp); ctx.g.userData.facade[key]=grp;
+    flushBatchTo(RB,grp,false); ctx.g.add(grp); ctx.g.userData.facade[key]=grp;
   }
   /* ── RESORT-V2 ── 통유리 · 지정 업무석 · CEO 집무실 · 바다 전망 ──
      기존 가구·좌표·앵커는 그대로 두고 마감과 용도 표시만 더한다. */
   const fac = ctx.g.userData.facade || {};
-  const addToFacade = (group, fn) => {
+  const addToFacade = (group, fn, cast = true) => {
     if (!group) return;
     const FB = new Batch();
     FB.floors = [B0];
     fn(FB);
-    flushBatchTo(FB, group);
+    flushBatchTo(FB, group, cast);
   };
   /* 이름 명패 — 캔버스 1장 = 1 draw call */
   const plaque = (text, x, y, z, ry = 0) => {
@@ -3193,6 +3201,7 @@ function buildHq(def) {
     const oak2 = MAT('WOOD', 0xC9A87E, { rough: 0.7 });
     const dark2 = MAT('WOOD', 0x8A6238, { rough: 0.66 });
     const linen2 = MAT('FABRIC', 0xEFE3CC, { rough: 0.96 });
+    const potMat = MAT('WALL', 0xE2D6BF, { rough: 0.95 });
     /* 데크 바닥 · 널 */
     FB.add(new THREE.BoxGeometry(deckW, 0.14, 2.5), oak2, { x: dx, y: y2 - 0.08, z: zIn - 1.25 });
     for (let i = 0; i < 8; i++) FB.add(new THREE.BoxGeometry(deckW - 0.08, 0.012, 0.045), dark2, { x: dx, y: y2 + 0.004, z: zIn - 0.25 - i * 0.3 });
@@ -3213,19 +3222,19 @@ function buildHq(def) {
       FB.add(new THREE.BoxGeometry(0.68, 0.07, 1.55), dark2, { x: ox, y: y2 + 0.11, z: zIn - 1.25 });
       FB.add(new THREE.BoxGeometry(0.62, 0.11, 1.45), linen2, { x: ox, y: y2 + 0.2, z: zIn - 1.25 });
       FB.add(new THREE.BoxGeometry(0.62, 0.46, 0.12), linen2, { x: ox, y: y2 + 0.4, z: zIn - 0.5, rx: 0.5 });
-      FB.add(new THREE.BoxGeometry(0.42, 0.1, 0.3), MAT('FABRIC', 0xE7D8BE, { rough: 0.96 }), { x: ox, y: y2 + 0.29, z: zIn - 0.62 });
+      FB.add(new THREE.BoxGeometry(0.42, 0.1, 0.3), linen2, { x: ox, y: y2 + 0.29, z: zIn - 0.62 });
       [-0.28, 0.28].forEach(lx => FB.add(new THREE.BoxGeometry(0.06, 0.12, 0.06), dark2, { x: ox + lx, y: y2 + 0.06, z: zIn - 1.95 }));
     });
     /* 사이드 테이블 · 화분 · 야간 라인 조명 */
     FB.add(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 14), oak2, { x: dx - 0.2, y: y2 + 0.4, z: zIn - 1.5 });
     FB.add(new THREE.CylinderGeometry(0.025, 0.025, 0.36, 8), dark2, { x: dx - 0.2, y: y2 + 0.2, z: zIn - 1.5 });
-    FB.add(new THREE.CylinderGeometry(0.13, 0.11, 0.2, 10), MAT('WALL', 0xE2D6BF, { rough: 0.95 }), { x: dx - 0.2, y: y2 + 0.53, z: zIn - 1.5 });
+    FB.add(new THREE.CylinderGeometry(0.13, 0.11, 0.2, 10), potMat, { x: dx - 0.2, y: y2 + 0.53, z: zIn - 1.5 });
     [dx - 2.15, dx + 2.15].forEach(px => {
-      FB.add(new THREE.CylinderGeometry(0.16, 0.13, 0.3, 10), MAT('WALL', 0xE2D6BF, { rough: 0.95 }), { x: px, y: y2 + 0.19, z: zIn - 2.0 });
+      FB.add(new THREE.CylinderGeometry(0.16, 0.13, 0.3, 10), potMat, { x: px, y: y2 + 0.19, z: zIn - 2.0 });
       FB.add(new THREE.SphereGeometry(0.24, 9, 7), LEAF2(), { x: px, y: y2 + 0.44, z: zIn - 2.0, sy: 0.8 });
     });
     FB.add(new THREE.BoxGeometry(deckW - 0.2, 0.035, 0.05), LAMP(), { x: dx, y: y2 + 0.72, z: zOut + 0.06 });
-  });
+  }, false);
 
   /* 정면 — 2층까지 이어지는 얇은 오크 캐노피 */
   addToFacade(fac.front, (FB) => {
