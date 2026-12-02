@@ -2065,24 +2065,21 @@ function xmasSnowman(matte, bright, x, z, kind, scarf, face = 0, scale = 1.28) {
   local.forEach(g => { g.applyMatrix4(m); });
   for (const g of local) matte.push(g);
 }
-/* 입구 리스 + 전구 줄 */
+/* 입구 리스 + 전구 — 앞벽은 내부 보기에서 열리므로, 입구 모서리의 옆벽에 붙여 어느 보기에서도 벽에 걸린 모습이 된다 */
 function xmasEntrance(matte, bright, b) {
-  const doorX = b.id === 'hq' ? (-b.w / 2 + 2.6) : 0;
-  const p = toWorld(b, doorX, 2.02, b.d / 2 + 0.12);
-  xmasPush(matte, new THREE.TorusGeometry(0.4, 0.075, 4, 12), XMAS_COLOR.pine3, { x: p.x, y: p.y, z: p.z, ry: b.ry });
-  xmasPush(matte, new THREE.BoxGeometry(0.2, 0.14, 0.07), XMAS_COLOR.red, { x: p.x, y: p.y + 0.38, z: p.z + 0.02, ry: b.ry });
+  const p = toWorld(b, b.w / 2 + 0.09, 1.78, b.d / 2 - 1.05);
+  const rot = b.ry + Math.PI / 2;          // 옆벽 바깥면을 향한다
+  xmasPush(matte, new THREE.TorusGeometry(0.42, 0.075, 4, 12), XMAS_COLOR.pine3, { x: p.x, y: p.y, z: p.z, ry: rot });
+  /* 리본 */
+  const bow = toWorld(b, b.w / 2 + 0.13, 2.16, b.d / 2 - 1.05);
+  xmasPush(matte, new THREE.BoxGeometry(0.2, 0.13, 0.06), XMAS_COLOR.red, { x: bow.x, y: bow.y, z: bow.z, ry: rot });
+  xmasPush(matte, new THREE.BoxGeometry(0.07, 0.16, 0.05), XMAS_COLOR.red, { x: bow.x, y: bow.y - 0.12, z: bow.z, ry: rot });
+  /* 리스 둘레 전구·열매 5구 — 밤에 따뜻하게 밝아진다 */
   for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    const lx = Math.cos(a) * 0.4, lz = Math.sin(a) * 0.075;
-    const q = toWorld(b, doorX + lx, 2.02 + lz, b.d / 2 + 0.14);
-    xmasPush(bright, new THREE.SphereGeometry(0.05, 5, 4), i % 2 ? XMAS_COLOR.gold : XMAS_COLOR.cream, { x: q.x, y: q.y, z: q.z });
-  }
-  /* 문 위 전구 줄 — 가운데가 살짝 처지는 5구 */
-  for (let i = 0; i < 5; i++) {
-    const lx = -0.8 + i * 0.4;
-    const ly = 2.62 - 0.12 * (1 - Math.pow(lx / 0.8, 2));
-    const q = toWorld(b, doorX + lx, ly, b.d / 2 + 0.1);
-    xmasPush(bright, new THREE.SphereGeometry(0.052, 5, 4), i % 2 ? XMAS_COLOR.cream : XMAS_COLOR.gold, { x: q.x, y: q.y, z: q.z });
+    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    const lx = Math.cos(a) * 0.42, ly = Math.sin(a) * 0.42;
+    const q = toWorld(b, b.w / 2 + 0.14, 1.78 + ly, b.d / 2 - 1.05 + lx);
+    xmasPush(bright, new THREE.SphereGeometry(0.052, 5, 4), i % 2 ? XMAS_COLOR.gold : XMAS_COLOR.cream, { x: q.x, y: q.y, z: q.z });
   }
 }
 function buildChristmas() {
