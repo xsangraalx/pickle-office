@@ -19,7 +19,8 @@ import {
   messageWriteRule,
   FINAL_RULES_PATH,
   BASE_RULES_PATH,
-  WORK_STATE_FIELDS,
+  RETRY_REQUEST_FIELDS,
+  WORKER_ONLY_FIELDS,
   IDENTITY_FIELDS,
   AUTHOR_UID_POLICIES,
   LEGACY_POLICIES,
@@ -66,6 +67,7 @@ test('RF-03 부모 /messages 쓰기를 닫고 $msgId 로만 내린다 (상속 �
   assert.ok(write.includes("newData.child('authorUid').val() === auth.uid"), '작성 UID 결속');
   assert.ok(write.includes("newData.child('senderId').val() === 'boss'"), '브라우저는 대표님만');
   assert.ok(write.includes("data.child('authorUid').val() === auth.uid"), '수정·삭제는 작성자');
+  assert.ok(write.includes("data.child('status').val() === 'pending'"), '수정·삭제는 안전한 상태에서만');
   assert.ok(write.startsWith(ALLOW), '허용 3계정 검사가 앞에 있다');
 });
 
@@ -79,14 +81,22 @@ test('RF-04 K01 필드 검사가 하나도 빠지지 않는다', () => {
   assert.equal('.validate' in msgId, false, '노드 전체 validate 는 두지 않는다(부분 PATCH 호환)');
 });
 
-test('RF-05 업무 상태 필드만 작성자와 무관하게 열려 있다', () => {
-  for (const field of WORK_STATE_FIELDS) {
-    assert.equal(rules.messages.$msgId[field]['.write'], ALLOW, `${field} 쓰기`);
+test('RF-05 브라우저 상태 쓰기는 재시도 요청뿐, 실행 상태·배정 필드는 워커 전용', () => {
+  const msgId = rules.messages.$msgId;
+  assert.ok(msgId.status['.write'].endsWith("newData.val() === 'pending' && data.val() === 'error'"));
+  for (const field of ['retryCount', 'retriedAt', 'errorReason']) {
+    assert.ok(msgId[field]['.write'].includes("data.parent().child('status').val() === 'error'"), field);
+    assert.ok(msgId[field]['.validate'].includes("data.parent().child('status').val() === 'error'"), `${field} validate`);
+  }
+  for (const field of WORKER_ONLY_FIELDS) {
+    assert.equal(msgId[field]['.write'], undefined, `${field} 브라우저 쓰기 없음`);
+    assert.ok(msgId[field]['.validate'].includes('newData.val() === data.val()'), `${field} 값 변경 차단`);
   }
   for (const field of ['text', 'target', 'sender', 'senderId', 'authorUid']) {
-    assert.equal(rules.messages.$msgId[field]['.write'], undefined, `${field} 는 $msgId 작성자 규칙으로만`);
+    assert.equal(msgId[field]['.write'], undefined, `${field} 는 $msgId 작성자 규칙으로만`);
   }
-  assert.deepEqual([...WORK_STATE_FIELDS], ['status', 'retryCount', 'retriedAt', 'errorReason', 'assignedTo', 'completedAtISO']);
+  assert.deepEqual([...RETRY_REQUEST_FIELDS], ['status', 'retryCount', 'retriedAt', 'errorReason']);
+  assert.deepEqual([...WORKER_ONLY_FIELDS], ['assignedTo', 'completedAtISO']);
 });
 
 test('RF-06 신원 필드는 만든 뒤 바꿀 수 없다', () => {
@@ -104,15 +114,13 @@ test('RF-07 본문은 처리 전 상태에서만 바뀌고 5,000자 제한이 �
   for (const locked of ['working', 'done', 'answered', 'sent']) assert.ok(!text.includes(`=== '${locked}'`), locked);
 });
 
-test('RF-08 상태 전이표가 규칙 문자열에 그대로 있다', () => {
+test('RF-08 상태 규칙은 생성(pending|sent) + 재시도(error→pending)만 허용한다', () => {
   const status = rules.messages.$msgId.status['.validate'];
-  for (const pair of [
-    "data.val() === 'pending'",
-    "data.val() === 'error' && (newData.val() === 'error' || newData.val() === 'pending')",
-    "data.val() === 'done' && (newData.val() === 'done' || newData.val() === 'pending')",
-    "data.val() === 'working' && (newData.val() === 'working' || newData.val() === 'done' || newData.val() === 'answered' || newData.val() === 'error')"
-  ]) assert.ok(status.includes(pair), pair);
   assert.ok(status.includes("!data.exists() ? (newData.val() === 'pending' || newData.val() === 'sent')"));
+  assert.ok(status.includes("newData.val() === data.val() || (data.val() === 'error' && newData.val() === 'pending')"));
+  for (const forbidden of ["data.val() === 'pending' && (newData.val() === 'pending' || newData.val() === 'received'", "data.val() === 'working' &&"]) {
+    assert.equal(status.includes(forbidden), false, forbidden);
+  }
 });
 
 test('RF-09 손대지 않는 노드는 현행과 같다', () => {
@@ -148,9 +156,11 @@ test('RF-12 정책을 바꾸면 규칙 문자열도 함께 바뀐다', () => {
   assert.ok(permissive.includes("!newData.child('authorUid').exists()"));
   assert.ok(permissive.includes("(data.exists() && !data.child('authorUid').exists())"));
   const frozen = messageWriteRule({ legacyPolicy: LEGACY_POLICIES.READ_ONLY });
+  const legacyOn = messageWriteRule({ legacyPolicy: LEGACY_POLICIES.BROWSER_BOSS });
   const branches = rule => (rule.match(/\(data\.exists\(\)/g) ?? []).length;
-  assert.equal(branches(frozen), branches(messageWriteRule()) - 1, 'read_only 는 레거시 분기가 하나 적다');
+  assert.equal(branches(frozen), branches(legacyOn) - 1, 'read_only 는 레거시 분기가 하나 적다');
   assert.ok(!frozen.includes("!data.child('authorUid').exists()"));
+  assert.equal(messageWriteRule(), frozen, '기본값은 read_only (채티 R1 확정)');
 });
 
 test('RF-13 메시지 노드 모양은 문서·테스트가 기대하는 키와 같다', () => {

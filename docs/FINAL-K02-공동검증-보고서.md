@@ -209,3 +209,84 @@ $msgId .write = <허용3·verified> && (
 
 규칙 콘솔 반영 · Apps Script 배포 · 실제 시트 조회 · `main` 병합 · 화면 패치 적용 · 실서비스에 테스트 메시지 쓰기 · 동결 모듈 수정.
 모두 "규칙은 포로리 단일 실행 + 별도 승인" 원칙에 따른 것입니다.
+
+---
+
+# 부록 — FINAL-K02-R1 (채티 조건부 PASS 후 보완, 2026-12-02 11:20 KST)
+
+채티 판정: **조건부 PASS**. 총평 = "설계 방향 적절, 업무 상태 변경 권한에 보안 문제가 남아 있다",
+"이번 보완으로 꼬미 작업 범위 마무리, 재설계 대신 실제 작동 확인 단계로". 아래는 그 지시 9건에 대한 처리입니다.
+**FINAL-K02 본문의 해당 항목을 대체합니다.** (반복 보고 금지 지시에 따라 변경분만 적습니다.)
+
+## R1-1. 작성자 무관 업무 상태 변경 — 제거 (채티 ①)
+
+| | K02 (지적 대상) | R1 (확정) |
+| --- | --- | --- |
+| 업무 상태 6필드 | 작성자 무관 허용 | **재시도 요청 4필드만**: `status`(error→pending 한 방향)·`retryCount`·`retriedAt`·`errorReason` |
+| 실행 상태 | 브라우저가 바꿀 수 있었음 | **워커 전용** — 화면에서 `received`·`working`·`done`·`answered` 쓰기 거부 |
+| 배정·완료 | 허용 | **워커 전용** + 값 변경 자체를 검증에서 차단(`assignedTo`·`completedAtISO`) |
+
+- 채티가 든 세 공격이 모두 닫혔습니다: `pending→done`(실행 없이 완료 처리) · `working→error`(정상 업무 중단 위장) · `answered→pending`(완료 업무 중복 실행).
+- 구현 방식: `$msgId/.write`(작성자)가 자식에 상속되므로 필드 `.write` 로는 못 막습니다. **필드 `.validate`(값마다 평가)** 로 막았습니다.
+  `retryCount` 등은 `data.parent().child('status') === 'error'` 일 때만 값이 바뀔 수 있습니다.
+
+## R1-2. 레거시 361건 `read_only` 확정 (채티 ③)
+
+- 기본 정책을 `browser_boss` → **`read_only`** 로 바꿨습니다. 기존 361건은 **본문·삭제 불가**, **재시도만** 가능.
+- 충돌 지점 명시: ① 레거시 `pending` 2건(그중 1건 `@뭉치` 단독)은 화면 수정(✏)이 403 ② 레거시 글 개별 삭제 불가
+  ③ 그 밖(새 지시·재시도·새 메시지 수정/삭제·일정 숨김·동기화·읽기)은 영향 없음.
+
+## R1-3. 삭제 범위 (채티 ④)
+
+- 대화 전체 삭제 **비활성화 유지**(부모 `.write: false`).
+- 개별 삭제는 **작성자 + 안전한 업무 상태(`pending`·`received`·`error`)** 에서만. 끝난 기록(`working`·`done`·`answered`·`sent`)·레거시는 삭제 불가.
+
+## R1-4. 화면 패치 범위 전수 확인 (채티 ⑤)
+
+- 저장소 전체(105파일)에서 **RTDB `/messages` 로 쓰는 곳을 스캔** → `index.html` **하나뿐**(테스트 `send-paths.test.mjs`).
+- AI Village(`village.html`)와 포로리 통합 브랜치의 `village-s0.html` 은 Firebase SDK 를 불러오지만
+  **`initializeApp`·`database()`·`/messages` 호출이 없습니다** — 실시간 지시 패널은 UI 만 있고 발신 경로가 없습니다.
+  → 패치 범위는 `index.html` 로 충분하며, **새 발신 경로가 생기면 테스트가 먼저 실패**합니다.
+- 지시 브리지(`integration/functional-upgrade/directives/chat-bridge.mjs`)는 메시지를 **만들기만** 하고 보내지 않습니다(`sent:false`).
+  그래도 `authorUid` 가 없어 규칙에서는 거부되므로, 실제 연결 시 `authorUid` 한 줄이 필요하다는 것을 테스트로 고정했습니다(SP-04).
+
+## R1-5. `data.parent()` — 규칙 시뮬레이터로 검증 (채티 ⑥)
+
+- `integration/message-security/rule-simulator.mjs` 를 새로 만들어 **`docs/rtdb-rules-village-final.json` 의 실제 규칙 문자열**을
+  (data, newData, auth) 로 평가합니다. 권한 상속(조상 `.write` OR)·검증 경로·삭제 시 validate 미평가·다중 필드 PATCH 를 재현합니다.
+- `data.parent()` 를 쓰는 두 규칙(재시도 부속 필드 `.write`, 본문 잠금 `.validate`)을 상태만 바꿔가며 검증했습니다(SIM-12·SIM-13).
+- **한계 명시**: Firebase 벤더 에뮬레이터가 아닙니다. 서버 동작 인증은 아니므로 콘솔 저장 전 포로리(또는 에뮬레이터) 확인이 남습니다.
+- 운영 규칙 적용은 검증 수단으로 **쓰지 않았습니다**.
+
+## R1-6. 워커 검증 (채티 ②)
+
+| 항목 | 근거 | 판정 |
+| --- | --- | --- |
+| 수신 대상·담당 직원 일치 | `chat-bridge-live.mjs` `claim()`·`start()` (`WRONG_RECIPIENT`·`ASSIGNED_TO_OTHER`) | 있음 |
+| 허용 상태 전이 | `claim` pending→received · `start` received→working · `finish` done/error | 있음 |
+| 중복 실행(같은 회차) | `claimed` 키 + `state/watch.json` `{rc, at}` 커서 | 있음 |
+| 중복 회신 | `reply()` — 원문에 답장이 있으면 생성 안 함 | 있음 |
+| 다른 직원 명의 발신 | 답장 화자 고정 | 있음 |
+| **원자적 선점** | REST PATCH 는 조건부가 아님 → 동시 실행 시 둘 다 선점 가능 | **없음** |
+| **15분 재인계** | `check.sh` 는 `pending` 이고 15분 지났으면 재인계. 실행이 시작되면 즉시 `received` 라 정상 경로 중복 없음 — **죽은 실행 복구 장치** | 있음(목적) |
+
+- 제안(적용 안 함, 승인 필요): ① 선점 PATCH 에 `If-Match: <etag>` 로 원자성 확보 ② `assignedTo` 를 선점 표식으로 쓰는 한 줄 조건.
+
+## R1-7. 포로리 인계 (채티 ⑦)
+
+- `50f7523` + R1 커밋을 `feature/village-message-security-final` 에 푸시. **`65309c9`·`50f7523` 모두 포로리 통합 브랜치(`f8f716c`)에 미통합** 상태(변화 없음).
+- 포로리 실측 순서: ① 콘솔 백업 → `compare-rules.mjs` 노드 대조 ② `data.parent()` 확인 ③ 규칙 게시
+  ④ V1~V17 실측 ⑤ 실계정 로그인·송수신 → 공동 최종 보고서 1건.
+
+## R1-8. 신규 테스트 결과 (변경분만)
+
+| 검사 | 결과 |
+| --- | --- |
+| 전체 `run-tests.mjs --all` | **83파일 exit 0** (K02 81 → R1 83: 시뮬레이터·발신경로 2파일 추가) |
+| message-security 테스트 | **7파일 75그룹 PASS** (규칙13·시나리오18·화면호환8·실행경로8·데이터준비7·시뮬레이터16·발신경로5) |
+| 프라이버시 게이트 | 104파일 **0 violations** |
+| 규칙 JSON 드리프트 | `build-rules-final.mjs --check` 일치 |
+
+## R1-9. 데이터 연결 (채티 ⑧)
+
+우선순위 **블로그 → CRM → 수익 → 만다라트 → 주식** 유지, 실제 조회·배포 0건(변경 없음).
