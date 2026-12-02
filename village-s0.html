@@ -4132,11 +4132,12 @@ function overviewPose() {
   const aspect = Math.max(0.2, camera.aspect);
   const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
   const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-  const radius = 39;
-  const margin = 1.05;
+  const portrait = aspect < 0.9;                 // 세로 화면 — 수평선을 함께 보여 준다
+  const radius = portrait ? 37 : 39;
+  const margin = portrait ? 1.02 : 1.05;
   const dist = radius * margin / Math.sin(Math.min(vHalf, hHalf));
-  const dir = new THREE.Vector3(0, 0.92, 0.98).normalize();
-  const tgt = new THREE.Vector3(0, 1.4, 0);
+  const dir = portrait ? new THREE.Vector3(0, 0.6, 1.0).normalize() : new THREE.Vector3(0, 0.92, 0.98).normalize();
+  const tgt = new THREE.Vector3(0, portrait ? 2.2 : 1.4, 0);
   return { pos: tgt.clone().addScaledVector(dir, dist), tgt };
 }
 function overview(dur = 1.15) {
