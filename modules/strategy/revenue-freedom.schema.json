@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pickle.local/schemas/revenue-freedom.schema.json",
+  "title": "revenue-freedom.json (VILLAGE-NIGHT-G)",
+  "description": "경제적 자유 시뮬레이터 입력. 모든 숫자는 actual·assumptions·scenarios 중 한 구역에만 둡니다. 최상위에 맨 숫자를 두면 거부됩니다(실제값/가정값 혼합 방지). 이 파일에는 실제값이 없습니다.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["actual", "assumptions"],
+  "properties": {
+    "schemaVersion": { "type": "string", "default": "1.0.0" },
+    "asOf": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "이 값들이 언제 기준인지."
+    },
+    "source": {
+      "type": "string",
+      "description": "값의 출처 설명(시트·정산서 이름). 실제 저장 경로는 비공개."
+    },
+    "actual": {
+      "type": "object",
+      "description": "실제 기록. 확인된 값만 넣습니다.",
+      "properties": {
+        "months": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["period"],
+            "properties": {
+              "period": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
+              "state": { "type": "string", "enum": ["confirmed", "expected", "예상"] },
+              "revenue": { "type": ["number", "null"], "minimum": 0 },
+              "directCost": { "type": ["number", "null"], "minimum": 0 },
+              "commonCost": { "type": ["number", "null"], "minimum": 0 },
+              "employmentIncome": { "type": ["number", "null"], "minimum": 0 },
+              "recurringRevenue": { "type": ["number", "null"], "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "assumptions": {
+      "type": "object",
+      "description": "가정값. 실제값이 아닙니다.",
+      "properties": {
+        "livingExpenseMonthly": { "type": ["number", "null"], "minimum": 0 },
+        "targetSalaryMonthly": { "type": ["number", "null"], "minimum": 0 },
+        "hoursWorkedMonthly": { "type": ["number", "null"], "minimum": 0 },
+        "weeklyCoreHours": { "type": ["number", "null"], "minimum": 0 },
+        "simulatedBusinessNet": { "type": ["number", "null"] }
+      }
+    },
+    "scenarios": {
+      "type": "object",
+      "description": "시나리오 가정값. 생략한 값은 모듈 기본 가정(보수 1%·기본 2.5%·성장 4%)을 씁니다.",
+      "properties": {
+        "conservative": { "$ref": "#/$defs/scenario" },
+        "base": { "$ref": "#/$defs/scenario" },
+        "growth": { "$ref": "#/$defs/scenario" }
+      }
+    },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "year": { "type": "integer" },
+        "monthlyNetProfit": { "type": "number", "minimum": 0 },
+        "weeklyCoreHours": { "type": "number", "minimum": 0 }
+      }
+    }
+  },
+  "$defs": {
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "monthlyGrowthPct": { "type": "number" },
+        "monthlyCostIncrease": { "type": "number", "minimum": 0 },
+        "hoursChangePct": { "type": "number" },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

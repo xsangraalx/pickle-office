@@ -30,7 +30,7 @@ const accessControl = fs.existsSync(accessControlDir)
 const listDir = dir => (fs.existsSync(path.join(repo, dir))
   ? fs.readdirSync(path.join(repo, dir)).filter(name => name.endsWith('.test.mjs')).sort().map(name => `${dir}/${name}`)
   : []);
-const functional = [...listDir('tests/functional-upgrade'), ...listDir('tests/investment-center'), ...listDir('tests/live-readiness'), ...listDir('tests/message-security'), ...listDir('tests/real-data'), ...listDir('tests/daily-ops')];
+const functional = [...listDir('tests/functional-upgrade'), ...listDir('tests/investment-center'), ...listDir('tests/live-readiness'), ...listDir('tests/message-security'), ...listDir('tests/real-data'), ...listDir('tests/daily-ops'), ...listDir('tests/strategy')];
 
 const extra = all
   ? [
