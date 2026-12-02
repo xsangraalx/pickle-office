@@ -41,7 +41,8 @@ if [ -n "${ACCESS_MJS}" ]; then
 fi
 git archive "${SOURCE_COMMIT}" \
   integration/functional-upgrade/panel/panel.css \
-  integration/investment-center/interior/interior.css | tar -x -C "${DEST}"
+  integration/investment-center/interior/interior.css \
+  modules/p1/p1.css | tar -x -C "${DEST}"
 
 # 무결성 기록 — 승인 요청서에 이 값을 적습니다.
 (

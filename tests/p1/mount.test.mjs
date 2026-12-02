@@ -276,12 +276,24 @@ test("CEO 브리핑 요약 — 3개 이하, 소유자 브리핑 표시", () => {
 });
 
 test("화면 파일·운영 HTML 을 건드리지 않았다", () => {
-  for (const file of ["village.html", "village-s0.html"]) {
-    const html = fs.readFileSync(path.join(repo, file), "utf8");
-    assert.ok(!html.includes("modules/p1"), `${file} 에 P1 을 심지 않는다`);
-    assert.ok(!html.includes("p1-root"), `${file} 에 P1 마크업 없음`);
+  /* P1 단독 범위: 화면 HTML 에 P1 마크업·스크립트를 심지 않는다.
+     VILLAGE-V1.2-P 통합(포로리)에서 화면에 붙는 것은 **스타일시트 링크 1줄**과
+     번들(`js/village-final.js` → `bootstrapP1`)뿐이다. 공식 `village.html` 은 그대로다. */
+  const official = fs.readFileSync(path.join(repo, "village.html"), "utf8");
+  assert.ok(!official.includes("modules/p1"), "village.html 에 P1 을 심지 않는다");
+  assert.ok(!official.includes("p1-root"), "village.html 에 P1 마크업 없음");
+  const screen = fs.readFileSync(path.join(repo, "village-s0.html"), "utf8");
+  assert.ok(!screen.includes("p1-root"), "village-s0.html 에 P1 마크업 없음");
+  assert.ok(!/<script[^>]*modules\/p1/.test(screen), "village-s0.html 이 P1 모듈을 직접 부르지 않는다");
+  assert.ok(!screen.includes("bootstrapP1"), "연결은 번들(js/village-final.js)이 한다");
+  const p1Links = screen.match(/<link[^>]*modules\/p1[^>]*>/g) || [];
+  assert.equal(p1Links.length, 1, "화면에는 P1 스타일 링크만 1개");
+  const preview = path.join(repo, "preview-rc1/modules/p1");
+  if (fs.existsSync(preview)) {
+    const files = fs.readdirSync(preview);
+    assert.ok(!files.some(name => name.endsWith(".mjs") || name.endsWith(".js")), "preview-rc1 에 P1 코드가 없다");
+    assert.ok(!files.some(name => /\.json$/i.test(name)), "preview-rc1 에 P1 JSON 이 없다");
   }
-  assert.ok(!fs.existsSync(path.join(repo, "preview-rc1/modules/p1")));
 });
 
 test("공개 저장소에 비공개 만다라트 원본이 없다", () => {

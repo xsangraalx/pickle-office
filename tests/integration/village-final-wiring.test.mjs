@@ -87,4 +87,18 @@ const all = src + bundle;
 check('이메일 원문 없음', !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(all));
 check('서비스 계정 private_key 없음', !/private_key|BEGIN PRIVATE KEY/.test(all));
 
+/* 10. VILLAGE-V1.2-P1 — 확장 모듈을 기존 패널·하단 4메뉴 안쪽에만 붙인다 */
+check('P1 부팅을 번들 소스가 부른다', src.includes("from '../modules/p1/bootstrap.mjs'") && src.includes('bootstrapP1('));
+check('새 건물·새 대시보드 없이 마운트 지도만 쓴다', src.includes('sectionsFor(') && !src.includes('createP1PanelAdapter(') && !src.includes('const DOCK'));
+check('건물 패널 본문에 붙는다', src.includes('#village-functional-panel [data-vfu-scroll]'));
+const dockMounts = ["'staff', staffBody", "'sns', snsBody", "'life', plannerBody", "'brief', brief"];
+check('하단 4메뉴 본문에 붙는다', dockMounts.every(token => src.includes(token)));
+check('어댑터 클릭을 연결한다', src.includes('handleClick(event)'));
+check('패널 재렌더 뒤에도 다시 붙는다', src.includes('MutationObserver') && src.includes('scheduleP1Sync'));
+check('업무지시는 초안 이벤트만(전송 없음)', src.includes("target.dispatch === 'draft'") && !/dispatch === 'draft'[\s\S]{0,400}room\.send\(/.test(src));
+check('P1 스타일은 화면에서 1번만 링크', (html.match(/<link[^>]*modules\/p1[^>]*>/g) || []).length === 1);
+check('번들에 P1 마운트가 있다', bundle.includes('p1-root') && bundle.includes('p1-tabs') && bundle.includes('NOT_CONNECTED'));
+check('번들에 비공개 만다라트 원본이 없다', !/"goals"\s*:\s*\[\s*\{\s*"(goalId|title)"/.test(bundle) && !/bucket_ids"\s*:\s*\[\s*"/.test(bundle));
+check('P1 은 화면 뷰와 연결 상태만 노출한다', src.includes('p1: Object.freeze({') && src.includes('mandalart: () => p1.mandalart'));
+
 console.log(`\nVILLAGE-FINAL-WIRING: ALL ${n} CHECKS PASSED`);
