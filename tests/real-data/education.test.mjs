@@ -295,9 +295,12 @@ test('no affiliate name or amount is hardcoded in the education adapter', () => 
   ];
   for (const file of files) {
     const body = fs.readFileSync(file, 'utf8');
-    for (const needle of ['스터디파이', '스픽', 'AFF-', 'mirca1004', '96,700', '96700', '50,000', '50000']) {
+    // 테스트에서 쓰는 합성 제휴사 이름조차 어댑터에 없어야 합니다(= 제휴사 목록을 코드에 두지 않음).
+    for (const needle of ['합성제휴A', '합성제휴B', 'SYNTH-']) {
       assert.ok(!body.includes(needle), `${file} contains ${needle}`);
     }
+    // 금액·수수료 리터럴도 없어야 합니다(금액은 저장소 밖 설정에만). 연도(2026 등)는 제외합니다.
+    assert.ok(!/\d{1,3}(,\d{3})+|\b\d{5,}\b/.test(body), `${file} contains a money-like literal`);
   }
 });
 
