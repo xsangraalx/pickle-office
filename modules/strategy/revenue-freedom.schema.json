@@ -2,10 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://pickle.local/schemas/revenue-freedom.schema.json",
   "title": "revenue-freedom.json (VILLAGE-NIGHT-G)",
-  "description": "경제적 자유 시뮬레이터 입력. 모든 숫자는 actual·assumptions·scenarios 중 한 구역에만 둡니다. 최상위에 맨 숫자를 두면 거부됩니다(실제값/가정값 혼합 방지). 이 파일에는 실제값이 없습니다.",
+  "description": "경제적 자유 시뮬레이터 입력. 두 형식을 자동 인식합니다. (1) VILLAGE-NIGHT-G 표준 { actual, assumptions, scenarios, targets } — 모든 숫자는 actual·assumptions·scenarios 중 한 구역에만 두며, 최상위 맨 숫자는 거부됩니다. (2) 꼬미 V1.2 { year2026, freedom2027Base } — 자동 정규화되며, year2026.actual 은 근로+금융+사업 총액이라 순이익으로 쓰지 않습니다. 이 파일에는 실제값이 없습니다(예시는 revenue-freedom.example.json).",
   "type": "object",
   "additionalProperties": true,
-  "required": ["actual", "assumptions"],
+  "anyOf": [
+    { "required": ["actual", "assumptions"] },
+    { "required": ["year2026"] },
+    { "required": ["freedom2027Base"] }
+  ],
   "properties": {
     "schemaVersion": { "type": "string", "default": "1.0.0" },
     "asOf": {
@@ -19,7 +23,7 @@
     },
     "actual": {
       "type": "object",
-      "description": "실제 기록. 확인된 값만 넣습니다.",
+      "description": "[표준 형식] 실제 기록. 확인된 값만 넣습니다.",
       "properties": {
         "months": {
           "type": "array",
@@ -41,7 +45,7 @@
     },
     "assumptions": {
       "type": "object",
-      "description": "가정값. 실제값이 아닙니다.",
+      "description": "[표준 형식] 가정값. 실제값이 아닙니다. V1.2 형식에서는 livingPlusFixed 가 livingExpenseMonthly 로 매핑됩니다.",
       "properties": {
         "livingExpenseMonthly": { "type": ["number", "null"], "minimum": 0 },
         "targetSalaryMonthly": { "type": ["number", "null"], "minimum": 0 },
@@ -66,6 +70,12 @@
         "monthlyNetProfit": { "type": "number", "minimum": 0 },
         "weeklyCoreHours": { "type": "number", "minimum": 0 }
       }
+    },
+    "year2026": {
+      "$ref": "#/$defs/year2026"
+    },
+    "freedom2027Base": {
+      "$ref": "#/$defs/freedom2027Base"
     }
   },
   "$defs": {
@@ -76,6 +86,32 @@
         "monthlyCostIncrease": { "type": "number", "minimum": 0 },
         "hoursChangePct": { "type": "number" },
         "note": { "type": "string" }
+      }
+    },
+    "year2026": {
+      "type": "object",
+      "description": "[꼬미 V1.2] 2026 연간 누계와 월 값. 목표·총액·달성률은 참고값(reference)으로만 쓰고, 순이익·월별 사업 손익으로 변환하지 않습니다.",
+      "properties": {
+        "goal": { "type": ["number", "null"], "minimum": 0, "description": "2026 연간 목표." },
+        "actual": { "type": ["number", "null"], "minimum": 0, "description": "2026 연간 총액 = 근로 + 금융 + 사업. 순이익이 아닙니다." },
+        "rate": { "type": ["number", "null"], "minimum": 0, "description": "목표 대비 달성률(%). 파일이 계산한 값." },
+        "novActual": { "type": ["number", "null"], "minimum": 0, "description": "11월 값. 소득 구분·비용이 없어 월 순이익으로 쓰지 않습니다." },
+        "decActual": { "type": ["number", "null"], "minimum": 0, "description": "12월 값. 소득 구분·비용이 없어 월 순이익으로 쓰지 않습니다." },
+        "earnedIncome": { "type": ["number", "null"], "minimum": 0, "description": "근로소득 누계." },
+        "investmentIncome": { "type": ["number", "null"], "minimum": 0, "description": "금융소득 누계." },
+        "expectedRevenue": { "type": ["number", "null"], "minimum": 0, "description": "예상 매출(확인 전)." },
+        "confirmedRevenue": { "type": ["number", "null"], "minimum": 0, "description": "확정 매출." },
+        "actualDeposit": { "type": ["number", "null"], "minimum": 0, "description": "실제 입금액. 월별 매출로 옮기지 않습니다." }
+      }
+    },
+    "freedom2027Base": {
+      "type": "object",
+      "description": "[꼬미 V1.2] 2027 기준값. livingPlusFixed 만 생활비 충당률의 분모(가정값)로 매핑하고, 나머지는 참고값으로만 냅니다.",
+      "properties": {
+        "baseBusinessNetGoal": { "type": ["number", "null"], "minimum": 0, "description": "2027 기준 사업 순이익 목표. 현재 순이익·시뮬레이션 기준값이 아닙니다." },
+        "livingPlusFixed": { "type": ["number", "null"], "minimum": 0, "description": "2027 생활비+고정비 기준값. livingExpenseMonthly 로 매핑됩니다(가정값)." },
+        "coverageRateExcludingBrand": { "type": ["number", "null"], "minimum": 0, "description": "브랜드 제외 생활비 충당률(%). 파일이 계산한 값 — 재계산하지 않습니다." },
+        "recent3mCoverageRate": { "type": ["number", "null"], "minimum": 0, "description": "최근 3개월 생활비 충당률(%). 파일이 계산한 값 — 재계산하지 않습니다." }
       }
     }
   }

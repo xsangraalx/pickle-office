@@ -148,11 +148,18 @@ P1 파일을 고칠 때 지켜야 할 것:
 ### 3-4. 자유 시뮬레이터 단독 호출
 
 ```js
-import { buildFreedomSimulation, validateRevenueFreedomDocument } from "../strategy/freedom.mjs";
+import {
+  buildFreedomSimulation,
+  detectRevenueFreedomFormat,
+  validateRevenueFreedomDocument
+} from "../strategy/freedom.mjs";
 
-const parsed = validateRevenueFreedomDocument(json);   // { ok, errors, warnings, data }
+const format = detectRevenueFreedomFormat(json);          // "night_g_1_0" | "kkomi_v1_2" | null
+const parsed = validateRevenueFreedomDocument(json);      // { ok, format, errors, warnings, data }
 const freedom = buildFreedomSimulation({ revenueFreedom: json, scope: "owner" });
 ```
+
+`validateRevenueFreedomDocument` 는 두 형식을 모두 받습니다(아래 3-6).
 
 ### 3-5. 자문 단독 호출(브리핑과 같이 쓸 때)
 
@@ -166,6 +173,41 @@ const advisory = advisoryService.run({ briefing: briefingResult, opportunities, 
 ```
 
 `advisoryService` 를 `buildStrategyView` 의 `context.advisoryService` 로 넘기면 뷰와 단독 호출이 같은 캐시를 씁니다.
+
+### 3-6. `revenue-freedom.json` — 두 형식 자동 인식
+
+| 형식 | 알아보는 법 | 처리 |
+| --- | --- | --- |
+| `night_g_1_0` | 기본 | `{ actual: { months }, assumptions, scenarios, targets }` 그대로 계산 |
+| `kkomi_v1_2` | `year2026` 또는 `freedom2027Base` 객체가 있음 | 아래 규칙으로 정규화 후 **같은 계산 경로** |
+
+V1.2 → 표준 매핑 (실제값/가정값 분리 유지)
+
+| V1.2 | 정규화 결과 | 이유 |
+| --- | --- | --- |
+| `freedom2027Base.livingPlusFixed` | `assumptions.livingExpenseMonthly` | 생활비 충당률의 분모(2027 생활비+고정비 **기준값**) |
+| `freedom2027Base.baseBusinessNetGoal` | `reference.freedom2027Base.baseBusinessNetGoal`, `basis: "goal"` | 2027 기준 **목표값**. 현재 순이익·시나리오 기준값으로 쓰지 않음 |
+| `year2026.actual` | `reference.year2026.actual` 만 | 근로+금융+사업 **총액** — 순이익 아님 |
+| `year2026.novActual`·`decActual` | `reference` 만 (`actual.months` 합성 안 함) | 소득 구분·비용이 없어 월별 순이익을 만들 수 없음 |
+| `year2026.earnedIncome`·`investmentIncome` | `reference` + `businessRevenueRemainder`(차액, `derived`) | 차액도 순이익 아님(참고용) |
+| `expectedRevenue`·`confirmedRevenue`·`actualDeposit` | `reference` 만 | 월별 매출로 옮기지 않음 |
+| `coverageRateExcludingBrand`·`recent3mCoverageRate` | `fileMetrics` 로 그대로 | 파일이 계산한 값 — 정의가 달라 `livingCoverage` 에 섞지 않음 |
+| 비용·반복 수익 | `null` 유지 | 파일에 없음 |
+
+결과에 더해지는 필드:
+
+```
+view.revenueFreedom.format        "kkomi_v1_2" | "night_g_1_0" | null
+view.revenueFreedom.warnings      [{ code, path, detail }] — null 인 이유
+view.revenueFreedom.mapping       필드별 처리·적용 여부·이유
+view.reference                    V1.2 원문 값(연간 누계·2027 기준)
+view.fileMetrics                  파일이 계산한 비율(연간 달성률·브랜드 제외 충당률·최근 3개월)
+view.gaps                         null 인 지표와 이유
+```
+
+- V1.2 파일만 있으면 `dataIntegration: "partial"`(파일은 있지만 월별 실제값 없음)이고, 월 사업 순이익·월급 대체율·생활비 충당률·시간당 수익·반복 수익 비중·시나리오는 **null / NOT_CONNECTED** 로 남습니다.
+- V1.2 파일 + 월별 원장(`months`)을 함께 주면 `livingPlusFixed` 를 분모로 생활비 충당률까지 **실제값으로 계산**됩니다.
+- `viewer` 에게는 `fileMetrics` 의 충당률 두 개가 `restricted: true` + null 입니다.
 
 ---
 
@@ -196,7 +238,7 @@ node tests/strategy/privacy.test.mjs
 node integration/scripts/run-tests.mjs --all
 ```
 
-- 신규 7파일 **73그룹 통과**.
+- 신규 7파일 **83그룹 통과**(`freedom.test.mjs` 23그룹 — V1.2 호환 10그룹 추가).
 - 전체 회귀: 기준 커밋에서 이미 실패하던 4개(`functional-upgrade/chat`, `functional-upgrade/directives`, `message-security/execution-path`, `daily-ops/privacy`) 외 **신규 실패 0건**.
 - `integration/scripts/run-tests.mjs` 의 `functional` 목록에 `...listDir('tests/strategy')` 한 줄을 추가했습니다. 병합 시 충돌나면 그 한 줄만 다시 넣으면 됩니다.
 
@@ -211,21 +253,21 @@ node integration/scripts/run-tests.mjs --all
 | `pickle-ops` `campaigns/latest.json` | `opportunitiesFromCampaigns()` | 없음(바로 사용 가능) |
 | 지메일 제안 메일 | 제목·링크만 받는 자리 | 수집기에서 `gmail_offers` 로 넘기기 |
 | 결정 기록 | 직접 입력만. 자동 생성 없음 | 실제 결정은 사용자 확인 + 근거와 함께 입력 |
-| 월별 수익 | `months` 또는 `revenue-freedom.json` | `revenue-freedom.json` 원본 확보 |
+| 월별 수익 | `months` 또는 `revenue-freedom.json`(표준·V1.2 모두) | `revenue-freedom.json` 을 비공개 경로에서 읽어 넘기기 |
 | 브리핑 | `fromBriefing(이미 만든 결과)` | 없음 |
 | 만다라트 목표 | `goals` 배열 | `/private/mandalart` 읽기 연결 |
 
 수집기를 새로 만들지 않아도 됩니다. `integration/real-data/collect.mjs` 가 이미 읽은 값을 `dataset` 모양으로 넘기면 됩니다.
 
-### `revenue-freedom.json` — 아직 없습니다
+### `revenue-freedom.json` — 형식 확인 완료(V1.2 호환)
 
-- 21개 원격 브랜치, `pickle-ops`, `pickle-ai-lab`, 워크스페이스를 확인했지만 **파일이 없습니다.** 꼬미 K3 커밋(`760485c`, `caaf75e`)에도 없습니다.
-- 그래서 **검증기 + JSON Schema + 합성 예시**를 대신 넣었습니다.
+- 꼬미 V1.2 형식은 `{ year2026, freedom2027Base }` 이며, 이 모듈이 **자동 인식·정규화**합니다(3-6).
+- 실제 파일은 비공개 수익 데이터라 저장소에 커밋하지 않습니다. 런타임에는 저장소 밖 `private-data/village-v1.2/revenue-freedom.json`(`.gitignore`)에서 읽어 `context.revenueFreedom` 으로 넘기세요.
+- 파일 모양이 또 바뀌면 `validateRevenueFreedomDocument` 의 `errors`/`warnings` 가 어느 필드가 다른지 알려줍니다.
+- 실제 값이 없는 테스트·예시는 합성 숫자만 씁니다.
   - 스키마: `modules/strategy/revenue-freedom.schema.json`
-  - 예시: `modules/strategy/revenue-freedom.example.json`
-  - 검증: `validateRevenueFreedomDocument(json)`
-- 꼬미가 파일을 주면 그대로 넘기면 됩니다. 모양이 다르면 `validateRevenueFreedomDocument` 의 `errors` 가 어디가 다른지 알려줍니다.
-- 실제 파일은 **저장소 밖**(`private-data/revenue-freedom.json`, `.gitignore`)에 두세요.
+  - 예시(표준): `modules/strategy/revenue-freedom.example.json`
+  - 예시(V1.2): `modules/strategy/revenue-freedom.v12.example.json`
 
 ---
 
@@ -241,7 +283,7 @@ node integration/scripts/run-tests.mjs --all
 
 ## 8. 남은 병목 (인계 후 할 일)
 
-1. **`revenue-freedom.json` 확보** — 꼬미/포로리가 실제 파일 전달. 없으면 자유 지표는 `미연동`으로 정직하게 남습니다.
+1. **`revenue-freedom.json` 연결** — 형식 확인·정규화 완료. 포로리는 비공개 경로의 파일을 읽어 `context.revenueFreedom` 으로 넘기기만 하면 됩니다. 월별 사업 손익 원장이 함께 오면 6지표·시나리오가 실제값으로 채워집니다.
 2. **`3. 공동구매` 헤더 대조 — 완료(2026-12-03, 읽기 전용).** 실제 75행 매핑 오류 0건. `4. 기자단` 헤더도 함께 확인했습니다. 남은 것은 수집기 연결뿐입니다.
 3. **화면 렌더** — 데이터는 준비됨. P1 패널 안쪽 HTML 렌더는 포로리 몫.
 4. **소유자 인증** — 금액 숨김은 화면 규칙일 뿐. 실제 차단은 RTDB/서버 규칙(공통 계약 `privateTransport: "pending"`).

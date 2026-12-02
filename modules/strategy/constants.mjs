@@ -48,14 +48,16 @@ export const ORIGIN = Object.freeze({
   ACTUAL: "actual",
   DERIVED: "derived",
   AI_RECOMMENDED: "ai_recommended",
-  ASSUMPTION: "assumption"
+  ASSUMPTION: "assumption",
+  GOAL: "goal"
 });
 
 export const ORIGIN_LABEL = Object.freeze({
   [ORIGIN.ACTUAL]: "실제 기록",
   [ORIGIN.DERIVED]: "규칙 계산",
   [ORIGIN.AI_RECOMMENDED]: "AI 추천",
-  [ORIGIN.ASSUMPTION]: "가정값"
+  [ORIGIN.ASSUMPTION]: "가정값",
+  [ORIGIN.GOAL]: "목표값"
 });
 
 /* ------------------------------------------------------------------ *

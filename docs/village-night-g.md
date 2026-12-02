@@ -13,7 +13,7 @@
 | 사업 기회 관리센터 | `modules/strategy/opportunities.mjs` | 본사 오피스 `hq` | 5분류·8필드·비교 점수, 실제/AI 추천 분리 |
 | 의사결정 기록장 | `modules/strategy/decisions.mjs` | CEO 집무실 `hq` CEO 화면 | 배경·대안·예상/실제 결과·30/90일 회고·연결, 과거 결정 생성 금지 |
 | AI CEO 전략 자문 | `modules/strategy/advisory.mjs` | `hq` 요약 + CEO 화면 전체 | 9개 항목, 꼬미 K3 신호 재사용, 브리핑 중복 실행 없음 |
-| 경제적 자유 시뮬레이터 | `modules/strategy/freedom.mjs` | 수익관리센터 `revenue` | 꼬미 K3 계산 위임, 6지표 + 3시나리오, 실제/가정 분리 |
+| 경제적 자유 시뮬레이터 | `modules/strategy/freedom.mjs` | 수익관리센터 `revenue` | 꼬미 K3 계산 위임, 6지표 + 3시나리오, 실제/가정 분리, 꼬미 V1.2 형식 호환 |
 
 조립은 `modules/strategy/view.mjs` 의 `buildStrategyView(dataset, context)` 하나로 끝납니다.
 
@@ -107,6 +107,31 @@ AI 문장 생성은 하지 않습니다. `aiAdvisor.status = "not_connected"` + 
 - 실제값이 없으면 모든 지표가 null + `미연동` 이고 시나리오는 `NOT_CONNECTED` 입니다.
 - `revenue-freedom.json` 검증기(`validateRevenueFreedomDocument`)와 JSON Schema(`modules/strategy/revenue-freedom.schema.json`), 합성 예시(`revenue-freedom.example.json`)를 함께 넣었습니다.
 
+### 7-1. 입력 형식 두 가지 (자동 인식)
+
+`validateRevenueFreedomDocument` 는 문서 모양으로 형식을 알아냅니다(`detectRevenueFreedomFormat`).
+
+| 형식 | 모양 | 처리 |
+| --- | --- | --- |
+| `night_g_1_0` | `{ actual: { months }, assumptions, scenarios, targets }` | 월별 원장으로 6지표·시나리오 계산 |
+| `kkomi_v1_2` | `{ year2026, freedom2027Base }` | 아래 규칙으로 정규화 후 **같은 계산 경로** |
+
+V1.2 정규화 규칙 — 실제값과 가정값을 섞지 않는 선에서만 매핑합니다.
+
+| V1.2 필드 | 처리 | 근거 |
+| --- | --- | --- |
+| `freedom2027Base.livingPlusFixed` | `assumptions.livingExpenseMonthly` 로 매핑 (생활비 충당률의 분모) | 2027 생활비+고정비 **기준값** |
+| `freedom2027Base.baseBusinessNetGoal` | `reference` 에 **목표값**(`basis: "goal"`)으로만 보관. `simulatedBusinessNet`·시나리오 기준값으로 쓰지 않음 | 2027 기준 목표 ≠ 현재 순이익 |
+| `year2026.actual` | `reference.year2026` 에만 보관. **월 순이익·사업 매출로 변환하지 않음** | 근로+금융+사업 **총액**(순이익 아님) |
+| `year2026.novActual`·`decActual` | `reference` 에만. `actual.months` 를 합성하지 않음 | 소득 구분·비용이 없어 월별 순이익을 만들 수 없음 |
+| `year2026.earnedIncome`·`investmentIncome` | `reference` 에 보관. 총액과 함께 있으면 **차액(참고)** 만 계산(`basis: "derived"`) | 차액도 순이익 아님 |
+| `year2026.expectedRevenue`·`confirmedRevenue`·`actualDeposit` | `reference` 에만 보관 | 월별 매출로 옮기지 않음 |
+| `coverageRateExcludingBrand`·`recent3mCoverageRate` | `fileMetrics` 로 그대로 전달. 이 모듈의 `livingCoverage` 에 넣지 않음 | 파일이 계산한 값, 브랜드 제외 등 **정의가 다를 수 있음** |
+| 비용·반복 수익 | `null` 유지 | 파일에 없음 |
+
+출력에 더해지는 필드: `view.revenueFreedom.format`·`warnings`·`mapping`(필드별 처리와 이유), `view.reference`, `view.fileMetrics`, `view.gaps`(null 인 지표의 이유).
+어떤 값도 0으로 채우지 않으며, `view.dataIntegration` 은 파일만 있고 월별 실제값이 없으면 `partial` 입니다.
+
 ## 8. 파일 목록
 
 ```
@@ -119,8 +144,9 @@ modules/strategy/
   source-map.mjs                승인 원본 → 기회 레코드 매핑(순수)
   view.mjs                      4모듈 조립·마운트 지도·공개 투영
   index.mjs                     진입점
-  revenue-freedom.schema.json   입력 스키마
-  revenue-freedom.example.json  합성 예시(실제 값 없음)
+  revenue-freedom.schema.json   입력 스키마(표준·V1.2)
+  revenue-freedom.example.json  합성 예시(표준 형식, 실제 값 없음)
+  revenue-freedom.v12.example.json  합성 예시(꼬미 V1.2 형식, 실제 값 없음)
   scripts/preview.mjs           데이터 파일로 미리보기(저장 없음)
 tests/strategy/
   opportunities · decisions · advisory · freedom · source-map · view · privacy
@@ -139,12 +165,12 @@ node integration/scripts/run-tests.mjs --all
 ```
 
 - 기준 커밋(`ceabad5`)에서 이미 실패하던 4개 파일은 그대로입니다: `tests/functional-upgrade/chat.test.mjs`, `tests/functional-upgrade/directives.test.mjs`, `tests/message-security/execution-path.test.mjs`, `tests/daily-ops/privacy.test.mjs`. 이번 작업으로 생긴 실패는 0건입니다.
-- 신규 7개 파일 **73개 그룹** 통과.
+- 신규 7개 파일 **83개 그룹** 통과(status: `freedom.test.mjs` 23그룹 포함 — V1.2 호환 10그룹 추가).
 - 비공개 값 검사(`tests/strategy/privacy.test.mjs`): 이메일·전화·시트 ID·긴 금액·`node:fs`·`fetch`·P1 import 없음.
 
 ## 10. 남은 병목 (값이 아니라 사람·연결이 필요한 것)
 
-1. **`revenue-freedom.json` 미확인** — 21개 원격 브랜치와 `pickle-ops`·`pickle-ai-lab` 을 뒤졌지만 파일이 없습니다. 꼬미 K3 커밋(`760485c`, `caaf75e`)에도 없습니다. 검증기·스키마·예시는 준비됐으니 꼬미/포로리가 실제 파일을 넘기면 바로 계산합니다.
+1. **`revenue-freedom.json` 형식 확인 완료·파일은 비공개 경로** — 꼬미 V1.2(`year2026`·`freedom2027Base`) 형식을 자동 인식·정규화합니다. 실제 파일은 저장소 밖 `private-data/village-v1.2/revenue-freedom.json`(gitignore)에 두고 런타임에 넘깁니다. 월별 사업 손익 원장이 함께 오면 6지표·시나리오가 실제값으로 채워집니다.
 2. **`3. 공동구매` 실제 헤더 미검증** — 별칭 표는 실제 행 구조를 2026-11-29~12-02 기록으로 재구성한 것입니다. 라이브 시트 헤더와 1회 대조가 필요합니다(읽기 전용).
 3. **화면(HTML) 미구현** — 이번 산출물은 데이터·규칙·뷰입니다. P1 패널에 그리는 `render` 는 포로리 몫입니다(인계 문서에 필드 매핑 제공).
 4. **소유자 인증** — 뷰어 범위에서 금액·비율을 숨기지만, 실제 차단은 RTDB/서버 규칙에서 해야 합니다(공통 계약 `privateTransport: "pending"`).

@@ -62,8 +62,15 @@ for (const item of view.advisory.topActions) {
 console.log("");
 console.log("## 경제적 자유");
 console.log(`- 데이터 기준: ${view.freedom.dataBasis} (${view.freedom.dataBasisLabel})`);
+console.log(`- 입력 형식: ${view.freedom.revenueFreedom.formatLabel ?? "없음"}`);
 for (const [key, metric] of Object.entries(view.freedom.metrics)) {
   console.log(`- ${metric.label}: ${mask(metric.value)}`);
+}
+for (const [key, metric] of Object.entries(view.freedom.fileMetrics)) {
+  if (metric.state === "OK") console.log(`- ${metric.label} (파일 제공): ${mask(metric.value)}`);
+}
+for (const gap of view.freedom.gaps) {
+  console.log(`- ${gap.label}: 미연동 — ${gap.reason}`);
 }
 for (const key of view.freedom.scenarioOrder) {
   const projection = view.freedom.scenarios[key].projection;
