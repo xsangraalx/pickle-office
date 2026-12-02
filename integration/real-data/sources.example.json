@@ -1,0 +1,31 @@
+{
+  "_readme": [
+    "FINAL-G02 실제 데이터 연결 소스 설정 예시입니다.",
+    "실제 파일은 private-data/real-sources.json 에 두고 저장소에 커밋하지 않습니다(.gitignore).",
+    "값 자리에는 반드시 실제 ID 를 넣고, 이 예시 파일은 <...> 그대로 둡니다.",
+    "환경변수(RD_SHEET_*)가 있으면 파일보다 우선합니다.",
+    "쓰기 권한·토큰·비밀번호는 이 파일에 넣지 않습니다(읽기 전용 설정만)."
+  ],
+  "sheets": {
+    "beauty_blog": "<BEAUTY_BLOG_SPREADSHEET_ID>",
+    "living_blog": "<LIVING_BLOG_SPREADSHEET_ID>",
+    "crm_dashboard": "<CRM_DASHBOARD_SPREADSHEET_ID>",
+    "mandalart": "<MANDALART_SPREADSHEET_ID>",
+    "roadmap_90d": "<ROADMAP_90D_SPREADSHEET_ID>"
+  },
+  "calendar": {
+    "calendarId": "primary",
+    "days": 7,
+    "enabled": true
+  },
+  "learning": {
+    "hubPage": "<GITHUB_OWNER/REPO or NOTION_PAGE_ID>",
+    "bookSource": null
+  },
+  "resources": [
+    { "label": "업무 기준 시트", "provider": "sheets", "ref": "<SPREADSHEET_ID>", "scope": "hq" },
+    { "label": "원고 아카이브", "provider": "drive", "ref": "<DRIVE_FOLDER_ID>", "scope": "automation" },
+    { "label": "2027 OS", "provider": "notion", "ref": "<NOTION_PAGE_ID>", "scope": "hq" },
+    { "label": "공용 저장소", "provider": "github", "ref": "<OWNER/REPO>", "scope": "hq" }
+  ]
+}

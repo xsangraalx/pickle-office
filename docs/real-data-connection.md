@@ -1,0 +1,129 @@
+# FINAL-G02 — AI Village 실데이터 연결 결과
+
+기준: `feature/village-final-integration`(`5c146d3`)에서 분기한 **`feature/village-real-data-connection`**
+· 2026-12-02 · 곰뎅 피클(@gomdeng3) · 대상 10개 · 추가 비용 0원
+
+> 이 문서에는 실제 금액·계좌·개인정보·시트 ID·문서 URL이 없습니다.
+> 실제 값은 `private-data/real-data/<시각>/`(저장소 밖, `.gitignore`)에만 있습니다.
+
+---
+
+## 0. 한 줄 요약
+
+10개 대상 전부 **읽기 전용 경로를 구현하고 실제로 읽어 검증**했습니다.
+그중 5개는 이번 회차에 `connected`(계약 입력까지 생성), 5개는 `partial`(구조는 읽혔으나 계약 필드가 없거나
+이번 회차에 쿼터로 한 계정을 못 읽음)입니다. **원본 수정 0건 · 배포 0건 · RTDB 쓰기 0건 · 가짜 값 0건.**
+
+| 결과 | 대상 |
+| --- | --- |
+| `connected` (5) | 구글 캘린더·통합 일정, 메인 CRM 대시보드, 전체 수익현황, 주식 보유현황·수익률, 업무 원본 링크 |
+| `partial` (5) | 뷰티·리빙 블로그 자동화, 2027 만다라트, 실행 로드맵·KPI, AI Learning Hub, 건물별 성과 |
+| `error` / `not_connected` | 0 / 0 (설정은 5개 시트 모두 갖춰진 상태에서 실행) |
+
+브리지 결과: `dataStatus: PARTIAL` · Office 푸시 `accepted: true`(`stage: apply`, `compatibility: adapter`, `attempts: 1`).
+즉 **읽은 값이 계약을 통과해 Office 스냅샷으로 실제 적용되는 것까지 확인**했습니다.
+
+---
+
+## 1. 브랜치·커밋·재사용
+
+| 항목 | 값 |
+| --- | --- |
+| 브랜치 | `feature/village-real-data-connection` (기준 `origin/feature/village-final-integration` `5c146d3`) |
+| 새 코드 | `integration/real-data/**`, `scripts/real-data/collect.mjs`, `tests/real-data/**` |
+| 수정한 기존 파일 | `.gitignore`(산출물 무시), `integration/scripts/run-tests.mjs`(테스트 목록에 5파일 추가) |
+| 수정하지 않은 것 | `contracts/shared-contract.mjs` · `modules/data/*` · `modules/office/*` · `integration/contract/mapping.mjs` · `integration/investment-center/*` · `integration/functional-upgrade/*` |
+
+재사용(무수정):
+
+- `modules/data/blog.mjs` `normalizeBlogAccount` — 블로그
+- `modules/data/crm.mjs` `normalizeLinks`·`normalizeSales`·`aggregateSales` — CRM
+- `modules/data/revenue.mjs` `buildRevenueReport` — 수익(2027 원장 + 2026 기록)
+- `modules/data/mandalart.mjs`·`kpi.mjs`·`learning.mjs` — 계약 기준 참조(값 없음)
+- `integration/investment-center/schema.mjs` `parseSheet` — `주식수익률` 탭 4블록 파서
+- `modules/data/village-bridge.mjs` → `modules/data/office-link.mjs` → `modules/office/data-bridge.mjs` — 스냅샷·푸시
+- 건물·직원·목표·버킷 ID는 `integration/contract/mapping.mjs`와 계약 그대로(`life`→`lifehouse` 별칭 포함)
+
+---
+
+## 2. 연결 완료 (실제 조회 검증)
+
+값은 전부 **원본이 준 그대로**입니다. 개수는 2026-12-02 수집 회차 기준이며, 금액·제목은 옮기지 않았습니다.
+
+| # | 대상 | 계약 소스 | 상태 | 검증한 것 | 원본 최신 시각 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 구글 캘린더·통합 일정 | — (계약 지표 없음) | `connected` | 7일 창 이벤트 10건 · 일정 있는 날 6일 · 종일 4건 · 시간 배정 3,270분 | 수집 시각 |
+| 2 | 메인 CRM 대시보드 | `crm` | `connected` | 두 계정 판매 실적 원본 정규화 · 활성 제품 179개 · 직접 실적 순수량 359 | 2026-12-01 04:18Z |
+| 4 | 전체 수익현황 | `revenue` | `connected` | 2026 기록 132레코드 정규화 · 2027 원장 헤더 위치(130행) 일치 · **2027 거래 0건**(첫 거래 없음) | 2026-12-02 06:25Z |
+| 8 | 주식 보유현황·수익률 | `investment` | `connected` | `주식수익률` 6블록 파서 통과 · 보유 9종목 · 수량 미기입 2행은 `QUANTITY_MISSING`으로 남김 | 2026-12-02 06:25Z |
+| 9 | 업무 원본 링크 | — (계약 지표 없음) | `connected` | 드라이브 폴더·노션 페이지·GitHub 저장소·시트 4/4 읽기 가능 | 수집 시각 |
+
+- CRM은 `[메인] CRM 대시보드`가 **IMPORTRANGE 파생 뷰**임을 확인(B6)하고, 링크 원장은 계정별 블로그 시트의
+  `CRM링크`에서 읽었습니다. 대시보드 탭에는 `CRM링크`가 없어 초기 구현이 `HEADER_MISMATCH`로 실패했습니다.
+- 실제 `CRM링크` 헤더가 `수동확정\n키워드`처럼 **줄바꿈을 포함**해 모듈의 `수동확정 키워드`와 불일치(B1).
+  모듈을 고치지 않고 어댑터에서 헤더 공백만 접었습니다.
+- 판매 실적은 `실적 유형`(L열)까지 읽어야 직접/간접이 갈립니다(B3). 처음엔 K열까지만 읽어 구분이 사라졌습니다.
+
+---
+
+## 3. 미연결·부분 연결 (사유)
+
+| # | 대상 | 상태 | 사유(고정 코드) | 확인된 사실 |
+| --- | --- | --- | --- | --- |
+| 3 | 뷰티·리빙 블로그 자동화 | `partial` | `PARTIAL_TABS` / `RATE_LIMITED` | 리빙 시트 `콘텐츠관리` 정규화 완료(57행, 발행완료 14) · 뷰티 시트는 헤더·행 수(205행)까지 확인했으나 반복 검증으로 **Sheets 무료 쿼터(429) 소진** → 정규화 실행만 미완 |
+| 5 | 2027 만다라트 | `partial` | `CONTRACT_FIELDS_MISSING` | 8영역·55목표 항목·빈 칸 9(의도적 미정)·핵심(●) 21 확인. 단 **DATA-06 계약 필수 필드(목표값·단위·판정기준·수식·버킷 링크·기한·담당)가 시트에 없음** → 브리지에 넣지 않고 `not_connected` 유지 |
+| 6 | 실행 로드맵·KPI | `partial` | `CONTRACT_FIELDS_MISSING` | 로드맵 55행(상태 분포 확인) · KPI 정의 32건 확인. **DATA-07 계획 레코드 계약(계획 ID·기간 유형·목표 ID)과 표 구조가 다름** → 값 없이 구조만 검증 |
+| 7 | AI Learning Hub | `partial` | `PRIVATE_TRANSPORT_PENDING` | 허브 저장소 읽기 가능(비공개, `pushedAt` 확인). **학습 세션·독서 기록 원천이 아직 없음** → `learning` 소스는 `not_connected` 유지 |
+| 10 | 건물별 실제 업무·성과 | `partial` | `OK` | 10개 건물 중 `revenue`만 `connected`, 나머지는 소스가 `partial`/미연결이라 건물도 그 상태 그대로. 새 지표를 만들지 않음 |
+
+브리지 소스 상태(이번 회차): `crm`·`revenue` connected · `blog` manual(부분 수집) · `mandalart`·`kpi`·`learning` not_connected · `investment` not_connected(계약상 고정).
+
+### 주식(투자)이 connected인데 브리지에서는 not_connected인 이유
+
+`village-bridge.mjs`의 `investment` 소스는 `readOnly:true, trading:false, status:'not_connected'` 로 **코드에 고정**돼 있습니다.
+수집기는 `주식수익률` 탭을 읽어 9종목을 검증했지만, 계약을 고치지 않고 화면에 붙이면 계약 위반이므로
+**읽기 결과는 연결 보고서에만** 남기고 브리지 상태는 그대로 두었습니다. 화면 표시는 계약 확장 승인 뒤에 가능합니다.
+
+---
+
+## 4. 승인 요청 목록
+
+| # | 요청 | 왜 필요한가 | 없으면 |
+| --- | --- | --- | --- |
+| A1 | 2027 만다라트 64목표의 **계약 필드 확정**(목표값·단위·판정기준·수식·버킷 40 링크·기한·담당) | 시트에 목표 문장만 있고 값·판정 필드가 없음. 추정으로 채우면 가짜 값 | 생활/본사 건물 목표 데이터 없음(현재 `not_connected`) |
+| A2 | 2027 KPI·로드맵 시트를 **DATA-07 계획 레코드**로 옮기는 방식 결정(시트에 계획 ID 열 추가 또는 어댑터 측 매핑 규칙 승인) | 표 구조가 계약과 다름 | 회의센터·본사 계획/알림 없음 |
+| A3 | **학습 세션·독서 기록 원천** 지정(어디에 무엇을 기록할지) | 원천 자체가 없음 | 러닝센터 지표 없음 |
+| A4 | **투자 소스 계약 확장**(`investment` 를 읽기 전용 실적으로 허용) | 브리지가 `not_connected` 고정 | 주식연구소 화면에 실데이터 표시 불가 |
+| A5 | **Apps Script 웹앱 배포·RTDB `/private` 규칙 반영**(비공개 전송 경로 개통) | 브리지·스냅샷은 로컬에서만 검증됨. 화면 전송은 인증 경로 필요 | 화면에는 계속 `not_connected`/데모만 |
+| A6 | 블로그 **생활건강 계정**을 DATA-03 계정으로 추가할지 | 리빙 시트 `콘텐츠관리`에 `생활건강` 행이 섞여 있어 현재는 제외(B2) | 생활건강 발행 실적이 집계에서 빠짐 |
+| A7 | Sheets 읽기 **쿼터 운영안**(수집 주기·호출 간격) | 이번 회차에 반복 검증으로 429 소진. 정기 수집은 간격·시간대 합의 필요 | 뷰티 시트 정규화가 회차마다 실패할 수 있음 |
+
+승인 없이 이미 가능한 것: 위 5개 `connected` 대상의 **읽기 전용 수집·검증**(현재 구현), `--print` 상태 확인,
+로컬 스냅샷 생성. 승인 없이 하지 않은 것: 배포, 규칙 변경, RTDB 쓰기, 공유 설정 변경, 원본 수정.
+
+---
+
+## 5. 실행·검증 명령
+
+```bash
+node scripts/real-data/collect.mjs --print          # 10개 상태 요약(값 없음)
+node tests/real-data/catalog.test.mjs               # 14 그룹
+node tests/real-data/provider.test.mjs              # 13 그룹 (쓰기 명령 거부·429 재시도 포함)
+node tests/real-data/readers.test.mjs               # 17 그룹
+node tests/real-data/collect.test.mjs               # 10 그룹
+node tests/real-data/privacy.test.mjs               # 7 그룹
+node integration/scripts/run-tests.mjs              # 통합 전체(57파일) — 실패 6건은 기준 브랜치에서도 동일
+```
+
+`run-tests.mjs` 결과: **57파일 중 51 통과 / 6 실패**. 6건은 이번 브랜치가 아니라
+`origin/feature/village-final-integration`(`5c146d3`)에서도 **똑같이 실패**하는 기존 항목입니다
+(`ceo-workspace`·`village-live-contract`·`village-rc1-chat`·`chat`·`directives`·`message-security/execution-path`).
+
+---
+
+## 6. 이번 회차에 하지 않은 것
+
+- 원본 시트·노션·캘린더·드라이브 **수정 0건**, 공유 설정 변경 0건
+- Apps Script **배포 0건**, RTDB `/officeData`·`/private` **쓰기 0건**, Firebase 규칙 변경 0건
+- `main`·타 브랜치 병합·푸시 0건 (내 브랜치만 푸시)
+- 유료 API·신규 계정·추가 비용 0원
