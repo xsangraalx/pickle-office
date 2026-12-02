@@ -313,6 +313,19 @@
       log.appendChild(a); log.appendChild(b);
       decorate();
       out.buttons = log.querySelectorAll('.vd-copy').length;
+      /* 앱이 5초마다 로그를 다시 그리므로, 주입한 표본의 추출 결과는 지금 즉시 잰다 */
+      var aText = messageText(a.querySelector('.vd-bubble'));
+      out.aText = aText;
+      out.lineBreaks = aText.split('\n').length;
+      out.linkKept = aText.indexOf('https://example.com/a') > -1;
+      out.copyButtonsInMeta = log.querySelectorAll('.vd-meta .vd-copy').length === 2;
+      out.hoverRule = (function () {
+        try {
+          return Array.prototype.some.call(document.styleSheets, function (sheet) {
+            try { return Array.prototype.some.call(sheet.cssRules, function (rule) { return String(rule.selectorText || '').indexOf('.vd-bubble:hover .vd-copy') > -1; }); } catch (e) { return false; }
+          });
+        } catch (e) { return false; }
+      })();
       var target = log.querySelectorAll('[data-copytest="1"]')[1];
       var bubble = target.querySelector('.vd-bubble');
       var r = bubble.getBoundingClientRect();
@@ -346,10 +359,8 @@
       }).then(function () {
         out.buttonClickText = window.PAV_CHAT_COPY.last();
         out.buttonClick = out.buttonClickText.indexOf('곰뎅 14:05') === 0;
-        out.lineBreaks = window.PAV_CHAT_COPY.textOf(log.querySelector('[data-copytest="1"] .vd-bubble')).split('\n').length;
-        out.linkKept = out.buttonClickText.indexOf('https://example.com/a') > -1;
-        out.copyButtonsInMeta = !!log.querySelector('.vd-meta .vd-copy');
-        out.ok = out.buttons === 2 && out.longPress && out.scrollCancel && out.buttonClick;
+        out.ok = out.buttons === 2 && out.longPress && out.scrollCancel && out.buttonClick &&
+          out.lineBreaks === 4 && out.linkKept && out.copyButtonsInMeta && out.hoverRule; // 4줄 = 이름·시각 + 본문 3줄
         log.querySelectorAll('[data-copytest="1"]').forEach(function (n) { n.remove(); });
         done(out);
       }).catch(function (error) { done({ ok: false, reason: String(error && error.stack || error) }); });
