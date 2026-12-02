@@ -185,3 +185,28 @@
   .ws-d { width: 52px; }
   .ws-ev .chi { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 }
+
+/* ---------- VILLAGE-V1.2-P 1·2 — SNS 대시보드 · 수익 연/월 선택 ---------- */
+.sns-section { margin-top: 10px; }
+.sns-section:first-of-type { margin-top: 0; }
+.kw-row { display: grid; grid-template-columns: minmax(0,1.6fr) 70px 52px 46px 62px; gap: 6px; align-items: center;
+  padding: 5px 7px; border: 1px solid var(--line2); border-radius: 8px; background: #FFFDF8; margin-top: 4px; font-size: 10.5px; }
+.kw-row.is-warn { border-color: #E4C0B4; background: #FFF6F2; }
+.kw-name { font-weight: 800; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kw-name small { display: block; font-weight: 700; color: var(--ink4); font-size: 9px; }
+.kw-acct, .kw-date { font-weight: 700; color: var(--ink4); font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kw-rank { font-weight: 800; color: var(--ink); }
+.kw-delta .up { color: #3F7A46; font-weight: 800; }
+.kw-delta .down { color: #B4553F; font-weight: 800; }
+.kw-delta .flat { color: var(--ink4); font-weight: 800; }
+.sns-ranks { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.sns-ranks .sk { font-size: 9.5px; font-weight: 800; color: var(--ink4); }
+.kw-mini { font-size: 9px; font-weight: 700; color: var(--ink3); border: 1px solid var(--line2); border-radius: 6px; padding: 1px 4px; background: #FFFDF7; }
+.sns-row .src { font-size: 9px; font-weight: 800; color: var(--sage); text-decoration: none; border: 1px solid var(--line2); border-radius: 6px; padding: 1px 5px; }
+.rev-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 2px; }
+.rev-pick label { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; font-weight: 800; color: var(--ink4); }
+.rev-pick select { font: 700 10.5px/1.2 Pretendard, system-ui, sans-serif; color: var(--ink); background: #FFFDF8;
+  border: 1px solid var(--line2); border-radius: 7px; padding: 3px 6px; }
+.rev-basis { font-size: 9px; font-weight: 800; color: var(--ink4); border: 1px solid var(--line2); border-radius: 6px; padding: 1px 5px; }
+.kw-summary { margin-top: 6px; font-size: 10px; font-weight: 800; color: var(--ink3); background: #FFFDF8; border: 1px dashed var(--line2); border-radius: 8px; padding: 5px 7px; }
+.kw-summary b { color: var(--ink); }
