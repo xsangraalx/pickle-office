@@ -86,8 +86,8 @@ a138ac584f70444c9f52b177368b7605e5e7a6063493f1f22b1b5a7c38098d4b  ./js/village-a
 51d07d2c3f08e03015bc17374a561d78dee7c929a56be1f6d67c8f5a1b8a69cd  ./js/village-chat-copy.js
 2c24cbbbc5134796c9f0a46462b466bcd68ce0e455c0810002908a8e5733d453  ./js/village-directive-status.mjs
 4118a6613b7ecca60c03018c83d3c595d74630b0e14de280f03f88892af8663c  ./js/village-final.css
-97aaa77182e1fe67f48fea0881795cbf46be1a8cfd2c3c6296d3e72f7db99685  ./js/village-final.js
-ad255734352771b248e96328015d8442a4c505c274ab5c06da6035329976dd7e  ./js/village-final.src.js
+291e819af609333f1d03fcf438e0838b65d994f293dbef716705ad635efb8cd9  ./js/village-final.js
+4379e9c65bde5e8f9551ede739c295e2c522c21354a46e7caa222eebd3b82151  ./js/village-final.src.js
 51f6d11b78ae1a133a6397b7f78f550516de6482eb45d7b1476817326b85e7fa  ./js/village-firebase-config.mjs
 b9dadce66ff7800d305147b3e78ee6b68801a3bb235020bbd48f09a92eda5c62  ./js/village-integration.js
 541bf6db94825ab6e331e0ec3f856c9dd4dabf3763424768a671ed80b05eb076  ./js/village-integration.src.js
@@ -95,4 +95,5 @@ be34b7adcc93bb9f88e9fc328502f46af7f714cb19aa18590bc1b97c060eec3a  ./js/village-o
 ebc54d8d2bc3becf0f3e31d9df703c29a468971018324ce29f253a12c09712b9  ./js/village-p08.css
 846b104c48592f8b74d4aa276d1ffba1828c4f0b437156ab1fc59be2b9725ad0  ./js/village-p11.css
 ab1d3bc3764b1b02ec4c36bb0a8c0bc4d38ec889f5115fd43b36659a1a410e85  ./modules/data/mandalart.mjs
-b7b3d2c7829941593f01a1812d68e01be959f5772bd696c4aaa2255f5c31de15  ./village-s0.html
+f45347a881285908f2cfbdac70f02384dcee4c4dbede9f5ffc9dded4ece295db  ./modules/p1/p1.css
+208da08225cc3b317ca8910419034dc96de15a34dbed36a4c01dcce35e146c85  ./village-s0.html

@@ -62,6 +62,9 @@ import {
   canTransition,
   validateMessage
 } from '../integration/live-readiness/contract.mjs';
+/* VILLAGE-V1.2-P1 — 확장 모듈. 기존 건물 패널·하단 4메뉴 안쪽에만 붙는다(새 건물 없음). */
+import { bootstrapP1 } from '../modules/p1/bootstrap.mjs';
+import { sectionsFor } from '../modules/p1/index.mjs';
 
 /**
  * FINAL-K02 — 라이브 계약(FINAL-K01)을 화면 실행 경로에 붙인 판.
@@ -1613,14 +1616,176 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
     return room.sendTo(staffId, text, { attachments: prepared.items });
   }
 
-  /* 로그인 세션이 생기면 비공개 데이터를 한 번 읽어 본다(소유자 아니면 그대로 미연동). */
-  if (typeof win.setTimeout === 'function') win.setTimeout(() => { loadPrivateData().catch(() => {}); }, 1200);
+  /* --- VILLAGE-V1.2-P1 — 기존 건물 패널·하단 4메뉴 안쪽에 확장 모듈을 붙인다. ---------------
+     새 건물·새 대시보드를 만들지 않는다. `bootstrapP1()` 이 돌려주는 어댑터 하나를, 지금 열려 있는
+     화면(건물 패널 → 직원 현황 → SNS → Life Planner → CEO 브리핑) 안쪽으로 옮겨 붙인다.
+     - `/private` 는 소유자로 확인된 세션에서만 읽는다. 401·미로그인은 그대로 `미연동`(0·빈값 대체 없음).
+     - 원본 만다라트 JSON 은 화면에만 그리고 저장·전송하지 않는다.
+     - 업무지시는 초안까지만(기존 지시 창의 입력창에 채움) — 전송은 사용자가 누를 때만. */
+  const p1 = { status: 'idle', view: null, adapter: null, mandalart: null, connection: null, surface: null, error: null };
+
+  function p1Owner() {
+    const principal = readPrincipal(win);
+    return Boolean(principal.authenticated && principal.ownerMode === 'owner_verified');
+  }
+
+  async function initP1() {
+    if (!doc || typeof doc.createElement !== 'function') return p1;
+    if (p1.status === 'loading') return p1;
+    p1.status = 'loading';
+    try {
+      const owner = p1Owner();
+      const readMandalart = owner
+        ? async (path) => {
+          const out = await privateReader.read(path || PRIVATE_PATHS.mandalart);
+          return out && out.status === 'ok' ? out.data : null;
+        }
+        : null;
+      const boot = await bootstrapP1({
+        document: doc,
+        window: win,
+        owner,
+        readMandalart,
+        context: { now: Date.now(), owner },
+        dataset: {},
+        surfaceKind: 'building',
+        surfaceId: 'hq'
+      });
+      p1.view = boot.view;
+      p1.adapter = boot.adapter;
+      p1.mandalart = boot.mandalart;
+      p1.connection = boot.connection;
+      p1.error = null;
+      p1.status = boot.mandalart && boot.mandalart.status === 'read_only' ? 'ready' : 'not_connected';
+      if (p1.adapter && p1.adapter.root && typeof p1.adapter.root.addEventListener === 'function') {
+        /* 탭·검색·지시 초안 클릭은 어댑터가 처리한다(전송 없음). */
+        p1.adapter.root.addEventListener('click', (event) => { p1.adapter.handleClick(event); });
+      }
+      scheduleP1Sync();
+    } catch (error) {
+      p1.error = String((error && error.message) || error);
+      p1.status = 'error';
+    }
+    return p1;
+  }
+
+  function p1Visible(element) {
+    if (!element) return false;
+    if (typeof element.checkVisibility === 'function') {
+      try { return element.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true }); } catch (error) { /* 아래로 */ }
+    }
+    return typeof element.getClientRects === 'function' ? element.getClientRects().length > 0 : true;
+  }
+
+  /** 지금 열린 화면 중 P1 섹션이 있는 곳 — 위에 뜬 것부터(겹치면 패널이 이긴다). */
+  function p1Candidates() {
+    const list = [];
+    const push = (kind, id, container) => {
+      if (!container || !p1Visible(container)) return;
+      if (sectionsFor(kind, id).length === 0) return;
+      list.push({ kind, id, container });
+    };
+    let buildingId = null;
+    try {
+      const state = upgrade.state();
+      const top = state && state.open ? state.top : null;
+      if (top && top.kind === 'building') buildingId = top.id;
+    } catch (error) { buildingId = null; }
+    if (buildingId) push('building', buildingId, doc.querySelector('#village-functional-panel [data-vfu-scroll]'));
+    const staffBody = doc.getElementById('staffBody');
+    if (staffBody && staffBody.hidden !== true) push('dock', 'staff', staffBody);
+    const snsBoard = doc.getElementById('snsBoard');
+    const snsBody = doc.getElementById('snsBody');
+    if (snsBody && (!snsBoard || snsBoard.hidden !== true)) push('dock', 'sns', snsBody);
+    const plannerBody = doc.querySelector('#planner .pl-body');
+    const plannerTab = doc.querySelector('#planner [data-pltab].is-on');
+    if (plannerBody && plannerTab && plannerTab.getAttribute('data-pltab') === 'life') push('dock', 'life', plannerBody);
+    const brief = doc.getElementById('tab-brief');
+    if (brief && brief.hidden !== true) push('dock', 'brief', brief);
+    return list;
+  }
+
+  /** 어댑터 하나를 지금 열린 화면 안쪽으로 옮겨 붙인다(패널이 다시 그려지면 다시 붙는다). */
+  function syncP1() {
+    if (!p1.adapter || !p1.adapter.root) return null;
+    const target = p1Candidates()[0] ?? null;
+    if (!target) return null;
+    if (!p1.surface || p1.surface.kind !== target.kind || p1.surface.id !== target.id) {
+      p1.adapter.setSurface(target.kind, target.id);
+      p1.surface = { kind: target.kind, id: target.id };
+    }
+    if (p1.adapter.root.parentNode !== target.container) {
+      if (typeof target.container.appendChild === 'function') target.container.appendChild(p1.adapter.root);
+      /* 화면이 곧 한 번 더 그려지는 경우가 있어(비동기 모듈 로드), 한 박자 뒤 다시 맞춘다. */
+      if (typeof win.setTimeout === 'function') win.setTimeout(() => { p1SyncQueued = false; syncP1(); }, 150);
+    }
+    return { kind: target.kind, id: target.id, mounted: p1.adapter.root.parentNode === target.container };
+  }
+
+  let p1SyncQueued = false;
+  function scheduleP1Sync() {
+    if (p1SyncQueued) return;
+    p1SyncQueued = true;
+    /* 마이크로태스크로 미룬다 — rAF 는 백그라운드·헤드리스에서 멈출 수 있다. */
+    const run = () => { p1SyncQueued = false; syncP1(); };
+    if (typeof win.queueMicrotask === 'function') win.queueMicrotask(run);
+    else if (win.Promise && typeof win.Promise.resolve === 'function') win.Promise.resolve().then(run);
+    else if (typeof win.setTimeout === 'function') win.setTimeout(run, 0);
+    else run();
+  }
+
+  /* 패널·보드가 innerHTML 로 다시 그려져도 P1 루트가 사라진 채 남지 않게 한다.
+     속성(hidden·class)만 바뀌는 탭 전환은 childList 로 안 잡히므로 attributes 도 본다. */
+  if (typeof win.MutationObserver === 'function' && doc.body) {
+    try {
+      new win.MutationObserver(() => scheduleP1Sync()).observe(doc.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'class', 'style', 'aria-selected']
+      });
+    } catch (error) { /* 관측 실패해도 아래 클릭으로 다시 붙인다 */ }
+  }
+  /* 바닥 메뉴·탭 클릭은 같은 순간에 화면이 바뀌므로, 다음 프레임에 한 번 더 맞춘다. */
+  doc.addEventListener('click', () => scheduleP1Sync(), true);
+  doc.addEventListener('pav:building-select', () => scheduleP1Sync());
+  doc.addEventListener('pav:staff-board', () => scheduleP1Sync());
+  doc.addEventListener('pav:ops-updated', () => scheduleP1Sync());
+
+  /* 로그인 세션이 생기면 비공개 데이터를 한 번 읽어 본다(소유자 아니면 그대로 미연동).
+     이어서 P1 을 붙인다 — 로그인이 늦게 끝나는 경우에만 몇 번 다시 확인한다(요청은 소유자일 때만). */
+  let p1AuthRetries = 0;
+  function p1AfterInit() {
+    if (p1Owner() || p1.status === 'ready' || p1.status === 'loading' || p1.status === 'error' || p1AuthRetries >= 4) return;
+    p1AuthRetries += 1;
+    if (typeof win.setTimeout === 'function') win.setTimeout(() => { initP1().catch(() => {}).then(p1AfterInit); }, 6000);
+  }
+  if (typeof win.setTimeout === 'function') {
+    win.setTimeout(() => {
+      loadPrivateData().catch(() => {}).then(() => initP1().catch(() => {})).then(p1AfterInit);
+    }, 1200);
+  }
 
   /* 건물·직원 패널의 '지시' 버튼(꼬미 기능 업그레이드 패널) → 기존 실시간 지시 대상을 채우고 창을 연다.
      대상은 패널이 보낸 계약 ID 를 그대로 쓴다(resolveTarget 이 sceneId·contractId 둘 다 받는다). */
   doc.addEventListener('pav:directive', (event) => {
     const target = event && event.detail ? event.detail : null;
     if (!target) return;
+    /* VILLAGE-V1.2-P1 — 학습센터의 '업무지시 초안'은 **초안만** 넘긴다(전송 없음).
+       기존 지시 창을 열고 입력창에 문장을 채워, 사용자가 확인해 누를 때만 나간다. */
+    if (target.dispatch === 'draft') {
+      const staffDock = doc.querySelector('[data-dock="staff"]');
+      if (staffDock && typeof staffDock.click === 'function') staffDock.click();
+      if (chat && typeof chat.setTab === 'function') { chat.setTab('chat'); chat.render(); }
+      win.setTimeout(() => {
+        const input = doc.querySelector('#sbChat [data-vd="input"]');
+        if (!input) return;
+        input.value = String(target.text || '');
+        try { input.dispatchEvent(new win.Event('input', { bubbles: true })); } catch (error) { /* 이벤트 실패해도 값은 들어감 */ }
+        if (typeof input.focus === 'function') input.focus();
+      }, 60);
+      return;
+    }
     /* 지시 창을 먼저 열고(열린 때 대상이 초기화된다) 기존 `pav:staff-board` 경로로 대상을 지정한다. */
     const spec = target.kind === 'department' && Array.isArray(target.departments) && target.departments.length
       ? 'dept:' + target.departments[0]
@@ -1847,6 +2012,17 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
       return { ...snapshot, label: Object.fromEntries(Object.entries(snapshot.byStaff).map(([id, entry]) => [id, availabilityLabel(entry)])) };
     },
     privateData: { load: loadPrivateData, reader: privateReader, state: () => ops },
+    /* VILLAGE-V1.2-P1 — 확장 모듈 상태. 원본 JSON 은 돌려주지 않고 화면 뷰·연결 상태만 노출한다. */
+    p1: Object.freeze({
+      status: () => p1.status,
+      view: () => p1.view,
+      mandalart: () => p1.mandalart,
+      connection: () => p1.connection,
+      surface: () => p1.surface,
+      error: () => p1.error,
+      sync: () => syncP1(),
+      refresh: () => initP1()
+    }),
     mandalart: () => (ops.mandalart ? mandalartDatasetFromPrivate(ops.mandalart, { year: ops.mandalart.year || 2027 }) : null),
     sns: () => ops.view.sns,
     badge: () => {
