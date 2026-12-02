@@ -51,3 +51,27 @@
 
 검증(2026-12-02): `node tests/daily-ops/daily-ops.test.mjs` · `privacy.test.mjs` PASS, `run-tests.mjs --all` 95파일 exit 0, 프라이버시 스캔 0건. 실시트 대조에서 뷰티·리빙 상태 미확인 0건, 다원 `예약완료` 12건이 `scheduled`로, `11/24(화)` 형식 마감일 복구 2건을 확인했습니다.
 - 교육 CRM 이미지/검수 열(14·16~19열)은 감사 시트 원본이 이 저장소에 없어 **열 위치가 실측되지 않았습니다**. 스픽 시트 사본으로 한 번 확인이 필요합니다.
+
+---
+
+## 5. FINAL-K05 통합 일정 고도화 · 키즈노트 · 감시 백업 (2026-12-02)
+
+1. **통합 일정 10종 유형 분류 (`schema.mjs` · `adapters.mjs` · `briefing.mjs`)**
+   - `[방문]`, `[꼬미]`, `[곰뎅]`, `[핏챌린저]`, `[기자단]`, `[공구]`, `[대행]`, `[정산]`, `[개인]`, `[유치원]` 공통 메타(`categoryKey`, `categoryTag`, `badge`, `ownerAgent`, `displayTitle`)를 통합 일정(`mergeUnifiedSchedule`), 마감센터(`buildDeadlineItems`), CEO 브리핑(`buildCeoBriefing`)에 동일 적용.
+   - `classifyScheduleCategory()`는 원본 출처·캠페인 유형·채널·캘린더 계정·명시적 접두사만 근거로 분류하며, 확인 불가 시 `unconfirmed`(`categoryTag: null`)로 남겨 임의 추정을 차단.
+2. **키즈노트 전담 관리 (`integration/daily-ops/kidsnote.mjs`)**
+   - 공지 유형(`school`/`class`), 게시일, 행사일, 마감일, 준비물, 제출물, 신청서, 학부모 확인 필요 여부, 긴급 여부, 수정/취소 상태를 정규화.
+   - 일정이 있는 공지는 통합 일정에 `[유치원]`으로 병합(기존 캘린더와 중복 제거), 날짜 없는 일반 공지는 CEO 브리핑 `kindergartenNotices`로 분리.
+   - 자녀 개인정보·사진·상세 공지 원문은 공개 저장소에 저장하지 않고 정규화 단계에서도 차단.
+3. **직원 응답 감시 1차 백업 (`integration/daily-ops/watch-backup.mjs`)**
+   - 뭉치 감시 중단 시 1차 백업 인계, 뭉치 본인 무응답 포함 5분 초과 시 `delayed`, 실제 토큰 소진 확인 시에만 `token_exhausted`, `alreadyAlertedIds`로 중복 알림 방지, 뭉치 복귀 시 정상화.
+
+---
+
+## 6. VILLAGE-V1.1-K SNS · 체험단 · 수익 · 만다라트 · 감시 2차 인계 (2026-12-02)
+
+1. **SNS 3계정 독립 관리 (`integration/daily-ops/sns.mjs`)**: `mirca1004`(솔직한꼬미)·`xsangraalx`(매력녀곰뎅)·`tatu1545`(핏챌린저) 분리, 블스피 실측/마지막 확인값만 표시, 중복 수집 차단.
+2. **체험단 정렬·필터 (`adapters.mjs`)**: `filterAndSortCampaigns()`로 완료 건 기본 숨김, 마감일 순 정렬, 원본 링크 제공.
+3. **수익관리센터 (`integration/daily-ops/revenue.mjs`)**: 원화 정수(`KRW`) 기준 목표/달성/남은금액/예상·확정·실입금/근로·사업·투자수익 정규화(원본 시트·수식 미변경).
+4. **만다라트 지원 (`integration/daily-ops/mandalart-support.mjs`)**: 8대 영역·64목표·40버킷리스트 구조 유지, 비공개 JSON 부재 시 `unconfirmed` 표기.
+5. **감시 2차 인계 (`watch-backup.mjs`)**: 뭉치 → 꼬미 → 포로리(`escalateToPorori`) 2차 백업 체인 반영.

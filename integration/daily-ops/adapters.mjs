@@ -6,9 +6,12 @@ import {
   CAMPAIGN_TYPES,
   CONTENT_CHANNELS,
   CONTENT_STATUSES,
+  SCHEDULE_CATEGORIES,
   buildDedupKey,
   buildDedupTokens,
   classifyScheduleBucket,
+  classifyScheduleCategory,
+  formatCategoryTitle,
   normalizeDate,
 } from './schema.mjs';
 
@@ -61,12 +64,23 @@ export function normalizeCampaignItems(items = []) {
     const publishedDate = normalizeDate(item.publishedDate);
     const submittedDate = normalizeDate(item.submittedDate);
     const completed = Boolean(item.completed || item.cancelled || submittedDate || publishedDate);
+    const cat = classifyScheduleCategory({
+      campaignType: type,
+      channel: item.channel,
+      title: item.title,
+    });
 
     return {
       id: item.id || `${type}-${idx + 1}`,
       type,
       channel: item.channel || 'unconfirmed',
       title: item.title || '미확인',
+      displayTitle: formatCategoryTitle(item.title || '미확인', cat.tag),
+      categoryKey: cat.key,
+      categoryTag: cat.tag,
+      categoryLabel: cat.label,
+      badge: cat.tag,
+      ownerAgent: cat.ownerAgent,
       platform: item.platform || 'unconfirmed',
       dueDate,
       visitDate,
@@ -137,6 +151,7 @@ export function mergeUnifiedSchedule({
   calendarEvents = [],
   campaigns = [],
   contents = [],
+  kidsnoteNotices = [],
   baseDate,
 }) {
   const merged = new Map();
@@ -157,11 +172,34 @@ export function mergeUnifiedSchedule({
     return (done.length ? done[0] : candidates[0])[0];
   };
 
+  const applyCategory = (item, metaHint = {}) => {
+    const cat = classifyScheduleCategory({
+      sources: item.sources,
+      campaignType: metaHint.campaignType,
+      contentChannel: metaHint.contentChannel,
+      channel: metaHint.channel,
+      calendarAccount: metaHint.calendarAccount,
+      title: item.title,
+    });
+    if (
+      !item.categoryKey ||
+      item.categoryKey === SCHEDULE_CATEGORIES.UNCONFIRMED ||
+      (item.categoryKey === SCHEDULE_CATEGORIES.PERSONAL && cat.key !== SCHEDULE_CATEGORIES.UNCONFIRMED)
+    ) {
+      item.categoryKey = cat.key;
+      item.categoryTag = cat.tag;
+      item.categoryLabel = cat.label;
+      item.badge = cat.tag;
+      item.ownerAgent = cat.ownerAgent;
+      item.displayTitle = formatCategoryTitle(item.title, cat.tag);
+    }
+  };
+
   const upsert = (entry) => {
     let key = buildDedupKey(entry.date, entry.title);
     if (!merged.has(key)) key = findSubjectMatch(normalizeDate(entry.date), entry.title) || key;
     if (!merged.has(key)) {
-      merged.set(key, {
+      const item = {
         dedupKey: key,
         title: entry.title,
         date: normalizeDate(entry.date),
@@ -177,7 +215,9 @@ export function mergeUnifiedSchedule({
           held: Boolean(entry.held),
           baseDate,
         }),
-      });
+      };
+      applyCategory(item, entry.metaHint);
+      merged.set(key, item);
       return;
     }
     const prev = merged.get(key);
@@ -193,7 +233,22 @@ export function mergeUnifiedSchedule({
       held: prev.held,
       baseDate,
     });
+    applyCategory(prev, entry.metaHint);
   };
+
+  for (const kn of kidsnoteNotices) {
+    const targetDate = kn.eventDate || kn.dueDate || kn.scheduleDate;
+    if (!targetDate) continue;
+    upsert({
+      title: kn.title,
+      date: targetDate,
+      completed: Boolean(kn.completed),
+      held: kn.status === 'canceled',
+      source: 'kidsnote',
+      ref: kn.id,
+      metaHint: { source: 'kidsnote' },
+    });
+  }
 
   for (const ev of calendarEvents) {
     const date = normalizeDate(ev.date || ev.start?.date || ev.start?.dateTime);
@@ -209,13 +264,15 @@ export function mergeUnifiedSchedule({
     } else if (ev.end?.dateTime) {
       endDate = normalizeDate(ev.end.dateTime);
     }
+    const account = ev.account || 'primary';
     upsert({
       title: ev.summary || ev.title || '일정',
       date,
       endDate,
       completed: Boolean(ev.completed),
-      source: `calendar:${ev.account || 'primary'}`,
+      source: `calendar:${account}`,
       ref: ev.id || null,
+      metaHint: { calendarAccount: account },
     });
   }
 
@@ -229,6 +286,7 @@ export function mergeUnifiedSchedule({
       held: Boolean(c.cancelled),
       source: `campaign:${c.type}`,
       ref: c.id,
+      metaHint: { campaignType: c.type, channel: c.channel },
     });
   }
 
@@ -242,10 +300,71 @@ export function mergeUnifiedSchedule({
       held: ct.status === CONTENT_STATUSES.HOLD,
       source: `content:${ct.channel}`,
       ref: ct.manuscriptId || ct.id,
+      metaHint: { contentChannel: ct.channel },
     });
   }
 
   return Array.from(merged.values());
+}
+
+/**
+ * 마감센터 항목 생성 (통합 일정·CEO 브리핑과 동일한 10종 분류 기준 적용)
+ */
+export function buildDeadlineItems({ campaigns = [], kidsnoteNotices = [] } = {}) {
+  const out = [];
+  for (const c of campaigns) {
+    const due = c.dueDate || c.visitDate;
+    if (!due) continue;
+    out.push({
+      id: c.id,
+      title: c.title,
+      displayTitle: c.displayTitle || formatCategoryTitle(c.title, c.categoryTag),
+      due,
+      completed: Boolean(c.completed),
+      categoryKey: c.categoryKey,
+      categoryTag: c.categoryTag,
+      categoryLabel: c.categoryLabel,
+      badge: c.badge || c.categoryTag,
+      ownerAgent: c.ownerAgent || null,
+      sourceRef: c.sourceRef || null,
+    });
+  }
+  for (const kn of kidsnoteNotices) {
+    const due = kn.dueDate || kn.eventDate || kn.scheduleDate;
+    if (!due || kn.status === 'canceled') continue;
+    out.push({
+      id: kn.id,
+      title: kn.title,
+      displayTitle: formatCategoryTitle(kn.title, '[유치원]'),
+      due,
+      completed: Boolean(kn.completed),
+      categoryKey: SCHEDULE_CATEGORIES.KINDERGARTEN,
+      categoryTag: '[유치원]',
+      categoryLabel: '키즈노트 공지 및 유치원 일정',
+      badge: '[유치원]',
+      ownerAgent: 'kkoomi',
+      sourceRef: `kidsnote:${kn.id}`,
+    });
+  }
+  return out;
+}
+
+/**
+ * 체험단 및 콘텐츠 목록: 완료 건 기본 숨김, 마감일 순 정렬, 계정별 필터링
+ */
+export function filterAndSortCampaigns(campaigns = [], { includeCompleted = false, accountId = null } = {}) {
+  return campaigns
+    .filter((c) => {
+      if (!includeCompleted && c.completed) return false;
+      if (accountId && c.accountId && c.accountId !== accountId) return false;
+      return true;
+    })
+    .slice()
+    .sort((a, b) => {
+      const da = a.dueDate || a.visitDate || '9999-12-31';
+      const db = b.dueDate || b.visitDate || '9999-12-31';
+      return da.localeCompare(db);
+    });
 }
 
 /**

@@ -4,17 +4,29 @@ import {
   CONTENT_CHANNELS,
   CONTENT_STATUSES,
   SCHEDULE_BUCKETS,
+  SCHEDULE_CATEGORIES,
   buildDedupKey,
   classifyScheduleBucket,
+  classifyScheduleCategory,
   normalizeDate,
 } from '../../integration/daily-ops/schema.mjs';
 import {
+  buildDeadlineItems,
+  filterAndSortCampaigns,
   linkWorkResults,
   mergeUnifiedSchedule,
   normalizeCampaignItems,
   normalizeContentItems,
 } from '../../integration/daily-ops/adapters.mjs';
 import { buildCeoBriefing } from '../../integration/daily-ops/briefing.mjs';
+import { normalizeKidsNoteNotices } from '../../integration/daily-ops/kidsnote.mjs';
+import { WATCH_STATES, evaluateAgentWatch } from '../../integration/daily-ops/watch-backup.mjs';
+import { normalizeSnsAccountStatuses } from '../../integration/daily-ops/sns.mjs';
+import { normalizeRevenueCenter } from '../../integration/daily-ops/revenue.mjs';
+import {
+  summarizeMandalartSupport,
+  syncDynamicMandalart,
+} from '../../integration/daily-ops/mandalart-support.mjs';
 
 // 1. Date & Dedup Key
 assert.equal(normalizeDate('2026. 12. 02.'), '2026-12-02');
@@ -145,5 +157,159 @@ assert.equal(heldBriefing.counts.incompleteTasks, 0);
 assert.equal(normalizeCampaignItems([{ dueDate: '2026-12-02', visitDate: '2026-12-02' }]).length, 0);
 assert.equal(normalizeContentItems([{ scheduledDate: '2026-12-02' }]).length, 0);
 assert.equal(normalizeCampaignItems([{ dueDate: '2026-12-02', sourceLink: 'SYNTH_URL' }]).length, 1);
+
+// 7. FINAL-K05 ① 통합 일정 10종 유형 분류 (임의 추정 금지)
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.VISIT, title: 'SYNTH식당' }).tag, '[방문]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH리빙' }).tag, '[꼬미]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.PRODUCT, channel: '뷰티', title: 'SYNTH뷰티' }).tag, '[곰뎅]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.PRODUCT, channel: '생활건강', title: 'SYNTH생건' }).tag, '[핏챌린저]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.PRODUCT, channel: '', title: 'SYNTH미확인제품' }).key, SCHEDULE_CATEGORIES.UNCONFIRMED);
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.REPORTER, title: 'SYNTH기자단' }).tag, '[기자단]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.GROUP_BUY, title: 'SYNTH공구' }).tag, '[공구]');
+assert.equal(classifyScheduleCategory({ contentChannel: CONTENT_CHANNELS.DAWON_AGENCY, title: 'SYNTH대행' }).tag, '[대행]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.BRAND_CONNECT, title: 'SYNTH정산' }).tag, '[정산]');
+assert.equal(classifyScheduleCategory({ calendarAccount: 'xsangraalx', title: 'SYNTH가족외식' }).tag, '[개인]');
+assert.equal(classifyScheduleCategory({ source: 'kidsnote', title: 'SYNTH소풍' }).tag, '[유치원]');
+
+// 8. FINAL-K05 ② 키즈노트 일정/일반공지 분리·중복제거·개인정보 차단
+const knNotices = normalizeKidsNoteNotices([
+  { id: 'KN-1', title: 'SYNTH겨울소풍', eventDate: '2026-12-15', items: ['장갑'], childName: 'PRIVATE_CHILD', body: 'PRIVATE_BODY', photos: ['PRIVATE_URL'] },
+  { id: 'KN-1', title: 'SYNTH겨울소풍', eventDate: '2026-12-15', items: ['장갑', '방수바지'], status: 'updated' },
+  { id: 'KN-2', title: 'SYNTH일반공지', postedDate: '2026-12-02', requiresParentConfirm: true },
+]);
+assert.equal(knNotices.length, 2);
+assert.equal(knNotices[0].items.length, 2);
+assert.equal('childName' in knNotices[0], false);
+assert.equal('body' in knNotices[0], false);
+assert.equal('photos' in knNotices[0], false);
+
+const k05Unified = mergeUnifiedSchedule({
+  calendarEvents: [{ id: 'CAL-KN', summary: 'SYNTH겨울소풍', start: { date: '2026-12-15' }, account: 'xsangraalx' }],
+  campaigns: normalizeCampaignItems([
+    { id: 'C-LIV', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH수세미', dueDate: '2026-12-04' },
+  ]),
+  kidsnoteNotices: knNotices,
+  baseDate: '2026-12-02',
+});
+assert.equal(k05Unified.length, 2);
+const knMerged = k05Unified.find((u) => u.title.includes('SYNTH겨울소풍'));
+assert.equal(knMerged.categoryTag, '[유치원]');
+assert.equal(knMerged.sources.includes('kidsnote'), true);
+const k05Deadlines = buildDeadlineItems({ campaigns: normalizeCampaignItems([{ id: 'C-LIV', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH수세미', dueDate: '2026-12-04' }]), kidsnoteNotices: knNotices });
+assert.equal(k05Deadlines.length, 2);
+assert.equal(k05Deadlines[0].categoryTag, '[꼬미]');
+assert.equal(k05Deadlines[1].categoryTag, '[유치원]');
+const k05Briefing = buildCeoBriefing({ baseDate: '2026-12-02', unifiedSchedule: k05Unified, contents: [], campaigns: [], kidsnoteNotices: knNotices });
+assert.equal(k05Briefing.counts.kindergartenNotices, 1);
+assert.equal(k05Briefing.kindergartenNotices[0].title, 'SYNTH일반공지');
+
+// 9. FINAL-K05 ③ 직원 응답 감시 1차 백업 (5분 무응답 지연, 실제 토큰소진만 표시, 중복 알림 방지)
+const nowMs = 1796217600000;
+const watchRes = evaluateAgentWatch({
+  messages: [
+    { id: 'M1', status: 'pending', createdAt: nowMs - 6 * 60 * 1000, mentions: ['@뭉치'] },
+    { id: 'M2', status: 'pending', createdAt: nowMs - 6 * 60 * 1000, mentions: ['@곰뎅'] },
+    { id: 'M3', status: 'pending', createdAt: nowMs - 2 * 60 * 1000, mentions: ['@포로리'] },
+  ],
+  nowMs,
+  primaryWatcherStatus: { healthy: false, lastHeartbeatAt: nowMs - 7 * 60 * 1000 },
+  tokenLedger: { gomdeng: { exhausted: true, confirmedAt: '2026-12-02T22:00:00Z' } },
+  alreadyAlertedIds: ['M2'],
+});
+assert.equal(watchRes.backupActive, true);
+assert.equal(watchRes.delayedCount, 2);
+assert.equal(watchRes.delayedMessages[0].state, WATCH_STATES.DELAYED);
+assert.equal(watchRes.delayedMessages[0].shouldAlert, true);
+assert.equal(watchRes.delayedMessages[1].state, WATCH_STATES.TOKEN_EXHAUSTED);
+assert.equal(watchRes.delayedMessages[1].shouldAlert, false);
+
+// 10. VILLAGE-V1.1-K ① SNS 3계정 독립 관리(중복 수집 방지)·체험단 필터/정렬·수익센터·만다라트·감시 2차 인계
+const snsStatuses = normalizeSnsAccountStatuses({
+  metricsByAccount: {
+    mirca1004: { lastConfirmedScore: 68.4, lastConfirmedDate: '2026-11-27', visitors: 420 },
+    tatu1545: {},
+  },
+  campaigns: normalizeCampaignItems([
+    { id: 'S-1', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH리빙', dueDate: '2026-12-08' },
+    { id: 'S-2', type: CAMPAIGN_TYPES.PRODUCT, channel: '생활건강', title: 'SYNTH생건', dueDate: '2026-12-05' },
+    { id: 'S-3', type: CAMPAIGN_TYPES.PRODUCT, channel: '뷰티', title: 'SYNTH뷰티완료', dueDate: '2026-12-01', submittedDate: '2026-12-01' },
+  ]),
+});
+assert.equal(snsStatuses.length, 3);
+assert.equal(snsStatuses[0].blspiStatus, 'last_confirmed');
+assert.equal(snsStatuses[2].blspiStatus, 'unconfirmed');
+assert.equal(snsStatuses[0].assignedCampaigns.length, 1);
+assert.equal(snsStatuses[2].assignedCampaigns.length, 1);
+
+const filteredCamps = filterAndSortCampaigns(
+  normalizeCampaignItems([
+    { id: 'F-1', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH늦은마감', dueDate: '2026-12-10' },
+    { id: 'F-2', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH빠른마감', dueDate: '2026-12-04' },
+    { id: 'F-3', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH완료건', dueDate: '2026-12-01', submittedDate: '2026-12-01' },
+  ]),
+);
+assert.equal(filteredCamps.length, 2);
+assert.equal(filteredCamps[0].id, 'F-2');
+
+const rev = normalizeRevenueCenter({
+  status: 'connected',
+  month: '2026-12',
+  monthlyGoal: 3000000,
+  actualAmount: 500000,
+  expectedRevenue: 77715,
+  confirmedRevenue: 540000,
+  actualDeposit: 500000,
+  byIncomeType: { earned: 0, business: 500000, investment: 198591 },
+});
+assert.equal(rev.unit, 'KRW');
+assert.equal(rev.remainingToGoal, 2500000);
+
+const mandalartEmpty = summarizeMandalartSupport({ privateData: null });
+assert.equal(mandalartEmpty.status, 'unconfirmed');
+assert.equal(mandalartEmpty.spec.goalsCount, 64);
+
+const watchEsc = evaluateAgentWatch({
+  messages: [],
+  nowMs,
+  primaryWatcherStatus: { healthy: false },
+  backupWatcherAvailable: false,
+});
+assert.equal(watchEsc.escalateToPorori, true);
+assert.equal(watchEsc.activeWatcher, 'porori');
+
+// 11. 동적 만다라트 동기화 (목표값 변경 -> 달성률 재계산·ID 유지 / 목표 교체 -> 이력 보존·신규 ID / 2028년 확장)
+const mYear2027 = syncDynamicMandalart({
+  year: 2027,
+  sheetRows: [
+    { slotKey: 'P1-1', goalId: 'G-101', pillarId: 'P1', title: '월매출 달성', targetValue: 1000, actualValue: 500, linkedBucketIds: ['B-1'] },
+    { slotKey: 'P1-2', goalId: 'G-102', pillarId: 'P1', title: '기존목표', targetValue: 10, actualValue: 4 },
+  ],
+  syncedAt: '2027-01-01T00:00:00Z',
+});
+assert.equal(mYear2027.goals[0].achievementRate, 50);
+
+const mUpdated = syncDynamicMandalart({
+  year: 2027,
+  previousState: mYear2027,
+  sheetRows: [
+    { slotKey: 'P1-1', pillarId: 'P1', title: '월매출 상향 달성', targetValue: 2000, linkedBucketIds: ['B-1', 'B-2'] },
+    { slotKey: 'P1-2', pillarId: 'P1', title: '완전신규목표', targetValue: 20, isSameGoal: false },
+  ],
+  syncedAt: '2027-06-01T00:00:00Z',
+});
+assert.equal(mUpdated.goals[0].goalId, 'G-101');
+assert.equal(mUpdated.goals[0].actualValue, 500);
+assert.equal(mUpdated.goals[0].achievementRate, 25);
+assert.deepEqual(mUpdated.goals[0].linkedBucketIds, ['B-1', 'B-2']);
+assert.notEqual(mUpdated.goals[1].goalId, 'G-102');
+assert.equal(mUpdated.history.some((h) => h.changeType === 'goal_replaced' && h.previousGoalId === 'G-102'), true);
+
+const mYear2028 = syncDynamicMandalart({
+  year: 2028,
+  sheetRows: [{ slotKey: 'P1-1', pillarId: 'P1', title: '2028 신규목표', targetValue: 100, actualValue: 20 }],
+  syncedAt: '2028-01-01T00:00:00Z',
+});
+assert.equal(mYear2028.year, 2028);
+assert.equal(mYear2028.goals[0].achievementRate, 20);
 
 console.log('daily-ops.test.mjs PASS');

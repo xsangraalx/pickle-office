@@ -53,6 +53,217 @@ export const SOURCE_CONNECTION = Object.freeze({
 });
 
 /**
+ * FINAL-K05 | 통합 일정 · 마감센터 · CEO 브리핑 공통 10종 유형 및 운영 계정 분류
+ * 실제 원본 데이터로만 분류하고, 확인되지 않은 유형은 UNCONFIRMED로 남깁니다(임의 추정 금지).
+ */
+export const SCHEDULE_CATEGORIES = Object.freeze({
+  VISIT: 'visit',
+  LIVING_PRODUCT: 'living_product',
+  BEAUTY_PRODUCT: 'beauty_product',
+  HEALTH_PRODUCT: 'health_product',
+  REPORTER: 'reporter',
+  GROUP_BUY: 'group_buy',
+  AGENCY: 'agency',
+  SETTLEMENT: 'settlement',
+  PERSONAL: 'personal',
+  KINDERGARTEN: 'kindergarten',
+  UNCONFIRMED: 'unconfirmed',
+});
+
+export const SCHEDULE_CATEGORY_META = Object.freeze({
+  [SCHEDULE_CATEGORIES.VISIT]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.VISIT,
+    tag: '[방문]',
+    label: '방문 체험단',
+    ownerAgent: 'kkoomi',
+    icon: '🍽️',
+    color: '#E07A5F',
+  }),
+  [SCHEDULE_CATEGORIES.LIVING_PRODUCT]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.LIVING_PRODUCT,
+    tag: '[꼬미]',
+    label: '리빙 제품 체험단 마감',
+    ownerAgent: 'kkoomi',
+    icon: '🏠',
+    color: '#4EA8DE',
+  }),
+  [SCHEDULE_CATEGORIES.BEAUTY_PRODUCT]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.BEAUTY_PRODUCT,
+    tag: '[곰뎅]',
+    label: '뷰티 제품 체험단 마감',
+    ownerAgent: 'gomdeng',
+    icon: '💄',
+    color: '#F28482',
+  }),
+  [SCHEDULE_CATEGORIES.HEALTH_PRODUCT]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.HEALTH_PRODUCT,
+    tag: '[핏챌린저]',
+    label: '생활건강 체험단 마감',
+    ownerAgent: 'fitchallenger',
+    icon: '💪',
+    color: '#52B788',
+  }),
+  [SCHEDULE_CATEGORIES.REPORTER]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.REPORTER,
+    tag: '[기자단]',
+    label: '기자단 업무',
+    ownerAgent: null,
+    icon: '📝',
+    color: '#9B5DE5',
+  }),
+  [SCHEDULE_CATEGORIES.GROUP_BUY]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.GROUP_BUY,
+    tag: '[공구]',
+    label: '공동구매 일정',
+    ownerAgent: null,
+    icon: '🛒',
+    color: '#F4A261',
+  }),
+  [SCHEDULE_CATEGORIES.AGENCY]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.AGENCY,
+    tag: '[대행]',
+    label: '블로그 대행 업무',
+    ownerAgent: null,
+    icon: '💼',
+    color: '#577590',
+  }),
+  [SCHEDULE_CATEGORIES.SETTLEMENT]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.SETTLEMENT,
+    tag: '[정산]',
+    label: '정산 및 입금 일정',
+    ownerAgent: null,
+    icon: '💰',
+    color: '#2A9D8F',
+  }),
+  [SCHEDULE_CATEGORIES.PERSONAL]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.PERSONAL,
+    tag: '[개인]',
+    label: '개인 일정',
+    ownerAgent: null,
+    icon: '📅',
+    color: '#8D99AE',
+  }),
+  [SCHEDULE_CATEGORIES.KINDERGARTEN]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.KINDERGARTEN,
+    tag: '[유치원]',
+    label: '키즈노트 공지 및 유치원 일정',
+    ownerAgent: 'kkoomi',
+    icon: '🎒',
+    color: '#F6BD60',
+  }),
+  [SCHEDULE_CATEGORIES.UNCONFIRMED]: Object.freeze({
+    key: SCHEDULE_CATEGORIES.UNCONFIRMED,
+    tag: null,
+    label: '미분류',
+    ownerAgent: null,
+    icon: '📌',
+    color: '#ADB5BD',
+  }),
+});
+
+/**
+ * 원본 데이터(출처, 캠페인 유형, 채널, 콘텐츠 채널, 캘린더 계정, 제목 접두사)만을 근거로
+ * 10개 유형 중 하나를 반환합니다. 근거가 없으면 UNCONFIRMED를 반환해 임의 추정을 막습니다.
+ */
+export function classifyScheduleCategory({
+  sources = [],
+  source = '',
+  campaignType = null,
+  contentChannel = null,
+  channel = '',
+  calendarAccount = null,
+  title = '',
+} = {}) {
+  const allSources = [source, ...(Array.isArray(sources) ? sources : [])].filter(Boolean);
+  const t = String(title || '').trim();
+  const ch = String(channel || '').trim().toLowerCase();
+
+  if (
+    allSources.some((s) => s === 'kidsnote' || s.startsWith('kidsnote:')) ||
+    /\[유치원[^\]]*\]|유치원|키즈노트|등원\s*복장|원복/.test(t)
+  ) {
+    return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.KINDERGARTEN];
+  }
+
+  if (
+    campaignType === CAMPAIGN_TYPES.VISIT ||
+    allSources.includes(`campaign:${CAMPAIGN_TYPES.VISIT}`) ||
+    (/방문\s*체험단|레뷰\s*체험단/.test(t) && /방문/.test(t))
+  ) {
+    return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.VISIT];
+  }
+
+  if (
+    campaignType === CAMPAIGN_TYPES.REPORTER ||
+    allSources.includes(`campaign:${CAMPAIGN_TYPES.REPORTER}`) ||
+    /기자단/.test(t)
+  ) {
+    return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.REPORTER];
+  }
+
+  if (
+    campaignType === CAMPAIGN_TYPES.GROUP_BUY ||
+    allSources.includes(`campaign:${CAMPAIGN_TYPES.GROUP_BUY}`) ||
+    /\[[^\]]*공구[^\]]*\]|공동구매/.test(t)
+  ) {
+    return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.GROUP_BUY];
+  }
+
+  if (
+    campaignType === CAMPAIGN_TYPES.BRAND_CONNECT ||
+    allSources.includes(`campaign:${CAMPAIGN_TYPES.BRAND_CONNECT}`) ||
+    /정산|입금|배당/.test(t)
+  ) {
+    return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.SETTLEMENT];
+  }
+
+  if (
+    contentChannel === CONTENT_CHANNELS.DAWON_AGENCY ||
+    contentChannel === CONTENT_CHANNELS.BRIDGEWORKS_AGENCY ||
+    allSources.includes(`content:${CONTENT_CHANNELS.DAWON_AGENCY}`) ||
+    allSources.includes(`content:${CONTENT_CHANNELS.BRIDGEWORKS_AGENCY}`) ||
+    /\[대행\]|블로그\s*대행/.test(t)
+  ) {
+    return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.AGENCY];
+  }
+
+  if (
+    campaignType === CAMPAIGN_TYPES.PRODUCT ||
+    allSources.includes(`campaign:${CAMPAIGN_TYPES.PRODUCT}`) ||
+    /\[[^\]]*체험단[^\]]*\]/.test(t)
+  ) {
+    if (/리빙|꼬미|living/.test(ch) || /\[꼬미\]/.test(t)) {
+      return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.LIVING_PRODUCT];
+    }
+    if (/뷰티|곰뎅|beauty/.test(ch) || /\[곰뎅\]/.test(t)) {
+      return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.BEAUTY_PRODUCT];
+    }
+    if (/생활건강|생건|핏챌린저|tatu1545|health/.test(ch) || /\[핏챌린저\]/.test(t)) {
+      return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.HEALTH_PRODUCT];
+    }
+    return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.UNCONFIRMED];
+  }
+
+  if (
+    calendarAccount === 'xsangraalx' ||
+    calendarAccount === 'primary' ||
+    allSources.includes('calendar:xsangraalx') ||
+    allSources.includes('calendar:primary')
+  ) {
+    return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.PERSONAL];
+  }
+
+  return SCHEDULE_CATEGORY_META[SCHEDULE_CATEGORIES.UNCONFIRMED];
+}
+
+export function formatCategoryTitle(title, tag) {
+  const clean = String(title || '').trim() || '미확인';
+  if (!tag) return clean;
+  if (clean.startsWith(tag)) return clean;
+  return `${tag} ${clean}`;
+}
+
+/**
  * 날짜 문자열(YYYY-MM-DD, YYYY. MM. DD., MM/DD(요일)·시간, ISO 등)을 YYYY-MM-DD로 정규화합니다.
  * 연도가 없는 `11/24(화)`, `12/2(수) 오후 18:30` 같은 표기는 defaultYear(기본: 현재 연도)로 채웁니다.
  */
