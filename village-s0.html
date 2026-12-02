@@ -1979,7 +1979,7 @@ function xmasMerge(list) {
   return mergeGeometries(list, false);
 }
 /* 작은 나무 1그루(높이 h) — 원뿔 2~3단 + 기둥 */
-function xmasTree(matte, bright, x, z, h, big = false) {
+function xmasTree(matte, bright, warm, x, z, h, big = false) {
   const y0 = GROUND_Y;
   const trunkH = h * 0.2;
   let topY = y0 + trunkH;
@@ -1992,6 +1992,14 @@ function xmasTree(matte, bright, x, z, h, big = false) {
     const cy = y0 + trunkH + h * 0.1 + i * h * (big ? 0.155 : 0.26) + ch / 2;
     xmasPush(matte, new THREE.ConeGeometry(r, ch, big ? 12 : 9), i % 2 ? XMAS_COLOR.pine2 : XMAS_COLOR.pine, { x, y: cy, z });
     topY = cy + ch / 2;
+    /* 가지 아래 둘레의 전구 줄 — 밤에 따뜻한 빈트로 보인다(emissive, 광원 추가 없음) */
+    const ringN = big ? (i === 0 ? 8 : i === 1 ? 7 : i === 2 ? 6 : 5) : 4;
+    for (let k = 0; k < ringN; k++) {
+      const a = (k / ringN) * Math.PI * 2 + i * 0.7;
+      xmasPush(warm, new THREE.SphereGeometry(h * (big ? 0.034 : 0.05), 5, 4), 0xFFE7C0, {
+        x: x + Math.sin(a) * r * 0.93, y: cy - ch * 0.4, z: z + Math.cos(a) * r * 0.93
+      });
+    }
     /* 가지 끝의 눈 덩어리 — 겨울 설경 톤 */
     if (i === 0) {
       for (let k = 0; k < (big ? 6 : 3); k++) {
@@ -2073,8 +2081,8 @@ function buildChristmas() {
   const matteList = [], brightList = [], warmList = [];
   /* 1. 중앙 광장 대형 트리 — 분수 뒤편, 광장과 산책로 사이의 빈 띠(경로·동선 비켜) */
   const TREE_X = 0, TREE_Z = -11.6, TREE_H = 7.1;
-  const treeTop = xmasTree(matteList, brightList, TREE_X, TREE_Z, TREE_H, true);
-  xmasPush(warmList, new THREE.IcosahedronGeometry(0.3, 0), XMAS_COLOR.gold, { x: TREE_X, y: treeTop + 0.2, z: TREE_Z });
+  const treeTop = xmasTree(matteList, brightList, warmList, TREE_X, TREE_Z, TREE_H, true);
+  xmasPush(warmList, new THREE.IcosahedronGeometry(0.37, 0), XMAS_COLOR.gold, { x: TREE_X, y: treeTop + 0.24, z: TREE_Z });
   /* 트리 주변 선물 상자 — 남쪽(광장 쪽)으로 몰아 눈에 띄게 */
   const gifts = [
     [1.15, 1.05, 0.62, XMAS_COLOR.red, 0.4],
@@ -2092,7 +2100,7 @@ function buildChristmas() {
   });
   /* 2. 건물 주변 작은 트리 4개 — 건물·산책로·출입 동선을 비킨 자리 */
   [[4.2, 19.6, 2.9], [18.3, 8.1, 2.7], [-17.9, -1.9, 2.8], [14.7, -16.3, 2.6]].forEach(([x, z, h]) => {
-    xmasTree(matteList, brightList, x, z, h);
+    xmasTree(matteList, brightList, warmList, x, z, h);
   });
   /* 3. 눈사람 4종 — 광장과 산책로 사이 띠(r 11.6). 캐릭터 동선(r≤9.8) 밖 */
   const snowmen = [[44, 'plain', XMAS_COLOR.red], [136, 'rabbit', XMAS_COLOR.pink], [226, 'shiba', XMAS_COLOR.mint], [307, 'bear', XMAS_COLOR.gold]];
@@ -2157,7 +2165,7 @@ function xmasSyncTime(T, name) {
   if (name) XMAS.preset = name;
   if (!XMAS.warm || !XMAS.bright) return;
   const lamp = (T && typeof T.lamp === 'number') ? T.lamp : 0.45;
-  XMAS.warm.material.emissiveIntensity = 0.22 + lamp * 0.78;
+  XMAS.warm.material.emissiveIntensity = 0.25 + lamp * 0.95;
   XMAS.bright.material.color.setScalar(lamp > 1.2 ? 1 : 0.9);
 }
 function xmasMonth() {
