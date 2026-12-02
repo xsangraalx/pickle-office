@@ -6,3 +6,8 @@ mandalart_private*.json
 # 로컬 실행 산출물
 node_modules/
 .DS_Store
+
+# FINAL-G02 — 실제 데이터 연결 (읽기 전용 수집 산출물)
+real-sources.local.json
+*.local.json
+private-data/real-data/
