@@ -16,11 +16,12 @@ let n = 0;
 const test = async (name, fn) => { await fn(); n += 1; console.log('PASS', name); };
 const clock = () => Date.parse('2026-12-02T09:00:00Z');
 
-await test('collect: 10 targets with contract-mapped statuses', async () => {
+await test('collect: 11 targets with contract-mapped statuses', async () => {
   const report = await collectRealData({ provider: createFakeProvider(), config: SETTINGS, clock });
-  assert.equal(report.targets.length, 10);
+  assert.equal(report.targets.length, 11);
   const byId = Object.fromEntries(report.targets.map(target => [target.id, target]));
   assert.equal(byId.blog_automation.status, CONNECTION_STATUS.CONNECTED);
+  assert.equal(byId.education_blog_automation.status, CONNECTION_STATUS.CONNECTED);
   assert.equal(byId.crm_dashboard.status, CONNECTION_STATUS.CONNECTED);
   assert.equal(byId.revenue_overview.status, CONNECTION_STATUS.CONNECTED);
   assert.equal(byId.google_calendar.status, CONNECTION_STATUS.CONNECTED);
@@ -85,18 +86,60 @@ await test('collect: summary carries no values, titles or ids', async () => {
   for (const needle of ['SYNTH_TITLE', 'SYNTH_KEYWORD', 'SYNTH PRODUCT', 'naver.me', 'SYNTH_BEAUTY_SHEET_ID']) {
     assert.ok(!text.includes(needle), needle);
   }
-  assert.equal(summary.byStatus.connected, 6);
+  assert.equal(summary.byStatus.connected, 7);
   assert.equal(summary.byStatus.partial, 4);
   assert.equal(summary.byStatus.error, 0);
   assert.equal(summary.byStatus.not_connected, 0);
 });
 
+await test('collect: education area sits beside beauty/living in automation', async () => {
+  const report = await collectRealData({ provider: createFakeProvider(), config: SETTINGS, clock });
+  const view = report.buildingAreas.automation;
+  assert.equal(view.buildingId, 'automation');
+  assert.deepEqual(view.areaIds, ['beauty_living', 'education_crm']);
+  const education = view.areas.find(area => area.areaId === 'education_crm');
+  assert.equal(education.status, CONNECTION_STATUS.CONNECTED);
+  assert.equal(education.content.rows, 5);
+  assert.equal(education.content.byStage.published, 1);
+  assert.equal(education.affiliates.length, 2);
+  assert.ok(education.affiliates.every(affiliate => affiliate.unmapped === false));
+  const beauty = view.areas.find(area => area.areaId === 'beauty_living');
+  assert.equal(beauty.sourceId, 'blog');
+  assert.equal(beauty.status, CONNECTION_STATUS.CONNECTED);
+  assert.equal(Object.keys(report.buildingAreas).length, 1, '새 건물을 만들지 않습니다');
+});
+
+await test('collect: education revenue is excluded and never reaches office metrics', async () => {
+  const report = await collectRealData({ provider: createFakeProvider(), config: SETTINGS, clock });
+  assert.equal(report.revenueGuard.ok, true, JSON.stringify(report.revenueGuard.checks));
+  assert.equal(report.revenueGuard.revenueSource, 'crm');
+  assert.equal(report.revenueGuard.doubleCounted, false);
+  assert.equal(report.revenueGuard.educationMetricCount, 0);
+  const education = report.targets.find(target => target.id === 'education_blog_automation');
+  assert.equal(education.detail.report.revenue.excluded, true);
+  assert.equal(education.detail.report.separation.revenueCounted, false);
+});
+
+await test('collect: affiliate settlements are reconciled, not counted', async () => {
+  const report = await collectRealData({ provider: createFakeProvider(), config: SETTINGS, clock });
+  const affiliateRevenue = report.affiliateRevenue;
+  assert.equal(affiliateRevenue.revenueSource, 'crm');
+  assert.equal(affiliateRevenue.countedInEducation, false);
+  assert.equal(affiliateRevenue.totalSettlements, 1);
+  assert.equal(affiliateRevenue.matched + affiliateRevenue.unrecorded + affiliateRevenue.ambiguous, 1);
+  assert.equal(affiliateRevenue.unitCommissions.length, 2);
+  const summary = summarize(report);
+  assert.ok(!JSON.stringify(summary).includes('SYNTH-AFF-ID'));
+  assert.ok(!JSON.stringify(summary).includes('30000'));
+});
+
 await test('collect: no configuration -> every target not_connected, no calls', async () => {
   const provider = createFakeProvider();
   const emptyConfig = {
-    sheets: { beauty_blog: null, living_blog: null, crm_dashboard: null, mandalart: null, roadmap_90d: null },
+    sheets: { beauty_blog: null, living_blog: null, crm_dashboard: null, education_crm: null, mandalart: null, roadmap_90d: null },
     calendar: { calendarId: 'primary', days: 7, enabled: false },
     learning: { hubPage: null, bookSource: null },
+    education: { affiliateLabels: {}, affiliateRules: [], affiliates: [], configured: false },
     resources: [],
     configuredSheetCount: 0,
     problems: []
@@ -114,7 +157,7 @@ await test('collect: reader crash does not stop the run', async () => {
   const report = await collectRealData({ provider: broken, config: SETTINGS, clock });
   const calendar = report.targets.find(target => target.id === 'google_calendar');
   assert.equal(calendar.status, CONNECTION_STATUS.ERROR);
-  assert.equal(report.targets.length, 10);
+  assert.equal(report.targets.length, 11);
 });
 
 await test('artifacts stay inside private-data', async () => {
@@ -128,9 +171,12 @@ await test('artifacts stay inside private-data', async () => {
   const files = writeArtifacts(report, { outDir: dir, clock });
   assert.ok(fs.existsSync(files.report));
   assert.ok(fs.existsSync(files.bridge));
+  assert.ok(fs.existsSync(files.areas));
   assert.ok(fs.existsSync(files.latest));
   const latest = JSON.parse(fs.readFileSync(files.latest, 'utf8'));
-  assert.equal(latest.targets.length, 10);
+  assert.equal(latest.targets.length, 11);
+  assert.equal(latest.buildingAreas.automation.areas.length, 2);
+  assert.equal(latest.revenueGuard.ok, true);
   assert.ok(!JSON.stringify(latest).includes('SYNTH_TITLE'));
   fs.rmSync(path.resolve(dir), { recursive: true, force: true });
 });

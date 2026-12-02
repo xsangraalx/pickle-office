@@ -16,6 +16,12 @@ import { normalizeLinks, normalizeSales, aggregateSales, ACCOUNTS } from '../../
 import { buildRevenueReport, HEADERS as LEDGER_HEADERS } from '../../../modules/data/revenue.mjs';
 import { parseSheet } from '../../investment-center/schema.mjs';
 import { analyzeMandalartGrid, analyzeRoadmap, analyzeKpiDefinitions } from './structure.mjs';
+import {
+  buildEducationReport,
+  EDUCATION_SOURCE_ID,
+  EDUCATION_TABS,
+  EDUCATION_TAB_RANGES
+} from '../education/report.mjs';
 import { REASON, CONNECTION_STATUS } from '../catalog.mjs';
 
 const BLOG_NAMES = Object.freeze({ beauty: ['뷰티'], living: ['리빙'] });
@@ -75,6 +81,48 @@ export function mergeSplitRows(left, right, gapIndex = 12) {
 }
 
 const nowIso = clock => new Date(clock()).toISOString();
+
+/**
+ * `CRM_제휴성과` 월별 표 → 제휴사 정산 대조 후보.
+ * 헤더 이름으로만 열을 찾고, 숫자는 쉼표만 벗겨 읽습니다(값을 만들지 않음).
+ */
+export function parseAffiliatePerformance(values) {
+  if (!Array.isArray(values)) return { rows: 0, records: [], headerFound: false };
+  const clean = cell => String(cell ?? '').replace(/\s+/g, ' ').trim();
+  const headerIndex = values.findIndex(row => Array.isArray(row) && row.some(cell => clean(cell) === '발생월'));
+  if (headerIndex < 0) return { rows: 0, records: [], headerFound: false };
+
+  const header = values[headerIndex].map(clean);
+  const find = pattern => header.findIndex(name => pattern.test(name));
+  const periodIndex = find(/발생월/);
+  const idIndex = find(/제휴사\s*id/i);
+  const nameIndex = find(/^제휴사$/);
+  const salesIndex = find(/판매\s*금액/);
+  const commissionIndex = find(/발생\s*수수료/);
+  const statusIndex = find(/데이터\s*상태/);
+
+  const number = value => {
+    const text = clean(value).replaceAll(',', '');
+    if (text === '' || !/^-?\d+(\.\d+)?$/.test(text)) return null;
+    const parsed = Number(text);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+
+  const records = [];
+  for (const row of values.slice(headerIndex + 1)) {
+    const period = periodIndex >= 0 ? clean(row?.[periodIndex]) : '';
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) continue;
+    records.push({
+      period,
+      affiliateId: idIndex >= 0 ? clean(row?.[idIndex]) || null : null,
+      affiliateLabel: nameIndex >= 0 ? clean(row?.[nameIndex]) || null : null,
+      salesAmount: number(salesIndex >= 0 ? row?.[salesIndex] : null),
+      commission: number(commissionIndex >= 0 ? row?.[commissionIndex] : null),
+      status: statusIndex >= 0 ? clean(row?.[statusIndex]) || null : null
+    });
+  }
+  return { rows: records.length, records, headerFound: true };
+}
 
 /**
  * 대상 3 | 뷰티·리빙 블로그 자동화 시트
@@ -189,6 +237,86 @@ export async function readBlog({ provider, config, clock = Date.now() }) {
 }
 
 /**
+ * 대상 3-b | CRM 교육 블로그 자동화 시트
+ *
+ * 교육 CRM 은 공통 계약·꼬미 DATA 모듈에 소스 자리가 없습니다(모듈 수정 금지).
+ * 그래서 이 계층에서 원본 4탭을 읽어 **개수·상태·제휴사 현황만** 집계하고,
+ * automation 건물의 영역 확장(`automation-area.mjs`)으로 넘깁니다.
+ * 금액은 집계하지 않습니다(수익은 crm 소스에서만).
+ */
+export async function readEducation({ provider, config, clock = Date.now() }) {
+  const collectedAt = nowIso(clock);
+  const spreadsheetId = config.sheets.education_crm;
+  if (!spreadsheetId) {
+    return emptyResult(EDUCATION_SOURCE_ID, collectedAt, REASON.SOURCE_NOT_CONFIGURED);
+  }
+
+  const issues = [];
+  const boundary = [];
+  const tables = {};
+
+  for (const [key, range] of Object.entries(EDUCATION_TAB_RANGES)) {
+    try {
+      const result = await provider.sheetsGet(spreadsheetId, range);
+      const values = Array.isArray(result.values) ? result.values : [];
+      tables[key] = [foldHeaderRow(values[0] ?? []), ...values.slice(1)];
+      boundary.push({ code: 'B7', tab: EDUCATION_TABS[key], headerFolded: true });
+    } catch (error) {
+      issues.push({ code: reasonOfError(error), tab: EDUCATION_TABS[key], optional: key !== 'content' });
+    }
+  }
+
+  let observedAt = null;
+  try {
+    observedAt = (await provider.fileMeta(spreadsheetId)).modifiedTime;
+  } catch {
+    observedAt = null;
+  }
+
+  const report = buildEducationReport({ tables, config: config.education ?? null, now: clock() });
+  report.dataAsOf = observedAt;
+
+  const contentMissing = !Array.isArray(tables.content);
+  const headerIssue = report.issues.some(issue => issue.code === REASON.HEADER_MISMATCH);
+  const status = contentMissing
+    ? CONNECTION_STATUS.ERROR
+    : report.tabs.missing.length > 0 || headerIssue
+      ? CONNECTION_STATUS.PARTIAL
+      : CONNECTION_STATUS.CONNECTED;
+  report.status = status;
+  report.ok = status === CONNECTION_STATUS.CONNECTED;
+
+  const mergedIssues = [...issues, ...report.issues];
+  const firstIssue = mergedIssues[0]?.code ?? null;
+  const reason = status === CONNECTION_STATUS.CONNECTED
+    ? REASON.OK
+    : status === CONNECTION_STATUS.PARTIAL
+      ? REASON.PARTIAL_TABS
+      : firstIssue ?? REASON.MODULE_REJECTED;
+
+  const published = report.content?.byStage?.published ?? 0;
+
+  return {
+    id: EDUCATION_SOURCE_ID,
+    status,
+    reason,
+    collectedAt,
+    observedAt,
+    counts: {
+      contentRows: report.content?.rows ?? null,
+      published,
+      keywordRows: report.keywords?.rows ?? null,
+      imageRows: report.images?.rows ?? null,
+      affiliates: report.affiliates.length
+    },
+    issues: mergedIssues,
+    boundary,
+    inputs: { educationReport: report },
+    detail: { report, tabs: report.tabs }
+  };
+}
+
+/**
  * 대상 2 | [메인] CRM 대시보드 (+ 판매 실적 원본 두 탭)
  * DATA-04 `normalizeLinks`·`normalizeSales`·`aggregateSales` 그대로 사용.
  */
@@ -278,6 +406,16 @@ export async function readCrm({ provider, config, clock = Date.now() }) {
     modifiedTime = null;
   }
 
+  // 제휴 성과(월별) — 실제 제휴 수익이 기록되는 곳입니다. 없으면 education 정산 대조가
+  // 수익현황 기록만 보게 되므로, 읽힐 때만 대조 후보로 넘깁니다(실패는 dataIssues 에만).
+  let affiliatePerformance = null;
+  try {
+    const performance = await provider.sheetsGet(dashboardId, "'CRM_제휴성과'!A6:P200");
+    affiliatePerformance = parseAffiliatePerformance(performance.values);
+  } catch (error) {
+    dataIssues.push({ code: reasonOfError(error), tab: 'CRM_제휴성과', optional: true });
+  }
+
   const loaded = Object.keys(accounts);
   const activeProducts = channelCount;
   const directQuantity = loaded.reduce((sum, id) => sum + (accounts[id].totals?.direct?.netQuantity ?? 0), 0);
@@ -314,7 +452,8 @@ export async function readCrm({ provider, config, clock = Date.now() }) {
     issues,
     dataIssues,
     boundary,
-    inputs: { crmReport }
+    inputs: { crmReport },
+    detail: { affiliatePerformance }
   };
 }
 

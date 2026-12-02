@@ -1,7 +1,7 @@
 # FINAL-G02 — AI Village 실데이터 연결 결과
 
 기준: `feature/village-final-integration`(`5c146d3`)에서 분기한 **`feature/village-real-data-connection`**
-· 2026-12-02 · 곰뎅 피클(@gomdeng3) · 대상 10개 · 추가 비용 0원
+· 2026-12-02 · 곰뎅 피클(@gomdeng3) · 대상 11개(교육 CRM 추가) · 추가 비용 0원
 
 > 이 문서에는 실제 금액·계좌·개인정보·시트 ID·문서 URL이 없습니다.
 > 실제 값은 `private-data/real-data/<시각>/`(저장소 밖, `.gitignore`)에만 있습니다.
@@ -10,15 +10,15 @@
 
 ## 0. 한 줄 요약
 
-10개 대상 전부 **읽기 전용 경로를 구현하고 실제로 읽어 검증**했습니다.
-그중 5개는 이번 회차에 `connected`(계약 입력까지 생성), 5개는 `partial`(구조는 읽혔으나 계약 필드가 없거나
+11개 대상 전부 **읽기 전용 경로를 구현하고 실제로 읽어 검증**했습니다.
+그중 6개는 이번 회차에 `connected`(계약 입력까지 생성), 5개는 `partial`(구조는 읽혔으나 계약 필드가 없거나
 이번 회차에 쿼터로 한 계정을 못 읽음)입니다. **원본 수정 0건 · 배포 0건 · RTDB 쓰기 0건 · 가짜 값 0건.**
 
 | 결과 | 대상 |
 | --- | --- |
-| `connected` (5) | 구글 캘린더·통합 일정, 메인 CRM 대시보드, 전체 수익현황, 주식 보유현황·수익률, 업무 원본 링크 |
+| `connected` (6) | 구글 캘린더·통합 일정, 메인 CRM 대시보드, **CRM 교육 블로그 자동화(교육 CRM)**, 전체 수익현황, 주식 보유현황·수익률, 업무 원본 링크 |
 | `partial` (5) | 뷰티·리빙 블로그 자동화, 2027 만다라트, 실행 로드맵·KPI, AI Learning Hub, 건물별 성과 |
-| `error` / `not_connected` | 0 / 0 (설정은 5개 시트 모두 갖춰진 상태에서 실행) |
+| `error` / `not_connected` | 0 / 0 (설정은 6개 시트 모두 갖춰진 상태에서 실행) |
 
 브리지 결과: `dataStatus: PARTIAL` · Office 푸시 `accepted: true`(`stage: apply`, `compatibility: adapter`, `attempts: 1`).
 즉 **읽은 값이 계약을 통과해 Office 스냅샷으로 실제 적용되는 것까지 확인**했습니다.
@@ -86,6 +86,60 @@
 
 ---
 
+## 3-b. 교육 CRM (`CRM 교육 블로그 자동화`, FINAL-G02 추가)
+
+`automation` 건물 안에 기존 뷰티·리빙과 **별도 영역**(`education_crm`)으로 붙였습니다.
+새 건물을 만들지 않았고, 공통 계약·꼬미 DATA·Office 모듈은 한 줄도 고치지 않았습니다
+(`integration/real-data/education/*` + 어댑터의 `readEducation` + 수집기의 `buildingAreas`).
+
+| 항목 | 실측(2026-12-02 수집 회차) |
+| --- | --- |
+| 연결 상태 | `connected` — 4탭 전부 읽힘 (`콘텐츠관리` 30열 · `키워드관리` 9열 · `운영가이드` 2열 · `이미지라이브러리` 9열) |
+| 콘텐츠관리 | 13행 · ID 누락 0 · 중복 0 · 발행완료 0 · `기획` 8 · `(미기입)` 5 |
+| 검수 5종 | 완료 0 · 미완료 8 · 빈칸 5 (광고 표기·실사용 사실·이미지·가격/수수료·최종) |
+| 콘텐츠 유형 | 가이드 6 · 비교 3 · 루틴 4 |
+| 운영계정 | 교육 계정 4행(전부 기획) · 생활 계정 9행(기획 4 · 미기입 5) |
+| 제휴사 | 2곳 — 8행(전부 기획) / 5행(상태 미기입). 설정 규칙으로 묶였고 `unmapped` 0 |
+| 키워드관리 | 14행 · 메인 2 · 확장 8 · 구매의도 4 · 1순위 2 · `미검증` 14 |
+| 운영가이드 | 46행 채움 · 43개 구분 |
+| 이미지라이브러리 | 6행 · 전부 `직접촬영` · 사용 상태 `예정` |
+| 수익 | **집계하지 않음** — `revenueExcluded: true`, `revenueSource: 'crm'` |
+
+### 신규 제휴사 확장 (코드 수정 없음)
+
+`integration/real-data/education/affiliates.mjs` 는 제휴사 이름을 모릅니다. 우선순위대로 찾습니다.
+
+1. 시트에 `제휴사`·`파트너사`·`제휴처` 열이 있으면 그 칸 값 (새 제휴사 = 행만 추가)
+2. 없으면 저장소 밖 설정(`education.affiliateRules`)의 열·접두 규칙 (새 제휴사 = 규칙 한 줄)
+3. 그래도 없으면 `캠페인 ID` 접두(‘-’ 앞)로 그룹
+4. 단서가 없으면 `미지정`
+
+표시 이름이 설정에 없으면 시트 원문을 그대로 쓰고 `unmapped: true` 로 드러냅니다(이름을 만들지 않음).
+이번 시트에는 제휴사 열이 없어 2번(규칙)으로 묶었고, 규칙에 없는 새 제휴사는 3번(캠페인 접두)으로 자동 등장합니다.
+제휴 ID·할인코드·건당 수수료·정산 실입금은 **저장소 밖 설정에만** 두며 코드·문서·테스트에 적지 않습니다.
+
+### 수익 중복 방지
+
+- 교육 리포트는 `content`·`keywords`·`images`·`guides` 개수만 셉니다. 금액 필드가 없습니다
+  (`EDUCATION_REPORT_HAS_NO_MONEY`).
+- Office로 가는 지표에는 교육 출처가 하나도 없습니다(`OFFICE_APPLIED_METRICS_EXCLUDE_EDUCATION`,
+  `OFFICE_SNAPSHOT_EXCLUDES_EDUCATION`). 실제 수익은 `crm` 소스에서만 셉니다.
+- 제휴 정산은 저장소 밖 설정의 정산 건을 **기존 기록과 대조만** 합니다(`reconciliation.mjs`).
+  후보는 ① 2026 기록·2027 원장(`legacy`/`ledger`) ② CRM 대시보드 `CRM_제휴성과` 월별 성과(`crm_affiliate`)입니다.
+  같은 돈이 두 뷰에 보이면 한 번으로 셉니다. 한 출처에 같은 금액이 여러 건이면 `ambiguous`,
+  같은 기록을 두 정산 건이 가리키면 `DUPLICATE_RECORD` 로 남깁니다.
+- 원고 건수와 실제 판매·수익은 리포트에서 분리됩니다(`separation.contentCounted=true`,
+  `revenueCounted=false`). 정산 금액은 교육 리포트가 아니라 대조 산출물(`affiliateRevenue`)에만 있습니다.
+
+### 이번 대조 결과
+
+- 제휴 정산 1건을 대조: **기존 기록에서 같은 기간·금액 0건 → `unrecorded`**.
+  즉 아직 어느 수익 기록에도 잡히지 않았으므로 **이중 집계 0건**이고, 반대로 **수동 기록이 필요한 상태**입니다
+  (승인 요청 A8-1).
+- 같은 금액이 수익현황과 제휴성과 두 곳에 보이는 경우는 `matched` 한 번으로 처리합니다(테스트로 고정).
+
+---
+
 ## 4. 승인 요청 목록
 
 | # | 요청 | 왜 필요한가 | 없으면 |
@@ -97,6 +151,8 @@
 | A5 | **Apps Script 웹앱 배포·RTDB `/private` 규칙 반영**(비공개 전송 경로 개통) | 브리지·스냅샷은 로컬에서만 검증됨. 화면 전송은 인증 경로 필요 | 화면에는 계속 `not_connected`/데모만 |
 | A6 | 블로그 **생활건강 계정**을 DATA-03 계정으로 추가할지 | 리빙 시트 `콘텐츠관리`에 `생활건강` 행이 섞여 있어 현재는 제외(B2) | 생활건강 발행 실적이 집계에서 빠짐 |
 | A7 | Sheets 읽기 **쿼터 운영안**(수집 주기·호출 간격) | 이번 회차에 반복 검증으로 429 소진. 정기 수집은 간격·시간대 합의 필요 | 뷰티 시트 정규화가 회차마다 실패할 수 있음 |
+| A8-1 | 교육 제휴 정산 1건을 **어느 기록에 넣을지** 결정(CRM 대시보드 `CRM_제휴성과` 월별 행 추가 vs 2026 수익현황) | 대조 결과 기존 기록에 같은 기간·금액이 0건(`unrecorded`). 지금은 어디에도 안 잡혀 있다 | 이중 집계는 없지만 실제 수익 집계에서도 빠져 있음 |
+| A8-2 | 교육 CRM `키워드관리`·`이미지라이브러리`에 **제휴사 또는 콘텐츠 ID 연결 규칙** 유지 | 콘텐츠 ID가 빈 키워드 6행, `공용` 이미지 6행은 제휴사를 알 수 없어 `미지정`으로 남음 | 제휴사별 키워드·이미지 수치가 실제보다 적게 보임 |
 
 승인 없이 이미 가능한 것: 위 5개 `connected` 대상의 **읽기 전용 수집·검증**(현재 구현), `--print` 상태 확인,
 로컬 스냅샷 생성. 승인 없이 하지 않은 것: 배포, 규칙 변경, RTDB 쓰기, 공유 설정 변경, 원본 수정.
@@ -106,19 +162,19 @@
 ## 5. 실행·검증 명령
 
 ```bash
-node scripts/real-data/collect.mjs --print          # 10개 상태 요약(값 없음)
-node tests/real-data/catalog.test.mjs               # 14 그룹
+node scripts/real-data/collect.mjs --print          # 11개 상태 요약(값 없음)
+node tests/real-data/catalog.test.mjs               # 18 그룹
 node tests/real-data/provider.test.mjs              # 13 그룹 (쓰기 명령 거부·429 재시도 포함)
 node tests/real-data/readers.test.mjs               # 17 그룹
-node tests/real-data/collect.test.mjs               # 10 그룹
+node tests/real-data/education.test.mjs             # 20 그룹 (교육 CRM·제휴사 확장·수익 중복 방지)
+node tests/real-data/collect.test.mjs               # 13 그룹
 node tests/real-data/privacy.test.mjs               # 7 그룹
-node integration/scripts/run-tests.mjs              # 통합 전체(57파일) — 실패 6건은 기준 브랜치에서도 동일
+node integration/scripts/run-tests.mjs              # 통합 전체 — 실패 6건은 기준 브랜치에서도 동일
 ```
 
-`run-tests.mjs` 결과: **57파일 중 51 통과 / 6 실패**. 6건은 이번 브랜치가 아니라
+`run-tests.mjs` 결과: **58파일 중 52 통과 / 6 실패**. 6건은 이번 브랜치가 아니라
 `origin/feature/village-final-integration`(`5c146d3`)에서도 **똑같이 실패**하는 기존 항목입니다
 (`ceo-workspace`·`village-live-contract`·`village-rc1-chat`·`chat`·`directives`·`message-security/execution-path`).
-
 ---
 
 ## 6. 이번 회차에 하지 않은 것

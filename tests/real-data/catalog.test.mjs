@@ -6,8 +6,8 @@ import { isDocumentId, loadSourceConfig, missingConfigurationFor } from '../../i
 let n = 0;
 const test = (name, fn) => { fn(); n += 1; console.log('PASS', name); };
 
-test('10 targets', () => assert.equal(TARGETS.length, 10));
-test('target ids unique', () => assert.equal(new Set(TARGET_IDS).size, 10));
+test('11 targets', () => assert.equal(TARGETS.length, 11));
+test('target ids unique', () => assert.equal(new Set(TARGET_IDS).size, 11));
 test('catalog integrity', () => {
   const result = assertCatalogIntegrity();
   assert.equal(result.ok, true, JSON.stringify(result.problems));
@@ -58,7 +58,44 @@ test('missing configuration reason', () => {
   const empty = loadSourceConfig({ inline: {}, env: {} });
   assert.deepEqual(missingConfigurationFor('blog_automation', empty).missing, ['beauty_blog', 'living_blog']);
   assert.equal(missingConfigurationFor('blog_automation', empty).reason, REASON.SOURCE_NOT_CONFIGURED);
+  assert.deepEqual(missingConfigurationFor('education_blog_automation', empty).missing, ['education_crm']);
+  assert.equal(missingConfigurationFor('education_blog_automation', empty).reason, REASON.SOURCE_NOT_CONFIGURED);
   assert.equal(missingConfigurationFor('google_calendar', empty).reason, REASON.OK);
+});
+test('education target sits only in the automation building', () => {
+  const target = TARGETS.find(item => item.id === 'education_blog_automation');
+  assert.deepEqual(target.buildingIds, ['automation']);
+  assert.equal(target.contractSource, null);
+  assert.equal(TARGETS.find(item => item.id === 'blog_automation').contractSource, 'blog');
+});
+test('education sheet key has an env channel', () => {
+  const config = loadSourceConfig({ inline: {}, env: { RD_SHEET_EDUCATION_CRM: 'c'.repeat(40) } });
+  assert.equal(config.sheets.education_crm, 'c'.repeat(40));
+  assert.equal(config.configuredSheetCount, 1);
+});
+test('education config is parsed without real values', () => {
+  const config = loadSourceConfig({
+    inline: {
+      education: {
+        affiliateLabels: { SYNTHKEY: '합성라벨' },
+        affiliateRules: [{ column: '캠페인 ID', prefix: 'SYNTH' }],
+        affiliates: [{ key: 'SYNTHKEY', affiliateId: 'SYNTH-ID', discountCode: 'SYNTH-CODE', unitCommission: 1000, settlements: [{ period: '2026-08', amount: 2000 }] }]
+      }
+    },
+    env: {}
+  });
+  assert.equal(config.education.affiliateLabels.SYNTHKEY, '합성라벨');
+  assert.equal(config.education.affiliateRules.length, 1);
+  assert.equal(config.education.affiliates[0].settlements[0].period, '2026-08');
+  assert.equal(config.problems.length, 0);
+});
+test('bad education settlement is reported, not used', () => {
+  const config = loadSourceConfig({
+    inline: { education: { affiliates: [{ key: 'X', settlements: [{ period: '2026-13', amount: 'lots' }] }] } },
+    env: {}
+  });
+  assert.equal(config.education.affiliates[0].settlements.length, 0);
+  assert.equal(config.problems[0].code, 'INVALID_AFFILIATE_SETTLEMENT');
 });
 test('resources are validated', () => {
   const config = loadSourceConfig({
