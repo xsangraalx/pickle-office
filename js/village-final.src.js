@@ -945,6 +945,29 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
   const room = createRealtimeDirectiveRoom({ win, doc, demo, office });
   const chat = createChatPanel({ doc, room, staff });
 
+  /* 건물·직원 패널의 '지시' 버튼(꼬미 기능 업그레이드 패널) → 기존 실시간 지시 대상을 채우고 창을 연다.
+     대상은 패널이 보낸 계약 ID 를 그대로 쓴다(resolveTarget 이 sceneId·contractId 둘 다 받는다). */
+  doc.addEventListener('pav:directive', (event) => {
+    const target = event && event.detail ? event.detail : null;
+    if (!target) return;
+    /* 지시 창을 먼저 열고(열린 때 대상이 초기화된다) 기존 `pav:staff-board` 경로로 대상을 지정한다. */
+    const spec = target.kind === 'department' && Array.isArray(target.departments) && target.departments.length
+      ? 'dept:' + target.departments[0]
+      : (Array.isArray(target.staffIds) && target.staffIds.length ? target.staffIds.map(String) : 'all');
+    const applyTarget = () => {
+      try {
+        doc.dispatchEvent(new win.CustomEvent('pav:staff-board', { detail: { open: true, target: spec } }));
+      } catch (error) { /* 이벤트 실패 시 기본 대상 유지 */ }
+      if (chat && typeof chat.render === 'function') chat.render();
+    };
+    setTimeout(applyTarget, 0);
+    const dock = doc.querySelector('[data-dock="staff"]');
+    if (dock && typeof dock.click === 'function') dock.click();
+    const chatTab = doc.querySelector('[data-sbtab="chat"]');
+    if (chatTab && typeof chatTab.click === 'function') chatTab.click();
+    applyTarget();
+  });
+
   /* --- 알림 배지 — 하단 'AI 직원 관리' 버튼 모서리에 새 회신 수를 띄웁니다. --- */
   function boardOpen() {
     const el = doc.getElementById('staffBoard');

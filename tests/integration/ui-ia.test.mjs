@@ -91,6 +91,7 @@ check('핀치 중심 확대(zoomToCursor)', html.includes('controls.zoomToCursor
 check('마우스: 좌 회전 · 우 팬', html.includes('RIGHT: THREE.MOUSE.PAN') && html.includes('LEFT: THREE.MOUSE.ROTATE'));
 check('멀티터치 ghost tap 차단', html.includes('lastMultiEndAt') && html.includes('multiGesture'));
 check('회전 중심 제한(clamp)', html.includes('function constrainCamera'));
-check('선택 건물 중심 이동', html.includes('function focusBuilding') && html.includes('기존 배율을 유지'));
+check('선택 건물 중심 이동·확대', /function focusBuilding\(id[\s\S]{0,500}focusPoint\(b[\s\S]{0,200}flyTo\(pose\.pos, pose\.tgt/.test(html) && /function focusBuilding\(id[\s\S]{0,500}camMode = 'BUILDING'/.test(html));
+check('건물 히트박스 여유 1m 이내', !html.includes('def.H + 3.4') && /BoxGeometry\(def\.w \+ 1\.7, def\.H \+ 1\.0, def\.d \+ 1\.7\)/.test(html));
 
 console.log(`\nUI-IA: ALL ${n} CHECKS PASSED`);

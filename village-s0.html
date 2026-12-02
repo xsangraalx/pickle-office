@@ -3950,10 +3950,12 @@ let selectedId = 'hq';
 BUILDINGS.forEach(def => {
   BUILDERS[def.kind](def);
   const pick = new THREE.Mesh(
-    new THREE.BoxGeometry(def.w + 1.7, def.H + 3.4, def.d + 1.7),
+    new THREE.BoxGeometry(def.w + 1.7, def.H + 1.0, def.d + 1.7),
     new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
   );
-  pick.position.set(def.x, GROUND_Y + (def.H + 2.6) / 2, def.z);
+  /* 히트박스는 건물 높이 + 여유 1 m. 예전 +3.4 m 는 지붕 위로 솟아, 확대 상태에서
+     카메라가 지붕 높이에 있을 때 이웃 건물 클릭 광선을 가로막아 다른 건물이 선택되지 않았다(통합 QA). */
+  pick.position.set(def.x, GROUND_Y + (def.H + 1.0) / 2, def.z);
   pick.rotation.y = def.ry;
   pick.userData.building = def.id;
   world.add(pick);
@@ -4212,7 +4214,9 @@ dom.addEventListener('pointerdown', (e) => {
     multiGesture = true;
     downPt = null;
   } else {
-    downPt = { x: e.clientX, y: e.clientY, id: e.pointerId, type: e.pointerType || 'mouse', t: performance.now(), moved: 0 };
+    /* 누른 시각은 이벤트에 찍힌 timeStamp 를 쓴다. 렌더가 잠깐 멈춘 기기에서
+       performance.now() 로 재면 실제로 짧게 눌러도 길게 누른 것으로 오인된다(통합 QA). */
+    downPt = { x: e.clientX, y: e.clientY, id: e.pointerId, type: e.pointerType || 'mouse', t: e.timeStamp, moved: 0 };
   }
   cancelFlight();
   hideHint();
@@ -4252,7 +4256,7 @@ dom.addEventListener('pointerup', (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) { downPt = null; return; }
   const start = downPt;
   const moved = Math.max(start.moved, Math.hypot(e.clientX - start.x, e.clientY - start.y));
-  const held = performance.now() - start.t;
+  const held = Math.max(0, e.timeStamp - start.t);
   downPt = null;
   /* 드래그·길게 누르기 뒤에는 건물을 선택하지 않는다 */
   if (moved > (DRAG_SLOP[start.type] ?? DRAG_SLOP.mouse)) return;
@@ -4262,6 +4266,10 @@ dom.addEventListener('pointerup', (e) => {
   /* 터치 더블 탭 → 지형 확대(건물·캐릭터 위에서는 발동하지 않는다) */
   if ((start.type === 'touch' || start.type === 'pen') && groundDoubleTap(e.clientX, e.clientY)) return;
   const rect = dom.getBoundingClientRect();
+  /* 캐릭터(직원)를 먼저 본다 — 캐릭터를 누르면 건물 선택이 아니라 직원 프로필을 연다.
+     히트박스(투명 박스)는 건물 전체를 덮으므로 화면상 캐릭터 위치와의 거리로 판별한다. */
+  const staffId = actorAtPointer(e, rect);
+  if (staffId) { openStaffModal(staffId); return; }
   ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
@@ -4271,6 +4279,25 @@ dom.addEventListener('pointerup', (e) => {
   }
 });
 dom.addEventListener('wheel', cancelFlight, { passive: true });
+/* 화면 좌표 기준 캐릭터 판별 — 건물 안에 서 있어도 보이는 위치를 정확히 누르면 잡힌다 */
+function actorAtPointer(e, rect) {
+  if (!ACTORS.length) return null;
+  const near = [];
+  const v = new THREE.Vector3();
+  ACTORS.forEach(a => {
+    if (!a.group || !a.group.visible) return;
+    a.group.getWorldPosition(v); v.y += 0.55;
+    if (v.clone().applyMatrix4(camera.matrixWorldInverse).z > -1.2) return;
+    const d = camera.position.distanceTo(v);
+    if (d > 45) return;
+    v.project(camera);
+    const x = rect.left + (v.x * 0.5 + 0.5) * rect.width;
+    const y = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
+    if (Math.hypot(x - e.clientX, y - e.clientY) <= 16) near.push({ id: a.id, d });
+  });
+  near.sort((p, q) => p.d - q.d);
+  return near.length ? near[0].id : null;
+}
 /* ------------------------------------------------------------
    [FINAL-M04 추가] 지형 더블 클릭 / 더블 탭 → 그 지점으로 이동·확대
    기존 Raycaster·flyTo·focusPoint 배선을 그대로 쓴다. 건물·캐릭터가 앞이면 발동하지 않는다.
@@ -5941,11 +5968,15 @@ function applyPrefs() {
 }
 
 /* 스크림 · 시트 */
+let scrimShownAt = 0;
 function scrimOn(kind) {
   const s = el('scrim');
   s.hidden = false;
   s.dataset.kind = kind;
   s.style.zIndex = kind === 'staff' ? '47' : (kind === 'drawer' || kind === 'modal' ? '44' : '28');
+  /* 모바일 탭은 pointerup 뒤에 click 이 하나 더 발생한다. 그 click 이 방금 켠
+     스크림에 닿아 시트/모달을 곧바로 닫아 버리므로, 켠 직후의 click 은 무시한다. */
+  scrimShownAt = performance.now();
 }
 function scrimOff(kind) {
   const s = el('scrim');
@@ -5955,7 +5986,10 @@ function scrimOff(kind) {
   s.dataset.kind = '';
 }
 function anyOverlay() { return drawerOpen || modalOpen || SB.open || app.classList.contains('show-left') || app.classList.contains('show-right'); }
-el('scrim').addEventListener('click', () => { closeStaffBoard(); closeDrawer(); closeModal(); closeSheets(); });
+el('scrim').addEventListener('click', () => {
+  if (performance.now() - scrimShownAt < 450) return;
+  closeStaffBoard(); closeDrawer(); closeModal(); closeSheets();
+});
 
 const app = el('app');
 function openSheet(side) {
@@ -7359,6 +7393,13 @@ function spawnActors() {
       labelEl = document.createElement('div');
       labelEl.className = 'clabel';
       labelEl.innerHTML = `<span class="cn">${staff.name}</span><span class="ca">대기</span><i>연출</i>`;
+      /* 이름표를 눌러도 직원 프로필을 연다 (3D 몸통 클릭과 동일) */
+      labelEl.style.pointerEvents = 'auto';
+      labelEl.style.cursor = 'pointer';
+      labelEl.setAttribute('role', 'button');
+      labelEl.setAttribute('aria-label', `${staff.name} 프로필 열기`);
+      labelEl.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      labelEl.addEventListener('click', (ev) => { ev.stopPropagation(); openStaffModal(staff.id); });
       root.appendChild(labelEl);
     }
     const actor = {

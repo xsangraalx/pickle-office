@@ -260,8 +260,22 @@ export function createPanelMount({
         return openTask(data_.taskId);
       case 'open-result':
         return { handled: 'open-result', id: data_.resultId ?? null };
-      case 'directive':
-        return { handled: 'directive', target: { kind: data_.targetKind ?? 'staff', departments: (data_.departments ?? '').split(',').filter(Boolean), staffIds: (data_.staffIds ?? '').split(',').filter(Boolean) } };
+      case 'directive': {
+        const directiveTarget = {
+          kind: data_.targetKind ?? 'staff',
+          departments: (data_.departments ?? '').split(',').filter(Boolean),
+          staffIds: (data_.staffIds ?? '').split(',').filter(Boolean)
+        };
+        /* 화면 쪽(village-final)이 이 이벤트로 업무 지시 대상을 채우고 지시 창을 연다. */
+        try {
+          const view = win || (doc && doc.defaultView) || null;
+          const EventCtor = (view && view.CustomEvent) || (typeof CustomEvent !== 'undefined' ? CustomEvent : null);
+          if (doc && typeof doc.dispatchEvent === 'function' && EventCtor) {
+            doc.dispatchEvent(new EventCtor('pav:directive', { detail: directiveTarget }));
+          }
+        } catch (error) { /* 이벤트를 못 보내도 패널 동작은 그대로 */ }
+        return { handled: 'directive', target: directiveTarget };
+      }
       default:
         return undefined;
     }
