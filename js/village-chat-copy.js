@@ -278,6 +278,7 @@
      이 플래그가 없으면 실행되지 않는다. */
   function selfTest() {
     var log = null, tries = 0;
+    var sampleA = null, sampleB = null;
     var timer = setInterval(function () {
       tries += 1;
       if (!log) log = document.querySelector('#sbChat [data-vd="log"]');
@@ -289,6 +290,22 @@
 
     function done(result) {
       window.PAV_CHAT_COPY.lastResult = result;
+      /* 화면 확인용(?copytest=1&keep=1) — 표본을 남기고 복사 아이콘을 보이게 해 둔다 */
+      try {
+        if (/keep=1/.test(location.search) && log) {
+          var style = document.createElement('style');
+          style.textContent = '#sbChat .vd-copy{display:inline-grid!important} #sbChat .vd-bubble{outline:1px dashed #C9BFAE}';
+          document.head.appendChild(style);
+          var dock = document.querySelector('[data-dock="staff"]');
+          if (dock) dock.click();
+          setInterval(function () {
+            if (!document.querySelector('#sbChat [data-copytest="1"]') && log) {
+              log.appendChild(sampleA); log.appendChild(sampleB);
+              decorate();
+            }
+          }, 900);
+        }
+      } catch (error) { /* 확인용 실패는 결과에 영향 없음 */ }
       var pre = document.getElementById('copytest-out');
       if (!pre) { pre = document.createElement('pre'); pre.id = 'copytest-out'; pre.style.cssText = 'position:fixed;left:8px;top:70px;z-index:99;max-width:560px;white-space:pre-wrap;background:#fff;border:1px solid #ddd;padding:8px;font:11px/1.4 monospace'; document.body.appendChild(pre); }
       pre.textContent = 'CHAT COPY SELF-TEST\n' + JSON.stringify(result, null, 1);
@@ -296,6 +313,7 @@
 
     function run() {
       var out = {};
+      var a = null, b = null;
       var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
       var mk = function (mine, who, time, body, att) {
         var d = document.createElement('div');
@@ -310,6 +328,7 @@
       log.querySelectorAll('[data-copytest="1"]').forEach(function (n) { n.remove(); });
       var a = mk(true, '대표님', '14:03', '첫 줄입니다<br>둘째 줄 링크 https://example.com/a <br>마지막 줄');
       var b = mk(false, '곰뎅', '14:05', '네, 확인했습니다.<br>오늘 오후에 정리해서 올리겠습니다.', '<div class="vd-atts-in"><a class="vd-att-file" href="data:text/plain;base64,AA==" download="보고서.txt"><b>보고서.txt</b><span>1.2KB · 내려받기</span></a></div>');
+      sampleA = a; sampleB = b;
       log.appendChild(a); log.appendChild(b);
       decorate();
       out.buttons = log.querySelectorAll('.vd-copy').length;
