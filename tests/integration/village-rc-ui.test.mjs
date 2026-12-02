@@ -94,10 +94,10 @@ test('미니맵은 줄이고 화면 높이에 반응한다', () => {
   assert.ok(/\.minimap\{display:block;width:min\(100%,206px\)/.test(html));
   assert.ok(html.includes('@media (max-height:820px)'));
   assert.ok(html.includes('@media (max-height:700px)'));
-  assert.ok(/\.minimap\{width:min\(100%,186px\)/.test(html)); // 모바일 390
+  assert.ok(/\.minimap\{width:min\(100%,224px\)/.test(html)); // 모바일 390 — P08 명칭 판독 크기
 });
 test('기존 캐릭터 클릭·건물 이동 배선은 그대로', () => {
-  assert.ok(html.includes("row.addEventListener('click', () => selectBuilding(row.dataset.b, { fly: true }))"));
+  assert.ok(/row\.addEventListener\('click', \(\) => selectBuilding\(row\.dataset\.b, \{ fly: true[^)]*\)\)/.test(html));
   assert.ok(html.includes("svg.querySelectorAll('.mm-b').forEach(r => {"));
   assert.ok(html.includes("el('minimap').appendChild(svg)"));
   assert.ok(html.includes("CustomEvent('pav:building-select'"));

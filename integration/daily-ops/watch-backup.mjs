@@ -17,6 +17,19 @@ export const WATCH_STATES = Object.freeze({
   TOKEN_EXHAUSTED: 'token_exhausted',
 });
 
+/** 멘션(@표시 이름) → 직원 ID. 토큰 원장은 ID 로 적재되므로 둘을 맞춘다. */
+export const STAFF_ID_BY_ALIAS = Object.freeze({
+  '뭉치': 'mungchi', '꼬미': 'kkoomi', '포로리': 'porori',
+  '곰뎅': 'gomdeng', '채티': 'chatty', '버핏': 'buffett',
+  mungchi: 'mungchi', kkoomi: 'kkoomi', porori: 'porori',
+  gomdeng: 'gomdeng', chatty: 'chatty', buffett: 'buffett',
+});
+
+function staffIdOf(value) {
+  const name = String(value || '').replace(/^@/, '').trim();
+  return STAFF_ID_BY_ALIAS[name] || name;
+}
+
 /**
  * 뭉치 감시 상태와 미처리 지시 목록을 평가해 백업 활성화 여부, 지연/토큰소진 알림 목록을 산출합니다.
  */
@@ -64,10 +77,7 @@ export function evaluateAgentWatch({
     const mentions = Array.isArray(msg.mentions) ? msg.mentions : [];
     const targetAgents = mentions.length ? mentions : [msg.target].filter(Boolean);
     // 뭉치 본인(@뭉치)에 대한 무응답도 감시 대상에 포함합니다.
-    const exhaustedMatch = targetAgents.some((m) => {
-      const id = String(m).replace(/^@/, '');
-      return tokenLedger[id]?.exhausted === true;
-    });
+    const exhaustedMatch = targetAgents.some((m) => tokenLedger[staffIdOf(m)]?.exhausted === true);
 
     const state = exhaustedMatch ? WATCH_STATES.TOKEN_EXHAUSTED : WATCH_STATES.DELAYED;
     const shouldAlert = !alertedSet.has(msg.id);
