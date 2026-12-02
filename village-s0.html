@@ -3817,9 +3817,8 @@ function buildMeeting(def) {
   /* 서류·커피 사이드보드 (오른쪽 벽) */
   counter(ctx, R - 0.62, -1.15, 1.9, { h: 0.92, d: 0.5, ry: Math.PI / 2 });
   for (let i = 0; i < 3; i++) ctx.cyl(0.06, 0.05, 0.09, M(0xFFFFFF, { rough: 0.6 }), { x: R - 0.62, y: B0 + 1.02, z: -1.75 + i * 0.32 }, 10);
-  /* 천장 링 조명 — 수치는 없는 연출 조명 */
-  B.add(new THREE.TorusGeometry(1.85, 0.045, 6, 44), LAMP(), { y: B0 + H - 0.42, rx: Math.PI / 2 });
-  B.add(new THREE.TorusGeometry(1.05, 0.03, 6, 36), LAMP(), { y: B0 + H - 0.5, rx: Math.PI / 2 });
+  /* 천장 링 조명 — 벽면 상단 코브로 낮춰 단면 보기에서 뜨지 않게 한다 */
+  B.add(new THREE.TorusGeometry(R - 0.35, 0.04, 6, 48), LAMP(), { y: B0 + H - 0.3, rx: Math.PI / 2 });
   landscape(ctx, 'meeting');
   B.build(ctx.g);
   buildingSign(ctx);
@@ -3890,7 +3889,7 @@ function buildPoniq(def) {
     ctx.cyl(0.075, 0.065, 0.26, M(c, { rough: 0.45 }), { x: -0.1 + i * 0.4, y: B0 + 1.11, z: 0.35 }, 12);
   });
   box(2.1, 0.03, 0.03, LAMP(), { x: 0.55, y: B0 + 0.9, z: 0.82 });
-  wallPanel(ctx, -W / 2 + 0.34, B0 + 1.82, 0.5, Math.PI / 2, 2.4, 1.3, 'PONIQ', '브랜드 전시 · 뷰티 쇼룸', '#D6457F');
+  wallPanel(ctx, -W / 2 + 0.44, B0 + 1.82, 0.5, Math.PI / 2, 2.4, 1.3, 'PONIQ', '브랜드 전시 · 뷰티 쇼룸', '#D6457F');
   /* 미러 스테이션 — 아치 거울 + 스툴 */
   box(0.08, 1.9, 0.86, M(0xF3DCE4, { rough: 0.5 }), { x: W / 2 - 0.32, y: B0 + 1.05, z: 0.4 });
   box(0.05, 1.72, 0.7, M(0xDDE8EA, { rough: 0.12, metal: 0.4 }), { x: W / 2 - 0.38, y: B0 + 1.05, z: 0.4 });
@@ -3960,8 +3959,8 @@ function buildAutomation(def) {
   /* STEP 4 — 멀티 모니터 제작 월(4화면) + 편집 콘솔 · 촬영 코너 */
   box(2.5, 1.42, 0.1, WALM(), { x: -W / 2 + 0.3, y: B0 + 1.78, z: -0.85, ry: Math.PI / 2 });
   for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
-    box(0.05, 0.56, 0.92, SCREEN(), { x: -W / 2 + 0.38, y: B0 + 1.2 + r * 0.64, z: -1.32 + c * 0.98, ry: Math.PI / 2 });
-    box(0.03, 0.6, 0.96, M(0x2B3238, { rough: 0.5 }), { x: -W / 2 + 0.34, y: B0 + 1.2 + r * 0.64, z: -1.32 + c * 0.98, ry: Math.PI / 2 });
+    box(0.03, 0.6, 0.96, M(0x2B3238, { rough: 0.5 }), { x: -W / 2 + 0.34, y: B0 + 1.2 + r * 0.64, z: -1.32 + c * 0.98 });
+    box(0.05, 0.56, 0.92, SCREEN(), { x: -W / 2 + 0.38, y: B0 + 1.2 + r * 0.64, z: -1.32 + c * 0.98 });
   }
   box(2.3, 0.72, 0.44, OAKM(), { x: -W / 2 + 0.52, y: B0 + 0.36, z: -0.85, ry: Math.PI / 2 });
   box(0.06, 0.03, 0.9, M(0x2B3238, { rough: 0.6 }), { x: -W / 2 + 0.56, y: B0 + 0.75, z: -0.85, ry: Math.PI / 2 });
@@ -4033,9 +4032,9 @@ function buildRevenue(def) {
   chair(ctx, 1.5, 1.85, -Math.PI / 2, 0xE6D8C1);
   box(0.4, 0.26, 0.16, M(0x2B3238, { rough: 0.6 }), { x: 0.1, y: B0 + 0.84, z: 1.85 });
   box(0.75, 1.15, 0.06, M(0x2B3238, { rough: 0.55 }), { x: W / 2 - 0.36, y: B0 + 1.62, z: -0.4, ry: Math.PI / 2 });
-  for (let r = 0; r < 3; r++) box(0.06, 0.24, 0.62, SCREEN(), { x: W / 2 - 0.42, y: B0 + 2.02 - r * 0.32, z: -0.4, ry: Math.PI / 2 });
-  box(W - 1.4, 0.04, 0.05, LAMP(), { y: B0 + H - 0.12, z: -0.4 });
-  box(W - 1.4, 0.04, 0.05, LAMP(), { y: B0 + H - 0.12, z: 2.2 });
+  for (let r = 0; r < 3; r++) box(0.06, 0.24, 0.62, SCREEN(), { x: W / 2 - 0.42, y: B0 + 2.02 - r * 0.32, z: -0.4 });
+  box(W - 1.4, 0.03, 0.04, LAMP(), { y: B0 + H - 0.2, z: -D / 2 + 0.55 });
+  box(W - 1.4, 0.03, 0.04, LAMP(), { y: B0 + H - 0.2, z: D / 2 - 0.55 });
   tagAdd('경영관리 데스크', 2.2, B0 + 0.92, -1.15, 0, 1.05, 0xE5A21C);
   withGroup(ctx, sec, () => {
     roofResort(ctx, { cover: 0.48 });
@@ -4106,8 +4105,8 @@ function buildLearning(def) {
   box(W * 0.62, 0.03, 0.05, LAMP(), { y: B0 + H - 0.3, z: -1.1 });
   box(W * 0.62, 0.03, 0.05, LAMP(), { y: B0 + H - 0.3, z: 1.1 });
   /* AI 학습 스테이션 — 벽면 대형 패널 + 2석 */
-  box(0.07, 1.35, 2.15, M(0x2B3238, { rough: 0.55 }), { x: W / 2 - 0.36, y: B0 + 1.68, z: -2.15, ry: Math.PI / 2 });
-  box(0.04, 1.18, 1.95, SCREEN(), { x: W / 2 - 0.44, y: B0 + 1.68, z: -2.15, ry: Math.PI / 2 });
+  box(0.07, 1.35, 2.15, M(0x2B3238, { rough: 0.55 }), { x: W / 2 - 0.36, y: B0 + 1.68, z: -2.15 });
+  box(0.04, 1.18, 1.95, SCREEN(), { x: W / 2 - 0.44, y: B0 + 1.68, z: -2.15 });
   box(1.5, 0.72, 0.44, OAKM(), { x: W / 2 - 0.62, y: B0 + 0.36, z: -2.15, ry: Math.PI / 2 });
   chair(ctx, W / 2 - 1.35, -1.75, Math.PI / 2, 0xDCE3D6);
   chair(ctx, W / 2 - 1.35, -2.6, Math.PI / 2, 0xDCE3D6);
@@ -4135,7 +4134,7 @@ function buildInvestment(def) {
   B.add(new THREE.CylinderGeometry(R, R, H, 8, 1, true, Math.PI / 3, Math.PI * 4 / 3), wallMat, { y: B0 + H / 2, ry: Math.PI / 8 });
   B.add(new THREE.CylinderGeometry(R - 0.07, R - 0.07, H - 0.14, 8, 1, true, Math.PI / 3, Math.PI * 4 / 3), linerMat, { y: B0 + H / 2, ry: Math.PI / 8 });
   B.add(new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.9, 8, 1, true, Math.PI / 3, Math.PI * 4 / 3), glassMat, { y: B0 + H - 0.6, ry: Math.PI / 8 });
-  B.add(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.14, 8), IVOM(), { y: B0 + H - 0.02, ry: Math.PI / 8 });
+  B.add(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.14, 8, 1, true), IVOM(), { y: B0 + H - 0.02, ry: Math.PI / 8 });
   B.add(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.12, 8), IVOM(), { y: B0 + 0.2, ry: Math.PI / 8 });
   /* 오크 수직 핀 — 8각 파사드 */
   for (let i = 0; i < 16; i++) {
@@ -4421,22 +4420,22 @@ function buildLifeHouse(def) {
   accentBay(ctx, 1, 0x2FA3A8, { w: 2.0, z: -0.9, y: 1.4 });
   /* STEP 4 — 인생 설계 · 만다라트 보드 (수치·개인 데이터 없음, 빈 템플릿) */
   const bwx = -W / 2 + 0.3;
-  box(0.06, 1.62, 1.62, OAKM(), { x: bwx, y: B0 + 1.55, z: -0.5, ry: Math.PI / 2 });
+  box(0.05, 1.62, 1.62, OAKM(), { x: bwx, y: B0 + 1.55, z: -0.5 });
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
     const big = r === 1 && c === 1;
-    box(0.03, big ? 0.44 : 0.4, big ? 0.44 : 0.4, M(big ? 0xE7F1EE : 0xF7F2E6, { rough: 0.9 }), {
-      x: bwx + 0.05, y: B0 + 1.55 + (1 - r) * 0.5, z: -0.5 + (c - 1) * 0.5, ry: Math.PI / 2
+    box(0.04, big ? 0.44 : 0.4, big ? 0.44 : 0.4, M(big ? 0xE7F1EE : 0xF7F2E6, { rough: 0.9 }), {
+      x: bwx + 0.05, y: B0 + 1.55 + (1 - r) * 0.5, z: -0.5 + (c - 1) * 0.5
     });
   }
-  box(0.04, 0.02, 1.5, LAMP(), { x: bwx + 0.07, y: B0 + 2.34, z: -0.5, ry: Math.PI / 2 });
+  box(0.03, 0.02, 1.5, LAMP(), { x: bwx + 0.07, y: B0 + 2.34, z: -0.5 });
   /* 기록 데스크 — 만다라트를 옮겨 적는 자리 */
-  box(1.7, 0.07, 0.78, M(0xF7EEDD, { rough: 0.45 }), { x: 2.55, y: B0 + 0.76, z: 0.85 });
-  [-0.75, 0.75].forEach(o => [-0.3, 0.3].forEach(oo => box(0.08, 0.74, 0.08, WALM(), { x: 2.55 + o, y: B0 + 0.37, z: 0.85 + oo })));
-  chair(ctx, 2.55, 1.55, Math.PI, 0xE2E4D8);
-  box(0.02, 0.42, 0.3, M(0xFBF6EC, { rough: 0.9 }), { x: 2.9, y: B0 + 0.86, z: 0.85, ry: 0.2 });
-  box(0.18, 0.02, 0.24, WALM(), { x: 2.1, y: B0 + 0.86, z: 0.7 });
-  ctx.cyl(0.05, 0.07, 0.26, LAMP(), { x: 3.2, y: B0 + 0.95, z: 0.65 }, 10);
-  box(0.04, 0.04, 0.3, METAL(), { x: 3.2, y: B0 + 0.82, z: 0.65, rx: 0.5 });
+  box(1.7, 0.07, 0.78, M(0xF7EEDD, { rough: 0.45 }), { x: 2.85, y: B0 + 0.76, z: 2.45 });
+  [-0.75, 0.75].forEach(o => [-0.3, 0.3].forEach(oo => box(0.08, 0.74, 0.08, WALM(), { x: 2.85 + o, y: B0 + 0.37, z: 2.45 + oo })));
+  chair(ctx, 2.85, 1.62, 0, 0xE2E4D8);
+  box(0.02, 0.42, 0.3, M(0xFBF6EC, { rough: 0.9 }), { x: 3.2, y: B0 + 0.86, z: 2.45, ry: 0.2 });
+  box(0.18, 0.02, 0.24, WALM(), { x: 2.4, y: B0 + 0.86, z: 2.3 });
+  ctx.cyl(0.05, 0.07, 0.26, LAMP(), { x: 3.45, y: B0 + 0.95, z: 2.75 }, 10);
+  box(0.04, 0.04, 0.3, METAL(), { x: 3.45, y: B0 + 0.82, z: 2.75, rx: 0.5 });
   /* 조용한 독서 의자 + 발판 */
   chair(ctx, -2.5, 1.9, 0.7, 0xD8E3DC);
   box(0.5, 0.18, 0.4, MAT('FABRIC', 0xE2E9E1), { x: -2.2, y: B0 + 0.28, z: 1.55, ry: 0.7 });
