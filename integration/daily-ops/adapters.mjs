@@ -7,6 +7,7 @@ import {
   CONTENT_CHANNELS,
   CONTENT_STATUSES,
   buildDedupKey,
+  buildDedupTokens,
   classifyScheduleBucket,
   normalizeDate,
 } from './schema.mjs';
@@ -49,7 +50,9 @@ export function mapContentStatus(rawStatus, hasBody = false) {
  * 실제 원본 시트(2026 블로그 운영 현황)에서 읽은 행을 표준 구조로 변환합니다.
  */
 export function normalizeCampaignItems(items = []) {
-  return items.map((item, idx) => {
+  /* 제목·URL이 모두 비고 날짜만 남은 공란 행은 집계하지 않습니다(FINAL-K04 5). */
+  const rows = items.filter((item) => String(item.title || '').trim() || String(item.sourceLink || item.url || '').trim());
+  return rows.map((item, idx) => {
     const type = Object.values(CAMPAIGN_TYPES).includes(item.type)
       ? item.type
       : CAMPAIGN_TYPES.OTHER_CRM;
@@ -57,7 +60,7 @@ export function normalizeCampaignItems(items = []) {
     const visitDate = normalizeDate(item.visitDate);
     const publishedDate = normalizeDate(item.publishedDate);
     const submittedDate = normalizeDate(item.submittedDate);
-    const completed = Boolean(item.completed || submittedDate || publishedDate);
+    const completed = Boolean(item.completed || item.cancelled || submittedDate || publishedDate);
 
     return {
       id: item.id || `${type}-${idx + 1}`,
@@ -70,6 +73,7 @@ export function normalizeCampaignItems(items = []) {
       publishedStatus: publishedDate ? 'published' : (item.publishedStatus || 'pending'),
       submitted: Boolean(submittedDate || item.submitted),
       completed,
+      cancelled: Boolean(item.cancelled),
       sourceRef: item.sourceRef || null,
       sourceLink: item.sourceLink || null,
     };
@@ -81,7 +85,9 @@ export function normalizeCampaignItems(items = []) {
  * 브릿지웍스 대행 등 원본이 없는 채널은 unconfirmed로 명시합니다.
  */
 export function normalizeContentItems(items = []) {
-  return items.map((item, idx) => {
+  /* 원고 ID도 제목도 없는 공란 행은 집계하지 않습니다(FINAL-K04 5). */
+  const rows = items.filter((item) => String(item.title || '').trim() || String(item.manuscriptId || '').trim());
+  return rows.map((item, idx) => {
     const channel = Object.values(CONTENT_CHANNELS).includes(item.channel)
       ? item.channel
       : CONTENT_CHANNELS.BRIDGEWORKS_AGENCY;
@@ -96,7 +102,7 @@ export function normalizeContentItems(items = []) {
       title: item.title || '미확인',
       status,
       imageStatus: item.imageStatus || 'unconfirmed',
-      reviewStatus: item.reviewStatus || 'unconfirmed',
+      reviewStatus: item.reviewStatus || item.checkStatus || 'unconfirmed',
       scheduledDate: normalizeDate(item.scheduledDate),
       publishedDate: normalizeDate(item.publishedDate),
       sourceRef: item.sourceRef || null,
@@ -106,8 +112,24 @@ export function normalizeContentItems(items = []) {
 }
 
 /**
+ * 캘린더 이벤트와 시트 항목의 제목 핵심어가 같은 상품·일정을 가리키는지 판단합니다.
+ * 짧은 쪽의 핵심어가 모두 긴 쪽에 들어 있으면 같은 건으로 봅니다(예: 캘린더
+ * "오페라 립틴트" ⊂ 시트 "일본 쇼핑리스트 필수템 [오페라 립틴트] …").
+ * 한 단어짜리 제목은 3자 이상일 때만 인정해 "회의" 같은 일반어 오병합을 막습니다.
+ */
+function sameSubject(aTokens, bTokens) {
+  if (!aTokens.length || !bTokens.length) return false;
+  const [short, long] = aTokens.length <= bTokens.length ? [aTokens, bTokens] : [bTokens, aTokens];
+  if (short.length === 1 && short[0].length < 3) return false;
+  const set = new Set(long);
+  return short.every((token) => set.has(token));
+}
+
+/**
  * Google Calendar 이벤트와 체험단·콘텐츠 마감 데이터를 통합하고
  * 동일 일정·마감 건의 중복 표시를 방지한 뒤 6개 버킷으로 분류합니다.
+ * 같은 날짜에서 제목 핵심어가 겹치면(접두사·공백만 다른 경우 포함) 같은 건으로 병합해,
+ * 작성 완료·취소된 공구가 캘린더 일정 때문에 기한 초과로 오탐되지 않게 합니다.
  */
 export function mergeUnifiedSchedule({
   calendarEvents = [],
@@ -117,8 +139,25 @@ export function mergeUnifiedSchedule({
 }) {
   const merged = new Map();
 
+  /** 같은 날짜에서 제목 핵심어가 겹치는 기존 항목을 찾습니다(완료 건 우선). */
+  const findSubjectMatch = (date, title) => {
+    if (!date) return null;
+    const tokens = buildDedupTokens(title);
+    if (!tokens.length) return null;
+    const candidates = [];
+    for (const [key, item] of merged) {
+      if (item.date !== date) continue;
+      if (!sameSubject(tokens, buildDedupTokens(item.title))) continue;
+      candidates.push([key, item]);
+    }
+    if (!candidates.length) return null;
+    const done = candidates.filter(([, item]) => item.completed);
+    return (done.length ? done[0] : candidates[0])[0];
+  };
+
   const upsert = (entry) => {
-    const key = buildDedupKey(entry.date, entry.title);
+    let key = buildDedupKey(entry.date, entry.title);
+    if (!merged.has(key)) key = findSubjectMatch(normalizeDate(entry.date), entry.title) || key;
     if (!merged.has(key)) {
       merged.set(key, {
         dedupKey: key,
@@ -126,12 +165,14 @@ export function mergeUnifiedSchedule({
         date: normalizeDate(entry.date),
         endDate: normalizeDate(entry.endDate),
         completed: Boolean(entry.completed),
+        held: Boolean(entry.held),
         sources: [entry.source],
         refs: entry.ref ? [entry.ref] : [],
         bucket: classifyScheduleBucket({
           dueDate: entry.date,
           endDate: entry.endDate,
           completed: Boolean(entry.completed),
+          held: Boolean(entry.held),
           baseDate,
         }),
       });
@@ -142,10 +183,12 @@ export function mergeUnifiedSchedule({
     if (entry.ref && !prev.refs.includes(entry.ref)) prev.refs.push(entry.ref);
     if (entry.endDate && !prev.endDate) prev.endDate = normalizeDate(entry.endDate);
     prev.completed = prev.completed || Boolean(entry.completed);
+    prev.held = prev.held || Boolean(entry.held);
     prev.bucket = classifyScheduleBucket({
       dueDate: prev.date,
       endDate: prev.endDate,
       completed: prev.completed,
+      held: prev.held,
       baseDate,
     });
   };
@@ -181,6 +224,7 @@ export function mergeUnifiedSchedule({
       title: c.title,
       date: targetDate,
       completed: c.completed,
+      held: Boolean(c.cancelled),
       source: `campaign:${c.type}`,
       ref: c.id,
     });
@@ -193,6 +237,7 @@ export function mergeUnifiedSchedule({
       title: ct.title,
       date: targetDate,
       completed: ct.status === CONTENT_STATUSES.PUBLISHED,
+      held: ct.status === CONTENT_STATUSES.HOLD,
       source: `content:${ct.channel}`,
       ref: ct.manuscriptId || ct.id,
     });

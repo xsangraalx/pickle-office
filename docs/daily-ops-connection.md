@@ -32,3 +32,22 @@
 
 - `feature/village-final-integration`(`5c146d3`) 통합 시 `integration/daily-ops/{schema,adapters,briefing}.mjs`를 그대로 import해 업무 패널 및 브리핑 위젯에 연결할 수 있습니다.
 - 공개 저장소에는 코드·문서·합성(`SYNTH`) 테스트만 두고, 실데이터 스냅샷은 `private-data/daily-ops/`로 분리되어 있습니다.
+
+---
+
+## 4. FINAL-K04 감사 지적 보완 (2026-12-02)
+
+꼬미 `[FINAL-K04]` 전수 감사 지적 1~5번과, 그 위에서 남아 있던 중복 제거 매칭 미비를 보완했습니다. 새 기능은 없고 파서·매핑 정합성만 다룹니다.
+
+| 지적 | 보완 | 위치 |
+| --- | --- | --- |
+| ① 연도 없는 `MM/DD`(`11/24(화)`, `12/2(수) 오후 18:30`) → `null` | 기준 연도(기본 현재 연도)로 파싱. 실시트에서 마감일을 잃던 방문·제품 행이 복구됨 | `normalizeDate()` / `norm_date()` |
+| ② 다일 일정이 `start.date` 때문에 `overdue` | `end.date`(배타 종료 −1일) 기준으로 진행 중(`this_week`·`due_today`) 처리 | `classifyScheduleBucket()` / `classify_bucket()` |
+| ② 캘린더 `[공구 콘텐츠 마감] 오페라 립틴트` ↔ 시트 긴 상품명 미매칭 | 접두사(선두 대괄호)만 걷어내고 제목 핵심어(토큰) 부분집합으로 같은 날짜 병합(완료 건 우선). 오병합 방지를 위해 한 단어 제목은 3자 이상만 인정 | `buildDedupKey()`·`buildDedupTokens()`·`mergeUnifiedSchedule()` |
+| ② 취소·보류 항목 `overdue` 오탐 | 공구 취소/보류는 완료 취급, 콘텐츠 `보류`는 `hold` 상태로 두고 마감 집계·미완료 업무에서 제외 | `collect.py` 공동구매·`normalizeCampaignItems()`·`briefing.mjs` |
+| ③ `원고완료`·`발행대기`·`보류`·`초안`·`예약완료` → `unconfirmed` | `drafted`/`scheduled`/`hold`/`planned`로 매핑(미확인 0건) | `CONTENT_STATUS_MAP`·`map_status` |
+| ④ 이미지·검수 상태 열 누락 | 뷰티/리빙 이미지상태(17열), 다원 출처 검수상태(16열)·이미지 구성, 교육 CRM 이미지/체크 열을 읽어 `imageStatus`·`reviewStatus`로 전달 | `collect_contents()`·`normalizeContentItems()` |
+| ⑤ 제목·URL 없이 날짜만 있는 공란 행 | 기자단은 제목 없으면 URL로 대체, 둘 다 없으면 제외. 어댑터도 같은 규칙으로 한 번 더 거름 | `collect_campaigns()`·`normalize*Items()` |
+
+검증(2026-12-02): `node tests/daily-ops/daily-ops.test.mjs` · `privacy.test.mjs` PASS, `run-tests.mjs --all` 95파일 exit 0, 프라이버시 스캔 0건. 실시트 대조에서 뷰티·리빙 상태 미확인 0건, 다원 `예약완료` 12건이 `scheduled`로, `11/24(화)` 형식 마감일 복구 2건을 확인했습니다.
+- 교육 CRM 이미지/검수 열(14·16~19열)은 감사 시트 원본이 이 저장소에 없어 **열 위치가 실측되지 않았습니다**. 스픽 시트 사본으로 한 번 확인이 필요합니다.

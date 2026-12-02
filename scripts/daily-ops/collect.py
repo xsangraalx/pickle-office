@@ -24,7 +24,7 @@ KST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parents[2]
 WS_ROOT = ROOT.parent  # /workspace
 
-def norm_date(val, default_year=2026):
+def norm_date(val, default_year=None):
     if val is None:
         return None
     if isinstance(val, datetime):
@@ -39,19 +39,48 @@ def norm_date(val, default_year=2026):
     if m2:
         mo, d = int(m2.group(1)), int(m2.group(2))
         if 1 <= mo <= 12 and 1 <= d <= 31:
-            return f"{default_year}-{mo:02d}-{d:02d}"
+            year = default_year or datetime.now(KST).year
+            return f"{year}-{mo:02d}-{d:02d}"
     return None
+
+# 일정 제목에서 빼고 보는 일반어 — 캘린더 접두사([공구 콘텐츠 마감] 등)와 같은 말은 상품명이 아닙니다.
+TITLE_NOISE = re.compile(r"(체험단|방문|마감|공구|콘텐츠|리뷰|포스팅|일정|완료|제출|예정)")
+
+def norm_title(title):
+    """대괄호 접두사·일반어·공백을 걷어낸 제목 본문.
+    선두의 [공구 콘텐츠 마감] 같은 접두사만 걷어내고, 상품명이 든 가운데·끝 대괄호
+    ([오페라 립틴트], [원산지:페루])는 괄호만 구분자로 바꿔 내용을 남깁니다."""
+    s = re.sub(r"^\s*(?:\[[^\]]*\]\s*)+", " ", str(title or ""))
+    s = re.sub(r"[\[\]()<>{}「」『』]", " ", s)
+    s = TITLE_NOISE.sub(" ", s)
+    s = re.sub(r"[^0-9a-zA-Z가-힣]+", " ", s).lower()
+    return re.sub(r"\s+", " ", s).strip()
 
 def build_dedup_key(date_str, title):
     d = norm_date(date_str) or "undated"
-    cleaned = re.sub(r"\[[^\]]*\]", " ", str(title or ""))
-    cleaned = re.sub(r"(체험단|방문|마감|공구|리뷰|포스팅|일정|완료|제출|예정)", " ", cleaned)
-    cleaned = re.sub(r"[^0-9a-zA-Z가-힣]+", "", cleaned).lower()
+    cleaned = norm_title(title).replace(" ", "")
     return f"{d}::{cleaned[:14] or 'untitled'}"
 
-def classify_bucket(due_date, completed, base_date, end_date=None):
+def build_dedup_tokens(title):
+    tokens = [t for t in norm_title(title).split(" ") if len(t) >= 2]
+    return list(dict.fromkeys(tokens))
+
+def same_subject(a_tokens, b_tokens):
+    """짧은 쪽 핵심어가 모두 긴 쪽에 들어 있으면 같은 건으로 봅니다.
+    한 단어짜리 제목은 3자 이상일 때만 인정해 일반어 오병합을 막습니다."""
+    if not a_tokens or not b_tokens:
+        return False
+    short, long = (a_tokens, b_tokens) if len(a_tokens) <= len(b_tokens) else (b_tokens, a_tokens)
+    if len(short) == 1 and len(short[0]) < 3:
+        return False
+    long_set = set(long)
+    return all(t in long_set for t in short)
+
+def classify_bucket(due_date, completed, base_date, end_date=None, held=False):
     if completed:
         return "completed"
+    if held:
+        return None
     t = norm_date(due_date)
     if not t:
         return None
@@ -320,6 +349,20 @@ def main():
     # Merge & deduplicate unified schedule
     merged = {}
     raw_schedule_count = 0
+
+    def find_subject_match(date, title):
+        """같은 날짜에서 제목 핵심어가 겹치는 기존 항목을 찾습니다(완료 건 우선)."""
+        tokens = build_dedup_tokens(title)
+        if not date or not tokens:
+            return None
+        candidates = [k for k, v in merged.items() if v["date"] == date and same_subject(tokens, build_dedup_tokens(v["title"]))]
+        if not candidates:
+            return None
+        for k in candidates:
+            if merged[k]["completed"]:
+                return k
+        return candidates[0]
+
     for ev in cal_events:
         raw_schedule_count += 1
         k = build_dedup_key(ev["date"], ev["summary"])
@@ -332,6 +375,8 @@ def main():
             continue
         raw_schedule_count += 1
         k = build_dedup_key(dt, c["title"])
+        if k not in merged:
+            k = find_subject_match(dt, c["title"]) or k
         merged.setdefault(k, {"dedupKey": k, "title": c["title"], "date": dt, "endDate": None, "completed": c["completed"], "sources": []})
         merged[k]["sources"].append(f"campaign:{c['type']}")
         merged[k]["completed"] = merged[k]["completed"] or c["completed"]

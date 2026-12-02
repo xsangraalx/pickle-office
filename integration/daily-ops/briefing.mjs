@@ -43,7 +43,8 @@ export function buildCeoBriefing({
       .filter(
         (c) =>
           c.status !== CONTENT_STATUSES.PUBLISHED &&
-          c.status !== CONTENT_STATUSES.UNCONFIRMED,
+          c.status !== CONTENT_STATUSES.UNCONFIRMED &&
+          c.status !== CONTENT_STATUSES.HOLD,
       )
       .map((c) => ({
         kind: 'content',
