@@ -5015,9 +5015,14 @@ function mmLabelLayout() {
     ];
     let best = null;
     cands.forEach(([cx, cz], ci) => {
-      if (Math.hypot(cx, cz) > 36 - H / 2) return;
       const box = { x: cx - W / 2, y: cz - H / 2, w: W, h: H };
       let cost = ci * 0.4;
+      /* 지도 밖으로 나가면 잘리므로 강하게 감점한다(모바일 좌우 끝 라벨 잘림 방지) */
+      const EDGE = 35.4;
+      if (box.x < -EDGE) cost += (-EDGE - box.x) * 60;
+      if (box.x + box.w > EDGE) cost += (box.x + box.w - EDGE) * 60;
+      if (box.y < -EDGE) cost += (-EDGE - box.y) * 60;
+      if (box.y + box.h > EDGE) cost += (box.y + box.h - EDGE) * 60;
       solid.forEach((s, si) => { cost += mmOverlap(box, s) * (si === bi ? 40 : 60); });
       out.forEach(o => { cost += mmOverlap(box, o.box) * 90; });
       if (!best || cost < best.cost) best = { cost, cx, cz, box };
@@ -5136,6 +5141,20 @@ window.PAV_MINIMAP = {
     svg.querySelectorAll('.mm-label').forEach(t => {
       const bb = t.getBBox();
       out.push({ id: t.dataset.b, text: t.textContent, x: +bb.x.toFixed(2), y: +bb.y.toFixed(2), w: +bb.width.toFixed(2), h: +bb.height.toFixed(2) });
+    });
+    return out;
+  },
+  /* 화면 기준 검사 — 라벨이 미니맵 밖으로 잘렸는지(모바일 좌우 끝) */
+  clipped() {
+    const box = el('minimap');
+    if (!box) return [];
+    const outer = box.getBoundingClientRect();
+    const out = [];
+    box.querySelectorAll('.mm-label').forEach(t => {
+      const r = t.getBoundingClientRect();
+      if (r.left < outer.left + 1 || r.right > outer.right - 1 || r.top < outer.top + 1 || r.bottom > outer.bottom - 1) {
+        out.push({ id: t.dataset.b, left: +r.left.toFixed(1), right: +r.right.toFixed(1) });
+      }
     });
     return out;
   },
