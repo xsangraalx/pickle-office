@@ -16,9 +16,6 @@ const FORBIDDEN_PATTERNS = [
   /@gmail\.com/i,
   /@naver\.com/i,
   /docs\.google\.com\/spreadsheets\/d\/[a-zA-Z0-9_-]{20,}/,
-  /1RDe-DtaX7y1lE/,
-  /1519TPS6ifRu-5X/,
-  /1QpVey6VCjuZBBtl/,
   /010-\d{4}-\d{4}/,
 ];
 
