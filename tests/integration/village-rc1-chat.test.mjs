@@ -185,6 +185,7 @@ test('RC1-14 방은 복수 대상·첨부를 기존 방에 그대로 쓴다', as
   assert.deepEqual(post.body.mentions, ['@꼬미', '@곰뎅']);
   assert.equal(post.body.senderId, 'boss');
   assert.equal(post.body.status, 'pending');
+  assert.equal(post.body.authorUid, 'uid-owner-0001', 'FINAL-K02 — 브라우저 작성은 로그인 계정 UID 를 남긴다');
   assert.equal(post.body.attachments.length, 1);
   assert.equal(room.state.targetSpec.type, 'staff');
 });
@@ -208,7 +209,7 @@ test('RC1-16 1.5MB 를 넘는 첨부는 보내지 않는다', async () => {
 });
 
 /* ---------------- 스텁 ---------------- */
-function fakeWindow({ ownerConfigured = false, ownerAllowed = false, withFetch = false } = {}) {
+function fakeWindow({ ownerConfigured = false, ownerAllowed = false, withFetch = false, uid = 'uid-owner-0001' } = {}) {
   const calls = [];
   const store = new Map();
   const win = {
@@ -221,7 +222,7 @@ function fakeWindow({ ownerConfigured = false, ownerAllowed = false, withFetch =
       auth: () => ({ currentUser: { getIdToken: async () => 'test-token' } })
     },
     VillageAccess: {
-      authState: () => ({ state: 'signed_in', signedIn: true, account: { emailHashPrefix: '04e7e8131c42126215258331e1b50860' } }),
+      authState: () => ({ state: 'signed_in', signedIn: true, uid, account: { emailHashPrefix: '04e7e8131c42126215258331e1b50860' } }),
       authorize: () => true,
       status: () => ({ owner: { configured: ownerConfigured } }),
       canAccess: () => ({ allowed: ownerAllowed })

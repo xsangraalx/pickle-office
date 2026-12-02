@@ -143,3 +143,56 @@ PC 1920×993 · 모바일 390×844 — 콘솔 에러 0, 가로 넘침 0px.
 - 실제 RTDB `/messages` 왕복: 모의 응답으로 확인했다. 실계정 1회 왕복은 2차 승인 뒤.
 - 실제 워커의 상태 전이(`received`→`working`→`answered`)와 실첨부 업로드: 실방에서 2차 확인.
 - 물리 휴대폰 실기기 FPS·터치: 헤드리스 swiftshader 로만 측정.
+
+---
+
+## FINAL-K02 — 꼬미 live-readiness(`65309c9`) 통합 + 보안 보완 + Pages 경로 (2026-12-02)
+
+대응: `#chat` `[FINAL-P02] 실제 운영 출시 및 로그인 병목 해결`(`-P7oM9mcQ4QR5KVv-UkN`),
+꼬미 `[FINAL-K02]` 보안 회신.
+
+### 1. `65309c9` 통합 — 파일 추가가 아니라 실행 경로에 연결
+
+| 단계 | 내용 |
+| --- | --- |
+| 가져온 것 | `integration/live-readiness/**`(10), `scripts/live-readiness/**`(2), `tests/live-readiness/**`(6) — MANIFEST 23개 신규 전부 SHA-256 일치 |
+| 바꾼 것 | `integration/scripts/run-tests.mjs` 한 줄(테스트 폴더 추가) — 원본이 의도한 유일한 변경 |
+| 연결한 곳 | `js/village-final.src.js` → `js/village-final.js` 재번들(esbuild 0.28.2, ESM, minify) |
+| 연결 내용 | ① `buildLiveDirective()` — 계약(`contract.mjs`) 검사를 통과해야 POST ② `authorUid`(로그인 UID) 첨부 ③ 브라우저는 `senderId:'boss'` 만 ④ `canRetry()` — `canTransition` 전이표 ⑤ 스냅샷에 `contract:{layer:'FINAL-K02',room,version,requires:'authorUid'}` |
+| 보존 | 3D·패널 인터페이스, `village-s0.html` 마크업, 기존 72파일 테스트 전부 무수정 통과 |
+
+`65309c9` 는 다른 계보(`feature/village-functional-upgrade` ← `b591326`)에서 나와 `village-s0.html` 이 없습니다.
+그래서 병합(merge) 대신 **새 폴더만 가져오고 우리 실행 경로에 직접 연결**했습니다(기존 코드 보존).
+
+### 2. 보안 보완 (꼬미 `[FINAL-K02]` 반영)
+
+- `integration/live-readiness/rules.mjs` 에 추가: `buildMessagesWriteScopeFragment()`·`buildMessagesWriteExpression()`·`checkWriteScope()`·`checkClearAll()`
+- `rules/messages-write-scope.proposal.json` — 부모 `/messages/.write` 제거, `$msgId` 로 이동, 작성자 기준
+- 문서: `integration/live-readiness/docs/FINAL-K02-WRITE-SCOPE.md`
+- 패치 초안: `integration/live-readiness/patches/0002-index-authorUid.patch` (index.html 보내기 2줄, 미적용)
+
+### 3. Pages RC 테스트 경로
+
+- `integration/live-readiness/scripts/prepare-pages-preview.sh` — `preview-rc1/` 83파일·3.6MB 생성(커밋·푸시 안 함)
+- 검증: 같은 폴더 구조를 하위 경로(`/pickle-office/preview-rc1/`)로 서빙해 PC·모바일 PASS
+
+### 검증 수치 (2026-12-02)
+
+```
+node integration/scripts/run-tests.mjs --all                 # 80 files, exit 0
+node integration/live-readiness/scripts/check-privacy.mjs    # 112 files, 0 violations
+node integration/live-readiness/scripts/build-rules-proposal.mjs --check          # IN SYNC
+node integration/live-readiness/scripts/build-rules-proposal.mjs --write-scope --check  # IN SYNC
+node tests/integration/village-live-contract.test.mjs        # 12/12
+node tests/live-readiness/messages-write-scope.test.mjs      # 14/14
+```
+
+브라우저(Playwright, 게이트 세션 stub + `/messages` 모의 + `authorUid` 있는 세션):
+PC 1920×993 · 모바일 390×844 — 콘솔 에러 0, 가로 넘침 0px, 전송 payload `authorUid`·`senderId:'boss'`·`room`·`v` 확인,
+UID 없는 세션은 POST 0건(전송 차단). 스크린샷 `downloads/final-p02-verify/`.
+
+### 아직 실측하지 않은 것
+
+- 실제 Google 로그인·규칙 v2 적용 후 왕복(승인 후).
+- `preview-rc1/` 없음 — main 에 올리는 것은 승인 후(스크립트만 준비).
+- index.html 패치 미적용(승인 후).

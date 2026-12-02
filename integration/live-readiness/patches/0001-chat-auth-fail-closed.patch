@@ -1,0 +1,14 @@
+--- a/index.html
++++ b/index.html
+@@ -5208,8 +5208,9 @@
+   function allowed(email) {
+     const e = String(email || "").trim().toLowerCase();
+     if (!e) return Promise.resolve(false);
+-    if (!(window.crypto && window.crypto.subtle)) return Promise.resolve(true); // 규칙이 최종 판정
+-    return sha256Hex(e).then((h) => ALLOWED_EMAIL_SHA256.indexOf(h.slice(0, 32)) >= 0).catch(() => true);
++    /* crypto.subtle 이 없는 비보안 컨텍스트(로컬 개발)만 통과 — https 운영에서는 계산 실패 = 차단. */
++    if (!(window.crypto && window.crypto.subtle)) return Promise.resolve(window.isSecureContext === false);
++    return sha256Hex(e).then((h) => ALLOWED_EMAIL_SHA256.indexOf(h.slice(0, 32)) >= 0).catch(() => false);
+   }
+ 
+   function gateNote(text) {

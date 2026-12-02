@@ -47,8 +47,21 @@ import {
   statusOf,
   unreadCount
 } from './village-directive-status.mjs';
+import {
+  CHAT_ROOM as LIVE_CHAT_ROOM,
+  MESSAGE_VERSION as LIVE_MESSAGE_VERSION,
+  canTransition,
+  validateMessage
+} from '../integration/live-readiness/contract.mjs';
 
-export const VILLAGE_FINAL_VERSION = '1.1.0';
+/**
+ * FINAL-K02 — 라이브 계약(FINAL-K01)을 화면 실행 경로에 붙인 판.
+ *  - 발신 메시지는 `integration/live-readiness/contract.mjs` 의 계약 검사를 통과해야 저장합니다(실패 시 전송 중단).
+ *  - 브라우저 직접 작성은 `senderId: 'boss'` + 로그인 계정 UID(`authorUid`)만 허용합니다.
+ *    AI 직원 발신·회신·상태 전이는 서비스 계정 워커 경로(규칙 우회)가 맡습니다.
+ */
+export const LIVE_CONTRACT_LAYER = 'FINAL-K02';
+export const VILLAGE_FINAL_VERSION = '1.2.0';
 export const CHAT_DB_URL = FIREBASE_WEB_CONFIG.databaseURL;
 export const CHAT_MESSAGES_PATH = '/messages';
 export const CHAT_META_PATH = '/meta';
@@ -177,13 +190,43 @@ export function readPrincipal(win) {
     }
   }
   const isOwner = signedIn && allowed && (ownerConfigured ? ownerVerified : true);
+  const uid = signedIn && allowed && typeof state?.uid === 'string' && state.uid.trim() !== '' ? state.uid.trim() : null;
   return {
     authenticated: allowed,
     isOwner,
     ownerMode: !allowed ? 'unauthenticated' : (ownerConfigured ? (ownerVerified ? 'owner_verified' : 'not_owner') : 'allowlist_fallback'),
     state: state?.state ?? 'signed_out',
+    uid,
     account: state?.account ?? null
   };
+}
+
+/**
+ * 브라우저가 쓰는 지시 한 건을 만든다 (FINAL-K02).
+ *  1) 기존 기능 통합의 `buildMessage` 로 형식을 맞추고
+ *  2) 로그인 계정 UID 를 `authorUid` 로 붙이고 (규칙이 작성자 단위 변조·삭제를 가릴 수 있게)
+ *  3) 라이브 계약(`validateMessage`)을 통과할 때만 돌려준다.
+ * 실패하면 `send()` 는 POST 하지 않습니다 — 규칙에서 거부될 값을 미리 막습니다.
+ */
+export function buildLiveDirective({ sender, target, text, authorUid = null, attachments = [], clock = () => Date.now() } = {}) {
+  const built = buildMessage({ sender, target, text, attachments, clock });
+  if (!built.ok) return built;
+  if (built.message.senderId !== 'boss') {
+    return { ok: false, reason: 'BROWSER_SENDER_MUST_BE_BOSS', detail: { senderId: built.message.senderId, layer: LIVE_CONTRACT_LAYER } };
+  }
+  const uid = typeof authorUid === 'string' ? authorUid.trim() : '';
+  if (uid === '') {
+    return { ok: false, reason: 'AUTHOR_UID_REQUIRED', detail: { layer: LIVE_CONTRACT_LAYER } };
+  }
+  const message = { ...built.message, authorUid: uid };
+  const report = validateMessage(message, { now: clock() });
+  if (!report.ok) return { ok: false, reason: 'CONTRACT_VIOLATION', errors: report.errors };
+  return { ok: true, message, validation: { ok: true, errors: [], warnings: report.warnings } };
+}
+
+/** 이 메시지가 지금 상태에서 `pending`(재시도) 으로 갈 수 있는지 — 규칙·워커와 같은 전이표. */
+export function canRetry(message) {
+  return canTransition(message ? message.status : '', 'pending');
 }
 
 const REASON_TEXT = Object.freeze({
@@ -192,7 +235,11 @@ const REASON_TEXT = Object.freeze({
   NO_MENTION_TARGET: '지시 대상이 없습니다. @전체 또는 실행 직원을 대상으로 골라 주세요.',
   TEXT_REQUIRED: '지시 내용을 입력해 주세요.',
   ATTACHMENT_TOO_LARGE: '첨부는 한 건당 합계 1.5MB까지 붙일 수 있습니다.',
-  ATTACHMENT_LIMIT: '첨부는 한 번에 3개까지 붙일 수 있습니다.'
+  ATTACHMENT_LIMIT: '첨부는 한 번에 3개까지 붙일 수 있습니다.',
+  AUTHOR_UID_REQUIRED: '로그인 계정 확인 전에는 보낼 수 없습니다. 새로고침 후 승인된 Google 계정으로 다시 로그인해 주세요.',
+  BROWSER_SENDER_MUST_BE_BOSS: '화면에서는 대표님 이름으로만 보낼 수 있습니다.',
+  CONTRACT_VIOLATION: '메시지 형식이 계약과 맞지 않아 보내지 않았습니다.',
+  TRANSITION_NOT_ALLOWED: '지금 상태에서는 재시도할 수 없습니다.'
 });
 
 /* ---------------------------------------------------------------- *
@@ -318,10 +365,11 @@ export function createRealtimeDirectiveRoom({
     if (total > MAX_ATTACH_BYTES) return { ok: false, reason: 'ATTACHMENT_TOO_LARGE' };
     const resolution = resolveTarget(state.targetSpec);
     const target = resolution.target;
-    const sender = resolveSender(readPrincipal(win));
+    const principal = readPrincipal(win);
+    const sender = resolveSender(principal);
     if (!sender.ok) return { ok: false, reason: sender.reason ?? 'AUTHENTICATED_SESSION_REQUIRED' };
-    const built = buildMessage({ sender, target, text: body, attachments, clock });
-    if (!built.ok) return { ok: false, reason: built.reason ?? 'NO_MENTION_TARGET' };
+    const built = buildLiveDirective({ sender, target, text: body, authorUid: principal.uid, attachments, clock });
+    if (!built.ok) return { ok: false, reason: built.reason ?? 'NO_MENTION_TARGET', errors: built.errors ?? null };
     state.sending = true;
     try {
       await request('POST', CHAT_MESSAGES_PATH + '.json', built.message);
@@ -342,6 +390,8 @@ export function createRealtimeDirectiveRoom({
   async function retry(key) {
     if (!key) return { ok: false, reason: 'KEY_REQUIRED' };
     const found = state.messages.find(message => message.key === key);
+    const transition = canRetry(found);
+    if (!transition.ok) return { ok: false, reason: transition.reason };
     const nextCount = (Number(found && found.retryCount) || 0) + 1;
     try {
       await request('PATCH', `${CHAT_MESSAGES_PATH}/${encodeURIComponent(key)}.json`, {
@@ -417,7 +467,8 @@ export function createRealtimeDirectiveRoom({
         attachments: normalizeAttachments(message.attachments)
       })),
       principal: readPrincipal(win),
-      lastReadAt: state.lastReadAt
+      lastReadAt: state.lastReadAt,
+      contract: { layer: LIVE_CONTRACT_LAYER, room: LIVE_CHAT_ROOM, version: LIVE_MESSAGE_VERSION, requires: 'authorUid' }
     };
   }
 
