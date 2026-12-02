@@ -5846,7 +5846,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const locked = !!(authCfg.enabled && !authCfg.user);
     if (n === 0 || locked) state.clearConfirm = false;
     if (btn) {
-      btn.hidden = locked || n === 0;
+      /* FINAL-K02 — 부모 /messages .write 를 닫아 전체 삭제는 서버에서 거부됩니다. 버튼을 감춥니다(개별 삭제는 유지). */
+      btn.hidden = true;
       btn.disabled = state.clearing;
       btn.setAttribute("aria-label", "대화 " + n + "건 모두 삭제");
       btn.title = "이 방의 대화 " + n + "건을 모두 지웁니다 — 되돌릴 수 없습니다";
@@ -5880,6 +5881,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   function clearAllMessages() {
     if (authCfg.enabled && !authCfg.user) { gateNote("로그인 후에 삭제할 수 있습니다."); return; }
+    /* FINAL-K02 — 대화 전체 삭제(DELETE /messages.json)는 부모 .write 를 닫아 서버에서 거부됩니다.
+       버튼은 paintClear 에서 감춥니다. 개별 삭제(DELETE /messages/{id})는 그대로 동작합니다. */
+    note("대화 전체 삭제는 꺼져 있어요 — 필요한 대화만 개별 삭제해 주세요");
+    cancelClearConfirm();
+    return;
+    /* eslint-disable no-unreachable */
     if (state.clearing) return;
     const n = state.messages.length;
     if (!n) { cancelClearConfirm(); note("지울 대화가 없어요"); return; }
@@ -6288,13 +6295,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (!text.trim() && !state.atts.length) { input.focus(); return; }
     if (text.length > CHAT_MAX) { note("5,000자까지만 보낼 수 있습니다"); input.focus(); return; }
 
-    const sp = SPEAKERS[state.speaker] || SPEAKERS.boss;
+    const sp = SPEAKERS.boss;
+    const uid = (authCfg.user && authCfg.user.uid) || "";
+    if (!uid) { gateNote("로그인 후에 보낼 수 있습니다."); return; }
     const mentions = detectMentions(text);
     const target = mentions.filter((m) => m !== "@전체")[0] || (mentions.indexOf("@전체") >= 0 ? "@전체" : "");
     const now = Date.now();
     const payload = {
       sender: sp.name,
-      senderId: state.speaker,
+      senderId: "boss",
+      authorUid: uid,
       target: target,
       mentions: mentions,
       text: text,
@@ -6333,7 +6343,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         setLive("live");
         note("보냈어요");
         state.jump = true;   /* 내가 보낸 글은 바로 보이게 맨 아래로 */
-        markMeta(now, state.speaker);
+        markMeta(now, "boss");
         refresh();
       })
       .catch(() => { setLive("offline"); note("전송 실패 — 연결을 확인하고 다시 눌러 주세요"); })
@@ -6389,11 +6399,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     const sel = $("#chat-speaker");
     if (sel) {
-      sel.value = state.speaker;
-      sel.addEventListener("change", () => {
-        state.speaker = SPEAKERS[sel.value] ? sel.value : "boss";
-        storeSet(SPEAKER_KEY, state.speaker);
-      });
+      /* FINAL-K02 — 브라우저 작성자는 대표님 한 명뿐입니다(규칙: senderId "boss" + authorUid = 로그인 UID).
+         AI 직원 발신은 서비스 계정 워커 경로이므로 이 선택기는 더 이상 쓰지 않습니다. */
+      state.speaker = "boss";
+      storeSet(SPEAKER_KEY, "boss");
+      sel.value = "boss";
+      sel.hidden = true;
+      const who = sel.closest(".chat-who");
+      if (who) who.hidden = true;
     }
 
     /* 찾기·필터·더 보기 */
