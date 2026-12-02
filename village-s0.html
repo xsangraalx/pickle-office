@@ -2429,11 +2429,11 @@ const LAND = { trail: [], clearing: null };
   for (let i = 0; i < 260; i++) {
     const a = rnd() * Math.PI * 2;
     const r = 44 + rnd() * 52;
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
     const ddx = x - hq.x, ddz = z - hq.z;
     const gv = ddx * Math.sin(gardenAngle) + ddz * Math.cos(gardenAngle);
     const gu = ddx * Math.cos(gardenAngle) - ddz * Math.sin(gardenAngle);
     if (gv > 5 && gv < 80 && Math.abs(gu) < 15) continue;
-    const x = Math.sin(a) * r, z = Math.cos(a) * r;
     const sc = 0.55 + rnd() * 0.85;
     batchEnvironment.add(blob, rnd() < 0.5 ? LEAF3() : LEAF2(), {
       x, z, y: groundAt(x, z) + sc * 0.42, sx: sc * 1.2, sy: sc * 0.62, sz: sc * 1.15, ry: rnd() * 6.28
