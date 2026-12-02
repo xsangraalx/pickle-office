@@ -258,9 +258,11 @@ def collect_contents(beauty_xlsx: Path, living_xlsx: Path, edu_xlsx: Path, dawon
                 continue
             st = map_status(s.cell(r, 2).value, bool(s.cell(r, 13).value))
             img_st = str(s.cell(r, 17).value or "unconfirmed").strip() or "unconfirmed"
+            # 25열 자동체크 — 이 시트의 검수 단계 기록입니다(정확한 검수 판정은 '운영 검수' 시트).
+            chk_st = str(s.cell(r, 25).value or "").strip() or None
             items.append({
                 "id": str(cid or f"{channel}-{r}"), "channel": channel, "manuscriptId": str(cid or ""),
-                "title": str(title or "미확인"), "status": st, "imageStatus": img_st,
+                "title": str(title or "미확인"), "status": st, "imageStatus": img_st, "checkStatus": chk_st,
                 "scheduledDate": norm_date(s.cell(r, 5).value),
                 "sourceRef": f"{channel}:콘텐츠관리:R{r}"
             })

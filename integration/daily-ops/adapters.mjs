@@ -102,7 +102,9 @@ export function normalizeContentItems(items = []) {
       title: item.title || '미확인',
       status,
       imageStatus: item.imageStatus || 'unconfirmed',
-      reviewStatus: item.reviewStatus || item.checkStatus || 'unconfirmed',
+      reviewStatus: item.reviewStatus || 'unconfirmed',
+      /* 25열 자동체크처럼 검수 판정이 아닌 점검 기록은 reviewStatus와 섞지 않고 따로 돌립니다. */
+      checkStatus: item.checkStatus || null,
       scheduledDate: normalizeDate(item.scheduledDate),
       publishedDate: normalizeDate(item.publishedDate),
       sourceRef: item.sourceRef || null,

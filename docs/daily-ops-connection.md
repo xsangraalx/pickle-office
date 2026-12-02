@@ -46,7 +46,7 @@
 | ② 캘린더 `[공구 콘텐츠 마감] 오페라 립틴트` ↔ 시트 긴 상품명 미매칭 | 접두사(선두 대괄호)만 걷어내고 제목 핵심어(토큰) 부분집합으로 같은 날짜 병합(완료 건 우선). 오병합 방지를 위해 한 단어 제목은 3자 이상만 인정 | `buildDedupKey()`·`buildDedupTokens()`·`mergeUnifiedSchedule()` |
 | ② 취소·보류 항목 `overdue` 오탐 | 공구 취소/보류는 완료 취급, 콘텐츠 `보류`는 `hold` 상태로 두고 마감 집계·미완료 업무에서 제외 | `collect.py` 공동구매·`normalizeCampaignItems()`·`briefing.mjs` |
 | ③ `원고완료`·`발행대기`·`보류`·`초안`·`예약완료` → `unconfirmed` | `drafted`/`scheduled`/`hold`/`planned`로 매핑(미확인 0건) | `CONTENT_STATUS_MAP`·`map_status` |
-| ④ 이미지·검수 상태 열 누락 | 뷰티/리빙 이미지상태(17열), 다원 출처 검수상태(16열)·이미지 구성, 교육 CRM 이미지/체크 열을 읽어 `imageStatus`·`reviewStatus`로 전달 | `collect_contents()`·`normalizeContentItems()` |
+| ④ 이미지·검수 상태 열 누락 | 뷰티/리빙 이미지상태(17열)·자동체크(25열), 다원 출처 검수상태(16열)·이미지 구성, 교육 CRM 이미지/체크 열을 읽어 `imageStatus`·`reviewStatus`·`checkStatus`로 전달 | `collect_contents()`·`normalizeContentItems()` |
 | ⑤ 제목·URL 없이 날짜만 있는 공란 행 | 기자단은 제목 없으면 URL로 대체, 둘 다 없으면 제외. 어댑터도 같은 규칙으로 한 번 더 거름 | `collect_campaigns()`·`normalize*Items()` |
 
 검증(2026-12-02): `node tests/daily-ops/daily-ops.test.mjs` · `privacy.test.mjs` PASS, `run-tests.mjs --all` 95파일 exit 0, 프라이버시 스캔 0건. 실시트 대조에서 뷰티·리빙 상태 미확인 0건, 다원 `예약완료` 12건이 `scheduled`로, `11/24(화)` 형식 마감일 복구 2건을 확인했습니다.

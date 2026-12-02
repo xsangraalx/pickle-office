@@ -55,6 +55,7 @@ assert.equal(contents[0].status, CONTENT_STATUSES.REVIEW_NEEDED);
 assert.equal(contents[1].status, CONTENT_STATUSES.UNCONFIRMED);
 assert.equal(contents[2].status, CONTENT_STATUSES.DRAFTED);
 assert.equal(contents[2].imageStatus, '준비완료');
+assert.equal(contents[2].checkStatus, null);
 assert.equal(contents[3].status, CONTENT_STATUSES.SCHEDULED);
 assert.equal(contents[4].status, CONTENT_STATUSES.HOLD);
 assert.equal(contents[5].status, CONTENT_STATUSES.SCHEDULED);
