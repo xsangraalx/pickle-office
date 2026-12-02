@@ -71,7 +71,7 @@
 | # | 대상 | 상태 | 사유(고정 코드) | 확인된 사실 |
 | --- | --- | --- | --- | --- |
 | 3 | 뷰티·리빙 블로그 자동화 | `partial` | `PARTIAL_TABS` / `RATE_LIMITED` | 리빙 시트 `콘텐츠관리` 정규화 완료(57행, 발행완료 14) · 뷰티 시트는 헤더·행 수(205행)까지 확인했으나 반복 검증으로 **Sheets 무료 쿼터(429) 소진** → 정규화 실행만 미완 |
-| 5 | 2027 만다라트 | `partial` | `CONTRACT_FIELDS_MISSING` | 8영역·55목표 항목·빈 칸 9(의도적 미정)·핵심(●) 21 확인. 단 **DATA-06 계약 필수 필드(목표값·단위·판정기준·수식·버킷 링크·기한·담당)가 시트에 없음** → 브리지에 넣지 않고 `not_connected` 유지 |
+| 5 | 2027 만다라트 | `partial` | `CONTRACT_FIELDS_MISSING` | 8영역·**64목표 칸(빈 칸 0)·핵심(●) 25·보조(○) 39** 확인. 단 **DATA-06 계약 필수 필드(목표값·단위·판정기준·수식·버킷 링크·기한·담당)가 시트에 없음** → 브리지에 넣지 않고 `not_connected` 유지. (직전 회차의 '55목표·빈 칸 9·핵심 21'은 어댑터 열 오프셋 버그였고 R1에서 정정 — `docs/FINAL-G02-R1-포로리-인계.md` §1) |
 | 6 | 실행 로드맵·KPI | `partial` | `CONTRACT_FIELDS_MISSING` | 로드맵 55행(상태 분포 확인) · KPI 정의 32건 확인. **DATA-07 계획 레코드 계약(계획 ID·기간 유형·목표 ID)과 표 구조가 다름** → 값 없이 구조만 검증 |
 | 7 | AI Learning Hub | `partial` | `PRIVATE_TRANSPORT_PENDING` | 허브 저장소 읽기 가능(비공개, `pushedAt` 확인). **학습 세션·독서 기록 원천이 아직 없음** → `learning` 소스는 `not_connected` 유지 |
 | 10 | 건물별 실제 업무·성과 | `partial` | `OK` | 10개 건물 중 `revenue`만 `connected`, 나머지는 소스가 `partial`/미연결이라 건물도 그 상태 그대로. 새 지표를 만들지 않음 |
@@ -172,9 +172,10 @@ node tests/real-data/privacy.test.mjs               # 7 그룹
 node integration/scripts/run-tests.mjs              # 통합 전체 — 실패 6건은 기준 브랜치에서도 동일
 ```
 
-`run-tests.mjs` 결과: **58파일 중 52 통과 / 6 실패**. 6건은 이번 브랜치가 아니라
+`run-tests.mjs` 결과: **60파일 중 54 통과 / 6 실패**. 6건은 이번 브랜치가 아니라
 `origin/feature/village-final-integration`(`5c146d3`)에서도 **똑같이 실패**하는 기존 항목입니다
 (`ceo-workspace`·`village-live-contract`·`village-rc1-chat`·`chat`·`directives`·`message-security/execution-path`).
+각 실패의 원인·영향·조치는 `docs/FINAL-G02-R1-포로리-인계.md` §10-1.
 ---
 
 ## 6. 이번 회차에 하지 않은 것
@@ -183,3 +184,26 @@ node integration/scripts/run-tests.mjs              # 통합 전체 — 실패 6
 - Apps Script **배포 0건**, RTDB `/officeData`·`/private` **쓰기 0건**, Firebase 규칙 변경 0건
 - `main`·타 브랜치 병합·푸시 0건 (내 브랜치만 푸시)
 - 유료 API·신규 계정·추가 비용 0원
+
+---
+
+## 7. R1 후속 마무리 (2026-12-02)
+
+`[FINAL-G02-R1]` A1~A10 을 같은 브랜치에서 마쳤습니다. 상세는 `docs/FINAL-G02-R1-포로리-인계.md`.
+
+| 항목 | 결과 |
+| --- | --- |
+| A1 만다라트 | 판독 버그 정정 → **8영역 64/64칸(빈칸 0, ●25·○39)**, 요약표 순서 일치, KPI 12/12 참조. 계약 필드 7종·목표 ID·버킷 40 링크는 없음 |
+| A2 로드맵 | 55줄 → 계획 레코드 40(분기 4·월 36), 월 12/12·분기 4/4 커버, KPI #1~#12 일치. 목표 ID·계획 ID 열 없음 |
+| A3 Learning | 허브만 읽힘, 학습·독서 원천 없음 → `not_connected`. AI 요약 가드 3/3 통과 |
+| A4 주식 | 보유 9 · 실현 15 분리, 수량 미기입 2행 null 유지(보정 0) |
+| A5 배포 준비 | `deploy/preflight.mjs` 19/19, **배포 0** |
+| A6 생활건강 | 리빙과 **같은 시트·같은 탭의 다른 계정**(리빙 34·생활건강 48) → 별도 소스 등록 금지 |
+| A7 쿼터 | 캐시·변경분(5대상 재사용)·간격+지터·지수 백오프·범위 자동 분할 → 429 3회→0회 |
+| A8 교육 CRM | 테스트 20/20, 중복 방지 6/6, 정산 1건 `matched` |
+| A9 5개 건물 | 자동화·수익 connected / 러닝·주식·Life House not_connected + 사유 코드 |
+| A10 | 기준 실패 6건 원인·영향·조치 + 4단계 검증(읽기 11/11·정규화 5·브리지 3·화면 0) |
+
+이번 회차에 발견해 고친 소스 변경 2건:
+- 2026 기록 탭 이름 변경 `전체 수익현황` → **`2026 수익현황`** (별칭 순서로 읽고 `B8` 기록)
+- `gog` 출력 캡처 한도 초과가 `RATE_LIMITED` 로 오분류 → `RESPONSE_TOO_LARGE` 로 분리하고 **범위 열 분할**로 읽기 성공

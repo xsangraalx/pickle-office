@@ -30,6 +30,14 @@ import {
 import { buildAutomationAreaView, AUTOMATION_BUILDING_ID } from './education/automation-area.mjs';
 import { verifyRevenueExclusion } from './education/revenue-guard.mjs';
 import { reconcileAffiliateRevenue } from './education/reconciliation.mjs';
+import { compareMandalart, summarizeComparison } from './audit/mandalart-compare.mjs';
+import { validateRoadmapMapping, summarizeMapping } from './audit/roadmap-map.mjs';
+import { verifyLearningGuard, inventoryLearningSources } from './audit/learning-guard.mjs';
+import { checkInvestment, summarizeInvestment } from './audit/investment-check.mjs';
+import { checkAccountSplit, summarizeAccountSplit } from './audit/dual-account.mjs';
+import { buildBuildingMapping, summarizeBuildingMapping } from './buildings.mjs';
+import { buildStageVerification, summarizeStages } from './audit/stages.mjs';
+import { createDeltaGate } from './quota.mjs';
 import { createVillageDataBridge } from '../../modules/data/village-bridge.mjs';
 import { pushToOffice } from '../../modules/data/office-link.mjs';
 import { createDataBridgeAdapter } from '../../modules/office/data-bridge.mjs';
@@ -141,14 +149,25 @@ export async function collectRealData({
   provider,
   config = loadSourceConfig(),
   clock = () => Date.now(),
-  pushOffice = true
+  pushOffice = true,
+  /** 변경분 수집: 이전 회차 리포트를 주면 원본 modifiedTime 이 같은 대상을 다시 읽지 않습니다. */
+  previousReport = null,
+  /** 승인본 v3 JSON(있을 때만 제목·ID·버킷 1:1 대조) */
+  mandalartDataset = null,
+  includeTitles = false
 } = {}) {
   if (!provider) throw new Error('READ_ONLY_PROVIDER_REQUIRED');
   const integrity = assertCatalogIntegrity();
   const results = [];
+  const delta = createDeltaGate({ previousReport, fileMeta: id => provider.fileMeta(id), clock });
 
   for (const target of TARGETS) {
     if (target.id === 'building_performance') continue; // 파생: 브리지 만든 뒤 계산
+    const reuse = await delta.reuseFor(target, config);
+    if (reuse) {
+      results.push(reuse);
+      continue;
+    }
     const reader = READERS[target.reader];
     if (!reader) {
       results.push({
@@ -238,11 +257,82 @@ export async function collectRealData({
     buildingAreas: automationAreas
   });
 
+  /* ---- A1~A10 후속 점검(audit) ------------------------------------------ */
+  const mandalartResult = results.find(result => result.id === 'mandalart_2027') ?? null;
+  const kpiResult = results.find(result => result.id === 'roadmap_kpi') ?? null;
+  const learningResult = results.find(result => result.id === 'learning_hub') ?? null;
+  const investmentResult = results.find(result => result.id === 'investment_holdings') ?? null;
+  const blogResult = results.find(result => result.id === 'blog_automation') ?? null;
+
+  const kpiNumbers = kpiResult?.detail?.kpiNumbers ?? [];
+  const mandalartAudit = mandalartResult?.detail?.grid
+    ? compareMandalart({
+      grid: mandalartResult.detail.grid,
+      summary: mandalartResult.detail.summary ?? null,
+      kpiNumbers,
+      dataset: mandalartDataset,
+      includeTitles
+    })
+    : null;
+
+  const sheetGoals = mandalartResult?.detail?.grid
+    ? mandalartResult.detail.grid.areas.flatMap((area, index) => area.items.map(item => ({
+      area: index + 1,
+      slot: item.slot,
+      title: item.title
+    })))
+    : null;
+  const roadmapAudit = kpiResult?.detail?.roadmapTable
+    ? validateRoadmapMapping({
+      rows: kpiResult.detail.roadmapTable,
+      kpiNumbers,
+      goalIds: null,
+      sheetGoals,
+      includeTitles
+    })
+    : null;
+
+  const learningAudit = {
+    sources: inventoryLearningSources({ config: config.learning ?? null, hub: learningResult?.detail?.hub ?? null }),
+    guard: verifyLearningGuard()
+  };
+  const investmentAudit = investmentResult?.inputs?.investmentSheet
+    ? checkInvestment({ parsed: investmentResult.inputs.investmentSheet })
+    : null;
+  const accountSplit = blogResult?.detail?.accountLabels?.living
+    ? checkAccountSplit({
+      sheetKey: 'living_blog',
+      spreadsheetId: config.sheets.living_blog,
+      labels: blogResult.detail.accountLabels.living,
+      configuredLabels: ['리빙'],
+      registeredSheets: config.sheets
+    })
+    : null;
+  const buildingMapping = buildBuildingMapping({
+    bridgeSnapshot,
+    automationAreas,
+    targets: results
+  });
+  const stageVerification = buildStageVerification({ results, bridge: { sources: bridge.sourceStatus() } });
+
   return {
     schemaVersion: SCHEMA_VERSION,
     task: 'FINAL-G02',
     generatedAt: new Date(clock()).toISOString(),
     catalogIntegrity: integrity,
+    quota: {
+      provider: typeof provider.stats === 'function' ? provider.stats() : null,
+      delta: delta.stats()
+    },
+    audits: {
+      mandalart: mandalartAudit,
+      roadmap: roadmapAudit,
+      learning: learningAudit,
+      investment: investmentAudit,
+      accountSplit,
+      buildings: buildingMapping,
+      stages: stageVerification
+    },
     config: {
       sheetsConfigured: config.configuredSheetCount,
       sheetsMissing: SHEET_KEYS.filter(key => !config.sheets[key]),
@@ -345,6 +435,20 @@ export function summarize(report) {
     bridgeDataStatus: report.bridge?.dataStatus ?? null,
     office: report.office,
     byStatus,
+    quota: report.quota ?? null,
+    audits: report.audits
+      ? {
+        mandalart: report.audits.mandalart ? summarizeComparison(report.audits.mandalart) : null,
+        roadmap: report.audits.roadmap ? summarizeMapping(report.audits.roadmap) : null,
+        learning: report.audits.learning
+          ? { status: report.audits.learning.sources.status, reason: report.audits.learning.sources.reason, guardOk: report.audits.learning.guard.ok }
+          : null,
+        investment: report.audits.investment ? summarizeInvestment(report.audits.investment) : null,
+        accountSplit: report.audits.accountSplit ? summarizeAccountSplit(report.audits.accountSplit) : null,
+        buildings: report.audits.buildings ? summarizeBuildingMapping(report.audits.buildings) : null,
+        stages: report.audits.stages ? summarizeStages(report.audits.stages) : null
+      }
+      : null,
     automationAreas: Object.fromEntries(Object.entries(report.buildingAreas ?? {}).map(([buildingId, view]) => [
       buildingId,
       {

@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REASON } from '../catalog.mjs';
+import { policyFromEnv, backoffDelay, createMemorySheetCache, parseA1Range, columnLetters } from '../quota.mjs';
 
 /**
  * 허용 접두사 — 읽기만 합니다.
@@ -38,7 +39,8 @@ export const PROVIDER_ERROR = Object.freeze({
   TIMEOUT: REASON.TIMEOUT,
   SOURCE_NOT_FOUND: REASON.SOURCE_NOT_FOUND,
   SOURCE_NOT_CONFIGURED: REASON.SOURCE_NOT_CONFIGURED,
-  PROVIDER_UNAVAILABLE: REASON.PROVIDER_UNAVAILABLE
+  PROVIDER_UNAVAILABLE: REASON.PROVIDER_UNAVAILABLE,
+  RESPONSE_TOO_LARGE: REASON.RESPONSE_TOO_LARGE
 });
 
 export class ProviderError extends Error {
@@ -87,6 +89,10 @@ export function mapFailure(envelope, stderr = '') {
   const code = String(envelope?.code ?? '').toLowerCase();
   const text = `${code} ${String(envelope?.message ?? '')} ${stderr}`.toLowerCase();
   if (code === 'rate_limited' || text.includes('rate limit') || text.includes('429')) return PROVIDER_ERROR.RATE_LIMITED;
+  // 출력 캡처 한도 초과는 레이트 리밋이 아닙니다 — 범위를 좁히면 해결됩니다.
+  if (text.includes('capture limit') || text.includes('too large') || text.includes('response too large')) {
+    return PROVIDER_ERROR.RESPONSE_TOO_LARGE;
+  }
   // CLI 는 쿼터·일시 장애도 `provider_error` 로 묶어 돌려줍니다. 재시도 대상으로 올립니다.
   if (code === 'provider_error' && (text.includes('quota') || text.includes('exceeded') || text.includes('temporarily'))) {
     return PROVIDER_ERROR.RATE_LIMITED;
@@ -140,17 +146,29 @@ export function createReadOnlyProvider({
   exec = spawnExec(),
   sleep = defaultSleep,
   clock = () => Date.now(),
-  minIntervalMs = 1200,
-  maxRetries = 3,
-  retryDelayMs = 6000,
-  workspaceRoot = process.env.PICKLE_WORKSPACE || '/workspace'
+  minIntervalMs = policyFromEnv().minIntervalMs,
+  maxRetries = policyFromEnv().maxRetries,
+  retryDelayMs = policyFromEnv().baseRetryDelayMs,
+  maxRetryDelayMs = policyFromEnv().maxRetryDelayMs,
+  jitterRatio = policyFromEnv().jitterRatio,
+  random = Math.random,
+  workspaceRoot = process.env.PICKLE_WORKSPACE || '/workspace',
+  /** 실행 사이 파일 캐시(선택). 없으면 메모리 캐시만 씁니다. */
+  fileCache = null,
+  /** 같은 실행 안 중복 읽기 제거(기본 켜짐). */
+  memoryCache = createMemorySheetCache()
 } = {}) {
   let lastCallAt = 0;
   const callLog = [];
   const metaCache = new Map();
+  let backoffCount = 0;
+  let reusedCount = 0;
 
   async function pace() {
-    const wait = lastCallAt === 0 ? 0 : Math.max(0, minIntervalMs - (clock() - lastCallAt));
+    // 고정 간격 + 0~20% 지터 — 같은 초에 몰려 429가 나지 않게 합니다.
+    const jitter = minIntervalMs > 0 ? Math.round(minIntervalMs * 0.2 * random()) : 0;
+    const interval = minIntervalMs + jitter;
+    const wait = lastCallAt === 0 ? 0 : Math.max(0, interval - (clock() - lastCallAt));
     if (wait > 0) await sleep(wait);
     lastCallAt = clock();
   }
@@ -186,7 +204,9 @@ export function createReadOnlyProvider({
       const code = envelope ? mapFailure(envelope, outcome?.stderr) : mapFailure(null, outcome?.stderr);
       if (code === PROVIDER_ERROR.RATE_LIMITED && attempt < maxRetries) {
         attempt += 1;
-        await sleep(retryDelayMs * attempt);
+        backoffCount += 1;
+        // 지수 증가 + 지터 — 1회 6s, 2회 12s, 3회 24s(상한 60s).
+        await sleep(backoffDelay(attempt, { base: retryDelayMs, max: maxRetryDelayMs, jitterRatio, random }));
         continue;
       }
       throw new ProviderError(code, envelope?.code ?? null);
@@ -225,14 +245,107 @@ export function createReadOnlyProvider({
     throw new ProviderError(PROVIDER_ERROR.INVALID_RESPONSE, 'SHEET_VALUES_MISSING');
   }
 
+  let splitCount = 0;
+
+  /**
+   * 넓은 범위가 출력 캡처 한도를 넘으면 **열을 반으로 나눠** 읽고 이어 붙입니다.
+   * 행 단위로 같은 줄에 값을 되돌려 놓으므로 호출자는 한 범위를 읽은 것과 같게 씁니다.
+   * (`gog` 에는 읽기 batchGet 이 없어 이 방식이 유일한 분할 조회입니다.)
+   */
+  async function readRange(spreadsheetId, range, depth = 0) {
+    const { value, range: echoed } = await request('gog --readonly sheets get', [spreadsheetId, range]);
+    return { values: sheetValues(value, range), range: echoed ?? range };
+  }
+
+  async function readRangeWithSplit(spreadsheetId, range, depth = 0) {
+    try {
+      return await readRange(spreadsheetId, range);
+    } catch (error) {
+      const a1 = parseA1Range(range);
+      if (error?.code !== PROVIDER_ERROR.RESPONSE_TOO_LARGE || !a1 || a1.endCol <= a1.startCol || depth >= 3) throw error;
+      const mid = Math.floor((a1.startCol + a1.endCol) / 2);
+      const leftRange = `'${a1.tab}'!${columnLetters(a1.startCol)}${a1.startRow}:${columnLetters(mid)}${a1.endRow}`;
+      const rightRange = `'${a1.tab}'!${columnLetters(mid + 1)}${a1.startRow}:${columnLetters(a1.endCol)}${a1.endRow}`;
+      const left = await readRangeWithSplit(spreadsheetId, leftRange, depth + 1);
+      const right = await readRangeWithSplit(spreadsheetId, rightRange, depth + 1);
+      splitCount += 1;
+      const width = a1.endCol - a1.startCol + 1;
+      const leftWidth = mid - a1.startCol + 1;
+      const rows = Math.max(left.values.length, right.values.length);
+      const merged = [];
+      for (let index = 0; index < rows; index += 1) {
+        const line = new Array(width).fill('');
+        const leftRow = Array.isArray(left.values[index]) ? left.values[index] : [];
+        const rightRow = Array.isArray(right.values[index]) ? right.values[index] : [];
+        for (let col = 0; col < leftWidth; col += 1) line[col] = leftRow[col] ?? '';
+        for (let col = 0; col < rightRow.length && leftWidth + col < width; col += 1) line[leftWidth + col] = rightRow[col] ?? '';
+        merged.push(line);
+      }
+      return { values: merged, range, split: true };
+    }
+  }
+
+  async function fileMetaOf(fileId, fields = 'id,name,mimeType,modifiedTime') {    const cacheKey = `${fileId}|${fields}`;
+    if (metaCache.has(cacheKey)) return metaCache.get(cacheKey);
+    const { value } = await request('gog --readonly drive get', [fileId, '--fields', fields]);
+    const file = value?.file ?? value;
+    if (!file || typeof file !== 'object') {
+      throw new ProviderError(PROVIDER_ERROR.INVALID_RESPONSE, 'FILE_META_MISSING');
+    }
+    const meta = { id: file.id ?? null, name: file.name ?? null, mimeType: file.mimeType ?? null, modifiedTime: file.modifiedTime ?? null };
+    metaCache.set(cacheKey, meta);
+    return meta;
+  }
+
   return Object.freeze({
     request,
     callLog: () => callLog.map(item => ({ ...item })),
-    /** 시트 값 읽기 — 범위 문자열 그대로. */
+    /**
+     * 시트 값 읽기 — 범위 문자열 그대로.
+     *
+     * 쿼터 방어: ① 같은 실행 안 같은 범위는 메모리에서, ② 파일 캐시가 있으면 원본 `modifiedTime`
+     * 이 그대로일 때만 이전 값을 재사용합니다(재사용 표시 `reused`).
+     */
     async sheetsGet(spreadsheetId, range) {
-      const { value } = await request('gog --readonly sheets get', [spreadsheetId, range]);
-      return { range: value?.range ?? range, values: sheetValues(value, range) };
+      const memo = memoryCache?.get(spreadsheetId, range);
+      if (memo) return { range, values: memo, reused: true, source: 'memory' };
+
+      let modifiedTime = null;
+      if (fileCache) {
+        try {
+          modifiedTime = (await fileMetaOf(spreadsheetId)).modifiedTime ?? null;
+        } catch {
+          modifiedTime = null;
+        }
+        const cached = fileCache.lookup(spreadsheetId, range, modifiedTime);
+        if (cached) {
+          reusedCount += 1;
+          memoryCache?.set(spreadsheetId, range, cached.values);
+          return { range, values: cached.values, reused: true, source: 'file', modifiedTime, cachedAt: cached.cachedAt };
+        }
+      }
+
+      const fetched = await readRangeWithSplit(spreadsheetId, range);
+      const values = fetched.values;
+      memoryCache?.set(spreadsheetId, range, values);
+      if (fileCache && modifiedTime) {
+        try {
+          fileCache.store(spreadsheetId, range, modifiedTime, values);
+          fileCache.save?.();
+        } catch {
+          /* 캐시 쓰기 실패는 읽기 결과를 막지 않습니다. */
+        }
+      }
+      return { range: fetched.range ?? range, values, reused: false, source: 'network', modifiedTime, split: Boolean(fetched.split) };
     },
+    stats: () => ({
+      calls: callLog.length,
+      backoffCount,
+      reused: reusedCount,
+      splitRanges: splitCount,
+      memory: memoryCache?.stats?.() ?? null,
+      file: fileCache?.stats?.() ?? null
+    }),
     /** 시트 탭 목록(이름·행수). */
     async sheetsMetadata(spreadsheetId) {
       const { value } = await request('gog --readonly sheets metadata', [spreadsheetId]);
@@ -248,18 +361,7 @@ export function createReadOnlyProvider({
       };
     },
     /** 파일 메타데이터 — 마지막 수정 시각(원본 관측 시각으로만 사용). */
-    async fileMeta(fileId, fields = 'id,name,mimeType,modifiedTime') {
-      const cacheKey = `${fileId}|${fields}`;
-      if (metaCache.has(cacheKey)) return metaCache.get(cacheKey);
-      const { value } = await request('gog --readonly drive get', [fileId, '--fields', fields]);
-      const file = value?.file ?? value;
-      if (!file || typeof file !== 'object') {
-        throw new ProviderError(PROVIDER_ERROR.INVALID_RESPONSE, 'FILE_META_MISSING');
-      }
-      const meta = { id: file.id ?? null, name: file.name ?? null, mimeType: file.mimeType ?? null, modifiedTime: file.modifiedTime ?? null };
-      metaCache.set(cacheKey, meta);
-      return meta;
-    },
+    fileMeta: fileMetaOf,
     /** 일정 목록 — 기간 문자열은 호출자가 만듭니다. */
     async calendarEvents(calendarId, { from, to }) {
       const { value } = await request('gog --readonly calendar events', [

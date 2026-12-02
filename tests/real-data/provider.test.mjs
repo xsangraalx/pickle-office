@@ -47,6 +47,38 @@ test('failure mapping', () => {
   assert.equal(mapFailure(JSON.parse(failure('not_found'))), PROVIDER_ERROR.SOURCE_NOT_FOUND);
   assert.equal(mapFailure(JSON.parse(failure('boom')), 'network'), PROVIDER_ERROR.NETWORK_ERROR);
   assert.equal(mapFailure(null, 'ETIMEDOUT timeout'), PROVIDER_ERROR.TIMEOUT);
+  // 출력 캡처 한도는 레이트 리밋이 아닙니다.
+  assert.equal(
+    mapFailure({ ok: false, code: 'provider_error', message: 'gog output exceeded the capture limit' }),
+    PROVIDER_ERROR.RESPONSE_TOO_LARGE
+  );
+  assert.equal(
+    mapFailure({ ok: false, code: 'provider_error', message: 'Quota exceeded for quota metric' }),
+    PROVIDER_ERROR.RATE_LIMITED
+  );
+});
+
+await asyncTest('a too-wide range is split by column and the rows are put back together', async () => {
+  const tooLarge = JSON.stringify({ ok: false, code: 'provider_error', message: 'gog output exceeded the capture limit', data: {} });
+  const provider = createReadOnlyProvider({
+    exec: argv => {
+      const range = argv[argv.length - 1];
+      if (range === "'탭'!A1:F2") return { status: 1, stdout: tooLarge, stderr: '' };
+      if (range === "'탭'!A1:C2") return { status: 0, stdout: envelope({ values: [['a1', 'b1', 'c1'], ['a2', 'b2', 'c2']] }), stderr: '' };
+      if (range === "'탭'!D1:F2") return { status: 0, stdout: envelope({ values: [['d1', 'e1', 'f1'], ['d2']] }), stderr: '' };
+      return { status: 1, stdout: failure('not_found'), stderr: '' };
+    },
+    sleep: async () => {},
+    clock: () => 0,
+    minIntervalMs: 0
+  });
+  const result = await provider.sheetsGet('id', "'탭'!A1:F2");
+  assert.deepEqual(result.values, [
+    ['a1', 'b1', 'c1', 'd1', 'e1', 'f1'],
+    ['a2', 'b2', 'c2', 'd2', '', '']
+  ]);
+  assert.equal(result.split, true);
+  assert.equal(provider.stats().splitRanges, 1);
 });
 
 await asyncTest('provider paces and returns sheet values', async () => {
@@ -82,7 +114,8 @@ await asyncTest('429 retried then succeeds', async () => {
   const result = await provider.sheetsGet('id', 'A1');
   assert.deepEqual(result.values, [['ok']]);
   assert.equal(attempt, 2);
-  assert.ok(sleeps.includes(10));
+  // 지수 백오프 1회차 = base(10ms) + 지터(0~25%).
+  assert.ok(sleeps.some(ms => ms >= 10 && ms <= 13), `sleeps=${JSON.stringify(sleeps)}`);
 });
 
 await asyncTest('429 exhausted throws RATE_LIMITED', async () => {

@@ -34,7 +34,16 @@ private-data/real-data/<시각>/{connection-report,bridge-snapshot,office-push}.
 | `education/automation-area.mjs` | `automation` 건물의 영역 뷰(뷰티·리빙 + 교육 CRM) |
 | `education/revenue-guard.mjs` | 수익 이중 집계 방지 검사 |
 | `education/reconciliation.mjs` | 제휴 정산 ↔ 기존 수익 기록 대조(집계 없음) |
-| `collect.mjs` | 수집 → 브리지 → Office 푸시 → 산출물 |
+| `collect.mjs` | 수집 → 브리지 → Office 푸시 → 산출물 + R1 점검(`audits`) |
+| `quota.mjs` | 쿼터 방어 — 캐시(실행 내·간)·변경분 대조·범위 병합·지수 백오프 계산 (A7) |
+| `audit/mandalart-compare.mjs` | 만다라트 v3.0 대조 — 구조·필드·ID·버킷·승인본 1:1 (A1) |
+| `audit/roadmap-map.mjs` | 로드맵 → DATA-07 계획 레코드 매핑 검증 (A2) |
+| `audit/learning-guard.mjs` | 학습 원천 인벤토리 + AI 요약 가드 증명 (A3) |
+| `audit/investment-check.mjs` | 수량 미기입 보존·실현/미실현 분리 확인 (A4) |
+| `audit/dual-account.mjs` | 리빙·생활건강 같은 시트 판정·중복 등록 방지 (A6) |
+| `audit/stages.mjs` | 4단계 검증(읽기/정규화/브리지/화면) (A10) |
+| `buildings.mjs` | 우선 5개 건물 실데이터 매핑 검증 (A9) |
+| `deploy/preflight.mjs` · `deploy/README.md` | 배포 사전 점검·절차·포로리 인터페이스 — **배포 안 함** (A5) |
 | `sources.example.json` | 설정 예시(자리표시자만) |
 | `scripts/real-data/collect.mjs` | 실행 CLI |
 
@@ -43,10 +52,14 @@ private-data/real-data/<시각>/{connection-report,bridge-snapshot,office-push}.
 ```bash
 # 설정 파일(저장소 밖, .gitignore)
 #   private-data/real-sources.json : {"sheets": {...}, "calendar": {...}, "learning": {...}, "resources": [...]}
-node scripts/real-data/collect.mjs                      # 실제 읽기
+node scripts/real-data/collect.mjs                      # 실제 읽기(캐시·변경분 기본 on)
 node scripts/real-data/collect.mjs --print               # 상태 요약(값 없음)
 node scripts/real-data/collect.mjs --interval 3000       # 호출 간격(기본 1500ms)
 node scripts/real-data/collect.mjs --no-office           # 브리지까지만
+node scripts/real-data/collect.mjs --no-cache            # 실행 사이 시트 캐시 끄기
+node scripts/real-data/collect.mjs --no-delta            # 변경분 재사용 끄기(전체 다시 읽기)
+node scripts/real-data/collect.mjs --v3 <승인본.json>     # 만다라트 승인본 1:1 대조
+node integration/real-data/deploy/preflight.mjs          # A5 사전 점검(배포 안 함)
 ```
 
 - 기본 출력 `private-data/real-data/<시각>/`. `private-data/` 는 `.gitignore` 대상이며
@@ -79,6 +92,20 @@ Data 모듈·Office 모듈·계약 파일은 **한 줄도 고치지 않았습니
 | B4 | (제거) 공유 링크 표 가정 | 실제로는 계정별 시트에 각각 `CRM링크`가 있음 |
 | B5 | `콘텐츠관리`를 A:L·N:AD 두 구간으로 나눠 읽음 | 본문(M열) 때문에 응답이 캡처 한도를 넘음 |
 | B6 | CRM 대시보드는 파생 뷰로 보고 '최신 시각'만 사용 | 대시보드에 `CRM링크` 탭이 없고 IMPORTRANGE 뷰임 |
+| B7 | 교육 CRM 4탭 헤더를 접음 | 헤더 셀 줄바꿈 |
+| B8 | 2026 기록 탭을 별칭 순서로 시도(`전체 수익현황` → `2026 수익현황`) | 2026-12-02 탭 이름 변경 |
+
+## 쿼터 방어 (A7)
+
+`quota.mjs` + provider 에서 한 곳에 적용합니다(모든 리더 공통).
+
+| 장치 | 동작 |
+| --- | --- |
+| 실행 내 캐시 | 같은 (시트, 범위)는 한 번만 읽음 |
+| 실행 간 파일 캐시 | 원본 `modifiedTime` 같고 12h 이내일 때만 재사용(`sheet-cache.json`, 저장소 밖) |
+| 변경분 수집 | 대상별 수정 시각이 같으면 이전 회차 결과 재사용(`DELTA_UNCHANGED`) |
+| 배치·분할 | 같은 탭·같은 행의 가까운 범위 병합, **출력 한도 초과 시 열 자동 분할** |
+| 간격·백오프 | 최소 간격 + 0~20% 지터, 429 에 지수 백오프(6s→12s→24s, 상한 60s) |
 
 ## 상태 어휘
 
@@ -116,7 +143,9 @@ node tests/real-data/readers.test.mjs
 node tests/real-data/education.test.mjs
 node tests/real-data/collect.test.mjs
 node tests/real-data/privacy.test.mjs
-node integration/scripts/run-tests.mjs        # 전체(이 6개 포함)
+node tests/real-data/audit.test.mjs       # A1~A4·A6·A9 (23그룹)
+node tests/real-data/quota.test.mjs       # A7 (12그룹)
+node integration/scripts/run-tests.mjs    # 전체(이 8개 포함)
 ```
 
 픽스처는 모두 합성(`SYNTH`)이고, `privacy.test.mjs` 가 추가 파일에 시트 ID·문서 URL·이메일·금액이

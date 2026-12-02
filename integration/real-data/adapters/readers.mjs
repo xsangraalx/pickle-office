@@ -15,7 +15,7 @@ import { normalizeBlogAccount, ACCOUNT_CONFIG } from '../../../modules/data/blog
 import { normalizeLinks, normalizeSales, aggregateSales, ACCOUNTS } from '../../../modules/data/crm.mjs';
 import { buildRevenueReport, HEADERS as LEDGER_HEADERS } from '../../../modules/data/revenue.mjs';
 import { parseSheet } from '../../investment-center/schema.mjs';
-import { analyzeMandalartGrid, analyzeRoadmap, analyzeKpiDefinitions } from './structure.mjs';
+import { analyzeMandalartGrid, analyzeRoadmap, analyzeKpiDefinitions, analyzeAreaSummary } from './structure.mjs';
 import {
   buildEducationReport,
   EDUCATION_SOURCE_ID,
@@ -134,6 +134,7 @@ export async function readBlog({ provider, config, clock = Date.now() }) {
   const issues = [];
   const boundary = [];
   const modified = { beauty: null, living: null };
+  const accountLabels = {};
 
   for (const accountId of ACCOUNTS) {
     const sheetKey = accountId === 'beauty' ? 'beauty_blog' : 'living_blog';
@@ -162,6 +163,14 @@ export async function readBlog({ provider, config, clock = Date.now() }) {
       const right = await provider.sheetsGet(spreadsheetId, "'콘텐츠관리'!N1:AD400");
       const content = { values: mergeSplitRows(left.values, right.values, 12) };
       boundary.push({ code: 'B5', accountId, splitRanges: 2, skippedColumn: 'M(본문)' });
+      // 같은 시트를 여러 블로그가 같이 쓰는지(생활건강 ↔ 리빙) 확인할 때 쓰는 라벨 개수입니다(값 없음).
+      const labelCounts = {};
+      for (const row of content.values.slice(1)) {
+        const label = String(row?.[2] ?? '').trim();
+        if (label === '') continue;
+        labelCounts[label] = (labelCounts[label] ?? 0) + 1;
+      }
+      accountLabels[accountId] = labelCounts;
       const filtered = filterRowsByColumn(content.values, 2, BLOG_NAMES[accountId]);
       if (filtered.excluded > 0) {
         boundary.push({ code: 'B2', accountId, excludedRows: filtered.excluded, column: '블로그' });
@@ -232,7 +241,8 @@ export async function readBlog({ provider, config, clock = Date.now() }) {
     counts: { accountsLoaded: loaded.length, contentRows: total, published },
     issues,
     boundary,
-    inputs: { blogReport }
+    inputs: { blogReport },
+    detail: { accountLabels }
   };
 }
 
@@ -468,6 +478,7 @@ export async function readRevenue({ provider, config, clock = Date.now() }) {
     return emptyResult('revenue_overview', collectedAt, REASON.SOURCE_NOT_CONFIGURED);
   }
   const issues = [];
+  const boundary = [];
   let ledgerRows = null;
   let legacyRows = null;
 
@@ -478,11 +489,26 @@ export async function readRevenue({ provider, config, clock = Date.now() }) {
     issues.push({ code: reasonOfError(error), tab: '2027 전체 수익현황' });
   }
 
-  try {
-    const legacy = await provider.sheetsGet(spreadsheetId, "'전체 수익현황'!A1:O38");
-    legacyRows = legacy.values.map(row => (Array.isArray(row) ? row : []));
-  } catch (error) {
-    issues.push({ code: reasonOfError(error), tab: '전체 수익현황', optional: true });
+  // 2026 기록 탭은 이름이 바뀌었습니다(2026-12-02 실측: `전체 수익현황` → `2026 수익현황`).
+  // 이름 하나에 고정하지 않고 별칭 순서대로 시도하며, 어느 이름을 읽었는지만 남깁니다(B8).
+  const legacyTabs = ['전체 수익현황', '2026 수익현황'];
+  let legacyTabUsed = null;
+  let lastLegacyError = null;
+  for (const tab of legacyTabs) {
+    try {
+      const legacy = await provider.sheetsGet(spreadsheetId, `'${tab}'!A1:O38`);
+      legacyRows = legacy.values.map(row => (Array.isArray(row) ? row : []));
+      legacyTabUsed = tab;
+      break;
+    } catch (error) {
+      lastLegacyError = error;
+    }
+  }
+  if (legacyTabUsed && legacyTabUsed !== legacyTabs[0]) {
+    boundary.push({ code: 'B8', legacyTab: legacyTabUsed, renamedFrom: legacyTabs[0] });
+  }
+  if (legacyRows === null) {
+    issues.push({ code: reasonOfError(lastLegacyError ?? new Error()), tab: legacyTabs.join('|'), optional: true });
   }
 
   let revenueReport = null;
@@ -520,7 +546,7 @@ export async function readRevenue({ provider, config, clock = Date.now() }) {
     observedAt,
     counts: { ledgerRecords: ledgerState?.records ?? null, legacyRecords: legacyState?.records ?? null, monthlyRows: revenueReport?.monthly?.length ?? null },
     issues,
-    boundary: [],
+    boundary,
     inputs: { revenueInput: ledgerRows === null && legacyRows === null ? null : { ledgerRows, legacyRows } },
     detail: {
       ledgerCoverage: ledgerState?.coverage ?? null,
@@ -538,7 +564,7 @@ export async function readMandalart({ provider, config, clock = Date.now() }) {
   let observedAt = null;
   let values;
   try {
-    values = (await provider.sheetsGet(spreadsheetId, "'2027 만다라트'!A1:L14")).values;
+    values = (await provider.sheetsGet(spreadsheetId, "'2027 만다라트'!A1:O14")).values;
   } catch (error) {
     return errorResult('mandalart_2027', collectedAt, reasonOfError(error));
   }
@@ -549,6 +575,7 @@ export async function readMandalart({ provider, config, clock = Date.now() }) {
   }
 
   const analysis = analyzeMandalartGrid(values);
+  const summary = analyzeAreaSummary(values);
   const issues = [];
   if (!analysis.areasComplete) issues.push({ code: REASON.CONTRACT_FIELDS_MISSING, field: 'areas', expected: 8, found: analysis.areas.length });
   if (analysis.emptySlots > 0) issues.push({ code: 'EMPTY_SLOTS_KEPT_EMPTY', field: 'goals', emptySlots: analysis.emptySlots });
@@ -564,13 +591,22 @@ export async function readMandalart({ provider, config, clock = Date.now() }) {
     reason: REASON.CONTRACT_FIELDS_MISSING,
     collectedAt,
     observedAt,
-    counts: { areas: analysis.areas.length, goalItems: analysis.goalItems, emptySlots: analysis.emptySlots, coreMarked: analysis.coreMarked },
+    counts: {
+      areas: analysis.areas.length,
+      goalItems: analysis.goalItems,
+      emptySlots: analysis.emptySlots,
+      coreMarked: analysis.coreMarked,
+      secondaryMarked: analysis.areas.reduce((sum, area) => sum + (area.secondary ?? 0), 0),
+      summaryRows: summary.filled
+    },
     issues,
     boundary: [],
     inputs: { dataset: null },
     detail: {
       center: analysis.center,
       areaTitles: analysis.areas.map(area => area.title),
+      grid: analysis,
+      summary,
       contractReady: false
     }
   };
@@ -584,8 +620,10 @@ export async function readKpi({ provider, config, clock = Date.now() }) {
   const issues = [];
   let roadmap = null;
   let kpi = null;
+  let roadmapRows = null;
   try {
     const values = (await provider.sheetsGet(spreadsheetId, "'2027 실행 로드맵'!A1:J120")).values;
+    roadmapRows = values.map(row => (Array.isArray(row) ? row : []));
     roadmap = analyzeRoadmap(values);
   } catch (error) {
     issues.push({ code: reasonOfError(error), tab: '2027 실행 로드맵' });
@@ -614,7 +652,12 @@ export async function readKpi({ provider, config, clock = Date.now() }) {
     issues,
     boundary: [],
     inputs: {},
-    detail: { roadmapStatuses: roadmap?.statuses ?? null, kpiTypes: kpi?.types ?? null }
+    detail: {
+      roadmapStatuses: roadmap?.statuses ?? null,
+      kpiTypes: kpi?.types ?? null,
+      kpiNumbers: kpi?.numbers ?? [],
+      roadmapTable: roadmapRows
+    }
   };
 }
 
