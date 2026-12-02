@@ -18,7 +18,7 @@
 | 브랜치 | `feature/village-message-security-final` |
 | 본작업 | `50f7523` — K02 단일 규칙안·소유권·레거시 |
 | R1 보완 | `71938b7` — 상태 권한 축소·read_only·시뮬레이터·발신경로 |
-| R2(이 커밋) | 삭제 상태 분리(`received` 제외·선점 확인) + 문서/보고서 |
+| R2 | `0fa5f40` — 삭제 상태 분리(`received` 제외·선점 확인) + 인계 문서 |
 | 규칙안 | `docs/rtdb-rules-village-final.json` (전체 규칙) |
 | 생성기·판정기 | `integration/message-security/rules-final.mjs` |
 | 규칙 시뮬레이터 | `integration/message-security/rule-simulator.mjs` |
