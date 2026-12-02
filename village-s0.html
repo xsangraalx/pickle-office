@@ -3966,17 +3966,17 @@ function buildAutomation(def) {
   box(0.06, 0.03, 0.9, M(0x2B3238, { rough: 0.6 }), { x: -W / 2 + 0.56, y: B0 + 0.75, z: -0.85, ry: Math.PI / 2 });
   ctx.cyl(0.03, 0.03, 0.12, M(0x2B3238, { rough: 0.6 }), { x: -W / 2 + 0.56, y: B0 + 0.77, z: -0.2, ry: 0 }, 8);
   chair(ctx, -W / 2 + 1.35, -0.85, Math.PI / 2, 0xCFE0DA);
-  /* 촬영 코너 — 카메라 · 소프트박스 2 */
-  box(1.9, 1.55, 0.06, M(0x9CC9A8, { rough: 0.92 }), { x: -W / 2 + 0.32, y: B0 + 0.92, z: 1.5, ry: Math.PI / 2 });
-  ctx.cyl(0.035, 0.035, 1.15, METAL(), { x: 1.35, y: B0 + 0.58, z: 2.72 }, 8);
-  box(0.26, 0.2, 0.3, M(0x3C434A, { rough: 0.45 }), { x: 1.35, y: B0 + 1.25, z: 2.72 });
-  ctx.cyl(0.06, 0.05, 0.12, M(0x22282D, { rough: 0.4 }), { x: 1.35, y: B0 + 1.25, z: 2.94, rx: Math.PI / 2 }, 12);
-  [-0.85, 0.85].forEach((ox) => {
-    ctx.cyl(0.03, 0.03, 1.35, METAL(), { x: 1.35 + ox, y: B0 + 0.68, z: 2.72 }, 8);
-    box(0.5, 0.5, 0.05, M(0xFFF8E8, { emis: 0xFFEFC9, emisI: 0.55, rough: 0.6 }), { x: 1.35 + ox, y: B0 + 1.42, z: 2.72, ry: ox > 0 ? -0.4 : 0.4 });
+  /* 촬영 코너 — 그린스크린 앞 카메라 · 소프트박스 2 (컨베이어 위를 피해 배치) */
+  box(1.9, 1.55, 0.06, M(0x9CC9A8, { rough: 0.92 }), { x: -W / 2 + 0.32, y: B0 + 0.92, z: 0.55, ry: Math.PI / 2 });
+  ctx.cyl(0.035, 0.035, 1.15, METAL(), { x: -2.55, y: B0 + 0.58, z: 0.55 }, 8);
+  box(0.26, 0.2, 0.3, M(0x3C434A, { rough: 0.45 }), { x: -2.55, y: B0 + 1.25, z: 0.55 });
+  ctx.cyl(0.06, 0.05, 0.12, M(0x22282D, { rough: 0.4 }), { x: -2.6, y: B0 + 1.25, z: 0.55, rz: Math.PI / 2 }, 12);
+  [[-2.9, 1.55], [-2.9, -0.45]].forEach(([x, z]) => {
+    ctx.cyl(0.03, 0.03, 1.35, METAL(), { x, y: B0 + 0.68, z }, 8);
+    box(0.05, 0.5, 0.5, M(0xFFF8E8, { emis: 0xFFEFC9, emisI: 0.55, rough: 0.6 }), { x, y: B0 + 1.42, z, ry: Math.PI / 2 });
   });
-  box(2.2, 0.06, 0.8, M(0x59636B, { rough: 0.7 }), { x: 1.35, y: B0 + 0.24, z: 2.55 });
-  tagAdd('촬영 · 편집 코너', 1.35, B0 + 1.72, 2.42, 0, 1.05, 0x128C7E);
+  box(0.8, 0.06, 1.1, M(0x59636B, { rough: 0.7 }), { x: -2.6, y: B0 + 0.24, z: 0.55 });
+  tagAdd('촬영 · 편집 코너', -2.5, B0 + 1.8, 1.25, Math.PI / 2, 1.0, 0x128C7E);
   withGroup(ctx, sec, () => {
     roofResort(ctx, { cover: 0.45 });
     roofKit(ctx, { ac: true, solar: true });
@@ -4086,7 +4086,7 @@ function buildLearning(def) {
   plant(ctx, W / 2 - 0.9, -3.2, 0.9);
   pendant(ctx, -1.8, 0.2, B0 + 2.55);
   pendant(ctx, 0.0, 0.2, B0 + 2.55);
-  roomTag(ctx, '러닝 데스크', -0.9, B0 + 2.35, -D / 2 + 0.28, 0, 1.8);
+  roomTag(ctx, '러닝 데스크', -0.9, B0 + 2.35, -D / 2 + 0.28, 0, 1.8, sec);
   /* STEP 4 — 우드톤 서가 · 사다리 · 독서 누크 · AI 학습 스테이션 */
   bookshelf(ctx, -W / 2 + 0.48, -1.3, Math.PI / 2, { w: 1.85, h: 2.2, color: 0xE9DAC2 });
   bookshelf(ctx, -W / 2 + 0.48, 0.65, Math.PI / 2, { w: 1.85, h: 2.2, color: 0xE4D3B8 });
@@ -4235,7 +4235,7 @@ function buildCafe(def) {
   pendant(ctx, -1.8, 0.9, B0 + 2.1);
   pendant(ctx, 1.6, 0.9, B0 + 2.1);
   pendant(ctx, -0.2, 1.9, B0 + 2.1);
-  roomTag(ctx, '카페 라운지', 0, B0 + 2.5, -D / 2 + 0.3, 0, 1.7);
+  roomTag(ctx, '카페 라운지', 0, B0 + 2.5, -D / 2 + 0.3, 0, 1.7, sec);
   /* STEP 4 — 바 스툴 · 창가 카페 테이블 · 행잉 플랜트 · 따뜻한 간접조명 */
   [[-1.0, -1.95], [0.25, -1.95], [1.15, -1.95]].forEach(([x, z]) => {
     ctx.cyl(0.17, 0.15, 0.06, MAT('FABRIC', 0xEBD6C6), { x, y: B0 + 0.62, z }, 14);
@@ -4417,7 +4417,7 @@ function buildLifeHouse(def) {
     B.add(new THREE.BoxGeometry(0.08, 0.22, 0.5), M(0xCFB48F, { rough: 0.9 }), { x: x - 0.3, y: B0 + 0.24, z: D / 2 + 1.4 });
     B.add(new THREE.BoxGeometry(0.08, 0.22, 0.5), M(0xCFB48F, { rough: 0.9 }), { x: x + 0.3, y: B0 + 0.24, z: D / 2 + 1.4 });
   });
-  roomTag(ctx, 'Life House · 비공개', 0, B0 + 2.4, D / 2 + 0.02, 0, 2.0);
+  roomTag(ctx, 'Life House · 비공개', 0, B0 + 2.4, D / 2 + 0.02, 0, 2.0, sec);
   accentBay(ctx, 1, 0x2FA3A8, { w: 2.0, z: -0.9, y: 1.4 });
   /* STEP 4 — 인생 설계 · 만다라트 보드 (수치·개인 데이터 없음, 빈 템플릿) */
   const bwx = -W / 2 + 0.3;
