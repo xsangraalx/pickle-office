@@ -366,6 +366,10 @@ a{color:inherit}
 .drtab{font-size:10.5px;font-weight:800;color:var(--ink3);padding:5px 9px;border-radius:8px;border:1px solid transparent}
 .drtab.is-on{background:#fff;border-color:var(--line);color:var(--ink)}
 .note-item{display:flex;gap:9px;padding:10px 0;border-bottom:1px solid var(--line2)}
+/* [FINAL-M05] 알림·승인 항목을 누르면 관련 화면으로 이동한다 */
+.note-item[data-go]{cursor:pointer;border-radius:10px;padding:10px 8px;margin:0 -8px}
+.note-item[data-go]:hover,.note-item[data-go]:focus-visible{background:#F8F2E6;outline:none}
+.note-item[data-go] .nt b::after{content:"\203A";float:right;color:var(--ink4);font-weight:800}
 .note-item .ni{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--sagel);color:var(--sage);font-size:11px;border:1px solid #D9E4D4}
 .note-item .nt{min-width:0;flex:1}
 .note-item .nt b{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800}
@@ -1497,6 +1501,11 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+/* [FINAL-M05] 그림자 갱신 주기 — 태양·건물은 정적이고 카메라만 움직인다.
+   매 프레임 그림자 패스를 다시 그리지 않고 3프레임마다 갱신해 모바일 발열·프레임 비용을 줄인다.
+   (걷는 캐릭터 그림자는 최대 3프레임 늦게 갱신되지만 눈에 띄지 않는 범위) */
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 THREE.ColorManagement.enabled = true;
 stage.appendChild(renderer.domElement);
 
@@ -4240,12 +4249,40 @@ dom.addEventListener('pointermove', (e) => {
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(pickables, false);
   const id = hits.length ? hits[0].object.userData.building : null;
+  /* [FINAL-M05] 캐릭터 위에서도 포인터 커서를 보여 준다 */
+  const overActor = actorPickable(actorUnderRay(raycaster), hits[0]);
+  const cursor = id || overActor ? 'pointer' : 'grab';
+  if (dom.style.cursor !== cursor) dom.style.cursor = cursor;
   if (id !== hoverId) {
     hoverId = id;
-    dom.style.cursor = id ? 'pointer' : 'grab';
     Object.entries(labelEls).forEach(([k, n]) => n.classList.toggle('is-hover', k === id));
   }
 });
+/* [FINAL-M05] 캐릭터(3D 액터) 선택 — 열린 단면·실외에서 보이는 캐릭터를 클릭하면
+   그 직원의 프로필(업무 지시로 이어지는 화면)을 연다. 캐릭터 라벨은 화면 표시용이라
+   포인터를 받지 않으므로 몸체를 Raycaster 로 집는다. */
+function actorUnderRay(rc) {
+  if (typeof ACTORS === 'undefined' || !ACTORS.length) return null;
+  const hits = rc.intersectObjects(ACTORS.map(a => a.group), true);
+  if (!hits.length) return null;
+  let node = hits[0].object;
+  while (node && !(node.userData && node.userData.staffId)) node = node.parent;
+  if (!node) return null;
+  const actor = ACTORS.find(a => a.id === node.userData.staffId);
+  return actor ? { actor, distance: hits[0].distance } : null;
+}
+/* 건물 선택박스(투명 프록시)가 캐릭터 앞을 막는 경우를 구분한다:
+   - 실외(건물 밖)에 있는 캐릭터: 건물 박스에 가리지 않으면 캐릭터를 고른다
+   - 내부 보기(단면 열림)에서 그 건물 안의 캐릭터: 자기 건물 박스는 통과시킨다
+   - 닫힌 다른 건물 뒤의 캐릭터: 건물 선택을 유지한다 */
+function actorPickable(hit, boxHit) {
+  if (!hit || hit.distance > 45) return false;
+  const staff = STAFF[hit.actor.id];
+  if (!boxHit) return true;
+  const boxBuilding = boxHit.object.userData.building;
+  const inside = hit.actor.insideId || (staff && staff.home);
+  return S0.view === 'INTERIOR' && boxBuilding === inside;
+}
 dom.addEventListener('pointerup', (e) => {
   const single = releasePointer(e);
   if (!single || !downPt) return;
@@ -4266,6 +4303,12 @@ dom.addEventListener('pointerup', (e) => {
   ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(pickables, false);
+  const actorHit = actorUnderRay(raycaster);
+  if (actorPickable(actorHit, hits[0])) {
+    hideHint();
+    openStaffModal(actorHit.actor.id);
+    return;
+  }
   if (hits.length) {
     selectBuilding(hits[0].object.userData.building, { fly: true, close: 0.95, view: 'INTERIOR', openPanel: true });
   }
@@ -4914,15 +4957,28 @@ function allRowsHtml() {
   const unread = notifs.filter(n => !n.readAt && !n.resolvedAt);
   const read = notifs.filter(n => n.readAt || n.resolvedAt);
   const items = [
-    ...approvals.map(a => ({ tag: '승인', urgent: true, title: a.title || '승인 요청', from: a.owner || '', detail: `${a.kind || ''}${a.due ? ' · 마감 ' + a.due : ''}${a.ask ? ' · ' + a.ask : ''}` })),
-    ...unread.map(n => ({ tag: '알림', urgent: n.priority === 'high' || n.priority === 'urgent' || n.type === 'task_overdue', title: n.title, from: '', detail: n.message || '', at: n.createdAt })),
-    ...read.map(n => ({ tag: '알림', urgent: false, title: n.title, from: '', detail: n.message || '', at: n.createdAt, done: true }))
+    ...approvals.map(a => ({ go: 'approve', tag: '승인', urgent: true, title: a.title || '승인 요청', from: a.owner || '', detail: `${a.kind || ''}${a.due ? ' · 마감 ' + a.due : ''}${a.ask ? ' · ' + a.ask : ''}` })),
+    ...unread.map(n => ({ go: notifyGo(n.type), tag: '알림', urgent: n.priority === 'high' || n.priority === 'urgent' || n.type === 'task_overdue', title: n.title, from: '', detail: n.message || '', at: n.createdAt })),
+    ...read.map(n => ({ go: notifyGo(n.type), tag: '알림', urgent: false, title: n.title, from: '', detail: n.message || '', at: n.createdAt, done: true }))
   ];
   if (!items.length) return '<div class="block"><div class="bt">처리할 항목 없음 <span class="pending">0건</span></div><p>미확인 알림과 미처리 승인이 없습니다.</p></div>';
   return `<div class="block" style="margin-bottom:8px"><div class="bt">통합 알림센터 ${items.length}건 <span class="pending">알림 + 승인</span></div><p>승인은 실행이 아니라 확인·문구 복사입니다. 실행 권한은 대표님에게 있습니다.</p></div>` +
-    items.map(i => `<div class="note-item"><span class="ni">${i.tag === '승인' ? '◻' : i.done ? '✓' : '·'}</span>
+    items.map(i => `<div class="note-item" data-go="${i.go}" role="button" tabindex="0" title="관련 화면 열기"><span class="ni">${i.tag === '승인' ? '◻' : i.done ? '✓' : '·'}</span>
       <div class="nt"><b>${i.title} <span class="mini">${i.tag}${i.from ? ' · ' + i.from : ''}${i.urgent ? ' · 긴급' : ''}${i.done ? ' · 확인함' : ''}</span></b>
       <p>${i.detail || ''}</p></div></div>`).join('');
+}
+/* [FINAL-M05] 알림 종류 → 관련 화면 (알림 클릭 후 업무 이동) */
+function notifyGo(type) {
+  if (type === 'approval_request') return 'approve';
+  if (type === 'task_overdue' || type === 'task_completed') return 'deadlines';
+  if (type === 'task_blocked' || type === 'quota_exhausted') return 'staff';
+  if (type === 'data_error' || type === 'system_error') return 'inbox';
+  return 'all';
+}
+function goFromNotification(go) {
+  if (go === 'staff') { closeDrawer(); openStaffBoard(); return; }
+  if (go === 'approve' || go === 'deadlines' || go === 'inbox' || go === 'all') { openDrawer(go); return; }
+  closeDrawer();
 }
 
 function dataSection(b) {
@@ -5187,7 +5243,8 @@ const FEATURES = [
   { label: '버킷리스트 · 로드맵', hint: 'Life Planner 탭', run: () => openPlanner('bucket') },
   { label: '성취 기록', short: '성취', hint: 'Life Planner 탭 · 성장 이력', run: () => openPlanner('growth') },
   { label: '설정', hint: '화면 · 카메라 · 기존 대시보드', run: () => openDrawer('settings') },
-  { label: '기존 대시보드', short: '대시보드', hint: '설정 · index.html', run: () => { location.href = 'index.html'; } }
+  { label: '기존 대시보드', short: '대시보드', hint: '설정 · index.html', run: () => { location.href = 'index.html'; } },
+  { label: 'AI Learning Hub', short: 'AI 학습', hint: '기존 대시보드 · index.html#learning', run: () => { location.href = 'index.html#learning'; } }
 ];
 function searchIndex() {
   const items = [];
@@ -5878,6 +5935,7 @@ function openDrawer(kind) {
     <div class="set-row"><div class="sl"><b>그림자</b><small>끄면 저사양 기기에서 더 부드럽게 동작합니다.</small></div><button class="switch ${prefs.shadows ? 'is-on' : ''}" data-pref="shadows" type="button" aria-label="그림자"></button></div>
     <div class="set-row"><div class="sl"><b>기본 화면으로</b><small>본사 CEO실 + CEO 브리핑으로 돌아갑니다.</small></div><button class="btn" id="resetView" type="button">초기화</button></div>
     <div class="set-row"><div class="sl"><b>기존 대시보드</b><small>index.html의 기존 현황판을 새 창에서 엽니다.</small></div><a class="btn" href="index.html">열기</a></div>
+    <div class="set-row"><div class="sl"><b>AI Learning Hub</b><small>기존 현황판의 AI 학습자료 탭(index.html#learning)을 엽니다.</small></div><a class="btn" href="index.html#learning">열기</a></div>
     <div class="set-foot">Pickle AI Village · Phase 1<br>Three.js r161 · 절차적 지오메트리 · 외부 유료 에셋 없음<br>GitHub Pages · xsangraalx/pickle-office/village.html</div>
     <div class="set-foot" style="border-top:1px solid var(--line2);margin-top:8px">시스템 연동 · ${sysDemo() ? '합성 데모 (?demo=1)' : '공개 모드 · 값 비공개'}<br>공통 계약 v${(sysApi() ? sysApi().contractVersion : '1.0.0')} · 건물 ID 매핑 완료(life → lifehouse) · 직원 4명 연결 / 2명 미연결<br>비공개 데이터 전송 · 인증: 대기</div>`;
   const approve = `
@@ -5901,6 +5959,12 @@ function openDrawer(kind) {
   scrimOn('drawer');
   el('drClose').addEventListener('click', closeDrawer);
   root.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => openDrawer(b.dataset.dt)));
+  /* [FINAL-M05] 알림·승인 항목 클릭 → 관련 화면으로 이동 */
+  root.querySelectorAll('[data-go]').forEach(node => {
+    const run = () => goFromNotification(node.dataset.go);
+    node.addEventListener('click', run);
+    node.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); run(); } });
+  });
   if (kind === 'settings') {
     root.querySelectorAll('[data-pref]').forEach(sw => {
       sw.addEventListener('click', () => {
@@ -7592,6 +7656,7 @@ function tick(now) {
   actorTickActors(dt, now);
   if (frame % 30 === 0) refreshActorPanel();
   updateDistanceFog();
+  if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;   /* [FINAL-M05] 그림자 3프레임 주기 */
   renderer.render(scene, camera);
   if (_s0Frame % 20 === 0) { updateS0UI(); updateS0Stats(); }
   if (_s0Frame % 30 === 0) captureMetrics();
