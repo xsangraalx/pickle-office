@@ -3200,16 +3200,20 @@ function buildHq(def) {
     /* 데크 바닥 · 널 */
     FB.add(new THREE.BoxGeometry(deckW, 0.14, 2.5), oak2, { x: dx, y: y2 - 0.08, z: zIn - 1.25 });
     for (let i = 0; i < 8; i++) FB.add(new THREE.BoxGeometry(deckW - 0.08, 0.012, 0.045), dark2, { x: dx, y: y2 + 0.004, z: zIn - 0.25 - i * 0.3 });
-    /* 벽에서 뻗는 경사 지지대 — 기둥 대신 가벼운 캔틸레버 */
-    [-2.0, 1.9].forEach(ox => {
-      FB.add(new THREE.BoxGeometry(0.1, 0.1, 2.0), WALM(), { x: dx + ox, y: y2 - 0.5, z: zIn - 1.0, rx: -0.55 });
-      FB.add(new THREE.BoxGeometry(0.1, 0.9, 0.1), dark2, { x: dx + ox, y: y2 - 0.5, z: zIn - 0.12 });
-    });
+    /* 데크 앞 fascia — 두께감 있는 목재 마감 (지지 기둥은 그리지 않는다) */
+    FB.add(new THREE.BoxGeometry(deckW, 0.2, 0.07), dark2, { x: dx, y: y2 - 0.19, z: zOut + 0.02 });
+    FB.add(new THREE.BoxGeometry(0.07, 0.2, 2.5), dark2, { x: dx - deckW / 2 + 0.02, y: y2 - 0.19, z: zIn - 1.22 });
+    FB.add(new THREE.BoxGeometry(0.07, 0.2, 2.5), dark2, { x: dx + deckW / 2 - 0.02, y: y2 - 0.19, z: zIn - 1.22 });
     /* 유리 난간 — 바깥 · 양옆 */
     FB.add(new THREE.BoxGeometry(deckW, 0.62, 0.04), GLASS(), { x: dx, y: y2 + 0.46, z: zOut + 0.02 });
     FB.add(new THREE.BoxGeometry(0.04, 0.62, 2.45), GLASS(), { x: dx - deckW / 2 + 0.02, y: y2 + 0.46, z: zIn - 1.22 });
     FB.add(new THREE.BoxGeometry(0.04, 0.62, 2.45), GLASS(), { x: dx + deckW / 2 - 0.02, y: y2 + 0.46, z: zIn - 1.22 });
     FB.add(new THREE.BoxGeometry(deckW + 0.06, 0.07, 0.09), dark2, { x: dx, y: y2 + 0.79, z: zOut + 0.02 });
+    [-2.4, -0.8, 0.8, 2.4].forEach(ox => FB.add(new THREE.BoxGeometry(0.06, 0.8, 0.06), dark2, { x: dx + ox, y: y2 + 0.42, z: zOut + 0.02 }));
+    [-1.22, 1.22].forEach(oz => {
+      FB.add(new THREE.BoxGeometry(0.06, 0.8, 0.06), dark2, { x: dx - deckW / 2 + 0.02, y: y2 + 0.42, z: zIn + oz });
+      FB.add(new THREE.BoxGeometry(0.06, 0.8, 0.06), dark2, { x: dx + deckW / 2 - 0.02, y: y2 + 0.42, z: zIn + oz });
+    });
     FB.add(new THREE.BoxGeometry(0.07, 0.06, 2.45), dark2, { x: dx - deckW / 2 + 0.02, y: y2 + 0.79, z: zIn - 1.22 });
     FB.add(new THREE.BoxGeometry(0.07, 0.06, 2.45), dark2, { x: dx + deckW / 2 - 0.02, y: y2 + 0.79, z: zIn - 1.22 });
     /* 라운저 2 — 바다를 향해 눕는 낮은 의자 */
@@ -3229,6 +3233,14 @@ function buildHq(def) {
       FB.add(new THREE.SphereGeometry(0.24, 9, 7), LEAF2(), { x: px, y: y2 + 0.44, z: zIn - 2.0, sy: 0.8 });
     });
     FB.add(new THREE.BoxGeometry(deckW - 0.2, 0.035, 0.05), LAMP(), { x: dx, y: y2 + 0.72, z: zOut + 0.06 });
+    /* 뒷벽 우측 — 오크 트렐리스와 화분 */
+    const tx = 3.75;
+    FB.add(new THREE.BoxGeometry(1.35, 2.6, 0.06), MAT('WOOD', 0xB99A77, { rough: 0.7 }), { x: tx, y: B0 + 2.1, z: zIn - 0.02 });
+    for (let i = 0; i < 5; i++) FB.add(new THREE.BoxGeometry(1.3, 0.05, 0.09), dark2, { x: tx, y: B0 + 1.0 + i * 0.5, z: zIn - 0.05 });
+    FB.add(new THREE.BoxGeometry(0.9, 0.34, 0.4), potMat, { x: tx, y: B0 + 0.97, z: zIn - 0.2 });
+    [[-0.34, 0.55], [0.3, 0.9], [0.02, 1.35]].forEach(([ox, oy]) => {
+      FB.add(new THREE.SphereGeometry(0.27, 9, 7), LEAF2(), { x: tx + ox, y: B0 + 1.1 + oy, z: zIn - 0.12, sy: 0.8 });
+    });
   }, false);
 
   /* 정면 — 2층까지 이어지는 얇은 오크 캐노피 */
