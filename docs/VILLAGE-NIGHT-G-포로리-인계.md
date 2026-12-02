@@ -197,12 +197,12 @@ V1.2 → 표준 매핑 (실제값/가정값 분리 유지)
 결과에 더해지는 필드:
 
 ```
-view.revenueFreedom.format        "kkomi_v1_2" | "night_g_1_0" | null
-view.revenueFreedom.warnings      [{ code, path, detail }] — null 인 이유
-view.revenueFreedom.mapping       필드별 처리·적용 여부·이유
-view.reference                    V1.2 원문 값(연간 누계·2027 기준)
-view.fileMetrics                  파일이 계산한 비율(연간 달성률·브랜드 제외 충당률·최근 3개월)
-view.gaps                         null 인 지표와 이유
+view.freedom.revenueFreedom.format        "kkomi_v1_2" | "night_g_1_0" | null
+view.freedom.revenueFreedom.warnings      [{ code, path, detail }] — null 인 이유
+view.freedom.revenueFreedom.mapping       필드별 처리·적용 여부·이유
+view.freedom.reference                    V1.2 원문 값(연간 누계·2027 기준)
+view.freedom.fileMetrics                  파일이 계산한 비율(연간 달성률·브랜드 제외 충당률·최근 3개월)
+view.freedom.gaps                         null 인 지표와 이유
 ```
 
 - V1.2 파일만 있으면 `dataIntegration: "partial"`(파일은 있지만 월별 실제값 없음)이고, 월 사업 순이익·월급 대체율·생활비 충당률·시간당 수익·반복 수익 비중·시나리오는 **null / NOT_CONNECTED** 로 남습니다.
@@ -218,6 +218,8 @@ view.gaps                         null 인 지표와 이유
 - 값이 `null` 이면 `0` 대신 `미연동` 또는 `미입력` 을 쓰세요. `dataState`(`OK`/`partial`)로 구분할 수 있습니다.
 - `origin === "ai_recommended"` 항목에는 `AI 추천` 배지를, `executable === false` 이면 실행 버튼을 만들지 마세요.
 - 시나리오에는 `view.freedom.notice`("시나리오 수치는 계산을 위한 가정값입니다…")를 **항상** 함께 표시하세요.
+- `view.freedom.fileMetrics` 는 **파일이 계산한 값**입니다. `생활비 충당률(브랜드 제외)` 처럼 정의가 달라 `livingCoverage` 와 합치지 말고, `(파일 제공)` 라벨로 따로 그리세요. `restricted: true` 면 소유자 전용입니다.
+- `view.freedom.gaps` 는 null 인 지표의 이유입니다. 화면에서 `0` 대신 이 문장을 쓰세요.
 - 소유자가 아니면 `view.freedom.privacy.amountsVisible === false` 입니다. 이때 금액을 그리지 마세요.
 - 공개 미리보기에는 `buildStrategyPublicView(view)` 만 쓰세요. 제목·금액·결정 내용이 없습니다.
 
