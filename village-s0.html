@@ -1611,6 +1611,16 @@ function landHeight(x, z) {
   return Math.max(0, h);
 }
 function groundAt(x, z) { return GROUND_Y + landHeight(x, z); }
+/* M03 — CEO 집무실·테라스 뒤쪽 시야 통로. 이 자리에는 큰 나무를 심지 않는다. */
+function inCeoView(x, z) {
+  const hq = buildingById.hq;
+  if (!hq) return false;
+  const ga = hq.ry + Math.PI;
+  const dx = x - hq.x, dz = z - hq.z;
+  const v = dx * Math.sin(ga) + dz * Math.cos(ga);
+  const u = dx * Math.cos(ga) - dz * Math.sin(ga);
+  return v > 3.5 && v < 50 && Math.abs(u) < 20;
+}
 /* 잔디 텍스처 — 색은 정점 색이 담당하고 텍스처는 밝기 결만 더한다 */
 function landGrassTexture() {
   const S = 512, c = document.createElement('canvas');
@@ -1852,7 +1862,8 @@ const POOL_MAT = new THREE.MeshBasicMaterial({ color: 0xFFD79A, transparent: tru
     const r = 32.0 + (i % 4) * 2.1 + Math.sin(i * 1.7) * 1.2;
     spots.push([Math.sin(a) * r, Math.cos(a) * r, 0.82 + (i % 5) * 0.09, (i % 3) * 0.35 + 0.8]);
   }
-  [[-13.5, 4.5, 0.92], [14.5, 3.6, 0.88], [-4.5, 15.5, 0.82], [5.6, -14.6, 0.9], [-19.5, 15.8, 0.86], [18.5, -14.5, 0.84]].forEach(s => spots.push(s));
+  [[-13.5, 4.5, 0.92], [14.5, 3.6, 0.88], [-4.5, 15.5, 0.82], [5.6, -14.6, 0.9], [-19.5, 15.8, 0.86], [18.5, -14.5, 0.84]].forEach(s => { if (!inCeoView(s[0], s[1])) spots.push(s); });
+  for (let i = spots.length - 1; i >= 0; i--) if (inCeoView(spots[i][0], spots[i][1])) spots.splice(i, 1);
   const buckets = [[], [], []];
   spots.forEach((s, i) => buckets[i % 3].push(s));
   buckets.forEach((list, ti) => {
@@ -1985,6 +1996,7 @@ const POOL_MAT = new THREE.MeshBasicMaterial({ color: 0xFFD79A, transparent: tru
   const spots = [
     [-20.5, 17.8, 0.85], [6.2, 19.2, 0.75], [20.8, 20.6, 0.8], [24.5, 9.6, 0.85], [27.5, -3.0, 0.75], [30.5, -8.5, 0.8], [17.0, -19.5, 0.7], [0.0, -22.0, 0.85], [-18.5, -19.5, 0.78], [-29.5, -9.5, 0.8], [-27.5, 12.5, 0.72], [26.5, 24.5, 0.9]
   ];
+  for (let i = spots.length - 1; i >= 0; i--) if (inCeoView(spots[i][0], spots[i][1])) spots.splice(i, 1);
   [LEAF2(), LEAF3()].forEach((mat, ti) => {
     const list = spots.filter((_, i) => i % 2 === ti);
     const inst = new THREE.InstancedMesh(leafGeo, mat, list.length);
@@ -2109,6 +2121,7 @@ const RESORT = { night: false, evening: false, fireflies: null };
     spots.push([Math.sin(a) * r, Math.cos(a) * r, 0.92 + (i % 5) * 0.12, i * 0.7]);
   }
   [[-21.5, 19.0, 1.0], [16.8, 6.2, 0.95], [13.5, -15.5, 0.9], [-4.2, -17.2, 0.92], [22.2, 22.6, 1.0], [-25.6, -21.0, 0.95], [-30.5, 3.0, 0.85]].forEach((s, i) => spots.push([s[0], s[1], s[2], 2 + i]));
+  for (let i = spots.length - 1; i >= 0; i--) if (inCeoView(spots[i][0], spots[i][1])) spots.splice(i, 1);
   const inst = new THREE.InstancedMesh(leafGeo, LEAF2(), spots.length);
   inst.castShadow = true;
   inst.receiveShadow = true;
@@ -2368,10 +2381,7 @@ const LAND = { trail: [], clearing: null };
       }
       if (!blocked && Math.hypot(x - LAND.clearing.x, z - LAND.clearing.z) < LAND.clearing.r + 2.2) blocked = true;
       /* 집무실·테라스에서 정원과 숲을 바라보는 시야 통로 — 그 자리만 숲을 비운다 */
-      const ddx = x - hq.x, ddz = z - hq.z;
-      const gv = ddx * Math.sin(gardenAngle) + ddz * Math.cos(gardenAngle);
-      const gu = ddx * Math.cos(gardenAngle) - ddz * Math.sin(gardenAngle);
-      if (!blocked && gv > 4 && gv < 48 && Math.abs(gu) < 20) blocked = true;
+      if (!blocked && inCeoView(x, z)) blocked = true;
       if (blocked) continue;
       const kind = rnd() < band.pine ? 'pine' : 'broad';
       const pal = kind === 'pine' ? pinePal : palettes;
@@ -2430,10 +2440,7 @@ const LAND = { trail: [], clearing: null };
     const a = rnd() * Math.PI * 2;
     const r = 44 + rnd() * 52;
     const x = Math.sin(a) * r, z = Math.cos(a) * r;
-    const ddx = x - hq.x, ddz = z - hq.z;
-    const gv = ddx * Math.sin(gardenAngle) + ddz * Math.cos(gardenAngle);
-    const gu = ddx * Math.cos(gardenAngle) - ddz * Math.sin(gardenAngle);
-    if (gv > 4 && gv < 48 && Math.abs(gu) < 20) continue;
+    if (inCeoView(x, z)) continue;
     const sc = 0.55 + rnd() * 0.85;
     batchEnvironment.add(blob, rnd() < 0.5 ? LEAF3() : LEAF2(), {
       x, z, y: groundAt(x, z) + sc * 0.42, sx: sc * 1.2, sy: sc * 0.62, sz: sc * 1.15, ry: rnd() * 6.28
