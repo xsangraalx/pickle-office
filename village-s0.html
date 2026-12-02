@@ -3746,7 +3746,7 @@ function landscape(ctx, kind) {
 
 function buildMeeting(def) {
   const ctx = makeCtx(def);
-  const { B, W, D, H } = ctx;
+  const { box, B, W, D, H } = ctx;
   const acc = M(def.accent ?? 0xD98C6A, { rough: 0.72 });
   const R = Math.min(W, D) / 2 + 0.15;
   const wallMat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.82, side: THREE.DoubleSide });
