@@ -5018,13 +5018,18 @@ function openActivityModal() {
 }
 function refreshSystemUI() {
   const demo = sysDemo();
+  const api = sysApi();
   const badge = el('sysBadge');
   if (badge) {
     badge.hidden = false;
     badge.classList.toggle('is-demo', demo);
-    badge.textContent = demo ? 'Office · Data · 합성 데모' : 'Office · Data · 연동 대기';
+    /* 실데이터(읽기 전용)가 붙었으면 그대로 '연동 대기'라고 적지 않는다. */
+    const officeViewNow = api ? api.officeData() : null;
+    const liveNow = Boolean(officeViewNow && officeViewNow.status === 'live');
+    badge.textContent = demo ? 'Office · Data · 합성 데모'
+      : liveNow ? 'Office · Data · 실데이터 (읽기 전용)'
+      : 'Office · Data · 연동 대기';
   }
-  const api = sysApi();
   const snap = api ? api.officeSnapshot() : null;
   const demoSnap = Boolean(snap && snap.status === 'demo');
   const pending = demoSnap ? snap.approvals.filter(a => a.status === 'pending').length : null;
