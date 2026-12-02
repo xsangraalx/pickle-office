@@ -1602,12 +1602,12 @@ function landHeight(x, z) {
   const r = Math.hypot(x, z);
   if (r <= LAND_R0 + 0.6) return 0;
   const a = Math.atan2(x, z);
-  const rise = smoothRange(LAND_R0, 74, r);           // 44~74 m에서 완만하게 솟는다
-  const fade = 1 - smoothRange(430, 760, r);          // 먼 능선은 지평선 쪽으로 잦아든다
-  const ridge = 3.0 + 2.2 * Math.sin(a * 2.0 + 0.65) + 1.5 * Math.sin(a * 3.7 + 2.2) + 0.9 * Math.sin(a * 6.1 + 4.0) + 0.5 * Math.sin(a * 11.3 + 1.4);
-  const roll = 1.35 * Math.sin(r * 0.049 + a * 1.4) + 0.7 * Math.sin(r * 0.094 + a * 2.6 + 1.7);
-  const distant = 9.0 * smoothRange(90, 230, r) * (1 - smoothRange(300, 520, r)) * (0.55 + 0.45 * Math.sin(a * 2.6 + 1.1));
-  const h = (ridge + roll + distant) * rise * fade + terrainWave(x, z) * 0.6 * rise * fade;
+  const rise = smoothRange(LAND_R0, 78, r);           // 44~78 m에서 완만하게 솟는다
+  const fade = 1 - smoothRange(400, 720, r);          // 먼 능선은 지평선 쪽으로 잦아든다
+  const ridge = 3.4 + 2.5 * Math.sin(a * 2.0 + 0.65) + 1.7 * Math.sin(a * 3.7 + 2.2) + 1.05 * Math.sin(a * 6.1 + 4.0) + 0.6 * Math.sin(a * 11.3 + 1.4);
+  const roll = 1.6 * Math.sin(r * 0.049 + a * 1.4) + 0.85 * Math.sin(r * 0.094 + a * 2.6 + 1.7);
+  const hill = 8.5 * smoothRange(66, 150, r) * (1 - smoothRange(250, 460, r)) * (0.55 + 0.45 * Math.sin(a * 2.2 + 2.0));
+  const h = (ridge + roll) * rise * fade + hill * fade + terrainWave(x, z) * 0.75 * rise * fade;
   return Math.max(0, h);
 }
 function groundAt(x, z) { return GROUND_Y + landHeight(x, z); }
@@ -1650,7 +1650,8 @@ function buildVillageTerrain() {
     const r = Math.hypot(x, z), h = y - GROUND_Y;
     const n = 0.5 + 0.5 * terrainWave(x * 1.7 + 3.1, z * 1.7 - 4.6);
     tmp.copy(cGrass).lerp(cHill, Math.min(1, h / 10) * 0.85 + n * 0.2);
-    if (r > 60) tmp.lerp(cFar, Math.min(1, (r - 60) / 320) * 0.45);
+    /* 숲 바닥은 조금 어둡게 — 밝은 잔디가 숲속까지 이어져 보이지 않게 */
+    if (r > 46) tmp.lerp(cFar, Math.min(1, (r - 46) / 120) * 0.42);
     tmp.multiplyScalar(0.93 + n * 0.13);
     col[k * 3] = tmp.r; col[k * 3 + 1] = tmp.g; col[k * 3 + 2] = tmp.b;
     k++;
@@ -2311,18 +2312,40 @@ const LAND = { trail: [], clearing: null };
     push(new THREE.ConeGeometry(0.54, 1.7, seg), { y: 4.3 });
     return mergeGeometries(parts, false);
   }
+  /* 먼 숲은 윤곽만 — 덩어리 1개(약 40 tri)로 밀도를 살린다 */
+  function geoSimple(kind) {
+    const parts = [];
+    const push = (geo, p) => {
+      const m = new THREE.Matrix4().compose(
+        new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(0, p.ry || 0, 0)),
+        new THREE.Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1)
+      );
+      parts.push(flat(geo).applyMatrix4(m));
+    };
+    if (kind === 'pine') {
+      push(new THREE.CylinderGeometry(0.1, 0.2, 1.4, 5), { y: 0.7 });
+      push(new THREE.ConeGeometry(1.18, 3.9, 6), { y: 3.0 });
+    } else {
+      push(new THREE.CylinderGeometry(0.11, 0.2, 1.7, 5), { y: 0.85 });
+      push(new THREE.IcosahedronGeometry(1.15, 0), { y: 2.85, sx: 1.32, sy: 1.08, sz: 1.28 });
+      push(new THREE.IcosahedronGeometry(0.78, 0), { x: 0.6, y: 3.25, z: -0.34, sx: 0.92, sy: 0.78, sz: 0.92 });
+    }
+    return mergeGeometries(parts, false);
+  }
   const geoCache = {};
-  const geoFor = (kind, detail) => {
-    const k = kind + detail;
-    if (!geoCache[k]) geoCache[k] = kind === 'pine' ? geoPine(detail) : geoTree(detail);
+  const geoFor = (kind, simple) => {
+    const k = kind + (simple ? 's' : 'n');
+    if (!geoCache[k]) geoCache[k] = simple ? geoSimple(kind) : (kind === 'pine' ? geoPine(0) : geoTree(0));
     return geoCache[k];
   };
   const leafMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.94, metalness: 0, flatShading: true });
   leafMat.userData.envBase = 0.08;
   const bands = [
-    { r0: 43.5, r1: 88, n: 170, s0: 0.95, s1: 1.55, detail: 1, shadow: true, pine: 0.4 },
-    { r0: 88, r1: 150, n: 190, s0: 1.1, s1: 1.85, detail: 0, shadow: false, pine: 0.45 },
-    { r0: 150, r1: 240, n: 210, s0: 1.2, s1: 2.1, detail: 0, shadow: false, pine: 0.5 }
+    { r0: 43.5, r1: 58, n: 260, s0: 0.9, s1: 1.45, simple: false, shadow: true, pine: 0.4 },
+    { r0: 58, r1: 95, n: 520, s0: 0.95, s1: 1.65, simple: true, shadow: false, pine: 0.42 },
+    { r0: 95, r1: 150, n: 430, s0: 1.0, s1: 1.85, simple: true, shadow: false, pine: 0.45 },
+    { r0: 150, r1: 235, n: 340, s0: 1.1, s1: 2.05, simple: true, shadow: false, pine: 0.5 }
   ];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   bands.forEach((band) => {
@@ -2353,7 +2376,7 @@ const LAND = { trail: [], clearing: null };
     ['broad', 'pine'].forEach((kind) => {
       const list = groups[kind];
       if (!list.length) return;
-      const inst = new THREE.InstancedMesh(geoFor(kind, band.detail), leafMat, list.length);
+      const inst = new THREE.InstancedMesh(geoFor(kind, band.simple), leafMat, list.length);
       inst.castShadow = !!band.shadow;
       inst.receiveShadow = true;
       list.forEach((t, i) => {
