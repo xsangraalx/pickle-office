@@ -709,6 +709,13 @@ window.__perf = () => ({ calls: renderer.info.render.calls, tris: renderer.info.
 // 검토용 디버그 훅(읽기 전용) — 파츠별 draw call·재질 확인
 window.__scene = scene;
 window.__THREE = THREE;
+window.__stats = () => ({
+  calls: renderer.info.render.calls,
+  tris: renderer.info.render.triangles,
+  programs: renderer.info.programs?.length ?? 0,
+  textures: renderer.info.memory.textures,
+  geometries: renderer.info.memory.geometries
+});
 window.__dbg = () => ({ camPos: camera.position.toArray().map(n=>+n.toFixed(2)), target: controls.target.toArray().map(n=>+n.toFixed(2)), fov: camera.fov, aspect: +camera.aspect.toFixed(3), box: fitBox ? [fitBox.min.toArray().map(n=>+n.toFixed(2)), fitBox.max.toArray().map(n=>+n.toFixed(2))] : null });
 window.__preview = {
   setView: (v) => { P.view = v; rebuild(); },

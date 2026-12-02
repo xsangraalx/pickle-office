@@ -103,14 +103,14 @@ export function v2FurBump() {
   ctx.fillRect(0, 0, S, S);
   const rnd = v2Rand(77);
 
-  // ① 솜 뭉침 — 큰 덩어리로 명암을 흔든다
-  for (let i = 0; i < 150; i += 1) {
+  // ① 아주 옅은 솜 뭉침 — 큰 얼룩은 최소화(오렌지 껍질 방지)
+  for (let i = 0; i < 70; i += 1) {
     const x = rnd() * S;
     const y = rnd() * S;
-    const r = 14 + rnd() * 52;
+    const r = 10 + rnd() * 26;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    const up = rnd() > 0.45;
-    g.addColorStop(0, up ? 'rgba(186,186,186,0.20)' : 'rgba(74,74,74,0.18)');
+    const up = rnd() > 0.5;
+    g.addColorStop(0, up ? 'rgba(178,178,178,0.10)' : 'rgba(82,82,82,0.09)');
     g.addColorStop(1, 'rgba(128,128,128,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -118,31 +118,33 @@ export function v2FurBump() {
     ctx.fill();
   }
 
-  // ② 잔 털가닥 — 짧고 촘촘하게, 방향을 조금씩 흐트러뜨린다
+  // ② 빗은 털가닥 — 한 방향으로 흐르는 짧고 가는 선
   ctx.lineCap = 'round';
-  for (let i = 0; i < 26000; i += 1) {
+  for (let i = 0; i < 22000; i += 1) {
     const x = rnd() * S;
     const y = rnd() * S;
-    const ang = -Math.PI / 2 + (rnd() - 0.5) * 1.5;
-    const len = 1.8 + rnd() * 4.4;
-    const v = 76 + rnd() * 116;
-    ctx.strokeStyle = `rgba(${v | 0},${v | 0},${v | 0},0.42)`;
-    ctx.lineWidth = 0.7 + rnd() * 1.2;
+    const ang = -Math.PI / 2 + (rnd() - 0.5) * 0.55;
+    const len = 4 + rnd() * 13;
+    const v = 92 + rnd() * 84;
+    ctx.strokeStyle = `rgba(${v | 0},${v | 0},${v | 0},0.30)`;
+    ctx.lineWidth = 0.8 + rnd() * 0.9;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    ctx.quadraticCurveTo(
+      x + Math.cos(ang) * len * 0.5 + (rnd() - 0.5) * 2.2,
+      y + Math.sin(ang) * len * 0.5,
+      x + Math.cos(ang) * len, y + Math.sin(ang) * len
+    );
     ctx.stroke();
   }
-  // ③ 아주 잔 결 — 가까이서 보이는 보풀
-  for (let i = 0; i < 6000; i += 1) {
-    const x = rnd() * S;
-    const y = rnd() * S;
-    const v = 150 + rnd() * 90;
-    ctx.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.30)`;
-    ctx.fillRect(x, y, 1.4, 1.4);
+  // ③ 보풀 점
+  for (let i = 0; i < 5200; i += 1) {
+    const v = 150 + rnd() * 80;
+    ctx.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},0.22)`;
+    ctx.fillRect(rnd() * S, rnd() * S, 1.3, 2.4);
   }
   _furBumpCv = cv;
-  _furBump = toTexture(cv, { repeat: [6, 6] });
+  _furBump = toTexture(cv, { repeat: [3.5, 3.5] });
   return _furBump;
 }
 
@@ -155,28 +157,66 @@ export function v2FurNormal() {
   return _furNormal;
 }
 
+const _furMaps = new Map();
+/** 털 알베도 — 바탕색에 아주 옅은 색 얼룩을 섞어 '천' 느낌을 준다 */
+export function v2FurMap(color) {
+  if (_furMaps.has(color)) return _furMaps.get(color);
+  const S = 256;
+  const { cv, ctx } = canvas2d(S, S);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, S, S);
+  const rnd = v2Rand(311);
+  const img = ctx.getImageData(0, 0, S, S);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * 13;
+    d[i] = Math.max(0, Math.min(255, d[i] + n));
+    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n * 0.97));
+    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n * 0.92));
+  }
+  ctx.putImageData(img, 0, 0);
+  // 큰 얼룩 몇 개(솜 뭉침의 색 차)
+  for (let i = 0; i < 26; i += 1) {
+    const x = rnd() * S; const y = rnd() * S; const r = 8 + rnd() * 26;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rnd() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(120,110,96,0.05)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  const tex = toTexture(cv, { srgb: true, repeat: [3, 3] });
+  _furMaps.set(color, tex);
+  return tex;
+}
+
 const _furMats = new Map();
 /**
- * 플러시 털 재질 — roughness 1, metalness 0, sheen 으로 가장자리만 부드럽게 밝힌다.
- * V1 의 furMat(roughness .94 + bump .09) 은 하이라이트가 남아 플라스틱처럼 보였다.
+ * 플러시 털 재질 — roughness 1, metalness 0.
+ * V2.2: 펠트/봉제인형 질감을 위해 광택 성분을 더 눌렀다(스펙큘러 0.05, sheen 0.35).
+ * V1 의 furMat(roughness .94 + bump .09) 은 하이라이트가 남아 플라스틱처럼 보였고,
+ * V2.1 은 sheen 1.0 이라 넓은 광택이 비쳐 '비닐 인형' 처럼 보였다.
  */
 export function v2FurMat(color, opt = {}) {
   const sheenColor = opt.sheenColor ?? '#FFF6E9';
-  const key = `v2fur|${color}|${opt.bump ?? 0.022}|${sheenColor}|${opt.sheen ?? 1}`;
+  const key = `v2fur|22|${color}|${opt.bump ?? 0.022}|${sheenColor}|${opt.sheen ?? 0.34}|${opt.normal ?? 0.62}`;
   if (_furMats.has(key)) return _furMats.get(key);
   const m = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(color),
+    map: opt.map === false ? null : v2FurMap(color),
     roughness: 1,
     metalness: 0,
-    sheen: opt.sheen ?? 0.85,
-    sheenRoughness: 0.95,
+    sheen: opt.sheen ?? 0.34,
+    sheenRoughness: 1,
     sheenColor: new THREE.Color(sheenColor),
-    specularIntensity: 0.16,          // 매끈한 플라스틱 하이라이트 제거
+    specularIntensity: 0.05,          // 매끈한 플라스틱 하이라이트 제거
     normalMap: v2FurNormal(),
-    normalScale: new THREE.Vector2(0.45, 0.45),
+    normalScale: new THREE.Vector2(opt.normal ?? 1.15, opt.normal ?? 1.15),
     bumpMap: v2FurBump(),
-    bumpScale: opt.bump ?? 0.018,
-    envMapIntensity: 0.12
+    bumpScale: opt.bump ?? 0.026,
+    envMapIntensity: 0.06,
+    // 봉제인형 털의 은은한 산란 — 그늘에서도 회색/초록으로 죽지 않게
+    emissive: new THREE.Color(opt.emissive ?? '#FFF3E6'),
+    emissiveIntensity: opt.emissiveIntensity ?? 0.045
   });
   _furMats.set(key, m);
   return m;
@@ -189,35 +229,87 @@ export function v2FurMat(color, opt = {}) {
    반투명 털색이 보이게 한다. 매끈한 구·원통의 '비누방울' 윤곽을 지운다.
 */
 const _shellMats = new Map();
+/**
+ * V2.2 털 셸 — 반투명 유리구 방식 폐기.
+ *  · 정점을 법선 방향으로 노이즈만큼 밀어 올려 실루엣 자체를 보푸라기로 만든다.
+ *  · 프래그먼트는 고주파 잔털 노이즈로 alpha-test → 반투명 겹침(뿌연 후광) 없이
+ *    '가닥' 단위로 끊긴 윤곽이 생긴다.
+ *  · 레이어 2~3장을 조금씩 다르게 겹쳐 두께 있는 파일(fur)이 된다.
+ */
 export function v2FurShellMat(color, opt = {}) {
-  const key = `shell|${color}|${opt.opacity ?? 0.62}|${opt.power ?? 2.1}|${opt.strand ?? 1}`;
+  const key = `shell22b|${color}|${opt.layer ?? 0}|${opt.len ?? 0.012}|${opt.density ?? 0.5}|${opt.power ?? 1.6}|${opt.seed ?? 3.1}|${opt.clipY ?? -99}|${opt.soft ?? 0}|${opt.opacity ?? 0}`;
   if (_shellMats.has(key)) return _shellMats.get(key);
   const m = new THREE.ShaderMaterial({
     uniforms: {
       uColor: { value: new THREE.Color(color) },
-      uOpacity: { value: opt.opacity ?? 0.62 },
-      uPower: { value: opt.power ?? 2.1 },
-      uStrand: { value: opt.strand ?? 1 }
+      uLen: { value: opt.len ?? 0.012 },
+      uLayer: { value: opt.layer ?? 0 },
+      uDensity: { value: opt.density ?? 0.5 },
+      uPower: { value: opt.power ?? 1.6 },
+      uSeed: { value: opt.seed ?? 3.1 },
+      uClipY: { value: opt.clipY ?? -99 },
+      uEyeA: { value: new THREE.Vector3(...(opt.eyeSkip?.[0] ?? [99, 99, 99])) },
+      uEyeB: { value: new THREE.Vector3(...(opt.eyeSkip?.[1] ?? [99, 99, 99])) },
+      uEyeR: { value: opt.eyeSkipR ?? 0 },
+      uSoft: { value: opt.soft ? 1 : 0 },
+      uOpacity: { value: opt.opacity ?? 0.34 }
     },
     vertexShader: /* glsl */`
+      uniform float uLen;
+      uniform float uLayer;
+      uniform float uSeed;
       varying vec3 vN;
       varying vec3 vV;
       varying vec3 vP;
+      varying float vFade;
+      varying float vLocalY;
+      varying vec3 vLocal;
+
+      float h31(vec3 p) {
+        p = fract(p * 0.3183099 + vec3(0.11, 0.71, 0.37));
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+      }
+      float vn(vec3 x) {
+        vec3 i = floor(x); vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x),
+                       mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x),
+                       mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z);
+      }
       void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        // 가닥마다 길이가 달라야 보푸라기가 된다
+        float n = vn(position * 46.0 + uSeed) * 0.65 + vn(position * 121.0 - uSeed) * 0.35;
+        float lift = uLen * (0.35 + uLayer * 0.8) * (0.25 + n);
+        vec3 p = position + normal * lift;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vN = normalize(normalMatrix * normal);
         vV = normalize(-mv.xyz);
-        vP = position;
+        vP = p;
+        vFade = n;
+        vLocalY = position.y;
+        vLocal = position;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 uColor;
-      uniform float uOpacity;
+      uniform float uDensity;
       uniform float uPower;
-      uniform float uStrand;
+      uniform float uLayer;
+      uniform float uSeed;
+      uniform float uClipY;
+      uniform vec3 uEyeA;
+      uniform vec3 uEyeB;
+      uniform float uEyeR;
+      uniform float uSoft;
+      uniform float uOpacity;
       varying vec3 vN;
       varying vec3 vV;
       varying vec3 vP;
+      varying float vFade;
+      varying float vLocalY;
+      varying vec3 vLocal;
 
       float hash31(vec3 p) {
         p = fract(p * 0.3183099 + vec3(0.11, 0.71, 0.37));
@@ -236,21 +328,34 @@ export function v2FurShellMat(color, opt = {}) {
       }
 
       void main() {
+        if (vLocalY < uClipY) discard;
+        // 눈·코 주변은 털 셸을 깔지 않는다(눈알을 덮어 반달처럼 보이던 문제)
+        if (uEyeR > 0.0) {
+          if (distance(vLocal, uEyeA) < uEyeR) discard;
+          if (distance(vLocal, uEyeB) < uEyeR) discard;
+        }
         vec3 n = normalize(vN);
-        float f = pow(1.0 - clamp(dot(n, normalize(vV)), 0.0, 1.0), uPower);
-        float n1 = vnoise(vP * 62.0) - 0.5;         // 잔털 보풀
-        float n2 = vnoise(vP * 21.0 + 5.3) - 0.5;    // 굵은 솜 뭉침
-        float mask = clamp(f * 1.55 + n1 * 0.62 * uStrand + n2 * 0.34, 0.0, 1.0);
-        mask = smoothstep(0.20, 0.82, mask);
-        float a = uOpacity * mask;
-        if (a < 0.012) discard;
-        float lam = 0.74 + 0.26 * clamp(dot(n, normalize(vec3(0.42, 0.66, 0.62))), 0.0, 1.0);
-        gl_FragColor = vec4(uColor * lam, a);
+        float ndv = clamp(dot(n, normalize(vV)), 0.0, 1.0);
+        float rim = pow(1.0 - ndv, uPower);
+        float lam = 0.66 + 0.34 * clamp(dot(n, normalize(vec3(0.34, 0.72, 0.6))), 0.0, 1.0);
+        lam += rim * 0.16;
+        // 소프트 층 — 가장자리에 아주 옅은 보풀 안개(투명, 정렬 부담 없음)
+        if (uSoft > 0.5) {
+          float a = uOpacity * pow(rim, 2.4);
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(uColor * (lam + 0.10), a);
+        } else {
+          // 가닥 층 — 아주 고주파 노이즈를 문턱으로 잘라 '가닥'만 남긴다
+          float strands = vnoise(vP * 560.0 + uSeed) * 0.5 + vnoise(vP * 190.0 - uSeed) * 0.5;
+          float keep = rim * 1.15 + strands * 0.62 - 0.98 + uDensity * 0.10;
+          if (keep < 0.0) discard;
+          gl_FragColor = vec4(uColor * lam, 1.0);
+        }
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-    transparent: true,
-    depthWrite: false,
+    transparent: !!opt.soft,   // 가닥 층은 alpha-test, 소프트 층만 투명
+    depthWrite: !opt.soft,
     side: THREE.FrontSide,
     toneMapped: true
   });
@@ -262,22 +367,60 @@ export function v2FurShellMat(color, opt = {}) {
  * 털 셸 전역 스위치 — 저사양/대수 라인업에서 캐릭터당 draw call 을 줄일 때 끈다.
  * (마을 통합 단계에서 LOD 판단에 쓸 수 있게 열어 둔다)
  */
-export let V2_FUR_SHELL = true;
-export function setFurShell(on) { V2_FUR_SHELL = !!on; }
+export let V2_FUR_SHELL = 1;                 // 0=끔, 1=기본(가닥 1장), 2~3=촘촘
+export function setFurShell(on) {
+  if (typeof on === 'number') V2_FUR_SHELL = Math.max(0, Math.min(3, on | 0));
+  else V2_FUR_SHELL = on ? 2 : 0;
+}
+const SHELL_LAYERS = [0, 1, 2, 3];
 
-/** mesh 위에 털 셸을 덧씌운다(같은 지오메트리, 살짝 확대). */
+/** mesh 위에 털 셸을 덧씌운다 — 레이어 수만큼 가닥 껍질을 겹친다. */
 export function addFurShell(parent, mesh, color, opt = {}) {
-  if (!mesh || !V2_FUR_SHELL) return null;
-  const s = new THREE.Mesh(mesh.geometry, v2FurShellMat(color, opt));
-  s.position.copy(mesh.position);
-  s.rotation.copy(mesh.rotation);
-  s.scale.copy(mesh.scale).multiplyScalar(opt.scale ?? 1.028);
-  s.castShadow = false;
-  s.receiveShadow = false;
-  s.renderOrder = 1;
-  s.name = `${mesh.name || 'fur'}-shell`;
-  parent.add(s);
-  return s;
+  if (!mesh || !V2_FUR_SHELL) return [];
+  const layers = opt.layers ?? V2_FUR_SHELL;
+  const out = [];
+  // ① 소프트 보풀 — 실루엣에 스며드는 옅은 털 안개
+  if (opt.soft !== false) {
+    const m = v2FurShellMat(color, {
+      soft: true, layer: 0, len: opt.softLen ?? 0.014, opacity: opt.softOpacity ?? 0.26,
+      power: opt.softPower ?? 3.2, seed: (opt.seed ?? 3.1) + 3.7,
+      clipY: opt.clipY, eyeSkip: opt.eyeSkip, eyeSkipR: opt.eyeSkipR
+    });
+    const s0 = new THREE.Mesh(opt.geo ?? mesh.geometry, m);
+    s0.position.copy(mesh.position);
+    s0.rotation.copy(mesh.rotation);
+    s0.scale.copy(mesh.scale);
+    s0.castShadow = false;
+    s0.receiveShadow = false;
+    s0.renderOrder = 3;
+    s0.name = `${mesh.name || 'fur'}-fuzz`;
+    parent.add(s0);
+    out.push(s0);
+  }
+  for (let i = 0; i < Math.min(layers, SHELL_LAYERS.length); i += 1) {
+    const s = new THREE.Mesh(opt.geo ?? mesh.geometry, v2FurShellMat(color, {
+      layer: i,
+      len: opt.len ?? 0.010,
+      density: opt.density ?? 0.5,
+      power: opt.power ?? 1.6,
+      seed: (opt.seed ?? 3.1) + i * 7.3,
+      clipY: opt.clipY,
+      eyeSkip: opt.eyeSkip,
+      eyeSkipR: opt.eyeSkipR,
+      soft: opt.soft,
+      opacity: opt.opacity
+    }));
+    s.position.copy(mesh.position);
+    s.rotation.copy(mesh.rotation);
+    s.scale.copy(mesh.scale);
+    s.castShadow = false;
+    s.receiveShadow = false;
+    s.renderOrder = 1;
+    s.name = `${mesh.name || 'fur'}-fur${i}`;
+    parent.add(s);
+    out.push(s);
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------
@@ -392,9 +535,10 @@ function drawZigzag(ctx, W, y, h, color) {
 
 /**
  * 사슴 — 레퍼런스 스웨터의 큼직한 페어아일 순록.
- * 벡터로 그린 뒤 짜임을 덧씌워 '뜬 그림'으로 만든다.
+ * V2.2: 다리가 길고 목이 가늘어 '라마'처럼 보이던 비율을 고쳤다.
+ *   몸통은 둥글고 크게, 머리는 크게, 목은 짧고 두껍게, 다리는 짧게.
  */
-function drawDeer(ctx, bx, by, bw, bh, color, eyeColor) {
+function drawDeer(ctx, bx, by, bw, bh, color) {
   const X = (t) => bx + t * bw;
   const Y = (t) => by + t * bh;
   const u = Math.min(bw, bh);
@@ -404,37 +548,41 @@ function drawDeer(ctx, bx, by, bw, bh, color, eyeColor) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // 몸통
+  // 몸통 — 둥근 덩어리
   ctx.beginPath();
-  ctx.ellipse(X(0.60), Y(0.585), bw * 0.255, bh * 0.155, 0.03, 0, Math.PI * 2);
+  ctx.ellipse(X(0.560), Y(0.610), bw * 0.300, bh * 0.185, 0.02, 0, Math.PI * 2);
   ctx.fill();
-  // 목 (가슴에서 머리로)
-  ctx.lineWidth = u * 0.135;
+  // 가슴 앞쪽 살
   ctx.beginPath();
-  ctx.moveTo(X(0.44), Y(0.56));
-  ctx.lineTo(X(0.29), Y(0.27));
+  ctx.ellipse(X(0.360), Y(0.585), bw * 0.110, bh * 0.150, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  // 목 — 짧고 두껍게
+  ctx.lineWidth = u * 0.200;
+  ctx.beginPath();
+  ctx.moveTo(X(0.400), Y(0.590));
+  ctx.lineTo(X(0.300), Y(0.445));
   ctx.stroke();
   // 머리
   ctx.beginPath();
-  ctx.ellipse(X(0.255), Y(0.195), bw * 0.088, bh * 0.082, -0.25, 0, Math.PI * 2);
+  ctx.ellipse(X(0.268), Y(0.390), bw * 0.100, bh * 0.098, -0.20, 0, Math.PI * 2);
   ctx.fill();
   // 주둥이
   ctx.beginPath();
-  ctx.ellipse(X(0.160), Y(0.238), bw * 0.056, bh * 0.040, -0.18, 0, Math.PI * 2);
+  ctx.ellipse(X(0.176), Y(0.430), bw * 0.070, bh * 0.052, -0.10, 0, Math.PI * 2);
   ctx.fill();
   // 귀
   ctx.beginPath();
-  ctx.ellipse(X(0.312), Y(0.146), bw * 0.034, bh * 0.024, 0.55, 0, Math.PI * 2);
+  ctx.ellipse(X(0.330), Y(0.330), bw * 0.042, bh * 0.030, 0.60, 0, Math.PI * 2);
   ctx.fill();
   // 꼬리
   ctx.beginPath();
-  ctx.ellipse(X(0.845), Y(0.520), bw * 0.042, bh * 0.034, -0.55, 0, Math.PI * 2);
+  ctx.ellipse(X(0.848), Y(0.540), bw * 0.050, bh * 0.048, -0.50, 0, Math.PI * 2);
   ctx.fill();
 
-  // 다리 4개 — 앞다리 2, 뒷다리 2
-  ctx.lineWidth = u * 0.062;
-  const legs = [[0.415, 0.66, 0.405, 0.965], [0.505, 0.66, 0.520, 0.965],
-    [0.680, 0.66, 0.665, 0.965], [0.755, 0.66, 0.775, 0.965]];
+  // 다리 4개 — 짧고 굵게
+  ctx.lineWidth = u * 0.085;
+  const legs = [[0.420, 0.720, 0.408, 0.945], [0.510, 0.730, 0.516, 0.945],
+    [0.660, 0.730, 0.650, 0.945], [0.740, 0.720, 0.756, 0.945]];
   for (const [x0, y0, x1, y1] of legs) {
     ctx.beginPath();
     ctx.moveTo(X(x0), Y(y0));
@@ -442,34 +590,24 @@ function drawDeer(ctx, bx, by, bw, bh, color, eyeColor) {
     ctx.stroke();
   }
   // 발굽
-  ctx.lineWidth = u * 0.050;
+  ctx.lineWidth = u * 0.070;
   for (const [, , x1, y1] of legs) {
     ctx.beginPath();
-    ctx.moveTo(X(x1 - 0.012), Y(y1));
-    ctx.lineTo(X(x1 + 0.030), Y(y1));
+    ctx.moveTo(X(x1 - 0.008), Y(y1));
+    ctx.lineTo(X(x1 + 0.040), Y(y1));
     ctx.stroke();
   }
 
-  // 뿔 — 두 갈래로 뻗은 큰 가지뿔
-  ctx.lineWidth = u * 0.040;
+  // 뿔 — 짧은 가지뿔
+  ctx.lineWidth = u * 0.050;
   ctx.beginPath();
-  ctx.moveTo(X(0.250), Y(0.130));
-  ctx.lineTo(X(0.232), Y(0.010));
-  ctx.moveTo(X(0.240), Y(0.086));
-  ctx.lineTo(X(0.150), Y(0.030));
-  ctx.moveTo(X(0.158), Y(0.030));
-  ctx.lineTo(X(0.128), Y(0.062));
-  ctx.moveTo(X(0.236), Y(0.056));
-  ctx.lineTo(X(0.306), Y(0.004));
-  ctx.moveTo(X(0.300), Y(0.030));
-  ctx.lineTo(X(0.330), Y(0.030));
+  ctx.moveTo(X(0.262), Y(0.300));
+  ctx.lineTo(X(0.250), Y(0.205));
+  ctx.moveTo(X(0.256), Y(0.252));
+  ctx.lineTo(X(0.196), Y(0.214));
+  ctx.moveTo(X(0.254), Y(0.240));
+  ctx.lineTo(X(0.312), Y(0.198));
   ctx.stroke();
-
-  // 눈 — 바탕색 점
-  ctx.fillStyle = eyeColor;
-  ctx.beginPath();
-  ctx.arc(X(0.212), Y(0.186), u * 0.015, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
 }
 
@@ -575,35 +713,32 @@ export function v2KnitMat(spec) {
   ctx.fillRect(0, 0, W, H);
 
   // 바탕 짜임
-  stitchGrid(ctx, W, H, cw, ch, { seed: spec.seed ?? 3, light: 0.075, dark: 0.08 });
+  stitchGrid(ctx, W, H, cw, ch, { seed: spec.seed ?? 3, light: 0.14, dark: 0.15 });
 
   // ── 무늬 ───────────────────────────────────────────
   const Y = (v) => (1 - v) * H;      // v: 0=밑단, 1=어깨
   const X = (u) => u * W;
 
   if (spec.motif === 'deer') {
-    // 위·아래 지그재그 테두리
-    drawZigzag(ctx, W, Y(0.845), H * 0.030, spec.pattern);
-    drawZigzag(ctx, W, Y(0.128), H * 0.030, spec.pattern);
-    // 눈꽃 줄
-    const flakes = Math.max(6, Math.round((spec.repeatX ?? 5) * 2));
-    for (let i = 0; i < flakes; i += 1) {
-      drawSnowflake(ctx, X((i + 0.5) / flakes), Y(0.890), H * 0.022, spec.pattern);
-    }
-    // 사슴 밴드
-    const bandTop = 0.815;
-    const bandBot = 0.205;
+    // 사슴 밴드 — 넉넉한 한 줄, 위아래로 눈꽃·지그재그 테두리
+    const bandTop = 0.760;
+    const bandBot = 0.300;
     const dh = (bandTop - bandBot) * H;
-    const dw = dh * 1.30;
+    const dw = dh * 0.95;
     const cells = spec.repeatX ?? 5;
     const cellW = W / cells;
     for (let i = 0; i < cells; i += 1) {
       const cx = cellW * (i + 0.5);
-      drawDeer(ctx, cx - dw / 2, Y(bandTop) + (dh - dh) * 0, dw, dh, spec.pattern, spec.base);
-      // 사슴 사이 눈꽃·마름모
-      drawSnowflake(ctx, cx - cellW * 0.5, Y(0.340), H * 0.020, spec.pattern);
-      drawSnowflake(ctx, cx - cellW * 0.5, Y(0.680), H * 0.016, spec.pattern);
+      drawDeer(ctx, cx - dw / 2, Y(bandTop), dw, dh, spec.pattern);
+      if (i < cells) drawSnowflake(ctx, cx, Y(0.272), H * 0.020, spec.pattern);
     }
+    // 위 눈꽃 띠
+    const flakes = Math.max(6, Math.round((spec.repeatX ?? 5) * 1.5));
+    for (let i = 0; i < flakes; i += 1) {
+      drawSnowflake(ctx, X((i + 0.5) / flakes), Y(0.812), H * 0.024, spec.pattern);
+    }
+    drawZigzag(ctx, W, Y(0.885), H * 0.028, spec.pattern);
+    drawZigzag(ctx, W, Y(0.238), H * 0.026, spec.pattern);
   } else if (spec.motif === 'heart') {
     drawZigzag(ctx, W, Y(0.860), H * 0.026, spec.pattern);
     drawZigzag(ctx, W, Y(0.130), H * 0.026, spec.pattern);
@@ -639,7 +774,7 @@ export function v2KnitMat(spec) {
   }
 
   // 무늬 위에 짜임을 한 번 더 — 그림이 아니라 '뜬' 무늬로 보이게
-  stitchGrid(ctx, W, H, cw, ch, { seed: (spec.seed ?? 3) + 11, light: 0.05, dark: 0.055 });
+  stitchGrid(ctx, W, H, cw, ch, { seed: (spec.seed ?? 3) + 11, light: 0.09, dark: 0.10 });
 
   const map = toTexture(cv, { srgb: true, repeat: [1, 1] });
 
@@ -735,36 +870,39 @@ export function v2EyeTexture(spec) {
   const c = S / 2;
   const R = S * 0.5 - 2;
 
-  // 바깥 테두리 — 눈꺼풀에 닿는 부드러운 어두운 선
+  // 바깥 테두리 — 털에 자연스럽게 묻히도록 방사형으로 풀린다
+  const rimG = ctx.createRadialGradient(c, c, R * 0.55, c, c, R);
+  rimG.addColorStop(0, spec.rim ?? '#12202E');
+  rimG.addColorStop(0.78, spec.rim ?? '#12202E');
+  rimG.addColorStop(1, 'rgba(26,30,40,0)');
   ctx.beginPath();
   ctx.arc(c, c, R, 0, Math.PI * 2);
-  ctx.fillStyle = spec.rim ?? '#12202E';
+  ctx.fillStyle = rimG;
   ctx.fill();
 
-  // 홍채 — 위는 짙은 네이비, 아래로 갈수록 맑은 딥블루(수정 같은 눈)
+  // 홍채 — 위는 짙은 네이비, 아래로 갈수록 맑은 딥블루
   const g = ctx.createLinearGradient(0, c - R * 0.95, 0, c + R * 0.95);
-  g.addColorStop(0, spec.irisTop ?? '#101C2E');
-  g.addColorStop(0.34, spec.irisTop ?? '#101C2E');
-  g.addColorStop(0.68, spec.irisBottom ?? '#35597E');
-  g.addColorStop(0.90, spec.irisBottom ?? '#35597E');
-  g.addColorStop(1, spec.irisTop ?? '#101C2E');
+  g.addColorStop(0, spec.irisTop ?? '#16243A');
+  g.addColorStop(0.30, spec.irisTop ?? '#16243A');
+  g.addColorStop(0.72, spec.irisBottom ?? '#3D6B93');
+  g.addColorStop(1, spec.irisBottom ?? '#3D6B93');
   ctx.beginPath();
-  ctx.arc(c, c, R * 0.925, 0, Math.PI * 2);
+  ctx.arc(c, c, R * 0.90, 0, Math.PI * 2);
   ctx.fillStyle = g;
   ctx.fill();
 
-  // 홍채 결 — 중심에서 퍼지는 가는 방사선(살짝만)
+  // 홍채 결 — 중심에서 퍼지는 가는 방사선
   ctx.save();
   ctx.beginPath();
-  ctx.arc(c, c, R * 0.925, 0, Math.PI * 2);
+  ctx.arc(c, c, R * 0.90, 0, Math.PI * 2);
   ctx.clip();
   const rnd = v2Rand(19);
-  for (let i = 0; i < 78; i += 1) {
-    const a = (i / 78) * Math.PI * 2 + rnd() * 0.03;
-    const r0 = R * (0.30 + rnd() * 0.06);
-    const r1 = R * (0.74 + rnd() * 0.12);
-    ctx.strokeStyle = rnd() > 0.5 ? 'rgba(120,168,214,0.13)' : 'rgba(6,12,22,0.16)';
-    ctx.lineWidth = 1.0 + rnd() * 1.6;
+  for (let i = 0; i < 64; i += 1) {
+    const a = (i / 64) * Math.PI * 2 + rnd() * 0.04;
+    const r0 = R * (0.34 + rnd() * 0.05);
+    const r1 = R * (0.70 + rnd() * 0.16);
+    ctx.strokeStyle = rnd() > 0.5 ? 'rgba(120,168,214,0.10)' : 'rgba(6,12,22,0.12)';
+    ctx.lineWidth = 1.0 + rnd() * 1.4;
     ctx.beginPath();
     ctx.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0);
     ctx.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1);
@@ -773,44 +911,39 @@ export function v2EyeTexture(spec) {
   ctx.restore();
 
   // 아래쪽 반사광(물기)
-  const gl = ctx.createRadialGradient(c, c + R * 0.40, R * 0.04, c, c + R * 0.40, R * 0.60);
-  gl.addColorStop(0, 'rgba(196,228,255,0.38)');
+  const gl = ctx.createRadialGradient(c, c + R * 0.42, R * 0.03, c, c + R * 0.42, R * 0.52);
+  gl.addColorStop(0, 'rgba(196,228,255,0.22)');
   gl.addColorStop(1, 'rgba(196,228,255,0)');
   ctx.beginPath();
-  ctx.arc(c, c, R * 0.925, 0, Math.PI * 2);
+  ctx.arc(c, c, R * 0.90, 0, Math.PI * 2);
   ctx.fillStyle = gl;
   ctx.fill();
 
   // 동공 — 크고 부드러운 가장자리
-  const pg = ctx.createRadialGradient(c, c + R * 0.04, R * 0.18, c, c + R * 0.04, R * 0.50);
+  const pg = ctx.createRadialGradient(c, c + R * 0.03, R * 0.16, c, c + R * 0.03, R * 0.46);
   pg.addColorStop(0, spec.pupil ?? 'rgba(6,10,18,0.97)');
-  pg.addColorStop(0.86, spec.pupil ?? 'rgba(6,10,18,0.97)');
+  pg.addColorStop(0.88, spec.pupil ?? 'rgba(6,10,18,0.97)');
   pg.addColorStop(1, 'rgba(6,10,18,0)');
   ctx.beginPath();
-  ctx.arc(c, c + R * 0.04, R * 0.47, 0, Math.PI * 2);
+  ctx.arc(c, c + R * 0.03, R * 0.44, 0, Math.PI * 2);
   ctx.fillStyle = pg;
   ctx.fill();
 
-  // 하이라이트 — 큰 사각 반사창(위-왼쪽) + 작은 점(아래-오른쪽) + 미세 점
+  // 캐치라이트 — 왼쪽 위 하나(작고 또렷) + 아주 작은 점
   ctx.save();
-  ctx.translate(c - R * 0.33, c - R * 0.37);
-  ctx.rotate(-0.35);
-  const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.30);
-  hg.addColorStop(0, 'rgba(255,255,255,0.98)');
-  hg.addColorStop(0.62, 'rgba(255,255,255,0.92)');
+  ctx.translate(c - R * 0.32, c - R * 0.34);
+  const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.17);
+  hg.addColorStop(0, 'rgba(255,255,255,1)');
+  hg.addColorStop(0.58, 'rgba(255,255,255,0.96)');
   hg.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = hg;
   ctx.beginPath();
-  ctx.ellipse(0, 0, R * 0.235, R * 0.285, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, R * 0.115, R * 0.135, -0.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   ctx.beginPath();
-  ctx.arc(c + R * 0.28, c + R * 0.36, R * 0.105, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(c + R * 0.40, c - R * 0.30, R * 0.045, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.arc(c + R * 0.30, c + R * 0.34, R * 0.045, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(cv);
@@ -827,11 +960,13 @@ export function v2EyeMat(spec) {
   if (_eyeMats.has(key)) return _eyeMats.get(key);
   const m = new THREE.MeshPhysicalMaterial({
     map: v2EyeTexture(spec),
-    roughness: 0.30,
+    roughness: 0.52,
     metalness: 0,
-    clearcoat: 0.6,
-    clearcoatRoughness: 0.22,
-    envMapIntensity: 0.55
+    sheen: 0,
+    specularIntensity: 0.12,
+    clearcoat: 0.10,
+    clearcoatRoughness: 0.55,
+    envMapIntensity: 0.18
   });
   _eyeMats.set(key, m);
   return m;
@@ -864,6 +999,48 @@ export function v2BlushMat(color = '#F59AA6', opacity = 0.5) {
     depthWrite: false,
     side: THREE.DoubleSide
   }));
+}
+
+/**
+ * 표면에 붙는 부드러운 색면(주둥이 패치·볼터치) — 광을 받는 데칼 재질.
+ * alphaMap(방사형 그라데이션)으로 경계가 사라져 붙인 티가 나지 않는다.
+ */
+export function v2DecalMat(color = '#FCF3E4', opacity = 0.9) {
+  return v2Cached(`v2decal|${color}|${opacity}`, () => new THREE.MeshStandardMaterial({
+    color: new THREE.Color(color),
+    alphaMap: v2BlushTexture(),
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    roughness: 1,
+    metalness: 0,
+    envMapIntensity: 0.05,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2
+  }));
+}
+
+/**
+ * 곡면에 감기는 원판 — 평면을 그대로 붙이면 가장자리가 피부에 파묻힌다.
+ * radius R 인 구면을 따라 휘어 준다.
+ */
+export function v2CurvedPatch(curveR = 0.30, seg = 40) {
+  const key = `patch|${curveR}|${seg}`;
+  if (_geo.has(key)) return _geo.get(key);
+  const g = new THREE.CircleGeometry(1, seg, 0, Math.PI * 2);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const r2 = x * x + y * y;
+    const z = Math.sqrt(Math.max(0, curveR * curveR - r2)) - curveR;
+    pos.setZ(i, z);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  _geo.set(key, g);
+  return g;
 }
 
 /* ------------------------------------------------------------
@@ -920,6 +1097,43 @@ export function v2FluffyLathe(profile, seg = 32, amp = 0.012, seed = 1) {
     v.z += n.z * d;
     pos.setXYZ(i, v.x, v.y, v.z);
   }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  _geo.set(key, g);
+  return g;
+}
+
+/**
+ * 눈알 돔 — 구면 캡에 홍채 원판 텍스처를 그대로 매핑한다.
+ * flat 원판과 달리 털에 반쯤 박힌 '박음 단추' 같은 구슬이 된다.
+ */
+export function v2EyeDome(phiMax = 1.34, seg = 30, rings = 12) {
+  const key = `eyedome|${phiMax}|${seg}|${rings}`;
+  if (_geo.has(key)) return _geo.get(key);
+  const pos = [];
+  const uv = [];
+  const idx = [];
+  for (let i = 0; i <= rings; i += 1) {
+    const t = i / rings;
+    const phi = t * phiMax;
+    const sp = Math.sin(phi); const cp = Math.cos(phi);
+    for (let j = 0; j <= seg; j += 1) {
+      const a = (j / seg) * Math.PI * 2;
+      pos.push(sp * Math.cos(a), sp * Math.sin(a), cp);
+      uv.push(0.5 + 0.5 * t * Math.cos(a), 0.5 + 0.5 * t * Math.sin(a));
+    }
+  }
+  const row = seg + 1;
+  for (let i = 0; i < rings; i += 1) {
+    for (let j = 0; j < seg; j += 1) {
+      const a = i * row + j; const b = a + row;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
   g.computeVertexNormals();
   g.computeBoundingSphere();
   _geo.set(key, g);

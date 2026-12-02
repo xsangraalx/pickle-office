@@ -1,28 +1,34 @@
 /**
- * Pickle AI Village — DESIGN V2.1 실루엣 빌더 (곰뎅 · 꼬미)
- * VILLAGE-CHARACTER-DESIGN-V2.1 | v2.1.0
+ * Pickle AI Village — DESIGN V2.2 유기적 스컬프팅 빌더 (곰뎅 · 꼬미)
+ * VILLAGE-CHARACTER-DESIGN-V2.2 | v2.2.0
  *
- * V2(90f84fe) 지적사항을 레퍼런스(downloads/ref-white-baby-bear.png)에 맞춰 다시 지었다.
- *  ① 목 없는 일체형 : 머리를 두꺼운 골지 터틀넥 안에 파묻고, 턱을 납작하게 눌러 목 틈을 없앤다.
- *  ② 니트 소매     : 팔 전체를 니트 소매가 덮고 끝에 코랄 골지 커프, 그 아래 앞발만 살짝.
- *  ③ 털 실루엣     : 프레넬 림 셸 + 촘촘한 플러시 범프로 매끈한 구/원통 윤곽을 지운다.
- *  ④ 순한 얼굴     : 딥 네이비 홍채 + 이중 캐치라이트, 도톰한 주둥이, 곰 미소(코밑선 + 두 아치).
+ * V2.1(구·원통 조합)의 한계를 인정하고 **형상 자체를 다시 만들었다**.
+ *  · 머리·몸통·팔·다리·귀·꼬리·주둥이를 각각 SDF 로 스컬프팅(sculpt)해서
+ *    이음매 없는 하나의 곡면으로 뽑는다. 볼살·턱·눈두덩이가 '붙인 공'이 아니라
+ *    한 덩어리 천인형처럼 이어진다.
+ *  · 표면에 3D 노이즈 변위 + 다층 잔털 셸(alpha-test)로 봉제인형 털 질감을 만든다.
+ *  · 눈은 머리 폭의 15% 수준으로 줄이고 눈두덩이를 파서 앉힌다. 입은 작은 두 호.
  *
- * V1 6종과 인터페이스가 같아 표정 5종 · 동작 11종 · 의상 4종 · 좌석/이동 계약이 그대로 돈다.
+ * 유지된 계약(100%): 캐릭터 id/역할, 표정 5종, 동작 11종, 의상 4종, 좌석/이동 매핑,
+ *   character-builder 의 createCharacter API, rig 필드(root/bodyPivot/torso/headPivot/head/
+ *   face/armL/armR/legL/legR/tail/ears/dims/userData.hand).
  */
 
 import * as THREE from 'three';
 import { add, Batch } from './character-kit.mjs';
 import {
-  v2FurMat, v2FluffySphere, v2FluffyLathe, v2NoseMat, v2Rand, addFurShell
+  v2FurMat, v2NoseMat, v2FluffySphere, addFurShell, v2DecalMat
 } from './character-materials.mjs';
 import { buildFaceV2 } from './character-face-v2.mjs';
+import {
+  sculpt, mergeGeos, sdEllipsoid, sdSphere, sdCapsule, smin, ssub, surfaceAlong, normalAt
+} from './character-sculpt.mjs';
 
 /* ------------------------------------------------------------
-   공통 부품
+   공통 헬퍼
    ------------------------------------------------------------ */
 
-/** 라테 프로필을 높이로 보간해 실제 몸통 반지름을 돌려준다(옷 셸이 몸에 딱 붙게). */
+/** 라테 프로필 보간 — 옷 셸이 몸에 붙도록 */
 function profileRadius(profile, y) {
   if (y <= profile[0][1]) return profile[0][0];
   for (let i = 0; i < profile.length - 1; i += 1) {
@@ -37,55 +43,67 @@ function profileRadius(profile, y) {
 }
 
 /**
- * 머리 전용 지오메트리.
- * 큰 공 그대로면 '공'처럼 보인다 — 볼을 앞·옆으로 도톰하게 밀고,
- * 아래 반구는 눌러 납작한 턱(터틀넥에 파묻히는 부분)을 만든다.
+ * 정면 배치기 — (x, y) 에서 -z 로 광선을 쏘아 얼굴 표면 점과 법선을 얻는다.
+ * 방향 벡터 방식과 달리 눈·코·입의 높이를 로컬 좌표로 정확히 지정할 수 있다.
  */
-const _headGeoCache = new Map();
-function headGeo(r, seed, opt = {}) {
-  const key = `hg2|${r}|${seed}|${opt.cheek ?? 0.10}|${opt.cheekY ?? -0.28}|${opt.chin ?? 0.02}|${opt.amp ?? 0.020}|${opt.squashBottom ?? 0.70}`;
-  if (_headGeoCache.has(key)) return _headGeoCache.get(key);
-  const g = v2FluffySphere(r, 56, 44, opt.amp ?? 0.020, seed).clone();
-  const pos = g.attributes.position;
-  const cheek = opt.cheek ?? 0.09;
-  const cheekY = opt.cheekY ?? -0.28;
-  const squash = opt.squashBottom ?? 0.86;
-  const jaw = opt.jaw ?? 0.20;
-  for (let i = 0; i < pos.count; i += 1) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const ny = y / r;
-    const nz = z / r;
-    const c = Math.exp(-Math.pow((ny - cheekY) / 0.34, 2)) * Math.pow(Math.max(0, nz), 1.05);
-    // 아래로 갈수록 오므라드는 둥근 턱 — 납작한 선반이 아니라 솜인형 턱
-    const t = ny < 0 ? Math.pow(-ny, 1.35) : 0;
-    const sx = (1 + cheek * c) * (1 - jaw * t);
-    const sz = 1 - (jaw * 0.55) * t;
-    pos.setX(i, x * sx);
-    pos.setZ(i, z * sz);
-    pos.setY(i, y * (ny < 0 ? squash : 1));
-  }
-  g.computeVertexNormals();
-  g.computeBoundingSphere();
-  _headGeoCache.set(key, g);
-  return g;
+function makeFacePlacer(sdf) {
+  return (x, y) => {
+    let prevZ = 0.75;
+    for (let i = 1; i <= 90; i += 1) {
+      const z = 0.75 - (0.75 * i) / 90;
+      const d = sdf(x, y, z);
+      if (d < 0) {
+        let lo = z; let hi = prevZ;
+        for (let k = 0; k < 9; k += 1) {
+          const mid = (lo + hi) * 0.5;
+          if (sdf(x, y, mid) < 0) lo = mid; else hi = mid;
+        }
+        const zz = (lo + hi) * 0.5;
+        return [new THREE.Vector3(x, y, zz), new THREE.Vector3(...normalAt(sdf, x, y, zz))];
+      }
+      prevZ = z;
+    }
+    return [new THREE.Vector3(x, y, 0), new THREE.Vector3(0, 0, 1)];
+  };
 }
 
-/** 솜뭉치 목록을 재질별로 하나의 메시로 병합한다(장식용 정적 파츠). */
-function puffBatch(parent, mat, items, castShadow = true) {
-  const b = new Batch();
-  for (const it of items) {
-    b.add(v2FluffySphere(1, it.w ?? 14, it.h ?? 10, it.amp ?? 0.07, it.seed ?? 1), mat, {
-      pos: it.pos, rot: it.rot, scale: it.scale
-    });
-  }
-  return b.flush(parent, castShadow);
+/** 표면 위 점 + 법선 → { point, quaternion } (face 모듈에 넘길 형태) */
+function makePlacer(sdf, center) {
+  return (dir) => {
+    const [r, dx, dy, dz] = surfaceAlong(sdf, center, dir, 1.2);
+    const p = [center[0] + dx * r, center[1] + dy * r, center[2] + dz * r];
+    return [new THREE.Vector3(p[0], p[1], p[2]), new THREE.Vector3(...normalAt(sdf, p[0], p[1], p[2]))];
+  };
 }
 
-/** 병합 메시 위에 털 셸을 얹는다(한 번에 여러 메시). */
-function shellAll(parent, meshes, color, opt = {}) {
-  for (const m of meshes ?? []) addFurShell(parent, m, color, opt);
+/** SDF 수평 단면을 훑어 옷 셸용 반지름 프로필을 만든다(몸에 딱 맞는 스웨터). */
+function makeProfile(sdf, y0, y1, n = 26) {
+  const pts = [];
+  for (let i = 0; i <= n; i += 1) {
+    const y = y0 + (y1 - y0) * (i / n);
+    let sum = 0; let cnt = 0;
+    for (let a = 0; a < 10; a += 1) {
+      const ang = (a / 10) * Math.PI * 2;
+      const [r] = surfaceAlong(sdf, [0, y, 0], [Math.cos(ang), 0, Math.sin(ang)], 0.5);
+      if (r < 0.49) { sum += r; cnt += 1; }
+    }
+    pts.push([cnt ? Math.max(0.004, sum / cnt) : 0.004, y]);
+  }
+  return pts;
+}
+
+/** 법선 방향으로 살짝 띄운 곡면 데칼(주둥이 패치 등) */
+function decal(parent, geo, mat, point, normal, scale, lift = 0.003) {
+  const holder = new THREE.Group();
+  holder.position.copy(point).addScaledVector(normal, lift);
+  holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal.clone().normalize());
+  parent.add(holder);
+  const m = new THREE.Mesh(geo, mat);
+  m.scale.set(scale[0], scale[1], 1);
+  m.castShadow = false;
+  m.renderOrder = 1;
+  holder.add(m);
+  return holder;
 }
 
 /* ============================================================
@@ -93,103 +111,155 @@ function shellAll(parent, meshes, color, opt = {}) {
    ============================================================ */
 function buildBearV2(def) {
   const p = def.palette;
-  const fur = v2FurMat(p.body, { bump: 0.032 });
-  const furSoft = v2FurMat(p.muzzle ?? p.belly, { bump: 0.020, sheen: 0.9 });
-  const inner = v2FurMat(p.inner, { bump: 0.014, sheen: 0.85 });
-  const toe = v2FurMat(p.bodyDark, { bump: 0.024, sheen: 0.8 });
+  const fur = v2FurMat(p.body, { bump: 0.030, normal: 0.72, sheen: 0.3 });
+  const furMuzzle = v2FurMat(p.muzzle ?? p.belly, { bump: 0.022, normal: 0.6, sheen: 0.28 });
+  const inner = v2FurMat(p.inner, { bump: 0.016, normal: 0.5, sheen: 0.3 });
+  const toe = v2FurMat(p.bodyDark, { bump: 0.02, normal: 0.5, sheen: 0.25 });
 
-  const r = def.head.r;
-  const S = def.head.scale;
-  const rx = r * S[0];
-  const ry = r * S[1];
-  const rz = r * S[2];
+  const rx = def.head.rx;
+  const ry = def.head.ry;
+  const rz = def.head.rz;
 
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
 
-  const hipY = def.hipY;                 // 0.245
-  const neckY = def.neckY;               // 0.600 — 목도리 안쪽(머리 회전축)
-  const headLift = def.headLift;         // 0.230 → 머리 중심 0.830
+  const hipY = def.hipY;
+  const neckY = def.neckY;
+  const headLift = def.headLift;
 
   const torso = new THREE.Group();
   bodyPivot.add(torso);
 
-  /* 몸통 — 스웨터 밖으로는 목도리·밑단·발만 보인다 */
-  const bodyProfile = [
-    [0.001, 0.232], [0.148, 0.236], [0.205, 0.260], [0.243, 0.302],
-    [0.264, 0.356], [0.274, 0.412], [0.273, 0.468], [0.267, 0.520],
-    [0.257, 0.566], [0.240, 0.604], [0.216, 0.634], [0.170, 0.656],
-    [0.090, 0.670], [0.001, 0.676]
-  ];
-  const bodyMeshes = add(torso, v2FluffyLathe(bodyProfile, 48, 0.005, 3), fur);
-  shellAll(torso, [bodyMeshes], p.body, { opacity: 0.45, scale: 1.018 });
+  /* ---------- 몸통: 달걀형 한 덩어리 (엉덩이·가슴·어깨 smooth union) ---------- */
+  const bodyCenter = [0, 0.430, 0];
+  const bodySdf = (x, y, z) => {
+    let d = sdEllipsoid(x, y, z, 0, 0.430, 0, 0.286, 0.200, 0.250);
+    d = smin(d, sdEllipsoid(x, y, z, 0, 0.285, 0.006, 0.264, 0.140, 0.238), 0.080);
+    d = smin(d, sdEllipsoid(x, y, z, 0, 0.575, 0, 0.222, 0.115, 0.204), 0.080);
+    // 목 — 어깨 돔에서 목도리 안으로 이어지는 기둥
+    d = smin(d, sdCapsule(x, y, z, 0, 0.580, 0, 0, 0.790, -0.004, 0.138), 0.07);
+    return d;
+  };
+  const bodyGeo = sculpt({
+    key: 'bear|body|v22c', sdf: bodySdf, center: bodyCenter, rMax: 0.52,
+    seg: 96, rings: 68, fur: { amp: 0.0032, freq: 12, seed: 3 }
+  });
+  const bodyMesh = new THREE.Mesh(bodyGeo, fur);
+  bodyMesh.castShadow = true;
+  bodyMesh.name = 'bear-body';
+  torso.add(bodyMesh);
+  // 몸통은 스웨터가 덮으므로 털 셸을 얹지 않는다(니트 위로 보풀이 뚫고 나오는 것 방지)
 
-  /* 다리 — 짧고 통통, 앞으로 나온 둥근 발 + 발가락 3개 */
+  /* ---------- 다리: 짧고 통통, 앞으로 나온 둥근 발 ---------- */
   function leg(side) {
     const g = new THREE.Group();
-    g.position.set(side * 0.112, hipY, 0.010);
-    g.rotation.z = -side * 0.045;
+    g.position.set(side * 0.110, hipY, 0.006);
+    g.rotation.z = -side * 0.02;
     bodyPivot.add(g);
-    const b = new Batch();
-    b.add(v2FluffyLathe([
-      [0.001, 0.080], [0.098, 0.070], [0.108, 0.020], [0.106, -0.040],
-      [0.104, -0.100], [0.108, -0.150], [0.104, -0.180], [0.070, -0.200],
-      [0.001, -0.206]
-    ], 26, 0.004, 4), fur, {});
-    // 발 — 앞으로 길게 나온 둥근 솜발
-    b.add(v2FluffySphere(0.108, 22, 16, 0.034, 8), fur, {
-      pos: [0, -0.166, 0.040], scale: [1.04, 0.60, 1.34]
+
+    const legSdf = (x, y, z) => {
+      let d = sdCapsule(x, y, z, 0, 0.040, 0, 0, -0.050, 0.004, 0.112);
+      d = smin(d, sdEllipsoid(x, y, z, 0, -0.088, 0.046, 0.118, 0.078, 0.156), 0.060);
+      return d;
+    };
+    const geo = sculpt({
+      key: `bear|leg|v22c|${side}`, sdf: legSdf, center: [0, -0.048, 0.020], rMax: 0.26,
+      seg: 52, rings: 38, fur: { amp: 0.0032, freq: 13, seed: 4 + side }
     });
+    const m = new THREE.Mesh(geo, fur);
+    m.castShadow = true;
+    m.name = 'bear-leg';
+    g.add(m);
+    
+
+    // 발가락 3개 — 발 앞면에 작은 솜 혹
+    const b = new Batch();
     for (const k of [-1, 0, 1]) {
-      b.add(v2FluffySphere(0.022, 10, 8, 0.10, 9 + k), toe, {
-        pos: [k * 0.036, -0.180, 0.140], scale: [1, 0.9, 1]
+      b.add(v2FluffySphere(0.019, 10, 8, 0.09, 9 + k + side), toe, {
+        pos: [k * 0.038, -0.106, 0.176], scale: [1, 0.95, 0.9]
       });
     }
-    const meshes = b.flush(g);
-    shellAll(g, meshes, p.body, { opacity: 0.6, scale: 1.03 });
+    b.flush(g, false);
     return g;
   }
   const legL = leg(-1);
   const legR = leg(1);
 
-  /* 팔 — 어깨에서 바깥으로 살짝 벌어진 짧은 팔. 소매가 팔을 다 덮는다. */
+  /* ---------- 팔: 어깨에서 내려오는 짧고 둥근 팔 ---------- */
   function arm(side) {
-    const g = new THREE.Group();                     // 애니메이션이 회전시키는 pivot
-    g.position.set(side * def.armX, def.shoulderY, 0.006);
+    const g = new THREE.Group();
+    g.position.set(side * def.armX, def.shoulderY, 0.004);
     bodyPivot.add(g);
-    const inner = new THREE.Group();                  // 기본 자세(아주 살짝 앞·바깥)
-    inner.rotation.set(-0.04, 0, side * 0.135);
-    g.add(inner);
-    const b = new Batch();
-    b.add(v2FluffyLathe([
-      [0.001, 0.010], [0.054, 0.004], [0.062, -0.060], [0.060, -0.140],
-      [0.062, -0.190], [0.066, -0.225], [0.064, -0.246], [0.046, -0.262],
-      [0.001, -0.270]
-    ], 22, 0.004, 12), fur, {});
-    // 앞발 — 소매 커프 아래로 살짝 보이는 둥근 덩어리
-    b.add(v2FluffySphere(0.064, 18, 14, 0.040, 17), fur, {
-      pos: [0, -0.248, 0.014], scale: [1.0, 0.96, 1.04]
+    const inner2 = new THREE.Group();
+    inner2.rotation.set(-0.05, 0, side * 0.10);
+    g.add(inner2);
+
+    const armSdf = (x, y, z) => {
+      let d = sdCapsule(x, y, z, 0, 0.040, 0, 0, -0.170, 0.014, 0.064);
+      d = smin(d, sdSphere(x, y, z, 0, -0.212, 0.024, 0.062), 0.045);
+      return d;
+    };
+    const geo = sculpt({
+      key: `bear|arm|v22b|${side}`, sdf: armSdf, center: [0, -0.100, 0.014], rMax: 0.30,
+      seg: 48, rings: 36, fur: { amp: 0.003, freq: 14, seed: 6 + side }
     });
-    const meshes = b.flush(inner);
-    shellAll(inner, meshes, p.body, { opacity: 0.6, scale: 1.03 });
+    const m = new THREE.Mesh(geo, fur);
+    m.castShadow = true;
+    m.name = 'bear-arm';
+    inner2.add(m);
+    
+
     const hand = new THREE.Group();
-    hand.position.set(0, -0.256, 0.036);
-    inner.add(hand);
+    hand.position.set(0, -0.232, 0.052);
+    inner2.add(hand);
     g.userData.hand = hand;
-    g.userData.inner = inner;
+    g.userData.inner = inner2;
     return g;
   }
   const armL = arm(-1);
   const armR = arm(1);
 
-  /* 꼬리 */
+  /* ---------- 꼬리 (스웨터 밖으로 나오지 않도록 몸 안쪽에 둔다) ---------- */
   const tail = new THREE.Group();
-  tail.position.set(0, 0.330, -0.245);
+  tail.position.set(0, 0.300, -0.180);
   bodyPivot.add(tail);
-  add(tail, v2FluffySphere(0.052, 14, 10, 0.10, 6), fur);
 
-  /* 머리 — 큰 둥근 머리 + 볼살 + 납작한 턱 (한 메시로 병합) */
+  /* ---------- 머리: 볼살·턱·주둥이·눈두덩이를 한 곡면으로 ---------- */
+  const eyeR = def.face.eyeSize;
+  const eyeX = def.face.eyeGap * rx;
+  const eyeY = (def.face.eyeY ?? 0) * ry;
+  const headCenter = [0, 0, 0];
+
+  const headSdf = (x, y, z) => {
+    // 두개골 — 위는 살짝 좁고
+    let d = sdEllipsoid(x, y, z, 0, 0.06 * ry, -0.02 * rz, rx * 0.93, ry * 0.96, rz * 0.96);
+    // 볼·턱 — 아래쪽을 넓게 (하트형 실루엣)
+    d = smin(d, sdEllipsoid(x, y, z, 0, -0.44 * ry, 0.06 * rz, rx * 0.86, ry * 0.56, rz * 0.90), 0.16);
+    // 볼살 — 옆으로 도톰하게
+    for (const s of [-1, 1]) {
+      d = smin(d, sdSphere(x, y, z, s * 0.62 * rx, -0.30 * ry, 0.26 * rz, rx * 0.33), 0.17);
+    }
+    // 턱 — 볼 사이를 채우는 둥근 턱
+    d = smin(d, sdEllipsoid(x, y, z, 0, -0.50 * ry, 0.30 * rz, rx * 0.46, ry * 0.34, rz * 0.62), 0.15);
+    // 주둥이 — 가운데 아래로 부드럽게 솟은 덩어리
+    d = smin(d, sdEllipsoid(x, y, z, 0, -0.52 * ry, 0.76 * rz, rx * 0.34, ry * 0.32, rz * 0.40), 0.070);
+    // 이마·뒤통수
+    d = smin(d, sdEllipsoid(x, y, z, 0, 0.30 * ry, -0.16 * rz, rx * 0.86, ry * 0.62, rz * 0.80), 0.20);
+    return d;
+  };
+
+  const headFur = { amp: 0.0055, freq: 15, seed: 5 };
+  const headGeo = sculpt({
+    key: 'bear|head|v22d', sdf: headSdf, center: headCenter, rMax: 0.50,
+    seg: 120, rings: 84, fur: headFur
+  });
+  // 털 셸용 저해상 복제 — 같은 형상, 1/4 폴리곤(성능)
+  const headShellGeo = sculpt({
+    key: 'bear|head|v22d|shell', sdf: headSdf, center: headCenter, rMax: 0.50,
+    seg: 62, rings: 44, fur: headFur
+  });
+
   const headPivot = new THREE.Group();
   headPivot.position.set(0, neckY, 0);
   bodyPivot.add(headPivot);
@@ -197,42 +267,67 @@ function buildBearV2(def) {
   head.position.set(0, headLift, 0);
   headPivot.add(head);
 
-  const hb = new Batch();
-  hb.add(headGeo(r, 5, {
-    cheek: 0.09, cheekY: -0.24, jaw: 0.17, squashBottom: 0.88, amp: 0.016
-  }), fur, { scale: [S[0], S[1], S[2]] });
-  const headMeshes = hb.flush(head);
-  shellAll(head, headMeshes, p.body, { opacity: 0.85, scale: 1.045 });
+  const headMesh = new THREE.Mesh(headGeo, fur);
+  headMesh.castShadow = true;
+  headMesh.name = 'bear-head';
+  head.add(headMesh);
+  addFurShell(head, headMesh, p.body, {
+    geo: headShellGeo, len: 0.012, density: 0.60, layers: 2, clipY: -0.210,
+    eyeSkip: [[-eyeX, eyeY, 0.20], [eyeX, eyeY, 0.20]], eyeSkipR: eyeR * 1.55
+  });
 
-  /* 귀 — 크고 둥글게, 살짝 바깥으로. 안쪽은 분홍 파일 */
+  /* ---------- 귀: 둥글고 도톰, 안쪽 분홍 ---------- */
   const ears = [];
   for (const s of [-1, 1]) {
     const ear = new THREE.Group();
-    ear.position.set(s * 0.205, 0.232, -0.006);
-    ear.rotation.set(-0.20, 0, s * 0.30);
+    ear.position.set(s * 0.800 * rx, 0.560 * ry, -0.040);
+    ear.rotation.set(-0.18, 0, s * 0.28);
+    ear.userData.baseX = -0.14;
     head.add(ear);
-    const m = add(ear, v2FluffySphere(0.102, 22, 18, 0.024, 41 + s), fur, { scale: [1.0, 1.06, 0.82] });
-    addFurShell(ear, m, p.body, { opacity: 0.75, scale: 1.035 });
-    add(ear, v2FluffySphere(0.070, 16, 12, 0.02, 43 + s), inner, {
-      pos: [0, 0.002, 0.050], scale: [0.96, 0.96, 0.22], cast: false
+
+    const earSdf = (x, y, z) => {
+      // 살짝 파인 접시형 귀
+      let d = sdEllipsoid(x, y, z, 0, 0, 0, 0.104, 0.112, 0.050);
+      d = ssub(d, sdEllipsoid(x, y, z, 0, 0.004, 0.040, 0.074, 0.080, 0.030), 0.012);
+      return d;
+    };
+    const eg = sculpt({
+      key: `bear|ear|v22|${s}`, sdf: earSdf, center: [0, 0, -0.02], rMax: 0.20,
+      seg: 38, rings: 28, fur: { amp: 0.0028, freq: 15, seed: 40 + s }
+    });
+    const em = new THREE.Mesh(eg, fur);
+    em.castShadow = true;
+    ear.add(em);
+    
+
+    // 안쪽 분홍 파일
+    add(ear, v2FluffySphere(1, 20, 16, 0.02, 43 + s), inner, {
+      pos: [0, 0.004, 0.023], scale: [0.072, 0.078, 0.030], cast: false
     });
     ears.push(ear);
   }
 
-  /* 주둥이 · 코 — 도톰하고 폭 넓은 하얀 주둥이 */
-  const muzzle = { y: -0.082, z: 0.212, r: 0.148, sx: 1.04, sy: 0.60, sz: 0.54 };
-  add(head, v2FluffySphere(muzzle.r, 30, 22, 0.018, 51), furSoft, {
-    pos: [0, muzzle.y, muzzle.z], scale: [muzzle.sx, muzzle.sy, muzzle.sz], cast: false
-  });
-  const noseY = -0.058;
-  add(head, v2FluffySphere(0.037, 22, 18, 0.014, 53), v2NoseMat(p.nose), {
-    pos: [0, noseY, 0.300], scale: [1.20, 0.78, 0.62], cast: false
+  /* ---------- 코 ---------- */
+  const at = makeFacePlacer(headSdf);
+  const noseY = -0.36 * ry;
+  const [npt, nnr] = at(0, noseY);
+  add(head, v2FluffySphere(1, 22, 18, 0.012, 53), v2NoseMat(p.nose), {
+    pos: [0, noseY + 0.002, npt.z - 0.004],
+    scale: [0.0275, 0.0190, 0.0170], cast: false
   });
 
-  /* 얼굴 파츠 — 눈·입 위치를 주둥이 곡면에 맞춰 넘긴다 */
+  /* ---------- 얼굴 ---------- */
   def.face.noseY = noseY;
-  def.face.mouthSurfaceZ = muzzleSurfaceZ(muzzle);
-  const face = buildFaceV2(def, head);
+  def.face.headRx = rx;
+  def.face.headRy = ry;
+  const face = buildFaceV2(def, head, { at });
+
+  /* ---------- 주둥이 패치(부드러운 색면) ---------- */
+  const [mpt, mnr] = at(0, def.face.muzzleY);
+  decal(head, new THREE.PlaneGeometry(1, 1), v2DecalMat(p.muzzle ?? '#F1DFC2', 1.0),
+    mpt, mnr, [0.106, 0.074], 0.0045);
+
+  const bodyProfile = makeProfile(bodySdf, 0.145, 0.786, 38);
 
   return {
     root, bodyPivot, torso, headPivot, head, face,
@@ -241,14 +336,13 @@ function buildBearV2(def) {
     extras: {},
     dims: {
       hipY, neckY, shoulderY: def.shoulderY, shoulderX: def.armX,
-      torsoTop: 0.658, torsoBottom: 0.232, chestR: 0.273, waistR: 0.243,
+      torsoTop: 0.672, torsoBottom: 0.180, chestR: 0.286, waistR: 0.268,
       headY: neckY + headLift,
       bodyRadius: (y) => profileRadius(bodyProfile, y),
-      /* 니트 의상 제작용 — 스웨터·목도리·소매 치수 */
-      sweaterBot: 0.268, sweaterTop: 0.646,
-      collarBot: 0.584, collarTop: 0.730, collarR: 0.230, collarRTop: 0.218,
-      sleeveTop: 0.030, sleeveCuff: -0.212, sleeveEnd: -0.262,
-      sleeveR0: 0.108, sleeveR1: 0.082, cuffR: 0.079, cuffH: 0.048
+      sweaterBot: 0.132, sweaterTop: 0.690,
+      collarBot: 0.616, collarTop: 0.752, collarR: 0.248, collarRTop: 0.226,
+      sleeveTop: 0.050, sleeveCuff: -0.168, sleeveEnd: -0.214,
+      sleeveR0: 0.076, sleeveR1: 0.070, cuffR: 0.071, cuffH: 0.038
     },
     totalHeight: neckY + headLift + ry + 0.02
   };
@@ -267,15 +361,14 @@ function muzzleSurfaceZ(m) {
    ============================================================ */
 function buildPoodleV2(def) {
   const p = def.palette;
-  const fur = v2FurMat(p.body, { bump: 0.034, sheen: 1 });
-  const curl = v2FurMat(p.curl ?? p.bodyDark, { bump: 0.048, sheen: 1 });
-  const furSoft = v2FurMat(p.belly, { bump: 0.018, sheen: 0.9 });
-  const inner = v2FurMat(p.inner, { bump: 0.014, sheen: 0.85 });
-  const toe = v2FurMat(p.bodyDark, { bump: 0.024, sheen: 0.8 });
+  const fur = v2FurMat(p.body, { bump: 0.034, normal: 0.8, sheen: 0.32 });
+  const curl = v2FurMat(p.curl ?? p.body, { bump: 0.042, normal: 0.95, sheen: 0.3 });
+  const inner = v2FurMat(p.inner, { bump: 0.016, normal: 0.5, sheen: 0.3 });
+  const toe = v2FurMat(p.bodyDark, { bump: 0.02, normal: 0.5, sheen: 0.25 });
 
-  const r = def.head.r;
-  const S = def.head.scale;
-  const ry = r * S[1];
+  const rx = def.head.rx;
+  const ry = def.head.ry;
+  const rz = def.head.rz;
 
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
@@ -288,78 +381,75 @@ function buildPoodleV2(def) {
   const torso = new THREE.Group();
   bodyPivot.add(torso);
 
-  /* 몸통 — 곰뎅보다 한 뼘 작은 체구 */
-  const bodyProfile = [
-    [0.001, 0.186], [0.120, 0.190], [0.168, 0.212], [0.198, 0.250],
-    [0.218, 0.302], [0.227, 0.358], [0.226, 0.414], [0.220, 0.462],
-    [0.208, 0.502], [0.188, 0.534], [0.150, 0.556], [0.090, 0.570],
-    [0.001, 0.576]
-  ];
-  const bodyMeshes = add(torso, v2FluffyLathe(bodyProfile, 48, 0.005, 7), fur);
-  shellAll(torso, [bodyMeshes], p.body, { opacity: 0.45, scale: 1.018 });
+  /* ---------- 몸통 ---------- */
+  const bodySdf = (x, y, z) => {
+    let d = sdEllipsoid(x, y, z, 0, 0.400, 0, 0.222, 0.180, 0.200);
+    d = smin(d, sdEllipsoid(x, y, z, 0, 0.270, 0.004, 0.212, 0.098, 0.192), 0.07);
+    d = smin(d, sdEllipsoid(x, y, z, 0, 0.512, 0, 0.176, 0.100, 0.164), 0.065);
+    d = smin(d, sdCapsule(x, y, z, 0, 0.512, 0, 0, 0.680, -0.004, 0.108), 0.06);
+    return d;
+  };
+  const bodyGeo = sculpt({
+    key: 'poodle|body|v22b', sdf: bodySdf, center: [0, 0.400, 0], rMax: 0.46,
+    seg: 92, rings: 66, fur: { amp: 0.0035, freq: 16, seed: 7, curl: { amp: 0.0075, freq: 86 } }
+  });
+  const bodyMesh = new THREE.Mesh(bodyGeo, curl);
+  bodyMesh.castShadow = true;
+  torso.add(bodyMesh);
 
-  /* 등·엉덩이 곱슬 뭉치 — 매끈한 배럴 느낌 제거 */
-  const backCurls = puffBatch(torso, curl, [
-    { pos: [-0.150, 0.330, -0.110], seed: 3, scale: [0.092, 0.086, 0.086] },
-    { pos: [0.150, 0.330, -0.110], seed: 4, scale: [0.092, 0.086, 0.086] },
-    { pos: [0, 0.352, -0.180], seed: 5, scale: [0.098, 0.090, 0.082] },
-    { pos: [-0.132, 0.244, -0.128], seed: 6, scale: [0.082, 0.076, 0.076] },
-    { pos: [0.132, 0.244, -0.128], seed: 7, scale: [0.082, 0.076, 0.076] }
-  ]);
-  shellAll(torso, backCurls, p.curl ?? p.bodyDark, { opacity: 0.22, scale: 1.03 });
-
-  /* 다리 — 발목에 곱슬 링 */
+  /* ---------- 다리 ---------- */
   function leg(side) {
     const g = new THREE.Group();
-    g.position.set(side * 0.094, hipY, 0.008);
+    g.position.set(side * 0.090, hipY, 0.004);
     bodyPivot.add(g);
-    const b = new Batch();
-    b.add(v2FluffyLathe([
-      [0.001, 0.070], [0.086, 0.060], [0.094, 0.014], [0.092, -0.042],
-      [0.090, -0.096], [0.094, -0.140], [0.090, -0.166], [0.062, -0.186],
-      [0.001, -0.192]
-    ], 24, 0.004, 14), fur, {});
-    b.add(v2FluffySphere(0.096, 22, 16, 0.038, 15), fur, {
-      pos: [0, -0.152, 0.038], scale: [1.04, 0.58, 1.36]
+    const legSdf = (x, y, z) => {
+      let d = sdCapsule(x, y, z, 0, 0.030, 0, 0, -0.060, 0.004, 0.086);
+      d = smin(d, sdEllipsoid(x, y, z, 0, -0.086, 0.040, 0.092, 0.066, 0.124), 0.055);
+      return d;
+    };
+    const geo = sculpt({
+      key: `poodle|leg|v22|${side}`, sdf: legSdf, center: [0, -0.062, 0.016], rMax: 0.24,
+      seg: 46, rings: 34, fur: { amp: 0.0058, freq: 17, seed: 8 + side, curl: { amp: 0.0060, freq: 92 } }
     });
+    const m = new THREE.Mesh(geo, curl);
+    m.castShadow = true;
+    g.add(m);
+    
+    const b = new Batch();
     for (const k of [-1, 0, 1]) {
-      b.add(v2FluffySphere(0.020, 10, 8, 0.10, 16 + k), toe, {
-        pos: [k * 0.032, -0.168, 0.124], scale: [1, 0.9, 1]
+      b.add(v2FluffySphere(0.017, 10, 8, 0.09, 16 + k + side), toe, {
+        pos: [k * 0.030, -0.104, 0.140], scale: [1, 0.95, 0.9]
       });
     }
-    const meshes = b.flush(g);
-    shellAll(g, meshes, p.body, { opacity: 0.6, scale: 1.03 });
-    const cuffs = puffBatch(g, curl, [
-      { pos: [0, -0.030, 0.006], seed: 21, scale: [0.076, 0.038, 0.078] },
-      { pos: [0, -0.052, -0.014], seed: 22, scale: [0.068, 0.034, 0.070] }
-    ], false);
-    shellAll(g, cuffs, p.curl ?? p.bodyDark, { opacity: 0.22, scale: 1.03 });
+    b.flush(g, false);
     return g;
   }
   const legL = leg(-1);
   const legR = leg(1);
 
-  /* 팔 */
+  /* ---------- 팔 ---------- */
   function arm(side) {
     const g = new THREE.Group();
-    g.position.set(side * def.armX, def.shoulderY, 0.010);
+    g.position.set(side * def.armX, def.shoulderY, 0.004);
     bodyPivot.add(g);
     const inner2 = new THREE.Group();
-    inner2.rotation.set(-0.05, 0, side * 0.185);
+    inner2.rotation.set(-0.03, 0, side * 0.075);
     g.add(inner2);
-    const b = new Batch();
-    b.add(v2FluffyLathe([
-      [0.001, 0.006], [0.046, 0.000], [0.054, -0.056], [0.052, -0.120],
-      [0.054, -0.165], [0.058, -0.196], [0.056, -0.212], [0.040, -0.228],
-      [0.001, -0.235]
-    ], 22, 0.004, 16), fur, {});
-    b.add(v2FluffySphere(0.056, 18, 14, 0.045, 18), fur, {
-      pos: [0, -0.214, 0.012], scale: [1.0, 0.96, 1.04]
+    const armSdf = (x, y, z) => {
+      let d = sdCapsule(x, y, z, 0, 0.030, 0, 0, -0.130, 0.012, 0.054);
+      d = smin(d, sdSphere(x, y, z, 0, -0.166, 0.020, 0.052), 0.04);
+      return d;
+    };
+    const geo = sculpt({
+      key: `poodle|arm|v22b|${side}`, sdf: armSdf, center: [0, -0.075, 0.012], rMax: 0.26,
+      seg: 46, rings: 34, fur: { amp: 0.0030, freq: 17, seed: 10 + side, curl: { amp: 0.0055, freq: 96 } }
     });
-    const meshes = b.flush(inner2);
-    shellAll(inner2, meshes, p.body, { opacity: 0.6, scale: 1.03 });
+    const m = new THREE.Mesh(geo, curl);
+    m.castShadow = true;
+    inner2.add(m);
+    
     const hand = new THREE.Group();
-    hand.position.set(0, -0.220, 0.032);
+    hand.position.set(0, -0.190, 0.044);
     inner2.add(hand);
     g.userData.hand = hand;
     g.userData.inner = inner2;
@@ -368,129 +458,106 @@ function buildPoodleV2(def) {
   const armL = arm(-1);
   const armR = arm(1);
 
-  /* 꼬리 — 폼폼 */
+  /* ---------- 꼬리 폼폼 ---------- */
   const tail = new THREE.Group();
-  tail.position.set(0, 0.268, -0.186);
+  tail.position.set(0, 0.262, -0.170);
   bodyPivot.add(tail);
-  puffBatch(tail, curl, [
-    { pos: [0, 0.015, 0], seed: 31, scale: [0.064, 0.062, 0.060] },
-    { pos: [0.028, 0.044, -0.008], seed: 32, scale: [0.046, 0.044, 0.044] },
-    { pos: [-0.026, 0.040, 0.004], seed: 33, scale: [0.044, 0.042, 0.042] }
-  ]);
+  add(tail, v2FluffySphere(0.058, 18, 14, 0.12, 31), curl);
 
-  /* 머리 */
+  /* ---------- 머리: 이마 구슬 줄 대신, 곱슬 결이 흐르는 한 덩어리 ---------- */
+  const eyeR = def.face.eyeSize;
+  const eyeX = def.face.eyeGap * rx;
+  const eyeY = (def.face.eyeY ?? 0) * ry;
+  const headCenter = [0, 0, 0];
+
+  const headSdf = (x, y, z) => {
+    let d = sdEllipsoid(x, y, z, 0, 0, 0, rx * 0.975, ry * 0.975, rz * 0.975);
+    d = smin(d, sdEllipsoid(x, y, z, 0, -0.40 * ry, 0.10 * rz, rx * 0.78, ry * 0.52, rz * 0.84), 0.10);
+    d = smin(d, sdEllipsoid(x, y, z, 0, -0.48 * ry, 0.72 * rz, rx * 0.34, ry * 0.32, rz * 0.40), 0.065);
+    for (const s of [-1, 1]) {
+      d = smin(d, sdSphere(x, y, z, s * 0.56 * rx, -0.20 * ry, 0.32 * rz, rx * 0.27), 0.10);
+    }
+    d = smin(d, sdEllipsoid(x, y, z, 0, 0.26 * ry, -0.12 * rz, rx * 0.90, ry * 0.62, rz * 0.84), 0.15);
+    return d;
+  };
+  const headGeo = sculpt({
+    key: 'poodle|head|v22e', sdf: headSdf, center: headCenter, rMax: 0.46,
+    seg: 120, rings: 84,
+    fur: {
+      amp: 0.0035, freq: 19, seed: 9, curl: { amp: 0.0145, freq: 58 },
+      // 얼굴 앞면은 컬을 줄여 눈·코·입이 묻히지 않게
+      mask: (x, y, z) => {
+        const front = Math.max(0, z) / 0.27;
+        const low = Math.max(0, -y) / 0.24;
+        const dip = Math.min(1, Math.max(0, front * 1.15 + low * 0.75 - 0.45));
+        return 1 - 0.78 * dip;
+      }
+    }
+  });
+
   const headPivot = new THREE.Group();
   headPivot.position.set(0, neckY, 0);
   bodyPivot.add(headPivot);
   const head = new THREE.Group();
   head.position.set(0, headLift, 0);
   headPivot.add(head);
+  const headShellGeo = sculpt({
+    key: 'poodle|head|v22e|shell', sdf: headSdf, center: headCenter, rMax: 0.46,
+    seg: 62, rings: 44, fur: { amp: 0.0035, freq: 19, seed: 9, curl: { amp: 0.0090, freq: 78 } }
+  });
+  const headMesh = new THREE.Mesh(headGeo, curl);
+  headMesh.castShadow = true;
+  head.add(headMesh);
+  addFurShell(head, headMesh, p.body, {
+    geo: headShellGeo, len: 0.014, density: 0.62, layers: 2, clipY: -0.180,
+    eyeSkip: [[-eyeX, eyeY, 0.19], [eyeX, eyeY, 0.19]], eyeSkipR: eyeR * 1.55
+  });
 
-  const hb = new Batch();
-  hb.add(headGeo(r, 9, {
-    cheek: 0.08, cheekY: -0.24, jaw: 0.17, squashBottom: 0.88, amp: 0.016
-  }), fur, { scale: [S[0], S[1], S[2]] });
-  const headMeshes = hb.flush(head);
-  shellAll(head, headMeshes, p.body, { opacity: 0.85, scale: 1.045 });
-
-  // 정수리 곱슬 왕관 — 푸들 특유의 몽글몽글한 머리
-  const crownItems = [];
-  {
-    const rnd = v2Rand(707);
-    const RX = r * S[0];
-    const RY = r * S[1];
-    const RZ = r * S[2];
-    // 머리 곡면 위의 방향(구면)에 곱슬을 붙인다 — 가발처럼 뜨지 않게
-    for (let i = 0; i < 46; i += 1) {
-      const phi = rnd() * Math.PI * 2;
-      const theta = Math.sqrt(rnd()) * 0.95;      // 0(정수리)~0.95rad
-      const nx = Math.sin(theta) * Math.cos(phi);
-      const ny = Math.cos(theta);
-      const nz = Math.sin(theta) * Math.sin(phi);
-      if (nz > 0.35 && ny < 0.72) continue;        // 얼굴 앞은 비운다
-      const k = 0.94;
-      const scale = 0.044 + rnd() * 0.020;
-      crownItems.push({
-        pos: [nx * RX * k, ny * RY * k, nz * RZ * k],
-        seed: 100 + i,
-        scale: [scale, scale * 0.92, scale]
-      });
-    }
-    // 이마 경계 — 앞머리는 살짝만 (이마를 덮지 않게)
-    for (let i = 0; i < 9; i += 1) {
-      const t = i / 8;
-      const ang = -1.05 + t * 2.10;
-      const k = 0.90;
-      crownItems.push({
-        pos: [Math.sin(ang) * RX * k, 0.80 * RY, Math.cos(ang) * RZ * k * 0.98],
-        seed: 150 + i,
-        scale: [0.040, 0.036, 0.036]
-      });
-    }
-    // 정수리 톱놋 — 위로 솟은 곱슬 뭉치
-    for (let i = 0; i < 6; i += 1) {
-      const a = (i / 6) * Math.PI * 2;
-      crownItems.push({
-        pos: [Math.cos(a) * 0.052, 0.98 * RY, Math.sin(a) * 0.046],
-        seed: 170 + i,
-        scale: [0.052, 0.048, 0.050]
-      });
-    }
-  }
-  const crown = puffBatch(head, curl, crownItems);
-  shellAll(head, crown, p.curl ?? p.bodyDark, { opacity: 0.26, scale: 1.03 });
-
-  // 볼 옆 곱슬 — 털 뭉치 실루엣
-  const cheekCurls = puffBatch(head, curl, [
-    { pos: [-0.208, -0.030, 0.084], seed: 81, scale: [0.060, 0.056, 0.058] },
-    { pos: [0.208, -0.030, 0.084], seed: 82, scale: [0.060, 0.056, 0.058] },
-    { pos: [-0.196, -0.098, 0.062], seed: 83, scale: [0.052, 0.048, 0.050] },
-    { pos: [0.196, -0.098, 0.062], seed: 84, scale: [0.052, 0.048, 0.050] },
-    { pos: [-0.176, -0.156, 0.046], seed: 85, scale: [0.044, 0.042, 0.042] },
-    { pos: [0.176, -0.156, 0.046], seed: 86, scale: [0.044, 0.042, 0.042] }
-  ], false);
-  shellAll(head, cheekCurls, p.curl ?? p.bodyDark, { opacity: 0.22, scale: 1.03 });
-
-  /* 귀 — 처진 긴 곱슬귀(뭉치 사슬) */
+  /* ---------- 귀: 처진 곱슬 귀 — 곱슬 결이 이어지는 판 ---------- */
   const ears = [];
   for (const s of [-1, 1]) {
     const ear = new THREE.Group();
-    ear.position.set(s * 0.214, 0.068, -0.030);
-    ear.rotation.z = s * 0.18;
+    ear.position.set(s * 0.196, 0.062, -0.020);
+    ear.rotation.z = s * 0.10;
+    ear.userData.baseX = 0;
     head.add(ear);
-    const earItems = [];
-    {
-      const rnd = v2Rand(880 + s);
-      for (let i = 0; i < 13; i += 1) {
-        const t = i / 12;
-        const yy = 0.010 - t * 0.250;
-        const wide = 0.052 + Math.sin(t * Math.PI) * 0.016;
-        earItems.push({
-          pos: [s * (0.006 + t * 0.026) + (rnd() - 0.5) * 0.030, yy + (rnd() - 0.5) * 0.018,
-            (rnd() - 0.5) * 0.040],
-          seed: 200 + i,
-          scale: [wide * (0.9 + rnd() * 0.35), wide * (0.86 + rnd() * 0.3), wide * (0.82 + rnd() * 0.3)]
-        });
-      }
-    }
-    const meshes = puffBatch(ear, curl, earItems);
-    shellAll(ear, meshes, p.curl ?? p.bodyDark, { opacity: 0.26, scale: 1.03 });
+    // 볼 옆으로 늘어진 긴 곱슬귀
+    const earSdf = (x, y, z) => {
+      let d = sdCapsule(x, y, z, s * -0.004, 0.030, 0.004, s * 0.030, -0.150, -0.010, 0.058);
+      d = smin(d, sdCapsule(x, y, z, s * 0.028, -0.135, -0.008, s * 0.042, -0.240, -0.022, 0.046), 0.03);
+      return d;
+    };
+    const eg = sculpt({
+      key: `poodle|ear|v22c|${s}`, sdf: earSdf, center: [0, -0.100, 0], rMax: 0.34,
+      seg: 48, rings: 38, fur: { amp: 0.0035, freq: 21, seed: 44 + s, curl: { amp: 0.0075, freq: 88 } }
+    });
+    const em = new THREE.Mesh(eg, curl);
+    em.castShadow = true;
+    ear.add(em);
+    
     ears.push(ear);
   }
 
-  /* 주둥이 · 코 */
-  const muzzle = { y: -0.076, z: 0.196, r: 0.120, sx: 1.02, sy: 0.60, sz: 0.56 };
-  add(head, v2FluffySphere(muzzle.r, 28, 20, 0.02, 91), furSoft, {
-    pos: [0, muzzle.y, muzzle.z], scale: [muzzle.sx, muzzle.sy, muzzle.sz], cast: false
-  });
-  const noseY = -0.056;
-  add(head, v2FluffySphere(0.029, 20, 16, 0.014, 93), v2NoseMat(p.nose), {
-    pos: [0, noseY, 0.262], scale: [1.22, 0.82, 0.64], cast: false
+  /* ---------- 코 ---------- */
+  const at = makeFacePlacer(headSdf);
+  const noseY = -0.36 * ry;
+  const [npt] = at(0, noseY);
+  add(head, v2FluffySphere(1, 22, 18, 0.012, 93), v2NoseMat(p.nose), {
+    pos: [0, noseY + 0.002, npt.z - 0.003],
+    scale: [0.0225, 0.0155, 0.0140], cast: false
   });
 
+  /* ---------- 얼굴 ---------- */
   def.face.noseY = noseY;
-  def.face.mouthSurfaceZ = muzzleSurfaceZ(muzzle);
-  const face = buildFaceV2(def, head);
+  def.face.headRx = rx;
+  def.face.headRy = ry;
+  const face = buildFaceV2(def, head, { at });
+
+  const [mpt, mnr] = at(0, def.face.muzzleY);
+  decal(head, new THREE.PlaneGeometry(1, 1), v2DecalMat(p.muzzle ?? '#F4E6CF', 1.0),
+    mpt, mnr, [0.076, 0.053], 0.0035);
+
+  const bodyProfile = makeProfile(bodySdf, 0.190, 0.676, 30);
 
   return {
     root, bodyPivot, torso, headPivot, head, face,
@@ -499,13 +566,13 @@ function buildPoodleV2(def) {
     extras: {},
     dims: {
       hipY, neckY, shoulderY: def.shoulderY, shoulderX: def.armX,
-      torsoTop: 0.568, torsoBottom: 0.186, chestR: 0.226, waistR: 0.198,
+      torsoTop: 0.560, torsoBottom: 0.190, chestR: 0.222, waistR: 0.200,
       headY: neckY + headLift,
       bodyRadius: (y) => profileRadius(bodyProfile, y),
-      sweaterBot: 0.222, sweaterTop: 0.538,
-      collarBot: 0.500, collarTop: 0.664, collarR: 0.206, collarRTop: 0.194,
-      sleeveTop: 0.026, sleeveCuff: -0.176, sleeveEnd: -0.216,
-      sleeveR0: 0.090, sleeveR1: 0.070, cuffR: 0.068, cuffH: 0.042
+      sweaterBot: 0.168, sweaterTop: 0.600,
+      collarBot: 0.516, collarTop: 0.640, collarR: 0.198, collarRTop: 0.180,
+      sleeveTop: 0.018, sleeveCuff: -0.132, sleeveEnd: -0.176,
+      sleeveR0: 0.082, sleeveR1: 0.068, cuffR: 0.069, cuffH: 0.040
     },
     totalHeight: neckY + headLift + ry + 0.03
   };
@@ -523,3 +590,4 @@ export function buildSpeciesV2(def) {
 }
 
 export const V2_SPECIES = Object.keys(BUILDERS_V2);
+export { muzzleSurfaceZ };

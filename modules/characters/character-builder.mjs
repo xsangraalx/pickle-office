@@ -63,7 +63,7 @@ export function createCharacter(def, opt = {}) {
   // 소품은 오른손에 쥔다 — 팔을 움직이면 소품도 같이 따라온다
   const handAnchor = rig.armR?.userData?.hand;
   const propAnchor = new THREE.Group();
-  propAnchor.position.set(0.01, 0, 0.02);
+  propAnchor.position.set(0.005, -0.005, 0.035);
   (handAnchor ?? rig.bodyPivot).add(propAnchor);
 
   let currentOutfit = null;
@@ -106,6 +106,7 @@ export function createCharacter(def, opt = {}) {
       }
       if (!name) return null;
       const g = buildProp(name, def);
+      g.scale.setScalar(0.62);            // V2.2 손 크기에 맞춰 소품을 줄인다
       g.name = name;
       propAnchor.add(g);
       currentProp = g;

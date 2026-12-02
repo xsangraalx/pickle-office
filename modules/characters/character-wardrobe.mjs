@@ -121,35 +121,42 @@ export function buildKnitOutfit(rig, def, outfitId) {
   const hs = Math.max(0.05, yTop - yBot);
   const circ = 2 * Math.PI * at(yBot + hs * 0.55) * 1.02;
 
-  /* ------ 몸통 셸 ------ */
+  /* ------ 몸통 셸 : 몸 곡선을 그대로 따라가는 니트 ------ */
   const knitMat = v2KnitMat({ ...knit, circ, hs });
-  knitMat.side = THREE.DoubleSide;          // 목·밑단 안쪽이 비쳐 보이지 않게
+  knitMat.side = THREE.DoubleSide;
 
-  const shell = new THREE.Mesh(knitShellGeo(dims, yBot, yTop, knit.pad ?? 0.018), knitMat);
+  const shell = new THREE.Mesh(knitShellGeo(dims, yBot, yTop, knit.pad ?? 0.016), knitMat);
   shell.castShadow = true;
   shell.receiveShadow = false;
+  shell.name = 'knit-body';
   g.add(shell);
 
-  /* ------ 두꺼운 골지 터틀넥 목도리 ------ */
+  /* ------ 목도리 : 말려 올라간 두툼한 골지 터틀넥 ------ */
   const cBot = dims.collarBot ?? (yTop - 0.02);
   const cTop = dims.collarTop ?? (yTop + 0.10);
   const cR = dims.collarR ?? (at(yTop) + 0.01);
   const cRT = dims.collarRTop ?? (cR + 0.012);
-  add(g, ribbedBandGeo(cBot, cTop, cR, cRT, { ribs: 42, depth: 0.0042, seg: 168, belly: 0.4 }), ribMat, {
-    cast: true
+
+  // ① 아래에서 위로 살짝 오므라드는 통 — 골지 골을 실제 지오메트리로
+  add(g, ribbedBandGeo(cBot, cTop - 0.020, cR, cRT * 0.985, {
+    ribs: 34, depth: 0.0032, seg: 204, belly: 0.5
+  }), ribMat, { cast: true });
+  // ② 위쪽 말림 — 모서리 대신 둥근 롤(톱니 없음)
+  add(g, new THREE.TorusGeometry(cRT * 0.995, 0.019, 14, 64), ribMat, {
+    pos: [0, cTop - 0.020, 0], rot: [Math.PI / 2, 0, 0], cast: true
   });
-  // 목도리 위 말린 테두리 — 머리가 파묻히는 입구를 마감
-  add(g, torusGeo(cRT * 1.005, 0.018, Math.PI * 2, 12, 54), ribMat, {
-    pos: [0, cTop - 0.002, 0], rot: [Math.PI / 2, 0, 0]
+  // ③ 목도리 안쪽(머리가 들어가는 자리) — 비쳐 보이지 않게 안쪽 벽
+  add(g, new THREE.CylinderGeometry(cRT * 0.92, cRT * 0.92, (cTop - cBot) * 1.1, 40, 1, true), ribMat, {
+    pos: [0, (cTop + cBot) * 0.5 - 0.01, 0], cast: false
   });
-  // 목도리 아래 이음선(어깨) — 셸과 목도리 사이 단차를 덮는다
-  add(g, ribbedBandGeo(yTop - 0.014, yTop + 0.006, at(yTop) + 0.014, cR * 1.005, {
-    ribs: 24, depth: 0.004, seg: 116, belly: 0
+  // ④ 어깨 이음 — 목도리 아래 단차를 덮는 얇은 골지 띠
+  add(g, ribbedBandGeo(yTop - 0.030, yTop + 0.012, at(yTop - 0.030) + 0.012, cR * 1.002, {
+    ribs: 22, depth: 0.0032, seg: 132, belly: 0
   }), ribMat, { cast: false });
 
-  /* ------ 밑단 고무단 ------ */
-  add(g, ribbedBandGeo(yBot - 0.012, yBot + 0.052, at(yBot + 0.02) + 0.026, at(yBot + 0.052) + 0.020, {
-    ribs: 56, depth: 0.0032, seg: 200, belly: 0
+  /* ------ 밑단 : 도톰한 골지 ------ */
+  add(g, ribbedBandGeo(yBot - 0.014, yBot + 0.040, at(yBot + 0.012) + 0.012, at(yBot + 0.040) + 0.008, {
+    ribs: 52, depth: 0.0032, seg: 208, belly: 0
   }), ribMat, { cast: true });
 
   /* ------ 긴 소매 + 골지 커프 ------ */
@@ -166,7 +173,7 @@ export function buildKnitOutfit(rig, def, outfitId) {
     motif: 'plain',
     circ: sleeveCirc,
     hs: sleeveHs,
-    band: { at: 0.20, h: 0.035 }
+    band: { at: 0.16, h: 0.030 }
   });
   sleeveMat.side = THREE.DoubleSide;
 
@@ -174,22 +181,22 @@ export function buildKnitOutfit(rig, def, outfitId) {
     if (!arm) continue;
     const holder = arm.userData?.inner ?? arm;
     // 암홀 마개 — 팔이 아니라 몸통(스웨터)에 붙어 있어 팔을 들어도 구멍이 드러나지 않는다
-    add(g, v2FluffySphere(sR0 * 0.98, 20, 16, 0.028, 41 + side), sleeveMat, {
-      pos: [side * (dims.shoulderX ?? 0.23) * 0.94, dims.shoulderY ?? 0.5, 0.010],
-      scale: [0.80, 1.02, 0.96]
+    add(g, v2FluffySphere(sR0 * 0.96, 20, 16, 0.02, 41 + side), sleeveMat, {
+      pos: [side * (dims.shoulderX ?? 0.23) * 0.90, (dims.shoulderY ?? 0.5) + 0.012, 0.008],
+      scale: [0.92, 1.06, 1.0]
     });
     const sg = new THREE.Group();
     sg.name = `sleeve-${side < 0 ? 'L' : 'R'}`;
     holder.add(sg);
     // 소매 통 — 어깨에서 손목까지 부드럽게 좁아지는 니트
     add(sg, v2FluffyLathe([
-      [0.001, sTop + 0.034], [sR0 * 0.60, sTop + 0.022], [sR0 * 0.92, sTop - 0.004],
-      [sR0, sTop - 0.040], [(sR0 + sR1) * 0.53, sTop - 0.095], [sR1 * 1.03, sCuff + 0.006],
-      [sR1, sCuff - 0.004]
-    ], 30, 0.0035, 17 + side), sleeveMat, { cast: true });
+      [0.001, sTop + 0.040], [sR0 * 0.62, sTop + 0.030], [sR0 * 0.94, sTop + 0.004],
+      [sR0 * 1.00, sTop - 0.030], [(sR0 + sR1) * 0.56, sTop - 0.078], [sR1 * 1.02, sCuff + 0.008],
+      [sR1, sCuff - 0.002]
+    ], 34, 0.0025, 17 + side), sleeveMat, { cast: true });
     // 골지 커프
-    add(sg, ribbedBandGeo(sCuff + 0.004, sCuff - cuffH, sR1 * 1.06, cuffR, {
-      ribs: 22, depth: 0.0035, seg: 96, belly: 0
+    add(sg, ribbedBandGeo(sCuff + 0.008, sCuff - cuffH, sR1 * 1.04, cuffR, {
+      ribs: 20, depth: 0.0030, seg: 80, belly: 0
     }), ribMat, { cast: true });
   }
 
