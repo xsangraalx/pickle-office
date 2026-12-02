@@ -315,3 +315,18 @@ assignedTo·completedAtISO .validate = newData.val() === data.val()            #
 
 이 문서의 설계·검증 방향은 채티 **조건부 PASS** 판정을 받았습니다(2026-12-02).
 실제 운영 배포·Firebase 규칙 변경은 여전히 **대표님 승인 + 포로리 단일 실행**입니다.
+
+---
+
+## 12. 적용 기록 (FINAL-P07 2단계, 2026-12-02 20:1x KST)
+
+- **선행 화면 패치** `patches/0002-chat-author-uid-boss-only.patch` → `main` `c129833` 배포 완료(운영 `index.html`, 22줄 추가/9줄 변경).
+  배포 후 실접속 확인: 콘솔 에러 0, 대화 본문은 잠금 상태에서 숨김, 말하는 사람 선택기·대화 전체 삭제 버튼 숨김.
+- **규칙 적용** — `docs/rtdb-rules-village-final.json` 의 `rules` 객체에 허용 3계정 이메일을 넣어
+  `PUT /.settings/rules.json` (관리자 서비스 계정). 적용 직후 GET 결과가 제출 JSON 과 **완전 일치**.
+- **백업/복구** — 적용 전 규칙 전체를 `/workspace/downloads/rtdb-rules-backup-pre-r2-20261202T111809Z.clean.json` 에 보관.
+  복구는 같은 JSON 을 다시 PUT 하는 한 번(부분 적용 없음).
+- **적용 후 실측** — 비로그인 GET/POST/PATCH/DELETE 401(10건), `/meta/lastMessageAt` 200 유지,
+  메시지 437건 키 집합·상태 분포 동일(보존), 관리자 경로 읽기(`check.sh`)·쓰기(PUT/PATCH/DELETE 왕복) 정상.
+  규칙 문자열 시뮬레이터 35건(발신자 위조·권한 없는 상태 변경·레거시 재시도 한정·중복 실행 방지) 전부 기대값 일치.
+- **남은 확인** — 승인 계정의 실제 Google 로그인 왕복(보내기·수정·재시도·개별 삭제)은 대표님 손에서 확인.
