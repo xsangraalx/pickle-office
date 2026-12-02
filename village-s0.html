@@ -1685,7 +1685,7 @@ function buildVillageTerrain() {
     /* 정점 명암 — 지면이 한 장의 판처럼 보이지 않게 아주 옅은 큰 결만 준다 */
     const n = 0.5 + 0.5 * (Math.sin(x * 0.11 + z * 0.07) * 0.5 + Math.sin(x * 0.043 - z * 0.061 + 2.1) * 0.3 + Math.sin(x * 0.017 + z * 0.023 + 4.2) * 0.2);
     const c = 0.938 + n * 0.062;
-    col[k * 3] = c * 0.997; col[k * 3 + 1] = c * 0.999; col[k * 3 + 2] = c;
+    col[k * 3] = c * 0.975; col[k * 3 + 1] = c * 0.99; col[k * 3 + 2] = c;
     k++;
   };
   put(0, 0);
@@ -5979,7 +5979,7 @@ const TIME_PRESETS = {
     amb: 0.09,
     fill: { color: 0xD9E9FF, intensity: 0.22 },
     sky: { top: 0xE4EFE0, mid: 0xF7F5EE, bot: 0xF7F5EE },
-    fog: { color: 0xF7F5EE, near: 110, far: 290 },
+    fog: { color: 0xF7F5EE, near: 170, far: 430 },
     exposure: 1.0,
     lamp: 0.45,
     interior: 0.24,
@@ -5993,7 +5993,7 @@ const TIME_PRESETS = {
     amb: 0.06,
     fill: { color: 0xC9D3F0, intensity: 0.16 },
     sky: { top: 0xD9C3C8, mid: 0xFBDCC4, bot: 0xFBDCC4 },
-    fog: { color: 0xFBDCC4, near: 110, far: 290 },
+    fog: { color: 0xFBDCC4, near: 160, far: 400 },
     exposure: 1.04,
     lamp: 1.18,
     interior: 0.62,
@@ -6007,7 +6007,7 @@ const TIME_PRESETS = {
     amb: 0.06,
     fill: { color: 0x8AA2D2, intensity: 0.13 },
     sky: { top: 0x16203A, mid: 0x2A3A5A, bot: 0x2A3A5A },
-    fog: { color: 0x2A3A5A, near: 82, far: 245 },
+    fog: { color: 0x2A3A5A, near: 120, far: 340 },
     exposure: 1.14,
     lamp: 1.85,
     interior: 1.0,
