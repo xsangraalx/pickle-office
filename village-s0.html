@@ -2371,7 +2371,7 @@ const LAND = { trail: [], clearing: null };
       const ddx = x - hq.x, ddz = z - hq.z;
       const gv = ddx * Math.sin(gardenAngle) + ddz * Math.cos(gardenAngle);
       const gu = ddx * Math.cos(gardenAngle) - ddz * Math.sin(gardenAngle);
-      if (!blocked && gv > 5 && gv < 80 && Math.abs(gu) < 15) blocked = true;
+      if (!blocked && gv > 4 && gv < 48 && Math.abs(gu) < 20) blocked = true;
       if (blocked) continue;
       const kind = rnd() < band.pine ? 'pine' : 'broad';
       const pal = kind === 'pine' ? pinePal : palettes;
@@ -2433,7 +2433,7 @@ const LAND = { trail: [], clearing: null };
     const ddx = x - hq.x, ddz = z - hq.z;
     const gv = ddx * Math.sin(gardenAngle) + ddz * Math.cos(gardenAngle);
     const gu = ddx * Math.cos(gardenAngle) - ddz * Math.sin(gardenAngle);
-    if (gv > 5 && gv < 80 && Math.abs(gu) < 15) continue;
+    if (gv > 4 && gv < 48 && Math.abs(gu) < 20) continue;
     const sc = 0.55 + rnd() * 0.85;
     batchEnvironment.add(blob, rnd() < 0.5 ? LEAF3() : LEAF2(), {
       x, z, y: groundAt(x, z) + sc * 0.42, sx: sc * 1.2, sy: sc * 0.62, sz: sc * 1.15, ry: rnd() * 6.28
