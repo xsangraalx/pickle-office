@@ -4298,10 +4298,12 @@ function zoomToGround(point, factor) {
   const tgt = new THREE.Vector3(point.x, GROUND_Y + 0.4, point.z);   // target.y >= 0
   const dir = camera.position.clone().sub(controls.target);
   if (dir.lengthSq() < 1e-4) dir.set(0.35, 0.8, 0.45);
-  const cur = dir.length();
+  dir.normalize();
+  const cur = camera.position.distanceTo(controls.target);
   const next = clamp(Math.max(CAM_ZOOM_MIN, cur * (factor || 0.6)), controls.minDistance, controls.maxDistance);
-  /* 바라보는 방향은 유지하고 고도만 조금 남긴다(지면 관통 방지) */
-  dir.setY(Math.max(0.45, Math.abs(dir.y) / Math.max(1e-3, cur))).normalize();
+  /* 바라보는 방향은 유지하고 고도만 남긴다(지면 관통·수평 시점 방지) */
+  dir.y = Math.max(0.5, Math.abs(dir.y));
+  dir.normalize();
   camMode = 'BUILDING';
   flyTo(tgt.clone().addScaledVector(dir, next), tgt, 0.62);
   return true;
