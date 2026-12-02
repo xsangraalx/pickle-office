@@ -5,13 +5,18 @@
 /* ---------- 12. 메시지 전체 복사 ---------- */
 .vd-bubble { position: relative; }
 .vd-meta { flex-wrap: wrap; }
+.vd-meta { position: static; }
+/* 복사 아이콘은 메타 줄 위에 겹쳐 놓아 말풍선 높이를 키우지 않는다(오른쪽 여백만 예약) */
 .vd-copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
   display: none;
   place-items: center;
   flex: none;
   width: 19px;
   height: 19px;
-  margin-left: 2px;
+  margin: 0;
   padding: 0;
   border-radius: 6px;
   border: 1px solid var(--line2);
@@ -23,6 +28,9 @@
 .vd-copy svg { width: 11px; height: 11px; display: block; }
 .vd-bubble:hover .vd-copy,
 .vd-copy:focus-visible { display: inline-grid; }
+@media (hover: hover) {
+  .vd-bubble { padding-right: 24px; }
+}
 .vd-copy:hover { color: var(--sage); border-color: var(--sagem); background: var(--sagel); }
 .vd-copy.is-done { color: #3F7A46; border-color: #BBD8B7; background: #EAF4E7; }
 
