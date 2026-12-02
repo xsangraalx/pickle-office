@@ -1619,7 +1619,7 @@ function inCeoView(x, z) {
   const dx = x - hq.x, dz = z - hq.z;
   const v = dx * Math.sin(ga) + dz * Math.cos(ga);
   const u = dx * Math.cos(ga) - dz * Math.sin(ga);
-  return v > 3.5 && v < 50 && Math.abs(u) < 20;
+  return v > 3.5 && v < 34 && Math.abs(u) < 20;
 }
 /* 잔디 텍스처 — 색은 정점 색이 담당하고 텍스처는 밝기 결만 더한다 */
 function landGrassTexture() {
@@ -2445,6 +2445,27 @@ const LAND = { trail: [], clearing: null };
     batchEnvironment.add(blob, rnd() < 0.5 ? LEAF3() : LEAF2(), {
       x, z, y: groundAt(x, z) + sc * 0.42, sx: sc * 1.2, sy: sc * 0.62, sz: sc * 1.15, ry: rnd() * 6.28
     });
+  }
+})();
+
+/* 정원·과수원 사이 들꽃 — 빈 잔디가 아니라 초원으로 보이게 */
+(function gardenMeadow() {
+  const hq = buildingById.hq;
+  const ga = hq.ry + Math.PI;
+  const ux = Math.cos(ga), uz = -Math.sin(ga), vx = Math.sin(ga), vz = Math.cos(ga);
+  let seed = 90210;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const cols = [0xF2A7B8, 0xF7D98A, 0xFFFFFF, 0xC9A7E8, 0xEFD9A0];
+  for (let i = 0; i < 90; i++) {
+    const u = (rnd() - 0.5) * 34;
+    const v = 9 + rnd() * 20;
+    const x = hq.x + vx * v + ux * u, z = hq.z + vz * v + uz * u;
+    const n = 2 + Math.floor(rnd() * 3);
+    for (let k = 0; k < n; k++) {
+      batchEnvironment.add(new THREE.SphereGeometry(0.09, 5, 4), M(cols[(i + k) % cols.length], { rough: 0.9, flat: true }), {
+        x: x + (rnd() - 0.5) * 1.2, z: z + (rnd() - 0.5) * 1.2, y: groundAt(x, z) + 0.09, sy: 0.8
+      });
+    }
   }
 })();
 
