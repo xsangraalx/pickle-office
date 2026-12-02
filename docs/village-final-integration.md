@@ -164,12 +164,14 @@ PC 1920×993 · 모바일 390×844 — 콘솔 에러 0, 가로 넘침 0px.
 `65309c9` 는 다른 계보(`feature/village-functional-upgrade` ← `b591326`)에서 나와 `village-s0.html` 이 없습니다.
 그래서 병합(merge) 대신 **새 폴더만 가져오고 우리 실행 경로에 직접 연결**했습니다(기존 코드 보존).
 
-### 2. 보안 보완 (꼬미 `[FINAL-K02]` 반영)
+### 2. 보안 보완 — 꼬미 `[FINAL-K02]` **단일 규칙안**을 그대로 채택
 
-- `integration/live-readiness/rules.mjs` 에 추가: `buildMessagesWriteScopeFragment()`·`buildMessagesWriteExpression()`·`checkWriteScope()`·`checkClearAll()`
-- `rules/messages-write-scope.proposal.json` — 부모 `/messages/.write` 제거, `$msgId` 로 이동, 작성자 기준
-- 문서: `integration/live-readiness/docs/FINAL-K02-WRITE-SCOPE.md`
-- 패치 초안: `integration/live-readiness/patches/0002-index-authorUid.patch` (index.html 보내기 2줄, 미적용)
+- `feature/village-message-security-final` @ `50f7523` 의 새 파일만 가져옴: `integration/message-security/**`, `tests/message-security/**`(5파일 54그룹), `docs/message-security-final.md`, `docs/rtdb-rules-village-final.json`, `docs/data-connection-readiness.md`
+- 규칙안은 **하나**입니다 — `docs/rtdb-rules-village-final.json`(생성기 `integration/message-security/rules-final.mjs`). K01 필드 표를 재사용해 K02 변경분만 덮어씁니다.
+- 부모 `/messages/.write` → `false`, `$msgId` 로 이동, 업무 상태 6필드는 필드 단위로 허용 3계정. 브라우저는 `boss`+`대표님`+`authorUid=auth.uid` 만.
+- 적용 지침(통합 측): `integration/live-readiness/docs/FINAL-K02-WRITE-SCOPE.md`
+- 화면 패치(미적용, `git apply --check` 통과): `integration/message-security/patches/0002-chat-author-uid-boss-only.patch` — `authorUid` 추가·발신자 `boss` 고정·말하는 사람 선택기 숨김·대화 전체 삭제 차단
+- `tests/integration/village-live-contract.test.mjs` 가 **화면이 만든 payload ↔ 꼬미 `authorize()`** 를 대조(K02-13~16)
 
 ### 3. Pages RC 테스트 경로
 
@@ -179,12 +181,13 @@ PC 1920×993 · 모바일 390×844 — 콘솔 에러 0, 가로 넘침 0px.
 ### 검증 수치 (2026-12-02)
 
 ```
-node integration/scripts/run-tests.mjs --all                 # 80 files, exit 0
-node integration/live-readiness/scripts/check-privacy.mjs    # 112 files, 0 violations
-node integration/live-readiness/scripts/build-rules-proposal.mjs --check          # IN SYNC
-node integration/live-readiness/scripts/build-rules-proposal.mjs --write-scope --check  # IN SYNC
-node tests/integration/village-live-contract.test.mjs        # 12/12
-node tests/live-readiness/messages-write-scope.test.mjs      # 14/14
+node integration/scripts/run-tests.mjs --all                 # 84 files, exit 0
+node integration/live-readiness/scripts/check-privacy.mjs    # 0 violations
+node integration/message-security/scripts/check-privacy.mjs  # 0 violations
+node integration/message-security/scripts/build-rules-final.mjs --check  # 생성기와 일치
+node integration/live-readiness/scripts/build-rules-proposal.mjs --check # IN SYNC
+node tests/integration/village-live-contract.test.mjs        # 16/16
+node tests/message-security/*.test.mjs                       # 54 그룹
 ```
 
 브라우저(Playwright, 게이트 세션 stub + `/messages` 모의 + `authorUid` 있는 세션):

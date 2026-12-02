@@ -26,6 +26,7 @@ import {
 } from '../../js/village-final.src.js';
 import { validateMessage, canTransition } from '../../integration/live-readiness/contract.mjs';
 import { createLiveChatBridge } from '../../integration/live-readiness/chat-bridge-live.mjs';
+import { authorize } from '../../integration/message-security/rules-final.mjs';
 import { resolveTarget } from '../../js/village-final.src.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -206,6 +207,57 @@ test('K02-12 직원 답장(워커)은 authorUid 없이 계약만 지킨다', () 
   assert.equal(reply.message.status, 'sent');
   assert.equal('authorUid' in reply.message, false, '서비스 계정 워커 경로는 브라우저 UID 가 없다');
   assert.deepEqual(validateMessage(reply.message, { now: clock() }).errors, []);
+});
+
+/* ---------------- 6. 꼬미 FINAL-K02 단일 규칙안과의 합치 ---------------- */
+const EMAILS = ['<ALLOWED_EMAIL_1>', '<ALLOWED_EMAIL_2>', '<ALLOWED_EMAIL_3>'];
+const OTHER_UID = 'uid-owner-0002';
+const AUTH = { email: EMAILS[0], emailVerified: true, uid: OWNER_UID };
+const OTHER_AUTH = { email: EMAILS[1], emailVerified: true, uid: OTHER_UID };
+
+const legacyBoss = {
+  sender: '대표님', senderId: 'boss', target: '@꼬미', mentions: ['@꼬미'],
+  text: '@꼬미 지난주 정리', createdAt: clock(), status: 'error', errorReason: '일시 오류', room: 'pickle-office', v: 1
+};
+const legacyAgentReply = {
+  sender: '꼬미', senderId: 'kkoomi', target: '', mentions: [], text: '완료했습니다',
+  createdAt: clock(), status: 'sent', replyTo: 'x', room: 'pickle-office', v: 1
+};
+
+test('K02-13 화면이 만든 지시는 꼬미 통합 규칙(create)을 그대로 통과한다', () => {
+  const built = buildLiveDirective({ sender: ownerSender, target: target(), text: '마감 정리', authorUid: OWNER_UID, clock });
+  assert.equal(built.ok, true);
+  const decision = authorize({ op: 'create', auth: AUTH, existing: null, patch: built.message, emails: EMAILS });
+  assert.equal(decision.ok, true, JSON.stringify(decision));
+  assert.equal(decision.via, 'create');
+});
+
+test('K02-14 규칙과 화면이 같은 세 가지를 요구한다 (boss·대표님·authorUid)', () => {
+  const ok = buildLiveDirective({ sender: ownerSender, target: target(), text: '지시', authorUid: OWNER_UID, clock }).message;
+  assert.equal(authorize({ op: 'create', auth: AUTH, patch: { ...ok, senderId: 'kkoomi', sender: '꼬미' }, emails: EMAILS }).reason, 'SENDER_NOT_BOSS');
+  assert.equal(authorize({ op: 'create', auth: AUTH, patch: { ...ok, authorUid: OTHER_UID }, emails: EMAILS }).reason, 'AUTHOR_UID_MISMATCH');
+  const noUid = { ...ok }; delete noUid.authorUid;
+  assert.equal(authorize({ op: 'create', auth: AUTH, patch: noUid, emails: EMAILS }).reason, 'AUTHOR_UID_REQUIRED');
+  assert.equal(authorize({ op: 'create', auth: { ...AUTH, email: '<NOT_ALLOWED_EMAIL>' }, patch: ok, emails: EMAILS }).reason, 'NOT_ALLOWED_ACCOUNT');
+});
+
+test('K02-15 레거시 정책 — 대표님 글은 업무 상태를 계속 다룰 수 있고, 직원 답장은 보호된다', () => {
+  // 다른 허용 계정이 레거시 대표님 글의 상태만 바꾸는 것(대시보드 재시도·회신 반영)은 통과
+  const retry = authorize({ op: 'patch', auth: OTHER_AUTH, existing: legacyBoss, patch: { status: 'pending', retryCount: 1, retriedAt: clock(), errorReason: '' }, emails: EMAILS });
+  assert.equal(retry.ok, true, JSON.stringify(retry));
+  // 레거시 대표님 글의 본문 수정도 레거시 정책(브라우저 대표님 글)으로 허용
+  assert.equal(authorize({ op: 'patch', auth: OTHER_AUTH, existing: legacyBoss, patch: { text: '@꼬미 다시 정리' }, emails: EMAILS }).ok, true);
+  // 레거시 직원 답장은 본문·삭제 불가, 상태만 가능
+  assert.equal(authorize({ op: 'delete', auth: AUTH, existing: legacyAgentReply, emails: EMAILS }).reason, 'LEGACY_AGENT_MESSAGE');
+  assert.equal(authorize({ op: 'patch', auth: AUTH, existing: legacyAgentReply, patch: { text: '바꿔치기' }, emails: EMAILS }).reason, 'LEGACY_AGENT_MESSAGE');
+});
+
+test('K02-16 새 글은 작성자만 고치고, 상태 필드는 허용 계정이 함께 다룬다', () => {
+  const created = buildLiveDirective({ sender: ownerSender, target: target(), text: '지시', authorUid: OWNER_UID, clock }).message;
+  assert.equal(authorize({ op: 'delete', auth: OTHER_AUTH, existing: created, emails: EMAILS }).reason, 'NOT_AUTHOR');
+  assert.equal(authorize({ op: 'patch', auth: OTHER_AUTH, existing: created, patch: { text: '본문 변조' }, emails: EMAILS }).reason, 'NOT_AUTHOR');
+  assert.equal(authorize({ op: 'patch', auth: OTHER_AUTH, existing: created, patch: { status: 'received', assignedTo: 'kkoomi' }, emails: EMAILS }).ok, true);
+  assert.equal(authorize({ op: 'clearAll', auth: AUTH, emails: EMAILS }).reason, 'ROOM_CLEAR_DISABLED');
 });
 
 /* ---------------- 스텁 ---------------- */
