@@ -25,12 +25,13 @@ function check(name, ok, detail) {
 const dock = html.match(/const DOCK = \[([\s\S]*?)\n\];/);
 check('DOCK 배열이 있다', Boolean(dock));
 const dockIds = [...dock[1].matchAll(/\{ id: '([a-z]+)'/g)].map(m => m[1]);
-check('독은 3개', dockIds.length === 3, dockIds.join(','));
-check('독 = CEO 브리핑 · AI 직원 관리 · Life Planner',
-  JSON.stringify(dockIds) === JSON.stringify(['brief', 'staff', 'life']), dockIds.join(','));
+// VILLAGE-V1.1-P — 하단 고정 메뉴는 4개(CEO 브리핑 / AI 직원 관리 / SNS 현황 / Life Planner).
+check('독은 4개', dockIds.length === 4, dockIds.join(','));
+check('독 = CEO 브리핑 · AI 직원 관리 · SNS 현황 · Life Planner',
+  JSON.stringify(dockIds) === JSON.stringify(['brief', 'staff', 'sns', 'life']), dockIds.join(','));
 check('독에 알림·일정·기존 대시보드가 남아 있지 않다',
   !dockIds.some(id => ['bell', 'cal', 'dashboard', 'log', 'achieve', 'cmd'].includes(id)));
-check('모바일 독 3열 그리드', html.includes('grid-template-columns:repeat(3,minmax(0,1fr))'));
+check('모바일 독 4열 그리드 — 한 줄', html.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
 
 /* 2. 상단 보조 메뉴 = 2개 */
 check('상단 보조 메뉴 2개', (html.match(/class="subbtn[^"]*"/g) || []).length === 2);
@@ -70,12 +71,14 @@ for (const sec of ['핵심 업무 TOP 3', '업무 보고', '오늘 일정 · 마
 check('브리핑 본문에 제목 반복 없음', !html.includes('<h2>CEO 브리핑</h2>'));
 
 /* 7. AI 직원 관리 */
-for (const sec of ['업무 지시 대상', '직원별 업무 현황', '직원별 업무 보고 · 결과', '토큰 사용량 · 병목', '업무 인계 · 승인 현황', '활동 기록']) {
+for (const sec of ['직원 선택', '직원별 업무 현황', '직원별 업무 보고 · 결과', '토큰 사용량 · 병목', '업무 인계 · 승인 현황', '활동 기록']) {
   check(`직원 관리 섹션 "${sec}"`, html.includes(sec));
 }
-check('대상 선택(전체/부서/개인)', html.includes("chip('all', '전체 직원')") && html.includes("dept:' + d") && html.includes("'person'"));
-check('업무 지시 입력창 하나', (html.match(/id="sbInput"/g) || []).length === 1);
-check('직원 프로필에서 업무 지시 연결', html.includes("openStaffBoard({ target: staffId, focus: true })"));
+// VILLAGE-V1.1-P — 직원 현황은 '전체 직원 / 직원 이름'만 고른다(부서 버튼 제거). 입력창은 이 탭에 없다.
+check('대상 선택(전체/직원)', html.includes("chip('all', '전체 직원')") && html.includes("'person'") && !html.includes("dept:' + d"));
+check('업무 지시 입력창 없음(중복 제거)', (html.match(/id="sbInput"/g) || []).length === 0);
+check('직원 현황 → 명시적 업무지시 버튼만 실시간 지시로 이동', html.includes('data-sb-direct') && html.includes("CustomEvent('pav:staff-board', { detail: { open: true, target: SB.target } })"));
+check('직원 프로필에서 바로 지시(탭 이동 없음)', html.includes('mountStaffDirective') && html.includes('api.sendTo(staffId'));
 
 /* 8. Life Planner 통합 (기존 탭 유지) */
 const plTabs = [...(html.match(/const PL_TABS = \[([\s\S]*?)\n\];/) || [, ''])[1].matchAll(/id: '([a-z]+)'/g)].map(m => m[1]);

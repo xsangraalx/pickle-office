@@ -159,7 +159,8 @@ test('BD-08 실적은 데이터 스냅샷의 지표만 쓰고 출처를 남긴�
 });
 
 test('BD-09 지시 대상은 상주 실행 직원의 부서에서만 나온다', () => {
-  assert.deepEqual(directiveTargetOf('hq').departments.sort(), ['경영총괄실', '전략기획실'].sort());
+  // VILLAGE-V1.1-P — hq 상주 실행 직원은 곰뎅(경영총괄실)과 뭉치(운영지원실). 채티는 미연결.
+  assert.deepEqual(directiveTargetOf('hq').departments.sort(), ['경영총괄실', '운영지원실'].sort());
   assert.equal(directiveTargetOf('automation').kind, 'department');
   assert.equal(directiveTargetOf('investment').kind, 'none');
   assert.equal(directiveTargetOf('investment').reason, 'NO_EXECUTABLE_STAFF', '버핏은 예약 직원');

@@ -73,7 +73,7 @@ test('보낸 뒤에도 최신으로 이동한다', () => {
 });
 test('업무지시 입력창은 하단 고정', () => {
   assert.ok(css.includes('.vd-compose{display:flex;gap:5px;flex:none;align-items:flex-end;position:sticky;bottom:0'));
-  assert.ok(html.indexOf('data-vd="input"') === -1); // 입력창은 번들(src)이 만든다
+  assert.ok(html.indexOf('<textarea data-vd="input"') === -1); // 입력창은 번들(src)이 만든다
   assert.ok(/<\/div>\s*<p class="vd-note"/.test(src)); // compose 다음에 안내문 — compose 가 마지막 컨트롤
 });
 

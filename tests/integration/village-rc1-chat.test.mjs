@@ -38,15 +38,21 @@ test('RC1-01 개별 직원 지시 — @꼬미 한 명', () => {
 test('RC1-02 복수 직원 지시 — 고른 직원 모두 멘션', () => {
   const out = resolveTarget({ type: 'staff', ids: ['kkoomi', 'gomdeng', 'chati'] });
   assert.equal(out.kind, 'staff');
-  assert.deepEqual(out.mentions, ['@꼬미', '@곰뎅', '@채티']);
-  assert.equal(out.label, '꼬미 · 곰뎅 · 채티');
-  assert.deepEqual(out.target.staffIds.sort(), ['chatty', 'gomdeng', 'kkomi'].sort());
+  // VILLAGE-V1.1-P — 채티는 실행 채널 미연결이라 대상이 아니다(뭉치가 정식 대상).
+  assert.deepEqual(out.mentions, ['@꼬미', '@곰뎅']);
+  assert.equal(out.label, '꼬미 · 곰뎅');
+  assert.match(String(out.note), /채티/);
+  assert.deepEqual(out.target.staffIds.sort(), ['gomdeng', 'kkomi'].sort());
 });
 
 test('RC1-03 복수 선택에 실행 권한 없는 직원은 빼고 알린다', () => {
+  // VILLAGE-V1.1-P — 뭉치는 정식 대상으로 연결되었고, 채티가 제외 대상이 되었다.
   const out = resolveTarget({ type: 'staff', ids: ['kkoomi', 'mungchi'] });
-  assert.deepEqual(out.mentions, ['@꼬미']);
-  assert.match(String(out.note), /뭉치/);
+  assert.deepEqual(out.mentions, ['@꼬미', '@뭉치']);
+  assert.equal(out.note, null);
+  const withChati = resolveTarget({ type: 'staff', ids: ['kkoomi', 'chati'] });
+  assert.deepEqual(withChati.mentions, ['@꼬미']);
+  assert.match(String(withChati.note), /채티/);
   const none = resolveTarget({ type: 'staff', ids: ['buffett'] });
   assert.equal(none.kind, 'none');
   assert.match(String(none.note), /업무 실행 권한/);
@@ -59,7 +65,8 @@ test('RC1-04 부서·전체·건물 지시', () => {
   assert.deepEqual(resolveTarget({ type: 'all' }).mentions, ['@전체']);
   const hq = resolveTarget({ type: 'building', id: 'hq' });
   assert.equal(hq.kind, 'building');
-  assert.deepEqual(hq.mentions.sort(), ['@곰뎅', '@채티'].sort());
+  // VILLAGE-V1.1-P — hq 지시 대상은 곰뎅(경영총괄실) · 뭉치(운영지원실).
+  assert.deepEqual(hq.mentions.sort(), ['@곰뎅', '@뭉치'].sort());
   const cafe = resolveTarget({ type: 'building', id: 'cafe' });
   assert.equal(cafe.kind, 'none');
 });
@@ -187,12 +194,14 @@ test('RC1-14 방은 복수 대상·첨부를 기존 방에 그대로 쓴다', as
   assert.equal(post.body.status, 'pending');
   assert.equal(post.body.authorUid, 'uid-owner-0001', 'FINAL-K02 — 브라우저 작성은 로그인 계정 UID 를 남긴다');
   assert.equal(post.body.attachments.length, 1);
-  assert.equal(room.state.targetSpec.type, 'staff');
+  // VILLAGE-V1.1-P — 보낸 뒤 대상은 비워진다(다음 지시는 다시 대상을 정해야 한다).
+  assert.equal(room.state.targetSpec, null);
 });
 
 test('RC1-15 소유자 아님으로 확인되면 전송을 거부한다', async () => {
   const { win, calls } = fakeWindow({ ownerConfigured: true, ownerAllowed: false, withFetch: true });
   const room = createRealtimeDirectiveRoom({ win, doc: fakeDoc(), clock });
+  room.setTarget({ type: 'staff', ids: ['kkoomi'] });
   const out = await room.send('보내지면 안 되는 지시');
   assert.equal(out.ok, false);
   assert.equal(out.reason, 'SENDER_NOT_IDENTIFIED');

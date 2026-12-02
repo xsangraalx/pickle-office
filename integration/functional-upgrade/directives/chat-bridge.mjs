@@ -15,6 +15,7 @@
 
 import { toSceneStaffId, toContractStaffId } from '../../../contracts/shared-contract.mjs';
 import { staffMapping, STAFF_MAP } from '../../contract/mapping.mjs';
+import { isDirectiveConnected } from '../../contract/staff-links.mjs';
 import { createDirectiveBridge, DIRECTIVE_SCOPE } from './directive-bridge.mjs';
 import { directiveTargetOf } from '../catalog/buildings.mjs';
 
@@ -67,7 +68,7 @@ export function mentionsForTarget(target) {
   const staffIds = (target.staffIds && target.staffIds.length > 0)
     ? target.staffIds
     : STAFF_MAP
-      .filter(entry => entry.kind === 'staff' && (target.departments ?? []).includes(entry.department))
+      .filter(entry => isDirectiveConnected(entry.contractId) && (target.departments ?? []).includes(entry.department))
       .map(entry => entry.contractId);
   const names = staffIds
     .map(staffId => chatStaffOf(staffId)?.mention ?? null)
@@ -89,7 +90,10 @@ export function forBuilding(buildingId, { departmentRouting = null } = {}) {
 export function forCharacter(staffId) {
   const staff = staffMapping(staffId);
   if (!staff) return { scope: DIRECTIVE_SCOPE.STAFF, staffId: null, target: { kind: 'none', reason: 'UNKNOWN_STAFF' }, mentions: [] };
-  if (staff.kind !== 'staff') {
+  /* VILLAGE-V1.1-P — 뭉치(운영지원실)를 정식 지시 대상으로 연결한다.
+     계약의 staffKind(scene_only)는 Office 업무 스토어 기준이라 그대로 두고,
+     채팅 지시 연결은 `staff-links.mjs` 한 표로 판단한다(채티·버핏은 연결 안 됨). */
+  if (!isDirectiveConnected(staff.contractId)) {
     return {
       scope: DIRECTIVE_SCOPE.STAFF,
       staffId: staff.contractId,

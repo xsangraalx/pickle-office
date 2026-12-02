@@ -21,8 +21,10 @@ test('DR-01 건물 → 부서 자동 선택 (상주 실행 직원의 부서)', (
   const bridge = createDirectiveBridge({ office: office(), clock });
   const hq = bridge.resolve({ scope: DIRECTIVE_SCOPE.BUILDING, id: 'hq' });
   assert.equal(hq.kind, 'department');
-  assert.deepEqual(hq.departments.sort(), ['경영총괄실', '전략기획실'].sort());
-  assert.deepEqual(hq.staffIds.sort(), ['chatty', 'gomdeng'].sort());
+  // VILLAGE-V1.1-P — 지시 대상 부서에는 운영지원실(뭉치)이 포함되지만,
+  // Office 업무 스토어의 배정 가능 직원은 계약 그대로 곰뎅뿐이다(뭉치는 scene_only).
+  assert.deepEqual(hq.departments.sort(), ['경영총괄실', '운영지원실'].sort());
+  assert.deepEqual(hq.staffIds.sort(), ['gomdeng']);
   const automation = bridge.resolve({ scope: DIRECTIVE_SCOPE.BUILDING, id: 'automation' });
   assert.deepEqual(automation.staffIds, ['kkomi']);
   assert.equal(bridge.resolve({ scope: DIRECTIVE_SCOPE.BUILDING, id: 'life' }).kind, 'none', '3D ID life 도 흡수');
@@ -57,10 +59,11 @@ test('DR-04 지시는 기존 업무 스토어에 실제로 만들어지고 execu
   const result = bridge.submit({ scope: DIRECTIVE_SCOPE.BUILDING, id: 'hq', title: '예시 — 주간 보고 정리', description: '패널에서 보낸 지시' });
   assert.equal(result.status, DIRECTIVE_RESULT.CREATED);
   assert.equal(result.executed, true);
-  assert.equal(result.created.length, 2);
+  // VILLAGE-V1.1-P — hq 의 Office 배정 가능 직원은 곰뎅 한 명(채티 미연결 · 뭉치 scene_only).
+  assert.equal(result.created.length, 1);
   const tasks = stores.taskStore.list();
-  assert.equal(tasks.length, 2);
-  assert.deepEqual(tasks.map(task => task.assigneeId).sort(), ['chatty', 'gomdeng'].sort());
+  assert.equal(tasks.length, 1);
+  assert.deepEqual(tasks.map(task => task.assigneeId).sort(), ['gomdeng']);
   assert.equal(tasks[0].status, 'pending');
   assert.equal(tasks[0].title, '예시 — 주간 보고 정리');
   assert.equal(bridge.events().length, 1);

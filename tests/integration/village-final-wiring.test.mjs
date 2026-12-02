@@ -42,7 +42,9 @@ check('chat-bridge 발신자 규칙 사용', src.includes('resolveSender') && sr
 check('말하는 사람 선택 UI 없음', !/name=["']speaker|data-vd=["']speaker["']|id=["']speaker/.test(html + src));
 check('직접 sender 를 고르는 select 없음', !/<select[^>]*speaker/i.test(html));
 check('실시간 지시 탭이 AI 직원 관리 안에 있다', /id="staffBoard"[\s\S]{0,1200}data-sbtab="chat"/.test(html));
-check('기존 업무 지시 입력창은 그대로 하나', (html.match(/id="sbInput"/g) || []).length === 1);
+// VILLAGE-V1.1-P — 직원 현황의 중복 입력창(id="sbInput")은 없앴다. 입력은 실시간 지시·직원 프로필 두 곳뿐.
+check('직원 현황 중복 입력창 제거', (html.match(/id="sbInput"/g) || []).length === 0);
+check('직원 프로필 안에 직접 지시 입력창', html.includes('data-pm="text"') && html.includes('window.PAV_FINAL'));
 check('대화 전체 삭제 버튼은 화면·번들에서 제거됨(FINAL-K02)', !src.includes('data-vd="delete-all"') && !bundle.includes('delete-all') && src.includes("if (!settingsOpen)"));
 check('clearAll 은 규칙과 같이 전체 삭제를 거부한다', /function clearAll\(\)\s*\{[\s\S]{0,400}ROOM_CLEAR_DISABLED/.test(src) && bundle.includes('ROOM_CLEAR_DISABLED'));
 check('로그인 계정 정보는 설정 안쪽', src.includes('emailHashPrefix'));
@@ -59,7 +61,7 @@ check('매매 기능 없음 문구', src.includes('매매 기능 없음'));
 
 /* 6. 기존 3메뉴·2보조 유지 */
 const dockBlock = (html.match(/const DOCK = \[([\s\S]*?)\n\];/) || [, ''])[1];
-check('독 3개 유지', [...dockBlock.matchAll(/\{ id: '([a-z]+)'/g)].map(m => m[1]).join(',') === 'brief,staff,life');
+check('독 4개 — SNS 현황 추가', [...dockBlock.matchAll(/\{ id: '([a-z]+)'/g)].map(m => m[1]).join(',') === 'brief,staff,sns,life');
 check('상단 보조 2개 유지', (html.match(/class="subbtn[^"]*"/g) || []).length === 2);
 check('Life Planner 4탭 유지', ['mandalart', 'life', 'bucket', 'growth'].every(id => html.includes(`id: '${id}'`)));
 

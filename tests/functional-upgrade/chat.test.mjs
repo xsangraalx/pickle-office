@@ -64,7 +64,8 @@ test('CH-03 캐릭터 클릭 → 직원 자동 선택', () => {
 test('CH-04 건물 진입 → 부서 자동 선택과 멘션', () => {
   const hq = forBuilding('hq');
   assert.equal(hq.target.kind, 'department');
-  assert.deepEqual(hq.mentions.sort(), ['@곰뎅', '@채티'].sort());
+  // VILLAGE-V1.1-P — 채티 대신 뭉치가 지시 대상이다.
+  assert.deepEqual(hq.mentions.sort(), ['@곰뎅', '@뭉치'].sort());
   const automation = forBuilding('automation');
   assert.deepEqual(automation.mentions, ['@꼬미']);
   const cafe = forBuilding('cafe');

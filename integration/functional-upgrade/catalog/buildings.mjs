@@ -11,6 +11,7 @@
  */
 
 import { BUILDING_MAP, STAFF_MAP } from '../../contract/mapping.mjs';
+import { isDirectiveConnected } from '../../contract/staff-links.mjs';
 import { buildingPerformanceLink } from '../../../contracts/shared-contract.mjs';
 
 /** 데이터 브리지의 건물별 모듈(그대로 복사 — 새 매핑을 만들지 않습니다). */
@@ -59,7 +60,8 @@ export function homeStaffOf(buildingId) {
     role: entry.role,
     department: entry.department,
     kind: entry.kind,
-    executable: entry.kind === 'staff'
+    executable: isDirectiveConnected(entry.contractId),
+    connected: isDirectiveConnected(entry.contractId)
   }));
 }
 
