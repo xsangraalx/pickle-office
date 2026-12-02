@@ -273,6 +273,95 @@
   /* 마운트가 늦는 경우를 대비해 한 번 더 */
   setTimeout(function () { if (chatRoot()) ensure(); }, 1500);
 
+  /* ---------- 5) 검증 하네스 (?copytest=1) ----------
+     실제 포인터 이벤트로 길게 누르기·이동 취소·복사 버튼을 확인하고 결과를 화면에 남긴다.
+     이 플래그가 없으면 실행되지 않는다. */
+  function selfTest() {
+    var log = null, tries = 0;
+    var timer = setInterval(function () {
+      tries += 1;
+      if (!log) log = document.querySelector('#sbChat [data-vd="log"]');
+      if (!log && tries < 40) return;
+      clearInterval(timer);
+      if (!log) { done({ ok: false, reason: 'no-log' }); return; }
+      run();
+    }, 500);
+
+    function done(result) {
+      window.PAV_CHAT_COPY.lastResult = result;
+      var pre = document.getElementById('copytest-out');
+      if (!pre) { pre = document.createElement('pre'); pre.id = 'copytest-out'; pre.style.cssText = 'position:fixed;left:8px;top:70px;z-index:99;max-width:560px;white-space:pre-wrap;background:#fff;border:1px solid #ddd;padding:8px;font:11px/1.4 monospace'; document.body.appendChild(pre); }
+      pre.textContent = 'CHAT COPY SELF-TEST\n' + JSON.stringify(result, null, 1);
+    }
+
+    function run() {
+      var out = {};
+      var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+      var mk = function (mine, who, time, body, att) {
+        var d = document.createElement('div');
+        d.className = 'vd-msg' + (mine ? ' is-mine' : '');
+        d.setAttribute('data-copytest', '1');
+        d.innerHTML = '<div class="vd-bubble"><div class="vd-meta"><b>' + who + '</b><span>' + time + '</span></div><div class="vd-text">' + body + '</div>' + (att || '') + '</div>';
+        return d;
+      };
+      var pe = function (type, x, y) {
+        return new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', clientX: x, clientY: y, button: 0 });
+      };
+      log.querySelectorAll('[data-copytest="1"]').forEach(function (n) { n.remove(); });
+      var a = mk(true, '대표님', '14:03', '첫 줄입니다<br>둘째 줄 링크 https://example.com/a <br>마지막 줄');
+      var b = mk(false, '곰뎅', '14:05', '네, 확인했습니다.<br>오늘 오후에 정리해서 올리겠습니다.', '<div class="vd-atts-in"><a class="vd-att-file" href="data:text/plain;base64,AA==" download="보고서.txt"><b>보고서.txt</b><span>1.2KB · 내려받기</span></a></div>');
+      log.appendChild(a); log.appendChild(b);
+      decorate();
+      out.buttons = log.querySelectorAll('.vd-copy').length;
+      var target = log.querySelectorAll('[data-copytest="1"]')[1];
+      var bubble = target.querySelector('.vd-bubble');
+      var r = bubble.getBoundingClientRect();
+      var cx = r.left + 20, cy = r.top + 14;
+      bubble.dispatchEvent(pe('pointerdown', cx, cy));
+      out.pressingClass = bubble.classList.contains('is-pressing');
+      sleep(650).then(function () {
+        bubble.dispatchEvent(pe('pointerup', cx, cy));
+        return sleep(120);
+      }).then(function () {
+        out.longPressText = window.PAV_CHAT_COPY.last();
+        out.longPress = out.longPressText.indexOf('곰뎅 14:05') === 0 &&
+          out.longPressText.indexOf('네, 확인했습니다.\n오늘 오후에 정리해서 올리겠습니다.') > -1 &&
+          out.longPressText.indexOf('첨부: 보고서.txt') > -1 && out.longPressText.indexOf('회신') === -1;
+        var toastEl = document.getElementById('toast');
+        out.toast = toastEl ? toastEl.textContent : null;
+        /* 이동하면 취소 */
+        var before = window.PAV_CHAT_COPY.last();
+        var aBubble = log.querySelector('[data-copytest="1"] .vd-bubble');
+        var r2 = aBubble.getBoundingClientRect();
+        aBubble.dispatchEvent(pe('pointerdown', r2.left + 20, r2.top + 14));
+        aBubble.dispatchEvent(pe('pointermove', r2.left + 20, r2.top + 70));
+        return sleep(650).then(function () {
+          aBubble.dispatchEvent(pe('pointerup', r2.left + 20, r2.top + 70));
+          out.scrollCancel = window.PAV_CHAT_COPY.last() === before;
+          /* PC 버튼 클릭 */
+          var btn = target.querySelector('.vd-copy');
+          btn.click();
+          return sleep(150);
+        });
+      }).then(function () {
+        out.buttonClickText = window.PAV_CHAT_COPY.last();
+        out.buttonClick = out.buttonClickText.indexOf('곰뎅 14:05') === 0;
+        out.lineBreaks = window.PAV_CHAT_COPY.textOf(log.querySelector('[data-copytest="1"] .vd-bubble')).split('\n').length;
+        out.linkKept = out.buttonClickText.indexOf('https://example.com/a') > -1;
+        out.copyButtonsInMeta = !!log.querySelector('.vd-meta .vd-copy');
+        out.ok = out.buttons === 2 && out.longPress && out.scrollCancel && out.buttonClick;
+        log.querySelectorAll('[data-copytest="1"]').forEach(function (n) { n.remove(); });
+        done(out);
+      }).catch(function (error) { done({ ok: false, reason: String(error && error.stack || error) }); });
+    }
+  }
+  try {
+    if (new URLSearchParams(location.search).get('copytest') === '1') {
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(selfTest, 800); }, { once: true });
+      if (document.readyState !== 'loading') setTimeout(selfTest, 800);
+    }
+  } catch (error) { /* 주소를 못 읽으면 하네스를 돌리지 않는다 */ }
+
   /* 검증용 — 마지막으로 클립보드에 넘긴 전문과 추출 함수 */
   window.PAV_CHAT_COPY = {
     pressMs: LONG_PRESS_MS,
