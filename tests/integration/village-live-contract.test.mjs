@@ -241,23 +241,39 @@ test('K02-14 규칙과 화면이 같은 세 가지를 요구한다 (boss·대표
   assert.equal(authorize({ op: 'create', auth: { ...AUTH, email: '<NOT_ALLOWED_EMAIL>' }, patch: ok, emails: EMAILS }).reason, 'NOT_ALLOWED_ACCOUNT');
 });
 
-test('K02-15 레거시 정책 — 대표님 글은 업무 상태를 계속 다룰 수 있고, 직원 답장은 보호된다', () => {
-  // 다른 허용 계정이 레거시 대표님 글의 상태만 바꾸는 것(대시보드 재시도·회신 반영)은 통과
+test('K02-15 레거시(read_only) — 재시도만 열리고 본문·삭제는 아무도 못 바꾼다', () => {
+  // 다른 허용 계정이 레거시 대표님 글을 재시도(error → pending + 부속 3필드)하는 것은 통과
   const retry = authorize({ op: 'patch', auth: OTHER_AUTH, existing: legacyBoss, patch: { status: 'pending', retryCount: 1, retriedAt: clock(), errorReason: '' }, emails: EMAILS });
   assert.equal(retry.ok, true, JSON.stringify(retry));
-  // 레거시 대표님 글의 본문 수정도 레거시 정책(브라우저 대표님 글)으로 허용
-  assert.equal(authorize({ op: 'patch', auth: OTHER_AUTH, existing: legacyBoss, patch: { text: '@꼬미 다시 정리' }, emails: EMAILS }).ok, true);
-  // 레거시 직원 답장은 본문·삭제 불가, 상태만 가능
-  assert.equal(authorize({ op: 'delete', auth: AUTH, existing: legacyAgentReply, emails: EMAILS }).reason, 'LEGACY_AGENT_MESSAGE');
-  assert.equal(authorize({ op: 'patch', auth: AUTH, existing: legacyAgentReply, patch: { text: '바꿔치기' }, emails: EMAILS }).reason, 'LEGACY_AGENT_MESSAGE');
+  // R1 확정: 레거시는 read_only — 본문 수정도, 개별 삭제도 거부
+  assert.equal(authorize({ op: 'patch', auth: OTHER_AUTH, existing: legacyBoss, patch: { text: '@꼬미 다시 정리' }, emails: EMAILS }).reason, 'LEGACY_READ_ONLY');
+  assert.equal(authorize({ op: 'delete', auth: AUTH, existing: legacyBoss, emails: EMAILS }).reason, 'LEGACY_READ_ONLY');
+  // 레거시 직원 답장(sent)은 끝난 기록이라 삭제·본문 수정 자체가 안전 상태가 아니다
+  assert.equal(authorize({ op: 'delete', auth: AUTH, existing: legacyAgentReply, emails: EMAILS }).reason, 'DELETE_NOT_SAFE_STATE');
+  assert.equal(authorize({ op: 'patch', auth: AUTH, existing: legacyAgentReply, patch: { text: '바꿔치기' }, emails: EMAILS }).reason, 'NOT_SAFE_STATE');
 });
 
-test('K02-16 새 글은 작성자만 고치고, 상태 필드는 허용 계정이 함께 다룬다', () => {
+test('K02-16 새 글은 작성자만 고치고, 실행 상태·배정은 워커 전용이다', () => {
   const created = buildLiveDirective({ sender: ownerSender, target: target(), text: '지시', authorUid: OWNER_UID, clock }).message;
   assert.equal(authorize({ op: 'delete', auth: OTHER_AUTH, existing: created, emails: EMAILS }).reason, 'NOT_AUTHOR');
   assert.equal(authorize({ op: 'patch', auth: OTHER_AUTH, existing: created, patch: { text: '본문 변조' }, emails: EMAILS }).reason, 'NOT_AUTHOR');
-  assert.equal(authorize({ op: 'patch', auth: OTHER_AUTH, existing: created, patch: { status: 'received', assignedTo: 'kkoomi' }, emails: EMAILS }).ok, true);
+  // R1 확정: 브라우저는 재시도(error → pending)만. 실행 상태·배정·완료는 거부
+  assert.equal(authorize({ op: 'patch', auth: AUTH, existing: created, patch: { status: 'received' }, emails: EMAILS }).reason, 'STATUS_WRITE_IS_RETRY_ONLY');
+  assert.equal(authorize({ op: 'patch', auth: AUTH, existing: { ...created, status: 'error' }, patch: { assignedTo: 'kkoomi' }, emails: EMAILS }).reason, 'WORKER_ONLY_FIELD');
+  assert.equal(authorize({ op: 'patch', auth: AUTH, existing: created, patch: { completedAtISO: clock() }, emails: EMAILS }).reason, 'WORKER_ONLY_FIELD');
   assert.equal(authorize({ op: 'clearAll', auth: AUTH, emails: EMAILS }).reason, 'ROOM_CLEAR_DISABLED');
+});
+
+test('K02-17 개별 삭제는 작성자 + 미선점 pending/error 에서만 (R2 CLOSE)', () => {
+  const created = buildLiveDirective({ sender: ownerSender, target: target(), text: '지시', authorUid: OWNER_UID, clock }).message;
+  const own = (patch) => authorize({ op: 'delete', auth: AUTH, existing: { ...created, ...patch }, emails: EMAILS });
+  assert.equal(own({ status: 'pending' }).ok, true, JSON.stringify(own({ status: 'pending' })));
+  assert.equal(own({ status: 'error' }).ok, true);
+  assert.equal(own({ status: 'pending', assignedTo: 'kkoomi' }).reason, 'DELETE_NOT_SAFE_STATE');
+  assert.equal(own({ status: 'received' }).reason, 'DELETE_NOT_SAFE_STATE');
+  assert.equal(own({ status: 'working' }).reason, 'DELETE_NOT_SAFE_STATE');
+  assert.equal(own({ status: 'done' }).reason, 'DELETE_NOT_SAFE_STATE');
+  assert.equal(own({ status: 'answered' }).reason, 'DELETE_NOT_SAFE_STATE');
 });
 
 /* ---------------- 스텁 ---------------- */

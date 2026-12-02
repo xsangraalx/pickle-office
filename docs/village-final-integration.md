@@ -167,11 +167,12 @@ PC 1920×993 · 모바일 390×844 — 콘솔 에러 0, 가로 넘침 0px.
 ### 2. 보안 보완 — 꼬미 `[FINAL-K02]` **단일 규칙안**을 그대로 채택
 
 - `feature/village-message-security-final` @ `50f7523` 의 새 파일만 가져옴: `integration/message-security/**`, `tests/message-security/**`(5파일 54그룹), `docs/message-security-final.md`, `docs/rtdb-rules-village-final.json`, `docs/data-connection-readiness.md`
+- **이후 R1(`71938b7`)·R2(`0fa5f40`, 최종 `1f6afd6`)로 갱신** — 아래 4절 참조.
 - 규칙안은 **하나**입니다 — `docs/rtdb-rules-village-final.json`(생성기 `integration/message-security/rules-final.mjs`). K01 필드 표를 재사용해 K02 변경분만 덮어씁니다.
 - 부모 `/messages/.write` → `false`, `$msgId` 로 이동, 업무 상태 6필드는 필드 단위로 허용 3계정. 브라우저는 `boss`+`대표님`+`authorUid=auth.uid` 만.
 - 적용 지침(통합 측): `integration/live-readiness/docs/FINAL-K02-WRITE-SCOPE.md`
 - 화면 패치(미적용, `git apply --check` 통과): `integration/message-security/patches/0002-chat-author-uid-boss-only.patch` — `authorUid` 추가·발신자 `boss` 고정·말하는 사람 선택기 숨김·대화 전체 삭제 차단
-- `tests/integration/village-live-contract.test.mjs` 가 **화면이 만든 payload ↔ 꼬미 `authorize()`** 를 대조(K02-13~16)
+- 테스트 대조는 `tests/integration/village-live-contract.test.mjs` 의 K02-13~17 이 맡습니다.
 
 ### 3. Pages RC 테스트 경로
 
@@ -199,3 +200,77 @@ UID 없는 세션은 POST 0건(전송 차단). 스크린샷 `downloads/final-p02
 - 실제 Google 로그인·규칙 v2 적용 후 왕복(승인 후).
 - `preview-rc1/` 없음 — main 에 올리는 것은 승인 후(스크립트만 준비).
 - index.html 패치 미적용(승인 후).
+
+---
+
+## FINAL-K02 R2 — R1(`71938b7`)·R2(`0fa5f40`) 반영 + Village 전체 삭제 제거 (2026-12-02)
+
+근거: 꼬미 인계(`docs/FINAL-K02-포로리-인계.md`) · 공동검증 보고서(`docs/FINAL-K02-공동검증-보고서.md`) ·
+최종 기준 **규칙 코드 `0fa5f40`(R2) · 인계 문서 `035cd4d` · 브랜치 tip `1f6afd6`**.
+
+### 1. 무엇을 덮었나 (K02 `50f7523` → R2)
+
+| 파일 | 상태 |
+| --- | --- |
+| `docs/rtdb-rules-village-final.json` | R2로 교체 — 삭제 분기 분리(`received` 제외·`assignedTo` 선점 확인), 브라우저 상태 쓰기는 재시도만 |
+| `integration/message-security/rules-final.mjs` | R2 생성기·판정기 (같은 표에서 규칙과 판정이 나옴) |
+| `integration/message-security/rule-simulator.mjs` + `tests/message-security/rule-simulator.test.mjs` | 신규 — **생성된 규칙 문자열**을 (data, newData, auth)로 평가 |
+| `tests/message-security/send-paths.test.mjs` | 신규 — RTDB `/messages` 로 쓰는 화면이 `index.html` 하나임을 고정 |
+| `tests/message-security/rules-final.test.mjs`·`security-scenarios.test.mjs` | R2 기대값(재시도 4필드·`read_only`·삭제 안전 상태)으로 갱신 |
+| `docs/message-security-final.md`·`integration/message-security/README.md`·`integration/live-readiness/README.md` | R2 기준 문서로 갱신 |
+| `docs/FINAL-K02-포로리-인계.md`·`docs/FINAL-K02-공동검증-보고서.md` | 인계 문서 원본 보관 |
+| `integration/live-readiness/docs/FINAL-K02-WRITE-SCOPE.md` | R1·R2 확정 내용으로 정정(상태 6필드 → 재시도 4필드, 레거시 `browser_boss` → `read_only`) |
+
+브랜치 병합(merge)이 아니라 **파일 내용 채택**입니다 — 두 계보가 달라 merge 하면 `village-s0.html`·`js/village-final.*` 등 이 브랜치 자산이 지워집니다.
+
+### 2. 규칙 R2 요지 (실제 규칙 문자열로 확인)
+
+```
+$msgId .write = <허용3·verified> && (
+   (!data.exists() && senderId=='boss' && sender=='대표님' && authorUid==auth.uid)   # 새 글
+|| (authorUid==auth.uid && newData.exists()  && status ∈ {pending,received,error})  # 본문 수정
+|| (authorUid==auth.uid && !newData.exists() && (status=='error' || (status=='pending' && !assignedTo)))
+                                                                                    # 삭제: 끝난 실패, 또는 아무도 안 집은 지시
+)
+status.write   = <허용3> && newData.val()=='pending' && data.val()=='error'          # 재시도 한 방향
+retryCount/retriedAt/errorReason.write = <허용3> && data.parent().child('status')=='error'
+assignedTo·completedAtISO : .write 없음 + 값 변경 validate 거부 (워커 전용)
+레거시(authorUid 없음) : 분기 없음 = read_only. 재시도(status 필드)만 열림
+```
+
+### 3. Village 전체 삭제 제거
+
+| 항목 | 이전 | 지금 |
+| --- | --- | --- |
+| 설정 패널 버튼 | `data-vd="delete-all"` 2단계 확인 버튼 | **버튼 없음** — 안내문 "대화 전체 삭제는 보안 규칙으로 막혀 있어…" |
+| `clearAll()` | `DELETE /messages.json` → R2 규칙에서 403 | **네트워크 호출 없이 `{ok:false, reason:'ROOM_CLEAR_DISABLED'}`** |
+| 번들 | `js/village-final.js` | esbuild 0.28.2(ESM·minify) 재번들 — 원본 소스로 같은 명령을 돌리면 이전 번들과 **바이트 동일**임을 먼저 확인한 뒤 교체 |
+| 회귀 검사 | — | `tests/integration/village-final-wiring.test.mjs` 40/40 (버튼 제거·`clearAll` 거부·번들 최신성) |
+
+`village.html`(운영)·`index.html` 본문·`/messages` 실데이터·RTDB 규칙은 **무수정**입니다.
+
+### 4. 검증 (2026-12-02, 이 브랜치)
+
+```
+node integration/scripts/run-tests.mjs --all                          # 86 files, exit 0
+node tests/integration/village-live-contract.test.mjs                 # 17/17 (K02-15~17 R2 기대값)
+node tests/integration/village-final-wiring.test.mjs                  # 40/40
+node integration/message-security/scripts/build-rules-final.mjs --check  # 생성기와 일치
+node integration/message-security/scripts/check-privacy.mjs           # 105 files, 0 violations
+node integration/live-readiness/scripts/check-privacy.mjs             # 110 files, 0 violations
+git apply --check integration/message-security/patches/0002-...patch  # 통과 (적용은 안 함)
+```
+
+규칙 시뮬레이터(생성된 JSON 문자열 평가) 26건: 재시도 4필드만 허용 / `pending→received`·`pending→done`·
+`working→error`·`answered→pending`·`assignedTo`·`completedAtISO` 거부 / 삭제는 본인 + 미선점 `pending`·`error` 만 /
+레거시 본문·삭제 거부·재시도 허용 / 생성은 `boss`+`대표님`+`authorUid` 만.
+
+브라우저(Playwright, 게이트 stub + `/messages` 모의): PC 1920×993 · 모바일 390×844 —
+콘솔 에러 **0**, 가로 넘침 0px, 전송 payload `authorUid`/`senderId:'boss'`/`room`/`v` 확인, UID 없는 세션 POST 0건,
+설정 패널에 삭제 버튼 없음·DELETE 요청 0건. 스크린샷 `downloads/final-p02-verify/{pc,mobile}-settings.png`.
+
+### 5. 아직 남은 것 (변경 없음)
+
+- 콘솔 규칙 게시·화면 패치 `0002` 적용·실계정 왕복 — **승인 후**(`integration/live-readiness/docs/FINAL-K02-WRITE-SCOPE.md` §4).
+- `data.parent()` 는 자체 시뮬레이터 검증까지. Firebase 공식 Emulator 확인은 게시 전 1회.
+- 원자적 선점(ETag `If-Match`)·15분 재인계는 워커 변경이라 **별도 승인**.

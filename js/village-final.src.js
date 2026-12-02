@@ -404,17 +404,13 @@ export function createRealtimeDirectiveRoom({
     }
   }
 
-  /** 대화 전체 삭제 — 사용자가 설정에서 2단계로 확인했을 때만 호출됩니다. */
+  /**
+   * 대화 전체 삭제 — FINAL-K02 보안 규칙에서 부모 `/messages` 의 쓰기를 닫아
+   * `DELETE /messages.json` 은 403 입니다. 화면에서도 버튼을 없앴고, 남은 호출이 있어도
+   * 네트워크로 나가지 않게 여기서 막습니다(전체 삭제 비활성 · 개별 글은 보존).
+   */
   async function clearAll() {
-    try {
-      await request('DELETE', CHAT_MESSAGES_PATH + '.json');
-      await request('PATCH', CHAT_META_PATH + '.json', { lastMessageAt: 0, lastSenderId: '' }).catch(() => null);
-      state.messages = [];
-      await refresh();
-      return { ok: true };
-    } catch (error) {
-      return { ok: false, reason: String(error && error.message || error) };
-    }
+    return { ok: false, reason: 'ROOM_CLEAR_DISABLED' };
   }
 
   /** 채팅을 열어 본 시각 — 배지 계산 기준. 로그아웃 시 접근제어가 `pickle.village.*` 저장소를 지웁니다. */
@@ -560,7 +556,6 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
   if (!root) return null;
   const board = doc.getElementById('staffBoard');
   let settingsOpen = false;
-  let confirmDelete = false;
   let filterOpen = false;
   let notice = '';
   let bound = false;
@@ -718,10 +713,9 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       <div class="vd-set-row"><span>발신자</span><b>${esc(mode)}</b></div>
       <div class="vd-set-row"><span>방</span><b>pickle-office · /messages</b></div>
       <div class="vd-set-row"><span>대화</span><b>${snap.messages.length}건 · 회신 대기 ${snap.counts.open}건</b></div>
-      <p class="vd-set-note">계정 정보는 Firebase 로그인 세션에서만 읽고, 이메일 원문은 화면에 쓰지 않습니다. 발신자는 세션에서만 정해지며 '말하는 사람' 선택은 없습니다. 전체 대화 삭제·계정 확인은 이 설정 안에서만 합니다.</p>
+      <p class="vd-set-note">계정 정보는 Firebase 로그인 세션에서만 읽고, 이메일 원문은 화면에 쓰지 않습니다. 발신자는 세션에서만 정해지며 '말하는 사람' 선택은 없습니다. 대화 전체 삭제는 보안 규칙(작성자 단위 권한)으로 막혀 있어 이 화면에서 지울 수 없고, 메시지는 그대로 보존됩니다.</p>
       <div class="vd-set-actions">
         <a class="vd-set-link" href="index.html">기존 대시보드에서 열기</a>
-        <button class="vd-danger" type="button" data-vd="delete-all" ${confirmDelete ? 'data-armed="1"' : ''}>${confirmDelete ? '정말 모두 삭제할까요? 한 번 더 누르세요' : '대화 전체 삭제'}</button>
       </div>`;
   }
 
@@ -836,16 +830,8 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       }
       if (event.target.closest('[data-vd-gear]')) {
         settingsOpen = !settingsOpen;
-        confirmDelete = false;
         render();
         return;
-      }
-      if (event.target.closest('[data-vd="delete-all"]')) {
-        if (!confirmDelete) { confirmDelete = true; render(); return; }
-        const out = await room.clearAll();
-        confirmDelete = false;
-        setNotice(out.ok ? '대화를 모두 지웠습니다.' : ('삭제하지 못했습니다 (' + out.reason + ')'));
-        render();
       }
     });
     root.addEventListener('keydown', (event) => {

@@ -43,7 +43,8 @@ check('말하는 사람 선택 UI 없음', !/name=["']speaker|data-vd=["']speake
 check('직접 sender 를 고르는 select 없음', !/<select[^>]*speaker/i.test(html));
 check('실시간 지시 탭이 AI 직원 관리 안에 있다', /id="staffBoard"[\s\S]{0,1200}data-sbtab="chat"/.test(html));
 check('기존 업무 지시 입력창은 그대로 하나', (html.match(/id="sbInput"/g) || []).length === 1);
-check('대화 전체 삭제는 설정 안쪽', /function renderSettings[\s\S]{0,1600}delete-all/.test(src) && src.includes("if (!settingsOpen)"));
+check('대화 전체 삭제 버튼은 화면·번들에서 제거됨(FINAL-K02)', !src.includes('data-vd="delete-all"') && !bundle.includes('delete-all') && src.includes("if (!settingsOpen)"));
+check('clearAll 은 규칙과 같이 전체 삭제를 거부한다', /function clearAll\(\)\s*\{[\s\S]{0,400}ROOM_CLEAR_DISABLED/.test(src) && bundle.includes('ROOM_CLEAR_DISABLED'));
 check('로그인 계정 정보는 설정 안쪽', src.includes('emailHashPrefix'));
 
 /* 4. 자동 선택 — 캐릭터/건물 */

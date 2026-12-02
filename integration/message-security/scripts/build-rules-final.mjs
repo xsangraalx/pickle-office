@@ -26,7 +26,7 @@ const target = path.join(repo, FINAL_RULES_PATH);
 const args = process.argv.slice(2);
 const flag = name => args.find(arg => arg.startsWith(`--${name}=`))?.split('=')[1];
 
-const legacyPolicy = flag('legacy') ?? LEGACY_POLICIES.BROWSER_BOSS;
+const legacyPolicy = flag('legacy') ?? LEGACY_POLICIES.READ_ONLY;
 const authorUidPolicy = flag('author-uid') ?? AUTHOR_UID_POLICIES.REQUIRED;
 if (!Object.values(LEGACY_POLICIES).includes(legacyPolicy)) {
   console.error(`unknown --legacy=${legacyPolicy} (${Object.values(LEGACY_POLICIES).join('|')})`);
