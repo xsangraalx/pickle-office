@@ -182,6 +182,14 @@
       decorate();
     });
     observer.observe(log, { childList: true });
+    decorate();
+  }
+  /* 지시 패널은 마운트가 늦다(포로리 모듈이 그린다) — 로그가 생기면 그때 붙인다. */
+  function ensure() {
+    var root = chatRoot();
+    if (!root) return;
+    if (root.querySelector('[data-vd="log"]')) watchLog();
+    decorate();
   }
 
   /* ---------- 4) 모바일 — 길게 누르기 ---------- */
@@ -247,13 +255,23 @@
       copyBubble(button.closest('.vd-bubble'), button);
     }, true);
 
-    decorate();
-    watchLog();
+    ensure();
+    /* 패널이 나중에 그려지면(sbChat 안쪽 교체) 그때 다시 붙인다 */
+    if (typeof MutationObserver === 'function') {
+      var guard = false;
+      new MutationObserver(function () {
+        if (guard) return;
+        guard = true;
+        requestAnimationFrame(function () { guard = false; ensure(); });
+      }).observe(root, { childList: true, subtree: true });
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
   else bind();
   window.addEventListener('load', bind, { once: true });
+  /* 마운트가 늦는 경우를 대비해 한 번 더 */
+  setTimeout(function () { if (chatRoot()) ensure(); }, 1500);
 
   /* 검증용 — 마지막으로 클립보드에 넘긴 전문과 추출 함수 */
   window.PAV_CHAT_COPY = {

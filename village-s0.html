@@ -5032,7 +5032,7 @@ function mmLabelLayout() {
       const box = { x: cx - W / 2, y: cz - H / 2, w: W, h: H };
       let cost = ci * 0.4;
       /* 지도 밖으로 나가면 잘리므로 강하게 감점한다(모바일 좌우 끝 라벨 잘림 방지) */
-      const EDGE = 35.4;
+      const EDGE = 37.6;
       if (box.x < -EDGE) cost += (-EDGE - box.x) * 60;
       if (box.x + box.w > EDGE) cost += (box.x + box.w - EDGE) * 60;
       if (box.y < -EDGE) cost += (-EDGE - box.y) * 60;
@@ -5049,7 +5049,7 @@ function mmLabelLayout() {
 function renderMinimap() {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '-37 -37 74 74');
+  svg.setAttribute('viewBox', '-39 -39 78 78');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', '마을 미니맵 — 건물 10개');
   const add = (tag, attrs, parent) => {
