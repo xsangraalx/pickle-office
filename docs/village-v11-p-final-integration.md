@@ -5,8 +5,8 @@
 
 - 기준: `09f05fa` (FINAL-G03 수익 파싱 · 카톡식 최신 스크롤 · 좌측 패널 · 로그인 문구)
 - 병합: 뭉치 `feature/village-p08-ui-christmas`(`a8ee29f`) · 꼬미 `feature/village-k05-schedule-kidsnote`(`d620ddd`)
-- 통합 커밋: `81657cd`(P08) → `08502f2`(K05) → `1dc4beb`(보완) → `3a3be2b`(P 최종)
-- 배포: `main` `202381a` — `preview-rc1/`만 갱신 (`https://xsangraalx.github.io/pickle-office/preview-rc1/village-s0.html`)
+- 통합 커밋: `81657cd`(P08) → `08502f2`(K05) → `1dc4beb`(보완) → `3a3be2b`(P 최종) → `d9ae0a5`(수익 KPI 구분 행)
+- 배포: `main` `202381a` → `8203a5c`(최종) — `preview-rc1/`만 갱신, 배포 번들 sha256 일치 확인 (`https://xsangraalx.github.io/pickle-office/preview-rc1/village-s0.html`)
 
 ## 1. 병합에서 지킨 것
 
