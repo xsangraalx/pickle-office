@@ -4,17 +4,22 @@ import {
   CONTENT_CHANNELS,
   CONTENT_STATUSES,
   SCHEDULE_BUCKETS,
+  SCHEDULE_CATEGORIES,
   buildDedupKey,
   classifyScheduleBucket,
+  classifyScheduleCategory,
   normalizeDate,
 } from '../../integration/daily-ops/schema.mjs';
 import {
+  buildDeadlineItems,
   linkWorkResults,
   mergeUnifiedSchedule,
   normalizeCampaignItems,
   normalizeContentItems,
 } from '../../integration/daily-ops/adapters.mjs';
 import { buildCeoBriefing } from '../../integration/daily-ops/briefing.mjs';
+import { normalizeKidsNoteNotices } from '../../integration/daily-ops/kidsnote.mjs';
+import { WATCH_STATES, evaluateAgentWatch } from '../../integration/daily-ops/watch-backup.mjs';
 
 // 1. Date & Dedup Key
 assert.equal(normalizeDate('2026. 12. 02.'), '2026-12-02');
@@ -145,5 +150,70 @@ assert.equal(heldBriefing.counts.incompleteTasks, 0);
 assert.equal(normalizeCampaignItems([{ dueDate: '2026-12-02', visitDate: '2026-12-02' }]).length, 0);
 assert.equal(normalizeContentItems([{ scheduledDate: '2026-12-02' }]).length, 0);
 assert.equal(normalizeCampaignItems([{ dueDate: '2026-12-02', sourceLink: 'SYNTH_URL' }]).length, 1);
+
+// 7. FINAL-K05 ① 통합 일정 10종 유형 분류 (임의 추정 금지)
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.VISIT, title: 'SYNTH식당' }).tag, '[방문]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH리빙' }).tag, '[꼬미]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.PRODUCT, channel: '뷰티', title: 'SYNTH뷰티' }).tag, '[곰뎅]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.PRODUCT, channel: '생활건강', title: 'SYNTH생건' }).tag, '[핏챌린저]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.PRODUCT, channel: '', title: 'SYNTH미확인제품' }).key, SCHEDULE_CATEGORIES.UNCONFIRMED);
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.REPORTER, title: 'SYNTH기자단' }).tag, '[기자단]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.GROUP_BUY, title: 'SYNTH공구' }).tag, '[공구]');
+assert.equal(classifyScheduleCategory({ contentChannel: CONTENT_CHANNELS.DAWON_AGENCY, title: 'SYNTH대행' }).tag, '[대행]');
+assert.equal(classifyScheduleCategory({ campaignType: CAMPAIGN_TYPES.BRAND_CONNECT, title: 'SYNTH정산' }).tag, '[정산]');
+assert.equal(classifyScheduleCategory({ calendarAccount: 'xsangraalx', title: 'SYNTH가족외식' }).tag, '[개인]');
+assert.equal(classifyScheduleCategory({ source: 'kidsnote', title: 'SYNTH소풍' }).tag, '[유치원]');
+
+// 8. FINAL-K05 ② 키즈노트 일정/일반공지 분리·중복제거·개인정보 차단
+const knNotices = normalizeKidsNoteNotices([
+  { id: 'KN-1', title: 'SYNTH겨울소풍', eventDate: '2026-12-15', items: ['장갑'], childName: 'PRIVATE_CHILD', body: 'PRIVATE_BODY', photos: ['PRIVATE_URL'] },
+  { id: 'KN-1', title: 'SYNTH겨울소풍', eventDate: '2026-12-15', items: ['장갑', '방수바지'], status: 'updated' },
+  { id: 'KN-2', title: 'SYNTH일반공지', postedDate: '2026-12-02', requiresParentConfirm: true },
+]);
+assert.equal(knNotices.length, 2);
+assert.equal(knNotices[0].items.length, 2);
+assert.equal('childName' in knNotices[0], false);
+assert.equal('body' in knNotices[0], false);
+assert.equal('photos' in knNotices[0], false);
+
+const k05Unified = mergeUnifiedSchedule({
+  calendarEvents: [{ id: 'CAL-KN', summary: 'SYNTH겨울소풍', start: { date: '2026-12-15' }, account: 'xsangraalx' }],
+  campaigns: normalizeCampaignItems([
+    { id: 'C-LIV', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH수세미', dueDate: '2026-12-04' },
+  ]),
+  kidsnoteNotices: knNotices,
+  baseDate: '2026-12-02',
+});
+assert.equal(k05Unified.length, 2);
+const knMerged = k05Unified.find((u) => u.title.includes('SYNTH겨울소풍'));
+assert.equal(knMerged.categoryTag, '[유치원]');
+assert.equal(knMerged.sources.includes('kidsnote'), true);
+const k05Deadlines = buildDeadlineItems({ campaigns: normalizeCampaignItems([{ id: 'C-LIV', type: CAMPAIGN_TYPES.PRODUCT, channel: '리빙', title: 'SYNTH수세미', dueDate: '2026-12-04' }]), kidsnoteNotices: knNotices });
+assert.equal(k05Deadlines.length, 2);
+assert.equal(k05Deadlines[0].categoryTag, '[꼬미]');
+assert.equal(k05Deadlines[1].categoryTag, '[유치원]');
+const k05Briefing = buildCeoBriefing({ baseDate: '2026-12-02', unifiedSchedule: k05Unified, contents: [], campaigns: [], kidsnoteNotices: knNotices });
+assert.equal(k05Briefing.counts.kindergartenNotices, 1);
+assert.equal(k05Briefing.kindergartenNotices[0].title, 'SYNTH일반공지');
+
+// 9. FINAL-K05 ③ 직원 응답 감시 1차 백업 (5분 무응답 지연, 실제 토큰소진만 표시, 중복 알림 방지)
+const nowMs = 1796217600000;
+const watchRes = evaluateAgentWatch({
+  messages: [
+    { id: 'M1', status: 'pending', createdAt: nowMs - 6 * 60 * 1000, mentions: ['@뭉치'] },
+    { id: 'M2', status: 'pending', createdAt: nowMs - 6 * 60 * 1000, mentions: ['@곰뎅'] },
+    { id: 'M3', status: 'pending', createdAt: nowMs - 2 * 60 * 1000, mentions: ['@포로리'] },
+  ],
+  nowMs,
+  primaryWatcherStatus: { healthy: false, lastHeartbeatAt: nowMs - 7 * 60 * 1000 },
+  tokenLedger: { gomdeng: { exhausted: true, confirmedAt: '2026-12-02T22:00:00Z' } },
+  alreadyAlertedIds: ['M2'],
+});
+assert.equal(watchRes.backupActive, true);
+assert.equal(watchRes.delayedCount, 2);
+assert.equal(watchRes.delayedMessages[0].state, WATCH_STATES.DELAYED);
+assert.equal(watchRes.delayedMessages[0].shouldAlert, true);
+assert.equal(watchRes.delayedMessages[1].state, WATCH_STATES.TOKEN_EXHAUSTED);
+assert.equal(watchRes.delayedMessages[1].shouldAlert, false);
 
 console.log('daily-ops.test.mjs PASS');

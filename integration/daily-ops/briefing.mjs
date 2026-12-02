@@ -5,13 +5,15 @@
  * 추정 없이 실제 정규화된 데이터에서만 산출합니다.
  */
 
-import { CONTENT_STATUSES, SCHEDULE_BUCKETS } from './schema.mjs';
+import { CONTENT_STATUSES, SCHEDULE_BUCKETS, classifyScheduleCategory, formatCategoryTitle } from './schema.mjs';
+import { extractGeneralKindergartenNotices } from './kidsnote.mjs';
 
 export function buildCeoBriefing({
   baseDate,
   unifiedSchedule = [],
   contents = [],
   campaigns = [],
+  kidsnoteNotices = [],
   pendingApprovals = [],
   sourceStatus = {},
 }) {
@@ -33,12 +35,22 @@ export function buildCeoBriefing({
   );
 
   const incompleteTasks = [
-    ...campaigns.filter((c) => !c.completed).map((c) => ({
-      kind: 'campaign',
-      id: c.id,
-      title: c.title,
-      dueDate: c.dueDate || c.visitDate || null,
-    })),
+    ...campaigns.filter((c) => !c.completed).map((c) => {
+      const cat = c.categoryKey
+        ? { key: c.categoryKey, tag: c.categoryTag, ownerAgent: c.ownerAgent }
+        : classifyScheduleCategory({ campaignType: c.type, channel: c.channel, title: c.title });
+      return {
+        kind: 'campaign',
+        id: c.id,
+        title: c.title,
+        displayTitle: c.displayTitle || formatCategoryTitle(c.title, cat.tag),
+        categoryKey: cat.key,
+        categoryTag: cat.tag,
+        badge: cat.tag,
+        ownerAgent: cat.ownerAgent || null,
+        dueDate: c.dueDate || c.visitDate || null,
+      };
+    }),
     ...contents
       .filter(
         (c) =>
@@ -46,13 +58,29 @@ export function buildCeoBriefing({
           c.status !== CONTENT_STATUSES.UNCONFIRMED &&
           c.status !== CONTENT_STATUSES.HOLD,
       )
-      .map((c) => ({
-        kind: 'content',
-        id: c.manuscriptId || c.id,
-        title: c.title,
-        dueDate: c.scheduledDate || null,
-      })),
+      .map((c) => {
+        const cat = classifyScheduleCategory({ contentChannel: c.channel, title: c.title });
+        return {
+          kind: 'content',
+          id: c.manuscriptId || c.id,
+          title: c.title,
+          displayTitle: formatCategoryTitle(c.title, cat.tag),
+          categoryKey: cat.key,
+          categoryTag: cat.tag,
+          badge: cat.tag,
+          ownerAgent: cat.ownerAgent || null,
+          dueDate: c.scheduledDate || null,
+        };
+      }),
   ];
+
+  const kindergartenNotices = extractGeneralKindergartenNotices(kidsnoteNotices);
+
+  const byCategory = {};
+  for (const item of unifiedSchedule) {
+    if (!item.categoryKey || item.completed || item.held) continue;
+    byCategory[item.categoryKey] = (byCategory[item.categoryKey] || 0) + 1;
+  }
 
   return {
     baseDate,
@@ -63,11 +91,14 @@ export function buildCeoBriefing({
       reviewNeeded: reviewNeeded.length,
       incompleteTasks: incompleteTasks.length,
       pendingApprovals: pendingApprovals.length,
+      kindergartenNotices: kindergartenNotices.length,
     },
+    byCategory,
     todayTodos,
     imminentDeadlines,
     reviewNeeded,
     incompleteTasks,
+    kindergartenNotices,
     pendingApprovals,
   };
 }

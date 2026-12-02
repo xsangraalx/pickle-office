@@ -7,6 +7,8 @@ const TARGET_FILES = [
   'integration/daily-ops/schema.mjs',
   'integration/daily-ops/adapters.mjs',
   'integration/daily-ops/briefing.mjs',
+  'integration/daily-ops/kidsnote.mjs',
+  'integration/daily-ops/watch-backup.mjs',
   'scripts/daily-ops/collect.py',
   'docs/daily-ops-connection.md',
   'tests/daily-ops/daily-ops.test.mjs',
