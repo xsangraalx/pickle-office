@@ -660,7 +660,7 @@ a{color:inherit}
   .clock{display:none}
   .hdr-tools{gap:2px}
   .iconbtn{width:34px;height:34px}
-  .mobile-status{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:10px;font-weight:750;color:var(--ink3);white-space:nowrap}
+  .mobile-status{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:10px;font-weight:750;color:var(--ink3);white-space:nowrap;cursor:pointer}
   .mobile-status b{font-size:10.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
   .subnav{position:absolute;left:10px;right:10px;top:calc(100% + 8px);z-index:29;gap:6px}
   .subbtn{height:32px;padding:0 10px;font-size:10.5px;background:var(--glass);box-shadow:var(--shadow-s);backdrop-filter:blur(8px)}
@@ -829,7 +829,7 @@ a{color:inherit}
     </nav>
 
     <div class="hdr-tools">
-      <div class="mobile-status"><span id="mSeason">겨울</span><span class="sep">·</span><b id="mClock">--:--</b></div>
+      <div class="mobile-status" id="mobileStatus" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" title="눌러서 7일 예보"><span id="mSeason">겨울</span><span class="sep">·</span><b id="mClock">--:--</b></div>
       <div class="chip weather" id="weatherChip" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" title="인천 기준 날씨 · 눌러서 7일 예보">
         <span id="weatherIcon"></span><span id="weatherText">인천 확인 중</span>
       </div>
@@ -1734,7 +1734,7 @@ function buildVillageTerrain() {
     uvs[k * 2] = x / 9; uvs[k * 2 + 1] = z / 9;
     /* 정점 명암 — 지면이 한 장의 판처럼 보이지 않게 아주 옅은 큰 결만 준다 */
     const n = 0.5 + 0.5 * (Math.sin(x * 0.11 + z * 0.07) * 0.5 + Math.sin(x * 0.043 - z * 0.061 + 2.1) * 0.3 + Math.sin(x * 0.017 + z * 0.023 + 4.2) * 0.2);
-    const c = 0.938 + n * 0.062;
+    const c = 0.955 + n * 0.045;
     col[k * 3] = c * 0.975; col[k * 3 + 1] = c * 0.99; col[k * 3 + 2] = c;
     k++;
   };
@@ -4551,8 +4551,7 @@ function wx7Open() {
   if (!root) return;
   WX7.open = true;
   root.hidden = false;
-  const chip = el('weatherChip');
-  if (chip) chip.setAttribute('aria-expanded', 'true');
+  [el('weatherChip'), el('mobileStatus')].forEach((n) => { if (n) n.setAttribute('aria-expanded', 'true'); });
   wx7Place();
   /* 캐시가 신선하면 그대로, 아니면 조회한다 */
   const cached = wx7ReadCache();
@@ -4565,8 +4564,7 @@ function wx7Close() {
   if (!root) return;
   WX7.open = false;
   root.hidden = true;
-  const chip = el('weatherChip');
-  if (chip) chip.setAttribute('aria-expanded', 'false');
+  [el('weatherChip'), el('mobileStatus')].forEach((n) => { if (n) n.setAttribute('aria-expanded', 'false'); });
 }
 window.PAV_WX7 = {
   open: wx7Open, close: wx7Close,
@@ -6157,20 +6155,23 @@ el('btnSearch').addEventListener('click', () => {
 el('btnBell').addEventListener('click', () => openDrawer('all'));
 const socChipEl = el('socChip');
 if (socChipEl) socChipEl.addEventListener('click', openScheduleModal);
-/* [FINAL-M04 추가] 상단 날씨 칩 → 7일 실제 예보 패널 (PC 드롭다운 / 모바일 하단 시트) */
+/* [FINAL-M04 추가] 상단 날씨 영역 → 7일 실제 예보 패널 (PC 드롭다운 / 모바일 하단 시트)
+   PC: 상단 날씨 칩 · 모바일: 상단 상태(계절·시각) — 기존 영역을 그대로 쓴다. */
 const wxChipEl = el('weatherChip');
-if (wxChipEl) {
-  wxChipEl.addEventListener('click', (e) => {
+const wxMobileEl = el('mobileStatus');
+[wxChipEl, wxMobileEl].forEach((node) => {
+  if (!node) return;
+  node.addEventListener('click', (e) => {
     e.stopPropagation();
     if (WX7.open) wx7Close(); else wx7Open();
   });
-  wxChipEl.addEventListener('keydown', (e) => {
+  node.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       if (WX7.open) wx7Close(); else wx7Open();
     }
   });
-}
+});
 const wxPanelEl = el('wxPanel');
 if (wxPanelEl) {
   /* 패널 위 클릭·스크롤이 캔버스 카메라로 새지 않게 한다 */
@@ -6180,8 +6181,8 @@ if (wxPanelEl) {
 }
 document.addEventListener('pointerdown', (e) => {
   if (!WX7.open) return;
-  const pnl = el('wxPanel'), chip = el('weatherChip');
-  if ((pnl && pnl.contains(e.target)) || (chip && chip.contains(e.target))) return;
+  const pnl = el('wxPanel'), chip = el('weatherChip'), mob = el('mobileStatus');
+  if ((pnl && pnl.contains(e.target)) || (chip && chip.contains(e.target)) || (mob && mob.contains(e.target))) return;
   wx7Close();
 });
 window.addEventListener('resize', () => { if (WX7.open) wx7Place(); });
@@ -6230,9 +6231,11 @@ document.querySelectorAll('[data-close-sheet]').forEach(b => {
 /* 힌트 — 좁은 화면은 터치 조작 안내로 바꾼다 */
 (function () {
   const h = el('hint');
-  if (h && (window.innerWidth <= 900 || (navigator.maxTouchPoints || 0) > 1)) {
-    h.innerHTML = h.innerHTML.replace(/휠 확대·축소.*$/, '한 손가락 회전 · 두 손가락 확대·이동 · 건물 탭 이동 · 더블 탭 확대');
-  }
+  if (!h) return;
+  if (!(window.innerWidth <= 900 || (navigator.maxTouchPoints || 0) > 1)) return;
+  const textNodes = Array.from(h.childNodes).filter((n) => n.nodeType === 3);
+  const node = textNodes[textNodes.length - 1];
+  if (node) node.nodeValue = ' 한 손가락 회전 · 두 손가락 확대·이동 · 건물 탭 이동 · 더블 탭 확대 ';
 })();
 let hintTimer = setTimeout(hideHint, 8000);
 function hideHint() {
@@ -6277,7 +6280,7 @@ const TIME_PRESETS = {
     hemi: { sky: 0xDCEAF6, ground: 0xBEC8CD, intensity: 0.62 },
     amb: 0.09,
     fill: { color: 0xD9E9FF, intensity: 0.22 },
-    sky: { top: 0xE4EFE0, mid: 0xF7F5EE, bot: 0xF7F5EE },
+    sky: { top: 0xE7EEF3, mid: 0xF7F5EE, bot: 0xF7F5EE },
     fog: { color: 0xF7F5EE, near: 170, far: 430 },
     exposure: 1.0,
     lamp: 0.45,
