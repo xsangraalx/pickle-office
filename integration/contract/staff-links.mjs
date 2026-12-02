@@ -9,6 +9,10 @@
  *
  * 새 저장소·새 채널을 만들지 않습니다. 연결됨 = 기존 `pickle-office /messages` 방에서
  * 멘션을 받고 회신을 남기는 경로가 실제로 있는 직원입니다.
+ *
+ * 이 표의 나열 순서가 화면의 지시 대상 칩 순서입니다. 실행 채널이 없는 직원은 칩을
+ * 누를 수 없는 상태로 뒤쪽에 두며, 채티는 2026-12-03 대표님 지시("채티는 미연결이라서
+ * 가장 우측으로 빼줘")에 따라 맨 끝에 둡니다.
  */
 
 export const STAFF_LINKS = Object.freeze({
@@ -19,10 +23,6 @@ export const STAFF_LINKS = Object.freeze({
   mungchi: Object.freeze({
     staffId: 'mungchi', name: '뭉치', department: '운영지원실', buildingId: 'hq',
     connected: true, channel: 'pickle-office /messages', note: '운영지원실 · 응답 감시 주담당'
-  }),
-  chatty: Object.freeze({
-    staffId: 'chatty', name: '채티', department: '전략기획실', buildingId: 'hq',
-    connected: false, channel: null, note: '실행 채널 미연결 — 지시를 보내지 않습니다.'
   }),
   kkomi: Object.freeze({
     staffId: 'kkomi', name: '꼬미', department: '콘텐츠마케팅부', buildingId: 'automation',
@@ -35,6 +35,10 @@ export const STAFF_LINKS = Object.freeze({
   buffett: Object.freeze({
     staffId: 'buffett', name: '버핏', department: '주식연구소', buildingId: 'investment',
     connected: false, channel: null, note: '실행 채널 미연결 — 조회·자문 전용입니다.'
+  }),
+  chatty: Object.freeze({
+    staffId: 'chatty', name: '채티', department: '전략기획실', buildingId: 'hq',
+    connected: false, channel: null, note: '실행 채널 미연결 — 지시를 보내지 않습니다.'
   })
 });
 
