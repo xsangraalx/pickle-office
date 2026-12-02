@@ -157,20 +157,34 @@ export const LEGACY_VALUES = (() => {
 export const MANDALART_GRID = (() => {
   const rows = [['SYNTH 만다라트 제목']];
   for (let row = 0; row < 9; row += 1) {
-    const line = new Array(11).fill('');
+    const line = new Array(15).fill('');
     rows.push(line);
   }
   const centers = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]];
+  // L2:O10 요약표(영역 / 결과 목표 / 핵심 KPI / 2031 가설) — 격자와 같은 합성 영역명을 씁니다.
+  rows[1][11] = '영역';
+  rows[1][12] = '2027 결과 목표';
+  rows[1][13] = '핵심 KPI';
+  rows[1][14] = '2031 가설 연결';
+  let summaryRow = 2;
+  let kpiRef = 1;
   for (const [blockRow, blockCol] of centers) {
     const areaRow = blockRow * 3 + 1;
     const areaCol = blockCol * 3 + 1;
     rows[areaRow + 1][areaCol + 1] = `SYNTH 영역 ${blockRow}-${blockCol}`;
+    rows[summaryRow][11] = `SYNTH 영역 ${blockRow}-${blockCol}`;
+    rows[summaryRow][12] = `SYNTH 결과 목표 ${summaryRow}`;
+    rows[summaryRow][13] = `#${kpiRef}`;
+    rows[summaryRow][14] = `SYNTH 2031 ${summaryRow}`;
+    summaryRow += 1;
+    kpiRef += 1;
     let slot = 0;
     for (let dr = 0; dr < 3; dr += 1) {
       for (let dc = 0; dc < 3; dc += 1) {
         if (dr === 1 && dc === 1) continue;
         slot += 1;
-        rows[areaRow + dr][areaCol + dc + 1] = `${slot <= 4 ? '●' : '○'} SYNTH 목표 ${blockRow}${blockCol}-${slot}`;
+        // 셀 좌표: rows[row][col] 은 A열=0 이므로 목표 칸은 areaCol-1+dc+1 = areaCol+dc 입니다.
+        rows[areaRow + dr][areaCol + dc] = `${slot <= 4 ? '●' : '○'} SYNTH 목표 ${blockRow}${blockCol}-${slot}`;
       }
     }
   }
@@ -183,7 +197,7 @@ export const ROADMAP_VALUES = Object.freeze([
   [],
   ['연간 목표', '분기', '월', '핵심 과제', '담당', '진행 상태', '완료 기준', '측정 지표', '기한', '비고'],
   ['SYNTH 연간', '연간', '', 'SYNTH 과제 1', '본인', '미착수', 'SYNTH 기준', '#1', '2027-12-31', ''],
-  ['SYNTH 연간', 'Q1', '1월', 'SYNTH 과제 2', '외주', '완료', 'SYNTH 기준', '#2', '2027-03-31', '']
+  ['SYNTH 연간', 'Q1', '1.0', 'SYNTH 과제 2', '외주', '완료', 'SYNTH 기준', '#2', '2027-03-31', '']
 ]);
 
 export const KPI_VALUES = Object.freeze([
@@ -309,6 +323,7 @@ export function createFakeProvider({ failRanges = [], failCode = 'ACCESS_DENIED'
     "'2027 전체 수익현황'!A1:G700": LEDGER_VALUES,
     "'전체 수익현황'!A1:O38": LEGACY_VALUES,
     "'2027 만다라트'!A1:L14": MANDALART_GRID,
+    "'2027 만다라트'!A1:O14": MANDALART_GRID,
     "'2027 실행 로드맵'!A1:J120": ROADMAP_VALUES,
     "'2027 KPI 관리'!A1:L40": KPI_VALUES,
     "'주식수익률'!A1:AC200": STOCK_VALUES,
