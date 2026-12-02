@@ -2025,36 +2025,45 @@ function xmasTree(matte, bright, warm, x, z, h, big = false) {
   return topY;
 }
 /* 눈사람 — 모양별 귀·얼굴만 다르고 몸통·목도리는 공통 */
-function xmasSnowman(matte, bright, x, z, kind, scarf, face = 0) {
+function xmasSnowman(matte, bright, x, z, kind, scarf, face = 0, scale = 1.28) {
   const y0 = GROUND_Y;
-  xmasPush(matte, new THREE.SphereGeometry(0.58, 10, 8), XMAS_COLOR.snow, { x, y: y0 + 0.55, z, sy: 0.94 });
-  xmasPush(matte, new THREE.SphereGeometry(0.42, 10, 8), XMAS_COLOR.snow, { x, y: y0 + 1.3, z, sy: 0.96 });
+  const local = [];
+  const P = (geo, color, p = {}) => xmasPush(local, geo, color, p);
+  P(new THREE.SphereGeometry(0.58, 10, 8), XMAS_COLOR.snow, { x, y: y0 + 0.55, z, sy: 0.94 });
+  P(new THREE.SphereGeometry(0.42, 10, 8), XMAS_COLOR.snow, { x, y: y0 + 1.3, z, sy: 0.96 });
   /* 목도리 */
-  xmasPush(matte, new THREE.TorusGeometry(0.33, 0.085, 4, 12), scarf, { x, y: y0 + 1.0, z, rx: Math.PI / 2 });
-  xmasPush(matte, new THREE.BoxGeometry(0.14, 0.42, 0.09), scarf, { x: x + 0.26, y: y0 + 0.82, z: z + 0.2, rz: 0.18 });
+  P(new THREE.TorusGeometry(0.33, 0.085, 4, 12), scarf, { x, y: y0 + 1.0, z, rx: Math.PI / 2 });
+  P(new THREE.BoxGeometry(0.14, 0.42, 0.09), scarf, { x: x + 0.26, y: y0 + 0.82, z: z + 0.2, rz: 0.18 });
   /* 단추 */
-  [0.42, 0.64].forEach(yy => xmasPush(matte, new THREE.SphereGeometry(0.045, 5, 4), 0x4A4038, { x, y: y0 + yy, z: z + 0.55 }));
+  [0.42, 0.64].forEach(yy => P(new THREE.SphereGeometry(0.045, 5, 4), 0x4A4038, { x, y: y0 + yy, z: z + 0.55 }));
   /* 얼굴 */
-  xmasPush(matte, new THREE.ConeGeometry(0.06, 0.22, 6), 0xE08A3C, { x, y: y0 + 1.28, z: z + 0.42, rx: Math.PI / 2 });
-  [-0.14, 0.14].forEach(dx => xmasPush(matte, new THREE.SphereGeometry(0.04, 5, 4), 0x2E2A26, { x: x + dx, y: y0 + 1.4, z: z + 0.36 }));
+  P(new THREE.ConeGeometry(0.06, 0.22, 6), 0xE08A3C, { x, y: y0 + 1.28, z: z + 0.42, rx: Math.PI / 2 });
+  [-0.14, 0.14].forEach(dx => P(new THREE.SphereGeometry(0.04, 5, 4), 0x2E2A26, { x: x + dx, y: y0 + 1.4, z: z + 0.36 }));
   const tilt = face;
   if (kind === 'rabbit') {
     [-0.13, 0.13].forEach(dx => {
-      xmasPush(matte, new THREE.BoxGeometry(0.13, 0.52, 0.09), XMAS_COLOR.snow, { x: x + dx, y: y0 + 1.94, z, rz: dx > 0 ? -0.14 : 0.14 });
-      xmasPush(matte, new THREE.BoxGeometry(0.06, 0.38, 0.02), XMAS_COLOR.pink, { x: x + dx, y: y0 + 1.94, z: z + 0.05, rz: dx > 0 ? -0.14 : 0.14 });
+      P(new THREE.BoxGeometry(0.13, 0.52, 0.09), XMAS_COLOR.snow, { x: x + dx, y: y0 + 1.94, z, rz: dx > 0 ? -0.14 : 0.14 });
+      P(new THREE.BoxGeometry(0.06, 0.38, 0.02), XMAS_COLOR.pink, { x: x + dx, y: y0 + 1.94, z: z + 0.05, rz: dx > 0 ? -0.14 : 0.14 });
     });
   } else if (kind === 'shiba') {
-    [-0.22, 0.22].forEach(dx => xmasPush(matte, new THREE.ConeGeometry(0.13, 0.26, 4), XMAS_COLOR.cream, { x: x + dx, y: y0 + 1.68, z, rz: dx > 0 ? -0.3 : 0.3 }));
-    xmasPush(matte, new THREE.SphereGeometry(0.15, 8, 6), XMAS_COLOR.cream, { x, y: y0 + 1.2, z: z + 0.36, sz: 0.7 });
+    [-0.22, 0.22].forEach(dx => P(new THREE.ConeGeometry(0.13, 0.26, 4), XMAS_COLOR.cream, { x: x + dx, y: y0 + 1.68, z, rz: dx > 0 ? -0.3 : 0.3 }));
+    P(new THREE.SphereGeometry(0.15, 8, 6), XMAS_COLOR.cream, { x, y: y0 + 1.2, z: z + 0.36, sz: 0.7 });
   } else if (kind === 'bear') {
-    [-0.28, 0.28].forEach(dx => xmasPush(matte, new THREE.SphereGeometry(0.15, 8, 6), XMAS_COLOR.snow, { x: x + dx, y: y0 + 1.64, z: z - 0.02 }));
-    [-0.28, 0.28].forEach(dx => xmasPush(matte, new THREE.SphereGeometry(0.07, 6, 5), XMAS_COLOR.pink, { x: x + dx, y: y0 + 1.64, z: z + 0.08 }));
+    [-0.28, 0.28].forEach(dx => P(new THREE.SphereGeometry(0.15, 8, 6), XMAS_COLOR.snow, { x: x + dx, y: y0 + 1.64, z: z - 0.02 }));
+    [-0.28, 0.28].forEach(dx => P(new THREE.SphereGeometry(0.07, 6, 5), XMAS_COLOR.pink, { x: x + dx, y: y0 + 1.64, z: z + 0.08 }));
   } else {
     /* 일반 눈사람 — 작은 양동이 모자 */
-    xmasPush(matte, new THREE.CylinderGeometry(0.2, 0.24, 0.22, 10), XMAS_COLOR.red, { x, y: y0 + 1.68, z, rz: tilt * 0.1 });
+    P(new THREE.CylinderGeometry(0.2, 0.24, 0.22, 10), XMAS_COLOR.red, { x, y: y0 + 1.68, z, rz: tilt * 0.1 });
   }
   /* 팔(나뭇가지) */
-  [-1, 1].forEach(s => xmasPush(matte, new THREE.CylinderGeometry(0.022, 0.028, 0.52, 5), XMAS_COLOR.trunk, { x: x + s * 0.55, y: y0 + 1.05, z, rz: s * 1.15 }));
+  [-1, 1].forEach(s => P(new THREE.CylinderGeometry(0.022, 0.028, 0.52, 5), XMAS_COLOR.trunk, { x: x + s * 0.55, y: y0 + 1.05, z, rz: s * 1.15 }));
+
+  /* 전체를 조금 키워 멀리서도 형태가 읽히게 한다(발밑 기준으로 확대) */
+  const m = new THREE.Matrix4().makeTranslation(x, GROUND_Y, z)
+    .multiply(new THREE.Matrix4().makeScale(scale, scale, scale))
+    .multiply(new THREE.Matrix4().makeTranslation(-x, -GROUND_Y, -z));
+  local.forEach(g => { g.applyMatrix4(m); });
+  for (const g of local) matte.push(g);
 }
 /* 입구 리스 + 전구 줄 */
 function xmasEntrance(matte, bright, b) {
@@ -2080,7 +2089,7 @@ function buildChristmas() {
   if (XMAS.group) return XMAS.group;
   const matteList = [], brightList = [], warmList = [];
   /* 1. 중앙 광장 대형 트리 — 분수 뒤편, 광장과 산책로 사이의 빈 띠(경로·동선 비켜) */
-  const TREE_X = 0, TREE_Z = -11.6, TREE_H = 7.1;
+  const TREE_X = 0, TREE_Z = -11.6, TREE_H = 9.2;
   const treeTop = xmasTree(matteList, brightList, warmList, TREE_X, TREE_Z, TREE_H, true);
   xmasPush(warmList, new THREE.IcosahedronGeometry(0.37, 0), XMAS_COLOR.gold, { x: TREE_X, y: treeTop + 0.24, z: TREE_Z });
   /* 트리 주변 선물 상자 — 남쪽(광장 쪽)으로 몰아 눈에 띄게 */
