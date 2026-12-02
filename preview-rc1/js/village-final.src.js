@@ -31,6 +31,11 @@ import {
 } from '../integration/functional-upgrade/directives/chat-bridge.mjs';
 import { directiveTargetOf } from '../integration/functional-upgrade/catalog/buildings.mjs';
 import { STAFF_MAP } from '../integration/contract/mapping.mjs';
+import { directiveStaff, isDirectiveConnected, linkStaffId } from '../integration/contract/staff-links.mjs';
+import { evaluateAgentWatch } from '../integration/daily-ops/watch-backup.mjs';
+import { SCHEDULE_CATEGORY_META } from '../integration/daily-ops/schema.mjs';
+import { normalizeRevenueCenter } from '../integration/daily-ops/revenue.mjs';
+import { normalizeSnsAccountStatuses } from '../integration/daily-ops/sns.mjs';
 import { createInvestmentCenter } from '../integration/investment-center/index.mjs';
 import { createInvestmentPanelView } from '../integration/investment-center/panel-view.mjs';
 import {
@@ -93,8 +98,19 @@ export function kstTime(ms) {
   }
 }
 
-/** 전송 대상 — 화면 칩('all' · 'dept:부서' · 직원ID, 복수는 staff.ids)과 건물 ID 를 계약 어휘로 옮깁니다. */
-export function resolveTarget(spec = { type: 'all' }) {
+/** 전송 대상 — 화면 칩('all' · 직원ID, 복수는 staff.ids)과 건물 ID 를 계약 어휘로 옮깁니다.
+ *  VILLAGE-V1.1-P — 부서 칩은 없앴고(전체 · 직원 이름만), 대상 미지정(null)은 `none` 입니다. */
+export function resolveTarget(spec = null) {
+  if (spec == null) {
+    return {
+      kind: 'none',
+      target: { kind: 'none', reason: 'NO_TARGET_SELECTED', staffIds: [] },
+      mentions: [],
+      label: '대상 미지정',
+      reason: 'NO_TARGET_SELECTED',
+      note: '지시 대상을 정해 주세요 — @이름으로 입력하거나 입력창 위에서 고릅니다.'
+    };
+  }
   if (spec.type === 'building') {
     const resolution = forBuilding(spec.id);
     const target = resolution.target;
@@ -125,8 +141,7 @@ export function resolveTarget(spec = { type: 'all' }) {
         return;
       }
       picked.push({ id: resolution.staffId ?? id, entry, target: resolution.target });
-    });
-    if (picked.length === 0) {
+    });    if (picked.length === 0) {
       const single = requested.length === 1 ? STAFF_MAP.find(staff => staff.sceneId === requested[0] || staff.contractId === requested[0]) ?? null : null;
       return {
         kind: 'none',
@@ -159,6 +174,84 @@ export function resolveTarget(spec = { type: 'all' }) {
     return { kind: 'dept', target, mentions: mentionsForTarget(target), label: spec.dept, reason: null, note: null };
   }
   return { kind: 'all', target: { kind: 'all' }, mentions: mentionsForTarget({ kind: 'all' }), label: '전체 직원', reason: null, note: null };
+}
+
+/**
+ * @멘션 자동 인식 (VILLAGE-V1.1-P)
+ *  - 직원은 표시 이름(`@꼬미`)으로만 인식합니다. 별칭·영문 ID 를 쓰지 않습니다.
+ *  - `@전체` 는 명시적으로 썼을 때만 전체 대상입니다.
+ *  - 개별 멘션이 하나라도 있으면 전체보다 우선합니다(충돌 시 개별 우선).
+ *  - 실행 채널이 없는 직원(채티·버핏)의 멘션은 대상에서 빼고 이유를 남깁니다.
+ */
+export const MENTION_ALL = '@전체';
+export const DIRECTIVE_STAFF = directiveStaff();
+
+const STAFF_NAME_BY_ID = new Map(STAFF_MAP.map(entry => [entry.contractId, entry.name]));
+export function mentionOf(staffId) {
+  const name = STAFF_NAME_BY_ID.get(linkStaffId(staffId) || staffId);
+  return name ? '@' + name : null;
+}
+
+/** 본문에서 `@이름` 토큰을 뽑습니다. (긴 이름부터 매칭해 부분 일치를 막는다) */
+export function parseDirectiveText(text) {
+  const source = String(text ?? '');
+  const names = DIRECTIVE_STAFF.map(entry => entry.name).sort((a, b) => b.length - a.length);
+  const found = [];
+  const unknown = [];
+  const pattern = /@([가-힣A-Za-z]+)/g;
+  let match;
+  const known = new Set();
+  while ((match = pattern.exec(source)) !== null) {
+    const token = match[1];
+    if (token === '전체') { known.add(MENTION_ALL); continue; }
+    const hit = names.find(name => token === name);
+    if (hit) known.add('@' + hit); else unknown.push('@' + token);
+  }
+  const all = known.has(MENTION_ALL);
+  known.forEach(value => { if (value !== MENTION_ALL) found.push(value); });
+  return { all, mentions: found, unknown, tokens: [...known] };
+}
+
+/**
+ * 본문 → 지시 대상. 멘션이 아예 없으면 null(버튼 선택을 덮지 않는다).
+ * 반환: { spec, mentions, blocked, all, hadMention }
+ */
+export function targetSpecFromText(text) {
+  const parsed = parseDirectiveText(text);
+  if (!parsed.all && parsed.mentions.length === 0) {
+    return { spec: null, mentions: [], blocked: parsed.unknown, all: false, hadMention: parsed.unknown.length > 0 };
+  }
+  const ids = [];
+  const blocked = [];
+  parsed.mentions.forEach(mention => {
+    const entry = DIRECTIVE_STAFF.find(staff => '@' + staff.name === mention);
+    if (!entry) return;
+    if (!entry.connected) { blocked.push(mention); return; }
+    ids.push(entry.staffId);
+  });
+  if (ids.length) {
+    return { spec: { type: 'staff', ids }, mentions: ids.map(mentionOf), blocked, all: false, hadMention: true };
+  }
+  if (parsed.all) return { spec: { type: 'all' }, mentions: [MENTION_ALL], blocked, all: true, hadMention: true };
+  return { spec: null, mentions: [], blocked, all: false, hadMention: true };
+}
+
+/** 본문 앞의 멘션만 걷어냅니다(서버가 대상 멘션을 다시 붙이므로 중복을 막는다). */
+export function stripLeadingMentions(text) {
+  const names = ['전체', ...DIRECTIVE_STAFF.map(entry => entry.name)].sort((a, b) => b.length - a.length);
+  let out = String(text ?? '');
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const trimmed = out.replace(/^\s+/, '');
+    for (const name of names) {
+      if (trimmed.startsWith('@' + name)) {
+        const rest = trimmed.slice(1 + name.length);
+        if (rest === '' || /^\s/.test(rest)) { out = rest; changed = true; break; }
+      }
+    }
+  }
+  return out.trim();
 }
 
 /**
@@ -233,6 +326,9 @@ const REASON_TEXT = Object.freeze({
   AUTHENTICATED_SESSION_REQUIRED: '로그인이 필요합니다. 승인된 Google 계정으로 로그인한 뒤 보낼 수 있습니다.',
   SENDER_NOT_IDENTIFIED: '이 계정은 대표님(소유자) 계정으로 확인되지 않아 대표님 이름으로 보내지 않습니다.',
   NO_MENTION_TARGET: '지시 대상이 없습니다. @전체 또는 실행 직원을 대상으로 골라 주세요.',
+  NO_TARGET_SELECTED: '지시 대상을 정해 주세요 — @이름으로 입력하거나 입력창 위에서 고릅니다.',
+  STAFF_NOT_CONNECTED: '이 직원은 실행 채널이 연결되지 않아 지시를 받을 수 없습니다.',
+  DUPLICATE_IGNORED: '같은 지시가 방금 저장되어 중복 전송하지 않았습니다.',
   TEXT_REQUIRED: '지시 내용을 입력해 주세요.',
   ATTACHMENT_TOO_LARGE: '첨부는 한 건당 합계 1.5MB까지 붙일 수 있습니다.',
   ATTACHMENT_LIMIT: '첨부는 한 번에 3개까지 붙일 수 있습니다.',
@@ -259,14 +355,17 @@ export function createRealtimeDirectiveRoom({
   }
 
   const state = {
-    targetSpec: { type: 'all' },
+    targetSpec: null,          // VILLAGE-V1.1-P — 기본 대상 없음. @멘션 또는 버튼으로만 정한다.
+    targetSource: null,        // 'text' | 'button' | 'profile' — 입력창 동기화 판단용
     messages: [],
     status: 'idle',      // idle | loading | live | offline | auth
     error: null,
     sending: false,
     lastReadAt: null,
     seenAt: readSeen(),
-    open: false
+    open: false,
+    lastSent: null,            // { signature, at } — 중복 저장 방지
+    watchAlerted: []           // 이미 알린 지연 메시지 키(세션)
   };
   let timer = null;
 
@@ -355,29 +454,47 @@ export function createRealtimeDirectiveRoom({
   /**
    * 지시 저장 — 기존 방에 `status: pending` 한 건을 씁니다.
    * @param {string} text 본문(없어도 첨부가 있으면 저장)
-   * @param {{attachments?: Array}} options 첨부(같은 계약: 최대 3개 · 합계 1.5MB)
+   * @param {{attachments?: Array, targetSpec?: object|null, source?: string, resetTarget?: boolean}} options
+   *   `targetSpec` 을 주면 그 대상으로만 보냅니다(직원 프로필 직접 지시). 없으면 화면에서 고른 대상.
+   *   기본은 보낸 뒤 대상을 비웁니다(`resetTarget !== false`).
    */
   async function send(text, options = {}) {
-    const body = String(text ?? '').trim();
+    const body = stripLeadingMentions(text);
     const attachments = normalizeAttachments(options.attachments);
     if (body === '' && attachments.length === 0) return { ok: false, reason: 'TEXT_REQUIRED' };
     const total = attachments.reduce((sum, file) => sum + (Number(file.size) || 0), 0);
     if (total > MAX_ATTACH_BYTES) return { ok: false, reason: 'ATTACHMENT_TOO_LARGE' };
-    const resolution = resolveTarget(state.targetSpec);
+    const spec = Object.prototype.hasOwnProperty.call(options, 'targetSpec') ? options.targetSpec : state.targetSpec;
+    const resolution = resolveTarget(spec);
     const target = resolution.target;
+    if (resolution.kind === 'none') {
+      return { ok: false, reason: resolution.reason === 'NO_EXECUTION_PERMISSION' ? 'NO_MENTION_TARGET' : (resolution.reason || 'NO_TARGET_SELECTED'), note: resolution.note };
+    }
     const principal = readPrincipal(win);
     const sender = resolveSender(principal);
     if (!sender.ok) return { ok: false, reason: sender.reason ?? 'AUTHENTICATED_SESSION_REQUIRED' };
+    /* 같은 대상·같은 본문을 4초 안에 두 번 보내면 중복 저장이다(화면 두 곳에서 누른 경우) */
+    const signature = JSON.stringify({ target: resolution.mentions, body, files: attachments.map(file => file.name + ':' + file.size) });
+    const now = clock();
+    if (state.lastSent && state.lastSent.signature === signature && now - state.lastSent.at < 4000) {
+      return { ok: false, reason: 'DUPLICATE_IGNORED' };
+    }
     const built = buildLiveDirective({ sender, target, text: body, authorUid: principal.uid, attachments, clock });
     if (!built.ok) return { ok: false, reason: built.reason ?? 'NO_MENTION_TARGET', errors: built.errors ?? null };
     state.sending = true;
     try {
       await request('POST', CHAT_MESSAGES_PATH + '.json', built.message);
+      state.lastSent = { signature, at: now };
       await request('PATCH', CHAT_META_PATH + '.json', { lastMessageAt: built.message.createdAt, lastSenderId: built.message.senderId })
         .catch(() => null);
       state.sending = false;
+      /* 보낸 뒤 대상 초기화 — 다음 지시는 다시 대상을 정해야 한다(VILLAGE-V1.1-P) */
+      if (options.resetTarget !== false) {
+        state.targetSpec = null;
+        state.targetSource = null;
+      }
       await refresh();
-      return { ok: true, message: built.message };
+      return { ok: true, message: built.message, target: resolution.mentions };
     } catch (error) {
       state.sending = false;
       const code = String(error && error.message || error);
@@ -438,9 +555,32 @@ export function createRealtimeDirectiveRoom({
     state.open = false;
     if (timer) { win.clearInterval(timer); timer = null; }
   }
-  function setTarget(spec) {
-    state.targetSpec = spec || { type: 'all' };
+  function setTarget(spec, source = 'button') {
+    state.targetSpec = spec || null;
+    state.targetSource = spec ? source : null;
     return resolveTarget(state.targetSpec);
+  }
+  /** 직원 프로필에서 바로 보내기 — 화면의 대상 선택을 건드리지 않고 그 직원에게만 보낸다. */
+  async function sendTo(staffId, text, options = {}) {
+    if (!isDirectiveConnected(staffId)) return { ok: false, reason: 'STAFF_NOT_CONNECTED' };
+    return send(text, { ...options, targetSpec: { type: 'staff', ids: [staffId] }, source: 'profile', resetTarget: false });
+  }
+  /** 응답 감시 — 뭉치 주담당 → 꼬미 1차 → 포로리 2차. 5분+ 미응답은 '지연'으로만 표시한다. */
+  function watch(now = clock()) {
+    const ledger = {};
+    (win.PAV_TOKEN_LEDGER && typeof win.PAV_TOKEN_LEDGER === 'object') ? Object.assign(ledger, win.PAV_TOKEN_LEDGER) : null;
+    const result = evaluateAgentWatch({
+      messages: state.messages,
+      nowMs: now,
+      primaryWatcherStatus: { healthy: true, lastHeartbeatAt: 0 },
+      backupWatcherAvailable: true,
+      tokenLedger: ledger,
+      alreadyAlertedIds: state.watchAlerted
+    });
+    result.delayedMessages.forEach(item => {
+      if (item.shouldAlert && !state.watchAlerted.includes(item.id)) state.watchAlerted.push(item.id);
+    });
+    return result;
   }
   function snapshot() {
     const resolution = resolveTarget(state.targetSpec);
@@ -449,6 +589,7 @@ export function createRealtimeDirectiveRoom({
       error: state.error,
       sending: state.sending,
       target: state.targetSpec,
+      targetSource: state.targetSource,
       targetLabel: resolution.label,
       mentions: resolution.mentions,
       note: resolution.note,
@@ -464,13 +605,15 @@ export function createRealtimeDirectiveRoom({
       })),
       principal: readPrincipal(win),
       lastReadAt: state.lastReadAt,
+      watch: watch(),
       contract: { layer: LIVE_CONTRACT_LAYER, room: LIVE_CHAT_ROOM, version: LIVE_MESSAGE_VERSION, requires: 'authorUid' }
     };
   }
 
   return Object.freeze({
-    state, refresh, send, retry, clearAll, start, stop, setTarget, markSeen, snapshot,
-    resolveTarget: () => resolveTarget(state.targetSpec)
+    state, refresh, send, sendTo, retry, clearAll, start, stop, setTarget, markSeen, snapshot, watch,
+    resolveTarget: () => resolveTarget(state.targetSpec),
+    says: () => ({ targetSpec: state.targetSpec, targetSource: state.targetSource })
   });
 }
 
@@ -565,6 +708,28 @@ function compressImage(file) {
   }).catch(() => null);
 }
 
+/** 파일 목록 → 전송 계약 형식(첨부 3건 · 합계 1.5MB). 직원 프로필 입력창과 공용으로 쓴다. */
+export async function prepareAttachments(fileList) {
+  const items = [];
+  const errors = [];
+  for (const file of Array.from(fileList || [])) {
+    if (items.length >= MAX_ATTACH_FILES) { errors.push('ATTACHMENT_LIMIT'); break; }
+    let item = null;
+    if (String(file && file.type || '').startsWith('image/')) {
+      const out = await compressImage(file);
+      if (out) item = { name: file.name || '사진', type: 'image/webp', size: out.size, kind: 'image', dataUrl: out.dataUrl };
+    } else {
+      const dataUrl = file ? await readAsDataUrl(file).catch(() => null) : null;
+      if (dataUrl) item = { name: file.name || '파일', type: file.type || '', size: file.size || dataUrlBytes(dataUrl), kind: 'file', dataUrl };
+    }
+    if (!item) { errors.push('FILE_READ_FAILED'); continue; }
+    const total = items.reduce((sum, entry) => sum + (Number(entry.size) || 0), 0);
+    if (total + item.size > MAX_ATTACH_BYTES) { errors.push('ATTACHMENT_TOO_LARGE'); continue; }
+    items.push(item);
+  }
+  return { items, errors };
+}
+
 export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {}) {
   const root = doc.getElementById('sbChat');
   if (!root) return null;
@@ -638,17 +803,22 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
   }
 
   function chipsHtml() {
-    const spec = room.state.targetSpec || { type: 'all' };
-    const isAll = spec.type === 'all';
-    const selected = new Set(spec.type === 'staff' ? (spec.ids || []) : []);
-    const depts = activeDepartments();
-    const chip = (value, label, on, attr = 'data-vd-target') => `<button class="vd-chip${on ? ' is-on' : ''}" type="button" ${attr}="${esc(value)}" aria-pressed="${on ? 'true' : 'false'}">${esc(label)}</button>`;
-    // 업무를 받을 수 있는 직원만 칩으로 보여 줍니다(뭉치·버핏은 실행 권한이 없어 대상이 아님 — 계약 그대로).
-    const instructors = staff.filter(entry => entry.kind === 'staff');
-    const departments = [...new Set(instructors.map(entry => entry.department))];
-    return `
-      <div class="vd-target-row">${chip('all', '전체', isAll)}${departments.map(dept => chip('dept:' + dept, dept, depts.includes(dept))).join('')}</div>
-      <div class="vd-target-row">${instructors.map(entry => chip(entry.sceneId, entry.name, selected.has(entry.sceneId), 'data-vd-staff')).join('')}</div>`;
+    const spec = room.state.targetSpec;
+    const isAll = Boolean(spec && spec.type === 'all');
+    const selected = new Set(spec && spec.type === 'staff' ? (spec.ids || []) : []);
+    /* 대상은 `전체` 와 직원 이름만 — 부서 버튼은 없앴다(VILLAGE-V1.1-P).
+       실행 채널이 없는 직원은 이름은 보이되 누를 수 없게 구분한다. */
+    const chip = (value, label, on, attr = 'data-vd-target', extra = '') => `<button class="vd-chip${on ? ' is-on' : ''}" type="button" ${attr}="${esc(value)}" aria-pressed="${on ? 'true' : 'false'}" ${extra}>${esc(label)}</button>`;
+    const staffChips = DIRECTIVE_STAFF.map(entry => {
+      const id = linkStaffId(entry.staffId) || entry.staffId;
+      const on = selected.has(id) || selected.has(entry.staffId);
+      if (!entry.connected) {
+        return `<button class="vd-chip is-off" type="button" data-vd-off="${esc(entry.staffId)}" aria-disabled="true" title="${esc(entry.note || '실행 채널 미연결')}">${esc(entry.name)}<small>미연결</small></button>`;
+      }
+      return chip(entry.staffId, entry.name, on, 'data-vd-staff') ;
+    }).join('');
+    return `<div class="vd-target-row">${chip('all', '전체', isAll)}</div>
+      <div class="vd-target-row vd-target-staff">${staffChips}</div>`;
   }
 
   function attachmentHtml(file) {
@@ -667,7 +837,25 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       ? '<span class="vd-st st-error">오류</span>'
       : `<span class="vd-st st-${status.tone}">${esc(status.label)}</span>`;
     const rail = status.stage === 'error' ? '' : `<span class="vd-rail" aria-hidden="true">${DIRECTIVE_STAGES.map((step, index) => `<i class="${index <= status.index ? 'on' : ''}${index === status.index ? ' cur' : ''}"></i>`).join('')}</span>`;
-    return label + rail;
+    /* 5분 넘게 응답이 없으면 '응답 지연 · 상태 미확인'만 붙인다 — 토큰 만료로 단정하지 않는다. */
+    const age = Date.now() - Number(message.createdAt || 0);
+    const open = ['pending', 'received', 'working'].includes(String(message.status || 'pending'));
+    const delayed = open && age >= 5 * 60 * 1000 ? '<span class="vd-st st-delayed" title="5분 넘게 응답이 없습니다. 상태는 확인되지 않았습니다.">응답 지연 · 상태 미확인</span>' : '';
+    return label + rail + delayed;
+  }
+
+  function renderWatch(snap) {
+    const box = root.querySelector('[data-vd="watch"]');
+    if (!box) return;
+    const watch = snap.watch || {};
+    const delayed = Number(watch.delayedCount || 0);
+    const mode = watch.activeWatcher === 'mungchi' ? '주담당 뭉치'
+      : watch.activeWatcher === 'kkoomi' ? '1차 백업 꼬미'
+        : (watch.activeWatcher === 'porori' ? '2차 백업 포로리' : '—');
+    const parts = [`응답 감시 ${mode}`, '뭉치 → 꼬미 → 포로리'];
+    if (delayed > 0) parts.push(`지연 ${delayed}건`);
+    box.hidden = false;
+    box.innerHTML = `<span class="vd-watch-dot${delayed ? ' is-alert' : ''}" aria-hidden="true"></span>${parts.map(esc).join(' · ')}`;
   }
 
   function messageHtml(message) {
@@ -751,6 +939,7 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     const chips = root.querySelector('[data-vd="targets"]');
     if (chips) chips.innerHTML = chipsHtml();
     renderSummary(snap);
+    renderWatch(snap);
     renderAttachmentTray();
     const note = root.querySelector('[data-vd="note"]');
     if (note) {
@@ -764,6 +953,7 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       // 상단 표시와 모순되던 소유자 설정 전 안내 문구는 지웠습니다(FINAL-G03-RC · 문구만 제거, 검증은 그대로).
       else if (snap.principal.ownerMode === 'not_owner') parts.push('이 계정은 대표님 이름으로 보낼 수 없습니다(소유자 전용).');
       if (snap.mentions && snap.mentions.length) parts.push('대상 ' + snap.mentions.join(' '));
+      else if (snap.blocked) parts.push('대상 미지정 — @이름을 쓰거나 입력창 위에서 고르면 전송됩니다.');
       const who = root.querySelector('[data-vd="who"]');
       if (who) {
         who.textContent = snap.principal.authenticated
@@ -847,16 +1037,59 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     box.addEventListener('click', event => { if (event.target === box || event.target === close) shut(); });
   }
 
+  /** 버튼 선택 → 입력창 앞 멘션을 같은 대상으로 맞춘다(버튼↔입력창 양방향 동기화). */
+  function syncInputMentions(spec) {
+    const input = root.querySelector('[data-vd="input"]');
+    if (!input) return;
+    const value = stripLeadingMentions(input.value);
+    let prefix = '';
+    if (spec && spec.type === 'all') prefix = MENTION_ALL + ' ';
+    else if (spec && spec.type === 'staff') {
+      prefix = (spec.ids || []).map(id => mentionOf(id)).filter(Boolean).join(' ') + (spec.ids && spec.ids.length ? ' ' : '');
+    }
+    const next = (prefix + value).replace(/^\s+/, '');
+    if (input.value !== next) {
+      input.value = next;
+      try { input.setSelectionRange(next.length, next.length); } catch (error) { /* 자리만 맞춘다 */ }
+    }
+  }
+
+  /** 본문에 쓴 @멘션 → 대상. (입력 중에는 버튼을 누르지 않아도 대상이 따라간다) */
+  function syncTargetFromInput() {
+    const input = root.querySelector('[data-vd="input"]');
+    if (!input) return;
+    const out = targetSpecFromText(input.value);
+    if (out.spec) {
+      room.setTarget(out.spec, 'text');
+      if (out.blocked.length) setNotice(out.blocked.join(' ') + ' 은(는) 실행 채널이 연결되지 않아 대상에서 빠졌습니다.');
+      else notice = '';
+      render();
+      return;
+    }
+    if (room.state.targetSource === 'text') {
+      if (room.state.targetSpec) { room.setTarget(null, 'text'); render(); }
+    }
+  }
+
   function bind() {
     if (bound) return;
     bound = true;
     root.addEventListener('click', async (event) => {
+      const offChip = event.target.closest('[data-vd-off]');
+      if (offChip) {
+        const entry = DIRECTIVE_STAFF.find(staffEntry => staffEntry.staffId === offChip.getAttribute('data-vd-off'));
+        setNotice((entry ? entry.name : '이 직원') + '은(는) ' + ((entry && entry.note) || '실행 채널이 연결되지 않아 지시를 받을 수 없습니다.'));
+        render();
+        return;
+      }
       const staffChip = event.target.closest('[data-vd-staff]');
       if (staffChip) {
-        const id = staffChip.getAttribute('data-vd-staff');
+        const id = linkStaffId(staffChip.getAttribute('data-vd-staff')) || staffChip.getAttribute('data-vd-staff');
         const selected = new Set(room.state.targetSpec && room.state.targetSpec.type === 'staff' ? room.state.targetSpec.ids || [] : []);
         if (selected.has(id)) selected.delete(id); else selected.add(id);
-        room.setTarget(selected.size ? { type: 'staff', ids: [...selected] } : { type: 'all' });
+        const spec = selected.size ? { type: 'staff', ids: [...selected] } : null;
+        room.setTarget(spec, 'button');
+        syncInputMentions(spec);
         notice = '';
         render();
         return;
@@ -864,8 +1097,9 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       const targetChip = event.target.closest('[data-vd-target]');
       if (targetChip) {
         const value = targetChip.getAttribute('data-vd-target');
-        if (value === 'all') room.setTarget({ type: 'all' });
-        else if (value.startsWith('dept:')) room.setTarget({ type: 'dept', dept: value.slice(5) });
+        const spec = value === 'all' ? { type: 'all' } : null;
+        room.setTarget(spec, 'button');
+        syncInputMentions(spec);
         notice = '';
         render();
         return;
@@ -957,6 +1191,7 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       }
     }
     if (textarea) {
+      textarea.addEventListener('input', () => syncTargetFromInput());
       textarea.addEventListener('paste', (event) => {
         const files = Array.from((event.clipboardData && event.clipboardData.files) || []);
         if (!files.length) return;
@@ -1010,7 +1245,6 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       <div class="vd-who" data-vd="who">실시간 업무 지시</div>
       <button class="vd-gear" type="button" data-vd-gear="settings" aria-label="설정">설정</button>
     </div>
-    <div class="vd-targets" data-vd="targets"></div>
     <div class="vd-summary" data-vd="summary" hidden></div>
     <div class="vd-log-wrap">
       <div class="vd-log" data-vd="log" aria-live="polite"></div>
@@ -1018,10 +1252,12 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     </div>
     <div class="vd-settings" data-vd="settings" hidden></div>
     <div class="vd-atts" data-vd="atts" hidden></div>
+    <div class="vd-watch" data-vd="watch" hidden></div>
+    <div class="vd-targets" data-vd="targets"></div>
     <div class="vd-compose">
       <button class="vd-attach" type="button" data-vd="attach" aria-label="파일·사진 첨부" title="파일·사진 첨부 — 끌어다 놓기 · 붙여넣기(캡처)도 됩니다">📎</button>
       <input type="file" data-vd="file" multiple hidden />
-      <textarea data-vd="input" rows="2" maxlength="5000" placeholder="@대상 · 업무 지시 내용 (Ctrl+Enter 전송)"></textarea>
+      <textarea data-vd="input" rows="2" maxlength="5000" placeholder="@이름 또는 전체 · 업무 지시 내용 (Ctrl+Enter 전송)"></textarea>
       <button class="vd-send" type="button" data-vd="send">지시</button>
     </div>
     <p class="vd-note" data-vd="note"></p>`;
@@ -1045,6 +1281,117 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
 /* ---------------------------------------------------------------- *
  * 전체 마운트
  * ---------------------------------------------------------------- */
+/* ---------------------------------------------------------------- *
+ * VILLAGE-V1.1-P — 비공개 데이터(/private) 읽기 · 운영 현황
+ *  - 비공개 노드는 소유자만 읽습니다(규칙). 화면은 읽기만 하고 쓰지 않습니다.
+ *  - 읽지 못하면 '미연동'입니다. 0원·0건으로 채우지 않습니다.
+ * ---------------------------------------------------------------- */
+export const PRIVATE_PATHS = Object.freeze({
+  mandalart: '/private/mandalart',
+  dailyOps: '/private/dailyOps'
+});
+
+export function createPrivateDataReader({ win = window, clock = () => Date.now() } = {}) {
+  const cache = new Map();
+  async function token() {
+    const firebase = win.firebase;
+    const auth = firebase && typeof firebase.auth === 'function' ? firebase.auth() : null;
+    const user = auth && auth.currentUser;
+    if (!user || typeof user.getIdToken !== 'function') throw new Error('AUTH_REQUIRED');
+    return user.getIdToken();
+  }
+  async function read(path) {
+    if (cache.has(path)) return cache.get(path);
+    let out;
+    try {
+      const t = await token();
+      const res = await win.fetch(`${CHAT_DB_URL}${path}.json?auth=${encodeURIComponent(t)}`, { method: 'GET' });
+      if (res.status === 401 || res.status === 403) out = { status: 'owner_required', code: 'OWNER_ONLY', path, checkedAt: clock() };
+      else if (!res.ok) out = { status: 'error', code: 'HTTP_' + res.status, path, checkedAt: clock() };
+      else {
+        const data = await res.json();
+        out = data == null ? { status: 'not_connected', code: 'EMPTY', path, checkedAt: clock() } : { status: 'ok', data, path, checkedAt: clock() };
+      }
+    } catch (error) {
+      out = { status: String(error && error.message) === 'AUTH_REQUIRED' ? 'owner_required' : 'error', code: String(error && error.message || error), path, checkedAt: clock() };
+    }
+    cache.set(path, out);
+    return out;
+  }
+  return Object.freeze({
+    read,
+    mandalart: () => read(PRIVATE_PATHS.mandalart),
+    dailyOps: () => read(PRIVATE_PATHS.dailyOps),
+    clear: () => cache.clear()
+  });
+}
+
+/** 비공개 만다라트 payload → Life Planner 데이터셋(공개 저장소에 값을 두지 않는다). */
+export function mandalartDatasetFromPrivate(payload, { year = 2027 } = {}) {
+  if (!payload || payload.schema !== 'village.v1.mandalart' || !Array.isArray(payload.areas)) return null;
+  const yy = String(year).slice(2);
+  const areas = payload.areas.slice(0, 8).map((area, i) => ({
+    id: 'A' + String(i + 1).padStart(2, '0'),
+    title: area.name || null
+  }));
+  const goals = [];
+  payload.areas.slice(0, 8).forEach((area, i) => {
+    const cells = Array.isArray(area.cells) ? area.cells : [];
+    for (let s = 1; s <= 8; s++) {
+      const cell = cells[s - 1] || null;
+      goals.push({
+        id: `M${yy}-0${i + 1}-0${s}`, year, area: i + 1, slot: s,
+        title: cell && cell.text ? cell.text : null,
+        target: null, unit: null, method: null, owner: null, executor: null,
+        due: null, privacy: 'private', weight: 1, bucket_ids: [], mark: cell && cell.mark ? cell.mark : null
+      });
+    }
+  });
+  return {
+    version: '3.0', year, vision: payload.center || null, timezone: 'Asia/Seoul', approval: null,
+    areas, goals,
+    buckets: [], roadmap: {},
+    sources: [], rules: { roles: {} }, years: [],
+    kpi: Array.isArray(payload.kpi) ? payload.kpi : [],
+    updatedAt: payload.updatedAt || null,
+    source: payload.source || null
+  };
+}
+
+/** 일정 10종 · SNS 3계정 · 수익센터 · 키즈노트 요약 — 값이 없으면 null(화면은 '미연동'). */
+export function buildOpsView({ dailyOps = null, now = Date.now() } = {}) {
+  const summary = dailyOps && dailyOps.summary ? dailyOps.summary : null;
+  const byCategory = summary && summary.scheduleByCategory ? summary.scheduleByCategory : null;
+  const categories = Object.values(SCHEDULE_CATEGORY_META)
+    .filter(meta => meta.key !== 'unconfirmed')   // 10종 분류 — unconfirmed 는 분류 실패 표시용
+    .map(meta => ({
+    ...meta,
+    count: byCategory && Number.isFinite(Number(byCategory[meta.key])) ? Number(byCategory[meta.key]) : null
+  }));
+  const revenue = dailyOps && dailyOps.revenue ? normalizeRevenueCenter(dailyOps.revenue) : normalizeRevenueCenter({ status: 'unconfirmed' });
+  const sns = normalizeSnsAccountStatuses({
+    metricsByAccount: (dailyOps && dailyOps.snsMetrics) || {},
+    campaigns: (dailyOps && Array.isArray(dailyOps.campaigns)) ? dailyOps.campaigns : [],
+    contents: (dailyOps && Array.isArray(dailyOps.contents)) ? dailyOps.contents : []
+  });
+  return {
+    observedAt: dailyOps ? dailyOps.observedAt || null : null,
+    status: dailyOps ? 'connected' : 'not_connected',
+    categories,
+    kidsnote: {
+      count: summary && summary.ceoBriefing && Number.isFinite(Number(summary.ceoBriefing.kindergartenNotices)) ? Number(summary.ceoBriefing.kindergartenNotices) : null
+    },
+    schedule: summary ? {
+      raw: Number(summary.scheduleRawCount) || null,
+      dedup: Number(summary.scheduleDedupCount) || null,
+      today: summary.scheduleBuckets ? summary.scheduleBuckets.due_today ?? null : null,
+      imminent: summary.ceoBriefing ? summary.ceoBriefing.imminentDeadlines ?? null : null
+    } : null,
+    revenue,
+    sns
+  };
+}
+
 export function mountVillageFinal({ win = window, doc = document, demo = false } = {}) {
   const office = demo
     ? DEMO_OFFICE
@@ -1074,6 +1421,61 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
 
   const room = createRealtimeDirectiveRoom({ win, doc, demo, office });
   const chat = createChatPanel({ doc, room, staff });
+
+  /* --- VILLAGE-V1.1-P — 직원 프로필 직접 지시 · 비공개 데이터 · 운영 현황 --- */
+  const privateReader = createPrivateDataReader({ win });
+  const ops = { view: buildOpsView({ dailyOps: null }), dailyOps: null, mandalart: null, status: 'idle' };
+
+  function dispatchOps() {
+    try { doc.dispatchEvent(new win.CustomEvent('pav:ops-updated', { detail: { ops: ops.view, status: ops.status } })); } catch (error) { /* 화면 갱신 실패는 무시 */ }
+  }
+
+  async function loadPrivateData() {
+    const principal = readPrincipal(win);
+    /* 소유자로 확인된 세션에서만 /private 를 읽는다(규칙: 소유자 1명).
+       확인 전에는 요청 자체를 보내지 않는다 — 401 콘솔 소음도, 추측도 만들지 않는다. */
+    if (!principal.authenticated || principal.ownerMode !== 'owner_verified') {
+      ops.status = 'owner_required'; dispatchOps(); return ops;
+    }
+    const [daily, mandalart] = await Promise.all([privateReader.dailyOps(), privateReader.mandalart()]);
+    if (daily.status === 'ok') {
+      ops.dailyOps = daily.data;
+      ops.view = buildOpsView({ dailyOps: daily.data });
+    }
+    if (mandalart.status === 'ok') {
+      ops.mandalart = mandalart.data;
+      const dataset = mandalartDatasetFromPrivate(mandalart.data, { year: mandalart.data.year || 2027 });
+      if (dataset) { win.PAV_PRIVATE_MANDALART = dataset; try { doc.dispatchEvent(new win.CustomEvent('pav:mandalart-updated', { detail: { dataset } })); } catch (error) { /* 무시 */ } }
+    }
+    ops.status = daily.status === 'ok' || mandalart.status === 'ok' ? 'connected' : (daily.status === 'owner_required' && mandalart.status === 'owner_required' ? 'owner_required' : 'not_connected');
+    dispatchOps();
+    return ops;
+  }
+
+  /** 직원 프로필의 최근 지시/회신 — 같은 `/messages` 방에서 그 직원이 대상이거나 발신자인 글. */
+  function recentFor(staffId, limit = 4) {
+    const entry = STAFF_MAP.find(staffEntry => staffEntry.contractId === linkStaffId(staffId) || staffEntry.sceneId === staffId);
+    if (!entry) return [];
+    const mention = mentionOf(entry.contractId);
+    return room.state.messages
+      .filter(message => (Array.isArray(message.mentions) && message.mentions.includes(mention)) || message.senderId === entry.chatSenderId)
+      .slice(-limit)
+      .reverse()
+      .map(message => ({
+        key: message.key, sender: message.sender, senderId: message.senderId, text: message.text,
+        createdAt: message.createdAt, status: message.status, mine: message.senderId === 'boss'
+      }));
+  }
+
+  async function sendToStaff(staffId, text, options = {}) {
+    const prepared = await prepareAttachments(options.files || []);
+    if (prepared.errors.includes('ATTACHMENT_TOO_LARGE')) return { ok: false, reason: 'ATTACHMENT_TOO_LARGE' };
+    if (prepared.errors.includes('ATTACHMENT_LIMIT')) return { ok: false, reason: 'ATTACHMENT_LIMIT' };
+    return room.sendTo(staffId, text, { attachments: prepared.items });
+  }
+
+  /* 로그인 세션이 생기면 비공개 데이터를 한 번 읽어 본다(소유자 아니면 그대로 미연동). */
+  if (typeof win.setTimeout === 'function') win.setTimeout(() => { loadPrivateData().catch(() => {}); }, 1200);
 
   /* 건물·직원 패널의 '지시' 버튼(꼬미 기능 업그레이드 패널) → 기존 실시간 지시 대상을 채우고 창을 연다.
      대상은 패널이 보낸 계약 ID 를 그대로 쓴다(resolveTarget 이 sceneId·contractId 둘 다 받는다). */
@@ -1216,9 +1618,13 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
     const buildingId = event.detail && event.detail.id;
     if (!buildingId) return;
     lastBuilding = buildingId;
-    const resolution = forBuilding(buildingId);
-    if (resolution.target.kind === 'none') room.setTarget({ type: 'all' });
-    else room.setTarget({ type: 'building', id: buildingId });
+    /* VILLAGE-V1.1-P — 사용자가 고른 경우에만 부서를 자동 선택한다.
+       첫 진입(자동 선택)에는 대상을 비워 둔다(기본 대상 없음). */
+    if (event.detail.user === true) {
+      const resolution = forBuilding(buildingId);
+      room.setTarget({ type: 'building', id: buildingId });
+      if (resolution.target.kind === 'none') room.setTarget(null);
+    }
     if (chat) chat.render();
     win.setTimeout(() => decorateBuildingPanel(buildingId), 60);
   });
@@ -1231,7 +1637,9 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
   doc.addEventListener('pav:staff-board', (event) => {
     const target = event.detail && event.detail.target;
     if (event.detail && event.detail.open === false) { room.stop(); return; }
-    if (target === 'all' || !target) room.setTarget({ type: 'all' });
+    /* 대상이 오지 않으면 화면에 있던 대상을 건드리지 않는다(열기만 한 경우). */
+    if (target === undefined) { /* 유지 */ }
+    else if (target === 'all') room.setTarget({ type: 'all' });
     else if (String(target).startsWith('dept:')) room.setTarget({ type: 'dept', dept: String(target).slice(5) });
     else if (Array.isArray(target)) room.setTarget({ type: 'staff', ids: target.map(String) });
     else room.setTarget({ type: 'staff', ids: [String(target)] });
@@ -1288,6 +1696,13 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
     openInterior,
     setTarget: (spec) => { const out = room.setTarget(spec); if (chat) chat.render(); return out; },
     send: (text, options) => room.send(text, options),
+    sendTo: sendToStaff,
+    recentFor,
+    watch: () => room.watch(),
+    ops: () => ({ ...ops.view, status: ops.status }),
+    privateData: { load: loadPrivateData, reader: privateReader, state: () => ops },
+    mandalart: () => (ops.mandalart ? mandalartDatasetFromPrivate(ops.mandalart, { year: ops.mandalart.year || 2027 }) : null),
+    sns: () => ops.view.sns,
     badge: () => {
       const button = doc.querySelector('[data-dock="staff"]');
       return button ? Number(button.getAttribute('data-unread') || 0) : 0;

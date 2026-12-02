@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="integration/functional-upgrade/panel/panel.css" />
 <link rel="stylesheet" href="integration/investment-center/interior/interior.css" />
 <link rel="stylesheet" href="js/village-final.css" />
+<link rel="stylesheet" href="js/village-p08.css" />
+<link rel="stylesheet" href="js/village-p11.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FFFDF9'/%3E%3Cpath d='M32 10l9 13h-5l8 11h-6l8 12H22l8-12h-6l8-11h-5z' fill='%235E7C60'/%3E%3Crect x='20' y='44' width='24' height='9' rx='3' fill='%23D9A05B'/%3E%3C/svg%3E" />
 <style>
 :root{
@@ -215,7 +217,8 @@ a{color:inherit}
   border-radius:6px;padding:2px 5px;min-width:20px;text-align:center}
 .brow.is-on .bn{background:var(--saged);border-color:var(--saged);color:#fff}
 .mini-wrap{margin:6px 10px 8px;padding:8px 9px 4px;border-radius:15px;background:linear-gradient(180deg,rgba(247,241,230,.9),rgba(255,253,249,.85));border:1px solid var(--line2);flex:none}
-.mini-head{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;font-weight:800;color:var(--ink2);letter-spacing:.2px;padding:0 2px 4px}
+.mini-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9.5px;font-weight:800;color:var(--ink2);letter-spacing:.2px;padding:0 2px 4px}
+.mini-head .mini-n{color:var(--ink4);font-weight:700;letter-spacing:0}
 .mini-head .mini-hint{color:var(--ink4);font-weight:700;letter-spacing:0}
 .minimap{display:block;width:min(100%,206px);margin:0 auto;border-radius:11px;overflow:hidden;background:
   radial-gradient(80% 80% at 50% 45%,#F3F7EC 0%,#EAF0E1 70%,#E3EAD9 100%);
@@ -224,9 +227,15 @@ a{color:inherit}
 .mm-b{stroke:#fff;stroke-width:.35;cursor:pointer;transition:opacity .15s ease}
 .mm-b:hover{opacity:.85}
 .mm-b.is-on{stroke:#2C2318;stroke-width:.8}
-.mm-label{font-size:2.5px;font-weight:800;fill:#5C5044;pointer-events:none;font-family:inherit}
-.mm-zone{font-size:2.7px;font-weight:800;letter-spacing:.12px;opacity:.55;pointer-events:none}
+.mm-ic{pointer-events:none}
+.mm-label{font-size:2.9px;font-weight:800;fill:#5C5044;pointer-events:none;font-family:inherit;
+  paint-order:stroke fill;stroke:rgba(255,253,249,.92);stroke-width:.9px;stroke-linejoin:round}
+.mm-label.is-on{fill:#2C2318;font-weight:900}
+.mm-zone{font-size:2.6px;font-weight:800;letter-spacing:.12px;opacity:.42;pointer-events:none}
 .mm-cam{fill:#2C2318;stroke:#fff;stroke-width:.5;pointer-events:none}
+.mm-halo{fill:none;stroke-width:.55;opacity:0;pointer-events:none;transition:opacity .15s ease}
+.mm-halo.is-on{opacity:.95;stroke-dasharray:1.5 1.1}
+.mm-hit{fill:transparent;cursor:pointer;pointer-events:all}
 
 /* right */
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:11px 11px 0;padding:3px;border-radius:11px;background:rgba(247,241,230,.9);border:1px solid var(--line2);flex:none}
@@ -476,7 +485,7 @@ a{color:inherit}
 @media (max-width:540px){
   :root{--dock:64px}
   #dock{padding:0 8px}
-  .dock-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;overflow:visible;padding:4px}
+  .dock-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;overflow:visible;padding:4px}
   .dock-in::after{display:none}
   .dbtn{flex-direction:column;gap:2px;padding:6px 2px;min-height:46px;font-size:9px;line-height:1.15;text-align:center;white-space:normal}
   .dbtn svg{width:16px;height:16px}
@@ -673,8 +682,16 @@ a{color:inherit}
   .staffboard .p-head{padding-top:calc(12px + env(safe-area-inset-top))}
   .sb-body{padding:8px 13px calc(18px + env(safe-area-inset-bottom))}
   .panel{transition:transform .28s cubic-bezier(.2,.7,.3,1), visibility 0s .28s;box-shadow:0 30px 60px -30px rgba(46,32,18,.65)}
-  .mini-wrap{margin:4px 10px 8px}
-  .minimap{width:min(100%,186px);margin:0 auto}
+  .mini-wrap{margin:2px 8px 4px;padding:6px 8px 3px}
+  .mini-head{padding:0 2px 2px}
+  /* [P08-02] 모바일 — 미니맵은 명칭이 읽히는 크기로만 키우고, 남는 높이는 목록에 준다.
+     구역 요약은 미니맵 머리('건물 10')와 목록 머리로 옮겨 legend 한 줄을 비운다. */
+  .minimap{width:min(100%,224px);margin:0 auto}
+  .mm-label{font-size:3.15px}
+  .legend{display:none}
+  #panel-left .p-head{padding:8px 12px 5px}
+  .brow{padding:4px 6px}
+  .zone-head{padding:5px 8px 3px}
   /* 알림·설정 드로어 — 내용 높이만큼만 쓰는 바텀시트 */
   .drawer{top:auto;left:0;right:0;bottom:0;width:auto;max-height:min(78dvh,620px);
     border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;
@@ -714,7 +731,7 @@ a{color:inherit}
   .toast{bottom:calc(var(--dock) + 58px + env(safe-area-inset-bottom));font-size:10.5px}
   .hint{bottom:calc(var(--dock) + 58px + env(safe-area-inset-bottom))}
   .stage-tools{bottom:calc(var(--dock) + 66px + env(safe-area-inset-bottom));right:10px}
-  .mm-label{display:none}
+  /* [P08-11] 모바일에서도 건물 명칭을 숨기지 않는다 — 배치 계산이 겹침을 피한다 */
 }
 @media (max-height:820px){
   /* 화면 높이가 짧으면 미니맵을 줄여 캐릭터 목록에 높이를 넘긴다 */
@@ -735,6 +752,22 @@ a{color:inherit}
   .mobile-status #mWeather{display:none}
   .tabpane{padding:10px 12px 12px}
   .brief-h h2{font-size:15px}
+}
+/* [P08-02] 화면 높이가 낮은 기기(가로 모바일·작은 창) — 목록 대신 패널 전체가 한 번에 스크롤된다.
+   목록을 잘라 스크롤바 두 개를 만들지 않고, 미니맵까지 같은 흐름에서 볼 수 있게 한다. */
+@media (max-height:660px){
+  #panel-left{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #panel-left::-webkit-scrollbar{width:5px}
+  #panel-left::-webkit-scrollbar-thumb{background:#E2D6C4;border-radius:3px}
+  #panel-left .zones{flex:0 0 auto;overflow:visible;padding-bottom:2px}
+  #panel-left .mini-wrap{flex:none}
+  .minimap{width:min(100%,208px)}
+}
+@media (max-height:520px){
+  #panel-left .p-head{padding:8px 12px 4px}
+  .legend{display:none}
+  .mini-head{display:none}
+  .minimap{width:min(100%,168px)}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
@@ -875,7 +908,7 @@ a{color:inherit}
     <div class="p-scroll" id="panelScroll">
       <div class="zones" id="zoneList"></div>
       <div class="mini-wrap">
-        <div class="mini-head"><span>미니맵</span><button class="ghost" id="btnOverview" type="button">전체 보기</button></div>
+        <div class="mini-head"><span>미니맵 <span class="mini-n">· 건물 10</span></span><button class="ghost" id="btnOverview" type="button">전체 보기</button></div>
         <div class="minimap" id="minimap"></div>
       </div>
     </div>
@@ -911,6 +944,20 @@ a{color:inherit}
     </div>
     <div id="sbChat" class="vd-chat" role="tabpanel" aria-label="실시간 업무 지시"></div>
     <div class="sb-body" id="staffBody" hidden></div>
+  </aside>
+
+  <!-- VILLAGE-V1.1-P — SNS 현황 (솔직한꼬미 · 매력녀곰뎅 · 핏챌린저). 자동화 스튜디오와 같은 데이터·컴포넌트. -->
+  <aside id="snsBoard" class="staffboard" hidden aria-label="SNS 현황">
+    <div class="p-head">
+      <div class="pt">
+        <p class="eyebrow">SNS</p>
+        <h2>SNS 현황</h2>
+      </div>
+      <button class="xbtn" id="snsClose" type="button" aria-label="SNS 현황 닫기" title="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="sns-body" id="snsBody"></div>
   </aside>
 
   <div class="stage-tools" aria-label="화면 조작">
@@ -1085,6 +1132,11 @@ const STAFF = {
   porori:  { id: 'porori',  name: '포로리', role: '팀장', dept: '콘텐츠사업부', color: '#7FA86A', initial: '포', home: 'learning', note: '러닝센터 · 생활건강 · 주식 · 포니크 · 토큰 소진 대행' },
   buffett: { id: 'buffett', name: '버핏', role: 'CIO', dept: '주식연구소', color: '#3F5FBF', initial: '버', home: 'investment', note: '투자 리서치 · 포트폴리오 (매매 권한 없음)' }
 };
+
+/* VILLAGE-V1.1-P — 실시간 지시가 실제로 닿는 직원(기존 /messages). 뭉치는 정식 연결, 채티·버핏은 미연결. */
+const STAFF_LINK = { gomdeng: true, mungchi: true, chati: false, kkoomi: true, porori: true, buffett: false };
+const STAFF_LINK_NOTE = { chati: '실행 채널 미연결 — 지시를 받지 않습니다.', buffett: '조회·자문 전용 — 지시를 받지 않습니다.' };
+function staffLinked(id) { return STAFF_LINK[id] === true; }
 
 const BUILDINGS = [
   {
@@ -1929,6 +1981,280 @@ function makeSignTexture(title, sub, color, w = 512, h = 160) {
    빈 공간은 그대로 비워 두고, 조경은 광장·산책로·건물 앞 오솔길만 남긴다. */
 
 batchEnvironment.build(world);
+
+/* ============================================================
+   [P08-15] 겨울 마을 크리스마스 장식
+   ------------------------------------------------------------
+   · 12월(new Date().getMonth() === 11, 한국 시간 기준)에만 자동으로 나타나고 다른 달에는 짓지 않는다.
+   · 기존 경량 오브젝트(Cone/Cylinder/Sphere/Box/Icosahedron/Torus)만 재사용한다(새 모델·텍스처·유료 에셋 0).
+   · 재질 3개로 병합한다 → draw call 3, 그림자 없음, pointLight 0(밤은 emissive만 올린다).
+   · raycast 대상이 아니다(raycast 무력화). 건물 클릭·지형 확대는 pickables/TERRAIN 만 본다.
+   · 동선: 광장을 가로지르는 캐릭터 경로(r≤9.8), 산책로(13.4~15.5), 건물 입구 앞을 비켜 배치했다.
+   · 낮에는 눈 덮인 초록·파스텔, 밤에는 따뜻한 전구색(emissive)만 밝아진다.
+   ============================================================ */
+const XMAS = {
+  group: null, matte: null, bright: null, warm: null,
+  on: false, month: null, override: null, triangles: 0, meshes: 0, builtAt: null,
+  preset: 'DAY'
+};
+const XMAS_COLOR = {
+  pine: 0x2F5D45, pine2: 0x356A4C, pine3: 0x3C7752, trunk: 0x6B4A32,
+  snow: 0xF7FBFE, red: 0xC94B45, gold: 0xE0B45A, cream: 0xF3E8D2,
+  mint: 0x8FC7B0, pink: 0xE9A6B6, blue: 0x7FA8D8, berry: 0xB23A34
+};
+/* 정점 색을 구워 재질 3개로 합친다 — Batch 와 같은 방식(그림자·AO 없음) */
+function xmasPush(list, geo, color, p = {}) {
+  const m = new THREE.Matrix4().compose(
+    new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, p.ry || 0, p.rz || 0)),
+    new THREE.Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1)
+  );
+  const g = geo.clone().applyMatrix4(m);
+  bakeVertexColor(g, new THREE.Color(color));
+  ensureIndexed(g);
+  list.push(g);
+  geo.dispose();
+}
+function xmasMerge(list) {
+  if (!list.length) return null;
+  return mergeGeometries(list, false);
+}
+/* 작은 나무 1그루(높이 h) — 원뿔 2~3단 + 기둥 */
+function xmasTree(matte, bright, warm, x, z, h, big = false) {
+  const y0 = GROUND_Y;
+  const trunkH = h * 0.2;
+  let topY = y0 + trunkH;
+  xmasPush(matte, new THREE.CylinderGeometry(h * 0.055, h * 0.075, trunkH, 7), XMAS_COLOR.trunk, { x, y: y0 + trunkH / 2, z });
+  const tiers = big ? 4 : 2;
+  for (let i = 0; i < tiers; i++) {
+    const t = i / tiers;
+    const r = h * (big ? 0.29 : 0.27) * (1 - t * 0.62);
+    const ch = h * (big ? 0.34 : 0.5) * (1 - t * 0.18);
+    const cy = y0 + trunkH + h * 0.1 + i * h * (big ? 0.155 : 0.26) + ch / 2;
+    xmasPush(matte, new THREE.ConeGeometry(r, ch, big ? 12 : 9), i % 2 ? XMAS_COLOR.pine2 : XMAS_COLOR.pine, { x, y: cy, z });
+    topY = cy + ch / 2;
+    /* 가지 아래 둘레의 전구 줄 — 밤에 따뜻한 빈트로 보인다(emissive, 광원 추가 없음) */
+    const ringN = big ? (i === 0 ? 8 : i === 1 ? 7 : i === 2 ? 6 : 5) : 4;
+    for (let k = 0; k < ringN; k++) {
+      const a = (k / ringN) * Math.PI * 2 + i * 0.7;
+      xmasPush(warm, new THREE.SphereGeometry(h * (big ? 0.0125 : 0.022), 5, 4), 0xFFD79E, {
+        x: x + Math.sin(a) * r * 0.95, y: cy - ch * 0.4, z: z + Math.cos(a) * r * 0.95
+      });
+    }
+    /* 가지 끝의 눈 덩어리 — 겨울 설경 톤 */
+    if (i === 0) {
+      for (let k = 0; k < (big ? 6 : 3); k++) {
+        const a = (k / (big ? 6 : 3)) * Math.PI * 2 + 0.5;
+        xmasPush(matte, new THREE.SphereGeometry(h * 0.045, 5, 4), XMAS_COLOR.snow, {
+          x: x + Math.sin(a) * r * 0.82, y: cy - ch * 0.32, z: z + Math.cos(a) * r * 0.82, sy: 0.6
+        });
+      }
+    }
+  }
+  /* 전구(작은 알) — 낮에도 색이 보이고 밤에는 발광 재질이 밝아진다 */
+  const bulbs = big ? 18 : 5;
+  const palette = [XMAS_COLOR.red, XMAS_COLOR.gold, XMAS_COLOR.blue, XMAS_COLOR.pink, XMAS_COLOR.cream];
+  for (let i = 0; i < bulbs; i++) {
+    const t = i / bulbs;
+    const a = t * Math.PI * 2 * (big ? 2.6 : 1.3) + (big ? 0.4 : 1.1);
+    const yy = y0 + trunkH + h * 0.12 + t * h * (big ? 0.72 : 0.5);
+    const rr = h * (big ? 0.29 : 0.26) * (1 - (yy - y0) / h * 0.85);
+    xmasPush(bright, new THREE.SphereGeometry(h * (big ? 0.028 : 0.038), 6, 4), palette[i % palette.length], {
+      x: x + Math.sin(a) * Math.max(0.12, rr), y: yy, z: z + Math.cos(a) * Math.max(0.12, rr)
+    });
+  }
+  return topY;
+}
+/* 눈사람 — 모양별 귀·얼굴만 다르고 몸통·목도리는 공통 */
+function xmasSnowman(matte, bright, x, z, kind, scarf, face = 0, scale = 1.28) {
+  const y0 = GROUND_Y;
+  const local = [];
+  const P = (geo, color, p = {}) => xmasPush(local, geo, color, p);
+  P(new THREE.SphereGeometry(0.58, 10, 8), XMAS_COLOR.snow, { x, y: y0 + 0.55, z, sy: 0.94 });
+  P(new THREE.SphereGeometry(0.42, 10, 8), XMAS_COLOR.snow, { x, y: y0 + 1.3, z, sy: 0.96 });
+  /* 목도리 */
+  P(new THREE.TorusGeometry(0.33, 0.085, 4, 12), scarf, { x, y: y0 + 1.0, z, rx: Math.PI / 2 });
+  P(new THREE.BoxGeometry(0.14, 0.42, 0.09), scarf, { x: x + 0.26, y: y0 + 0.82, z: z + 0.2, rz: 0.18 });
+  /* 단추 */
+  [0.42, 0.64].forEach(yy => P(new THREE.SphereGeometry(0.045, 5, 4), 0x4A4038, { x, y: y0 + yy, z: z + 0.55 }));
+  /* 얼굴 */
+  P(new THREE.ConeGeometry(0.06, 0.22, 6), 0xE08A3C, { x, y: y0 + 1.28, z: z + 0.42, rx: Math.PI / 2 });
+  [-0.14, 0.14].forEach(dx => P(new THREE.SphereGeometry(0.04, 5, 4), 0x2E2A26, { x: x + dx, y: y0 + 1.4, z: z + 0.36 }));
+  const tilt = face;
+  if (kind === 'rabbit') {
+    [-0.13, 0.13].forEach(dx => {
+      P(new THREE.BoxGeometry(0.13, 0.52, 0.09), XMAS_COLOR.snow, { x: x + dx, y: y0 + 1.94, z, rz: dx > 0 ? -0.14 : 0.14 });
+      P(new THREE.BoxGeometry(0.06, 0.38, 0.02), XMAS_COLOR.pink, { x: x + dx, y: y0 + 1.94, z: z + 0.05, rz: dx > 0 ? -0.14 : 0.14 });
+    });
+  } else if (kind === 'shiba') {
+    [-0.22, 0.22].forEach(dx => P(new THREE.ConeGeometry(0.13, 0.26, 4), XMAS_COLOR.cream, { x: x + dx, y: y0 + 1.68, z, rz: dx > 0 ? -0.3 : 0.3 }));
+    P(new THREE.SphereGeometry(0.15, 8, 6), XMAS_COLOR.cream, { x, y: y0 + 1.2, z: z + 0.36, sz: 0.7 });
+  } else if (kind === 'bear') {
+    [-0.28, 0.28].forEach(dx => P(new THREE.SphereGeometry(0.15, 8, 6), XMAS_COLOR.snow, { x: x + dx, y: y0 + 1.64, z: z - 0.02 }));
+    [-0.28, 0.28].forEach(dx => P(new THREE.SphereGeometry(0.07, 6, 5), XMAS_COLOR.pink, { x: x + dx, y: y0 + 1.64, z: z + 0.08 }));
+  } else {
+    /* 일반 눈사람 — 작은 양동이 모자 */
+    P(new THREE.CylinderGeometry(0.2, 0.24, 0.22, 10), XMAS_COLOR.red, { x, y: y0 + 1.68, z, rz: tilt * 0.1 });
+  }
+  /* 팔(나뭇가지) */
+  [-1, 1].forEach(s => P(new THREE.CylinderGeometry(0.022, 0.028, 0.52, 5), XMAS_COLOR.trunk, { x: x + s * 0.55, y: y0 + 1.05, z, rz: s * 1.15 }));
+
+  /* 전체를 조금 키워 멀리서도 형태가 읽히게 한다(발밑 기준으로 확대) */
+  const m = new THREE.Matrix4().makeTranslation(x, GROUND_Y, z)
+    .multiply(new THREE.Matrix4().makeScale(scale, scale, scale))
+    .multiply(new THREE.Matrix4().makeTranslation(-x, -GROUND_Y, -z));
+  local.forEach(g => { g.applyMatrix4(m); });
+  for (const g of local) matte.push(g);
+}
+/* 입구 리스 + 전구 — 앞벽은 내부 보기에서 열리므로, 입구 모서리의 옆벽에 붙여 어느 보기에서도 벽에 걸린 모습이 된다 */
+function xmasEntrance(matte, bright, b) {
+  const p = toWorld(b, b.w / 2 + 0.09, 1.78, b.d / 2 - 1.05);
+  const rot = b.ry + Math.PI / 2;          // 옆벽 바깥면을 향한다
+  xmasPush(matte, new THREE.TorusGeometry(0.42, 0.075, 4, 12), XMAS_COLOR.pine3, { x: p.x, y: p.y, z: p.z, ry: rot });
+  /* 리본 */
+  const bow = toWorld(b, b.w / 2 + 0.13, 2.16, b.d / 2 - 1.05);
+  xmasPush(matte, new THREE.BoxGeometry(0.2, 0.13, 0.06), XMAS_COLOR.red, { x: bow.x, y: bow.y, z: bow.z, ry: rot });
+  xmasPush(matte, new THREE.BoxGeometry(0.07, 0.16, 0.05), XMAS_COLOR.red, { x: bow.x, y: bow.y - 0.12, z: bow.z, ry: rot });
+  /* 리스 둘레 전구·열매 5구 — 밤에 따뜻하게 밝아진다 */
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    const lx = Math.cos(a) * 0.42, ly = Math.sin(a) * 0.42;
+    const q = toWorld(b, b.w / 2 + 0.14, 1.78 + ly, b.d / 2 - 1.05 + lx);
+    xmasPush(bright, new THREE.SphereGeometry(0.052, 5, 4), i % 2 ? XMAS_COLOR.gold : XMAS_COLOR.cream, { x: q.x, y: q.y, z: q.z });
+  }
+}
+function buildChristmas() {
+  if (XMAS.group) return XMAS.group;
+  const matteList = [], brightList = [], warmList = [];
+  /* 1. 중앙 광장 대형 트리 — 분수 뒤편, 광장과 산책로 사이의 빈 띠(경로·동선 비켜) */
+  const TREE_X = 0, TREE_Z = -11.6, TREE_H = 9.2;
+  const treeTop = xmasTree(matteList, brightList, warmList, TREE_X, TREE_Z, TREE_H, true);
+  xmasPush(warmList, new THREE.IcosahedronGeometry(0.37, 0), XMAS_COLOR.gold, { x: TREE_X, y: treeTop + 0.24, z: TREE_Z });
+  /* 트리 주변 선물 상자 — 남쪽(광장 쪽)으로 몰아 눈에 띄게 */
+  const gifts = [
+    [1.15, 1.05, 0.62, XMAS_COLOR.red, 0.4],
+    [-1.0, 0.95, 0.52, XMAS_COLOR.gold, -0.6],
+    [0.15, 1.65, 0.7, XMAS_COLOR.cream, 0.2],
+    [1.9, 0.5, 0.44, XMAS_COLOR.mint, 1.1],
+    [-1.75, 0.35, 0.5, XMAS_COLOR.pink, -0.3],
+    [-0.35, 2.05, 0.38, XMAS_COLOR.blue, 0.8]
+  ];
+  gifts.forEach(([dx, dz, s, color, ry]) => {
+    const x = TREE_X + dx, z = TREE_Z + dz;
+    xmasPush(matteList, new THREE.BoxGeometry(s, s * 0.8, s), color, { x, y: GROUND_Y + s * 0.4, z, ry });
+    xmasPush(matteList, new THREE.BoxGeometry(s * 0.16, s * 0.82, s * 1.02), XMAS_COLOR.cream, { x, y: GROUND_Y + s * 0.4, z, ry });
+    xmasPush(matteList, new THREE.BoxGeometry(s * 1.02, s * 0.82, s * 0.16), XMAS_COLOR.cream, { x, y: GROUND_Y + s * 0.4, z, ry });
+  });
+  /* 2. 건물 주변 작은 트리 4개 — 건물·산책로·출입 동선을 비킨 자리 */
+  [[4.2, 19.6, 2.9], [18.3, 8.1, 2.7], [-17.9, -1.9, 2.8], [14.7, -16.3, 2.6]].forEach(([x, z, h]) => {
+    xmasTree(matteList, brightList, warmList, x, z, h);
+  });
+  /* 3. 눈사람 4종 — 광장과 산책로 사이 띠(r 11.6). 캐릭터 동선(r≤9.8) 밖 */
+  const snowmen = [[44, 'plain', XMAS_COLOR.red], [136, 'rabbit', XMAS_COLOR.pink], [226, 'shiba', XMAS_COLOR.mint], [307, 'bear', XMAS_COLOR.gold]];
+  snowmen.forEach(([deg, kind, scarf], i) => {
+    const a = deg * Math.PI / 180;
+    xmasSnowman(matteList, brightList, Math.sin(a) * 11.6, Math.cos(a) * 11.6, kind, scarf, i % 2 ? 1 : -1);
+  });
+  /* 4. 건물 입구 리스·전구 */
+  BUILDINGS.forEach(b => xmasEntrance(matteList, brightList, b));
+  /* 5. 산책로 주변 은은한 조명 — 길을 비키는 방위만 고른다 */
+  const doorBearings = BUILDINGS.map(b => { const d = doorWorld(b); return Math.atan2(d.x, d.z); });
+  function nearPath(x, z) {
+    for (const a of doorBearings) {
+      const ux = Math.sin(a), uz = Math.cos(a);
+      const t = Math.max(0, Math.min(1, (x * ux + z * uz - 8.9) / 26));
+      const r = 8.9 + t * 26;
+      const px = ux * r, pz = uz * r;
+      if (Math.hypot(x - px, z - pz) < 2.3) return true;
+    }
+    return false;
+  }
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2 + Math.PI / 24;
+    const x = Math.sin(a) * 16.1, z = Math.cos(a) * 16.1;
+    const d = Math.hypot(x, z);
+    if (nearPath(x, z) || Math.abs(d - 16.9) < 1.4) continue;
+    xmasPush(matteList, new THREE.CylinderGeometry(0.045, 0.06, 0.6, 5), XMAS_COLOR.trunk, { x, y: GROUND_Y + 0.3, z });
+    xmasPush(warmList, new THREE.SphereGeometry(0.11, 6, 5), 0xFFE3B4, { x, y: GROUND_Y + 0.66, z });
+  }
+  const group = new THREE.Group();
+  group.name = 'christmas-decor';
+  const mkMesh = (list, material, name) => {
+    const geo = xmasMerge(list);
+    if (!geo) return null;
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.name = name;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.raycast = function () { };            // 클릭·확대 판정에서 제외
+    group.add(mesh);
+    list.length = 0;
+    return mesh;
+  };
+  const matteMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.32 });
+  matteMat.userData.envBase = 0.32;
+  const brightMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const warmMat = new THREE.MeshStandardMaterial({ color: 0xFFF6E6, vertexColors: true, emissive: 0xFFB45E, emissiveIntensity: 0.6, roughness: 0.5, metalness: 0 });
+  warmMat.userData.envBase = 0.2;
+  XMAS.matte = mkMesh(matteList, matteMat, 'xmas-matte');
+  XMAS.bright = mkMesh(brightList, brightMat, 'xmas-bright');
+  XMAS.warm = mkMesh(warmList, warmMat, 'xmas-warm');
+  XMAS.meshes = group.children.length;
+  XMAS.triangles = group.children.reduce((sum, m) => sum + Math.round((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3), 0);
+  group.visible = false;
+  world.add(group);
+  XMAS.group = group;
+  XMAS.builtAt = Date.now();
+  return group;
+}
+/* 낮/밤 — 발광만 조절한다(광원 추가 없음) */
+function xmasSyncTime(T, name) {
+  if (name) XMAS.preset = name;
+  if (!XMAS.warm || !XMAS.bright) return;
+  const lamp = (T && typeof T.lamp === 'number') ? T.lamp : 0.45;
+  XMAS.warm.material.emissiveIntensity = 0.2 + lamp * 0.85;
+  XMAS.bright.material.color.setScalar(lamp > 1.2 ? 1 : 0.9);
+}
+function xmasMonth() {
+  if (XMAS.override != null) return XMAS.override;
+  return parseInt(kstParts().m, 10) - 1;     // 0-based · 11 = 12월
+}
+function xmasApply(force = false) {
+  const month = xmasMonth();
+  const on = month === 11;
+  if (!force && XMAS.month === month && XMAS.on === on) return on;
+  XMAS.month = month;
+  XMAS.on = on;
+  if (on) {
+    const g = buildChristmas();
+    g.visible = true;
+    xmasSyncTime(TIME_PRESETS[XMAS.preset] || TIME_PRESETS.DAY);
+  } else if (XMAS.group) {
+    XMAS.group.visible = false;
+  }
+  return on;
+}
+window.PAV_XMAS = {
+  state: () => ({
+    on: XMAS.on, month: (XMAS.month == null ? null : XMAS.month + 1), override: XMAS.override,
+    built: !!XMAS.group, visible: !!(XMAS.group && XMAS.group.visible),
+    meshes: XMAS.meshes, triangles: XMAS.triangles,
+    emissive: XMAS.warm ? +XMAS.warm.material.emissiveIntensity.toFixed(2) : null,
+    time: XMAS.preset
+  }),
+  setMonth: (m) => { XMAS.override = (m == null) ? null : ((Math.round(m) - 1 + 12) % 12); return xmasApply(true); },
+  setEnabled: (v) => { XMAS.override = v ? 11 : 0; return xmasApply(true); },
+  group: () => XMAS.group
+};
+/* ?xmas=1|0 — 검증·시연용 오버라이드. 기본값은 실제 월(12월에만 자동) */
+(function xmasUrlOverride() {
+  try {
+    const v = new URLSearchParams(location.search).get('xmas');
+    if (v === '1' || v === 'on') XMAS.override = 11;
+    else if (v === '0' || v === 'off') XMAS.override = 0;
+  } catch (error) { /* 주소를 못 읽어도 기본 동작 */ }
+})();
+
 /* ------------------------------------------------------------
    4. 건물 — 절차적 인형의 집(Dollhouse)
    ------------------------------------------------------------ */
@@ -4157,8 +4483,9 @@ function selectBuilding(id, opts = {}) {
   selectedId = id;
   // 좌측 목록
   document.querySelectorAll('.brow').forEach(row => row.classList.toggle('is-on', row.dataset.b === id));
-  // 미니맵
+  // 미니맵 — 건물·명칭·선택 링을 함께 맞춘다
   document.querySelectorAll('.mm-b').forEach(r => r.classList.toggle('is-on', r.dataset.b === id));
+  mmSelect(id);
   // 라벨
   Object.entries(labelEls).forEach(([k, n]) => n.classList.toggle('is-on', k === id));
   // 링
@@ -4187,9 +4514,11 @@ function selectBuilding(id, opts = {}) {
   if (opts.fly !== false) focusBuilding(id, opts.dur ?? 0.95, opts);
   else selRing.position.set(b.x, GROUND_Y + 0.27, b.z);
   // 건물을 고르면 우측 정보 패널을 함께 연다(데스크톱·모바일 공통)
-  if (opts.fly !== false || opts.openPanel) openSheet('right');
+  // [P08-02] 목록·미니맵에서 고를 때는 PC에서 탐색 패널을 닫지 않는다(연속 탐색).
+  if (opts.fly !== false || opts.openPanel) openSheet('right', opts);
   // VILLAGE-FINAL-INTEGRATION — 선택한 건물의 부서를 업무 지시 대상으로 자동 선택한다.
-  try { document.dispatchEvent(new CustomEvent('pav:building-select', { detail: { id } })); } catch (e) { }
+  /* VILLAGE-V1.1-P — 사용자가 고른 건물일 때만 지시 대상 자동 선택(user). 첫 진입 자동 선택은 대상 없음. */
+  try { document.dispatchEvent(new CustomEvent('pav:building-select', { detail: { id, user: opts.fly !== false } })); } catch (e) { }
 }
 
 /* 라벨 투영 */
@@ -4631,6 +4960,8 @@ function paintClock() {
   /* 계절 훅 — 지면 색·재질을 계절에 맞춘다(겨울=눈, 봄·여름=풀, 가을=마른 풀).
      아직 지면이 없거나 같은 계절이면 아무 것도 하지 않는다. */
   applySeasonGround(weatherState.season);
+  /* [P08-15] 12월이면 크리스마스 장식을 켜고, 다른 달이면 일반 겨울 마을로 돌아간다 */
+  xmasApply();
   el('clockTime').textContent = `${p.hh}:${p.mm}:${p.ss}`;
   el('clockDate').textContent = `${p.m}.${p.d} (${p.wd})`;
   const mc = el('mClock'); if (mc) mc.textContent = `${p.hh}:${p.mm}`;
@@ -4681,18 +5012,88 @@ function renderZones() {
     });
   });
   root.querySelectorAll('.brow').forEach(row => {
-    row.addEventListener('click', () => selectBuilding(row.dataset.b, { fly: true }));
+    row.addEventListener('click', () => selectBuilding(row.dataset.b, { fly: true, keepLeft: true }));
   });
 }
 
-/* 미니맵 */
+/* ------------------------------------------------------------
+   미니맵 — [P08-11] 10개 건물에 명칭 + 용도별 아이콘을 넣고, 선택 건물을 강조한다.
+   · 위치·색은 기존 BUILDINGS 좌표와 구역 색을 그대로 쓴다(새 좌표 없음).
+   · 라벨은 SVG 안에서 겹침 비용을 계산해 '겹치지 않는 자리'에만 놓는다(모바일 포함).
+   ------------------------------------------------------------ */
+const MM_SHORT = {
+  hq: '본사', meeting: '회의', poniq: '포니크', automation: '자동화', revenue: '수익',
+  learning: '러닝', investment: '주식', cafe: '카페', residence: '기숙사', life: 'Life'
+};
+/* 용도별 아이콘 — 24×24 스트로크 선만 쓴다(외부 이미지 0) */
+const MM_ICONS = {
+  hq: 'M4 20V9.8L12 4l8 5.8V20h-5.4v-5.6H9.4V20z M9 9.6h2.2M13 9.6h2.2',
+  meeting: 'M4.5 19.5h15M7 19.5v-6.2h10v6.2M9 13.3V9.6h6v3.7M12 9.6V7',
+  poniq: 'M4 8.4h16v3.2H4zM5.4 11.6h13.2V20H5.4zM10.4 11.6V20M13.6 11.6V20',
+  automation: 'M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2zM12 4v2.4M12 17.6V20M4 12h2.4M17.6 12H20M6.3 6.3l1.7 1.7M16 16l1.7 1.7M17.7 6.3L16 8M8 16l-1.7 1.7',
+  revenue: 'M4 20h16M6.4 20v-5.4M11 20V9.6M15.6 20v-8M20 20V5.4',
+  learning: 'M4.6 6.2h5.1A2.3 2.3 0 0 1 12 8.5V20a2.8 2.8 0 0 0-2.3-1.9H4.6zM19.4 6.2h-5.1A2.3 2.3 0 0 0 12 8.5V20a2.8 2.8 0 0 1 2.3-1.9h5.1z',
+  investment: 'M4 20V4M4 20h16M7 16.4l4.2-5 3.2 2.6L19.6 7M16.6 7h3v3',
+  cafe: 'M5.4 8.2h10v6.2a4.2 4.2 0 0 1-4.2 4.2H9.6a4.2 4.2 0 0 1-4.2-4.2zM15.4 9.4h1.9a2.6 2.6 0 0 1 0 5.2h-1.9M4.4 21.2h13.2M8.4 4.6v1.6M11.6 4.2v2',
+  residence: 'M4 18.6V10h16v8.6M4 15.2h16M7.2 10V7.6h4.4V10',
+  life: 'M12 20S5 15.6 5 10.8A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7 3.2C19 15.6 12 20 12 20z'
+};
 let miniCam = null;
+function mmHalfExtent(b) {
+  const c = Math.abs(Math.cos(b.ry)), s = Math.abs(Math.sin(b.ry));
+  return { hw: (b.w * c + b.d * s) / 2, hd: (b.w * s + b.d * c) / 2 };
+}
+function mmOverlap(a, b) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+function mmLabelLayout() {
+  const FONT = 2.9, H = FONT * 1.12, PAD = 0.55;
+  const solid = BUILDINGS.map(b => {
+    const h = mmHalfExtent(b);
+    return { x: b.x - h.hw - 0.45, y: b.z - h.hd - 0.45, w: h.hw * 2 + 0.9, h: h.hd * 2 + 0.9 };
+  });
+  const out = [];
+  BUILDINGS.forEach((b, bi) => {
+    const name = MM_SHORT[b.id] || b.name;
+    const W = name.length * FONT * 0.96 + 0.7;
+    const { hw, hd } = mmHalfExtent(b);
+    const r = Math.hypot(b.x, b.z) || 1;
+    const ox = b.x / r, oz = b.z / r;
+    const cands = [
+      [b.x + ox * (Math.max(hw, hd) + 1.35), b.z + oz * (Math.max(hw, hd) + 1.35)],
+      [b.x + ox * (Math.max(hw, hd) + 3.4), b.z + oz * (Math.max(hw, hd) + 3.4)],
+      [b.x, b.z - hd - 1.55],
+      [b.x, b.z + hd + 1.55],
+      [b.x - hw - 1.7 - W / 2, b.z],
+      [b.x + hw + 1.7 + W / 2, b.z]
+    ];
+    let best = null;
+    cands.forEach(([cx, cz], ci) => {
+      const box = { x: cx - W / 2, y: cz - H / 2, w: W, h: H };
+      let cost = ci * 0.4;
+      /* 지도 밖으로 나가면 잘리므로 강하게 감점한다(모바일 좌우 끝 라벨 잘림 방지) */
+      const EDGE = 37.6;
+      if (box.x < -EDGE) cost += (-EDGE - box.x) * 60;
+      if (box.x + box.w > EDGE) cost += (box.x + box.w - EDGE) * 60;
+      if (box.y < -EDGE) cost += (-EDGE - box.y) * 60;
+      if (box.y + box.h > EDGE) cost += (box.y + box.h - EDGE) * 60;
+      solid.forEach((s, si) => { cost += mmOverlap(box, s) * (si === bi ? 40 : 60); });
+      out.forEach(o => { cost += mmOverlap(box, o.box) * 90; });
+      if (!best || cost < best.cost) best = { cost, cx, cz, box };
+    });
+    const pick = best || { cx: b.x, cz: b.z + hd + 1.55, box: { x: b.x - W / 2, y: b.z + hd + 1.55 - H / 2, w: W, h: H } };
+    out.push({ id: b.id, name, x: pick.cx, z: pick.cz, box: pick.box });
+  });
+  return out;
+}
 function renderMinimap() {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '-37 -37 74 74');
+  svg.setAttribute('viewBox', '-39 -39 78 78');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', '마을 미니맵');
+  svg.setAttribute('aria-label', '마을 미니맵 — 건물 10개');
   const add = (tag, attrs, parent) => {
     const n = document.createElementNS(NS, tag);
     for (const k in attrs) n.setAttribute(k, attrs[k]);
@@ -4726,13 +5127,37 @@ function renderMinimap() {
       x: (-b.w / 2 + 0.7).toFixed(2), y: (b.d / 2 - 0.7).toFixed(2), width: (b.w - 1.4).toFixed(2), height: 0.55,
       rx: 0.25, fill: 'rgba(255,255,255,.6)', 'pointer-events': 'none'
     }, g);
+    /* 용도별 아이콘 — 건물색 위에 흰 선으로 얹는다 */
+    const icon = add('g', { transform: `translate(${b.x} ${b.z}) scale(0.155) translate(-12 -12)`, class: 'mm-ic' });
+    add('path', {
+      d: MM_ICONS[b.id] || MM_ICONS.hq, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 2.3,
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.96
+    }, icon);
   });
+  /* 선택 강조 링 — 선택 건물 위치로 옮겨 그린다 */
+  add('circle', { cx: 0, cy: 0, r: 6, class: 'mm-halo', stroke: 'transparent' });
+  /* 구역명 — 건물 명칭과 겹치면 그리지 않는다 */
+  const labels = mmLabelLayout();
   ZONES.forEach(z => {
     const list = BUILDINGS.filter(b => b.zone === z.id);
     const cx = list.reduce((s, b) => s + b.x, 0) / list.length;
     const cz = list.reduce((s, b) => s + b.z, 0) / list.length;
-    const t = add('text', { x: cx.toFixed(1), y: (cz + 12.6).toFixed(1), 'text-anchor': 'middle', class: 'mm-zone', fill: z.color });
+    const rr = Math.hypot(cx, cz) || 1;
+    const tx = cx + (cx / rr) * 7.6, tz = cz + (cz / rr) * 7.6;
+    const w = z.name.split(' ')[0].length * 2.6 * 0.96 + 0.6;
+    const box = { x: tx - w / 2, y: tz - 1.5, w, h: 3 };
+    if (Math.hypot(tx, tz) > 34.4) return;
+    if (labels.some(l => mmOverlap(box, l.box) > 0)) return;
+    if (BUILDINGS.some(b => mmOverlap(box, (h => ({ x: b.x - h.hw, y: b.z - h.hd, w: h.hw * 2, h: h.hd * 2 }))(mmHalfExtent(b))) > 0)) return;
+    const t = add('text', { x: tx.toFixed(1), y: tz.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'middle', class: 'mm-zone', fill: z.color });
     t.textContent = z.name.split(' ')[0];
+  });
+  labels.forEach(l => {
+    const t = add('text', {
+      x: l.x.toFixed(1), y: l.z.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+      class: 'mm-label', 'data-b': l.id
+    });
+    t.textContent = l.name;
   });
   miniCam = add('g', { class: 'mm-cam' });
   add('circle', { cx: 0, cy: 0, r: 0.8 }, miniCam);
@@ -4740,9 +5165,68 @@ function renderMinimap() {
   add('text', { x: 0, y: -32.5, 'text-anchor': 'middle', 'font-size': 2.6, fill: '#A79A89', 'font-weight': 800 }, svg).textContent = 'N';
   el('minimap').appendChild(svg);
   svg.querySelectorAll('.mm-b').forEach(r => {
-    r.addEventListener('click', () => { selectBuilding(r.dataset.b, { fly: true }); });
+    r.addEventListener('click', () => {
+      selectBuilding(r.dataset.b, { fly: true, keepLeft: true });
+    });
   });
+  mmSelect(selectedId);
 }
+/* 미니맵 선택 표시 — 목록·3D 클릭과 같은 selectedId 를 따른다 */
+function mmSelect(id) {
+  const svg = el('minimap') && el('minimap').querySelector('svg');
+  const b = buildingById[id];
+  if (!svg || !b) return;
+  svg.querySelectorAll('.mm-b').forEach(r => r.classList.toggle('is-on', r.dataset.b === id));
+  svg.querySelectorAll('.mm-label').forEach(t => t.classList.toggle('is-on', t.dataset.b === id));
+  const halo = svg.querySelector('.mm-halo');
+  if (halo) {
+    halo.setAttribute('cx', b.x.toFixed(2));
+    halo.setAttribute('cy', b.z.toFixed(2));
+    halo.setAttribute('r', (Math.max(b.w, b.d) * 0.82).toFixed(2));
+    halo.setAttribute('stroke', accentHex(b));
+    halo.classList.add('is-on');
+  }
+  /* SVG 에는 transform-box 가 없어 라벨을 위로 올리는 대신 굵기로 강조한다 */
+}
+/* 미니맵 계측 — 검증용(라벨 겹침 0 확인) */
+window.PAV_MINIMAP = {
+  labels() {
+    const svg = el('minimap') && el('minimap').querySelector('svg');
+    if (!svg) return [];
+    const out = [];
+    svg.querySelectorAll('.mm-label').forEach(t => {
+      const bb = t.getBBox();
+      out.push({ id: t.dataset.b, text: t.textContent, x: +bb.x.toFixed(2), y: +bb.y.toFixed(2), w: +bb.width.toFixed(2), h: +bb.height.toFixed(2) });
+    });
+    return out;
+  },
+  /* 화면 기준 검사 — 라벨이 미니맵 밖으로 잘렸는지(모바일 좌우 끝) */
+  clipped() {
+    const box = el('minimap');
+    if (!box) return [];
+    const outer = box.getBoundingClientRect();
+    const out = [];
+    box.querySelectorAll('.mm-label').forEach(t => {
+      const r = t.getBoundingClientRect();
+      if (r.left < outer.left + 1 || r.right > outer.right - 1 || r.top < outer.top + 1 || r.bottom > outer.bottom - 1) {
+        out.push({ id: t.dataset.b, left: +r.left.toFixed(1), right: +r.right.toFixed(1) });
+      }
+    });
+    return out;
+  },
+  overlaps() {
+    const list = window.PAV_MINIMAP.labels();
+    const hits = [];
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const w = Math.min(list[i].x + list[i].w, list[j].x + list[j].w) - Math.max(list[i].x, list[j].x);
+        const h = Math.min(list[i].y + list[i].h, list[j].y + list[j].h) - Math.max(list[i].y, list[j].y);
+        if (w > 0.05 && h > 0.05) hits.push([list[i].id, list[j].id, +(w * h).toFixed(2)]);
+      }
+    }
+    return hits;
+  }
+};
 function updateMiniCam() {
   if (!miniCam) return;
   const r = 31;
@@ -4863,9 +5347,22 @@ function openScheduleModal() {
   const rows = sched.days.map(day => {
     const evs = day.events.filter(ev => !hidden.has(`ev|${day.date}|${ev.id}`));
     const dues = (day.deadlines || []).filter(d => !hidden.has(`due|${day.date}|${d.id}`));
+    /* VILLAGE-V1.1-P — [방문]·[꼬미]·[유치원] 같은 분류 라벨을 앞에 세우고, 긴 제목도 모바일에서 읽히게 한다. */
+    const splitTag = (text, explicit) => {
+      const raw = String(text || '');
+      if (explicit) return { tag: String(explicit), body: raw };
+      const m = raw.match(/^\s*\[([^\]]{1,12})\]\s*/);
+      return m ? { tag: '[' + m[1] + ']', body: raw.slice(m[0].length) } : { tag: '', body: raw };
+    };
     const chips = [
-      ...evs.map(ev => `<span class="chi">${ev.short}${ev.time ? `<span class="t">${ev.time}</span>` : ''}<button type="button" data-hide="ev|${day.date}|${ev.id}" aria-label="완료 숨김">✕</button></span>`),
-      ...dues.map(d => `<span class="chi due ${d.bucket === 'today' ? 'today' : ''}">${d.label} <span class="t">${d.ddayLabel}</span><button type="button" data-hide="due|${day.date}|${d.id}" aria-label="숨김">✕</button></span>`)
+      ...evs.map(ev => {
+        const parts = splitTag(ev.short, ev.categoryTag || ev.cat);
+        return `<span class="chi">${parts.tag ? `<span class="cat">${plX(parts.tag)}</span>` : ''}${plX(parts.body)}${ev.time ? `<span class="t">${plX(ev.time)}</span>` : ''}<button type="button" data-hide="ev|${day.date}|${ev.id}" aria-label="완료 숨김">✕</button></span>`;
+      }),
+      ...dues.map(d => {
+        const parts = splitTag(d.label, d.categoryTag);
+        return `<span class="chi due ${d.bucket === 'today' ? 'today' : ''}">${parts.tag ? `<span class="cat">${plX(parts.tag)}</span>` : ''}${plX(parts.body)} <span class="t">${plX(d.ddayLabel)}</span><button type="button" data-hide="due|${day.date}|${d.id}" aria-label="숨김">✕</button></span>`;
+      })
     ].join('');
     return `<div class="ws-day ${day.isToday ? 'is-today' : ''}"><div class="ws-d"><b>${day.date.slice(5)}</b>${day.dow}${day.isToday ? ' · 오늘' : ''}</div><div class="ws-ev">${chips || '<span class="chi" style="opacity:.55">일정 없음</span>'}</div></div>`;
   }).join('');
@@ -5073,12 +5570,121 @@ function refreshSystemUI() {
 
 }
 
-/* 오른쪽 패널 — 건물 · 직원 */
+/* 오른쪽 패널 — 건물 · 직원
+   VILLAGE-V1.1-P 표시 순서: ① 건물명 ② 핵심 기능·바로가기 ③ 핵심 KPI·시각화
+   ④ 상세 업무·데이터 ⑤ 소속 직원·프로필 ⑥ 데이터 연동·시스템 정보(접이식). */
+function kpiValue(v, unit) {
+  if (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) return '<b class="none">미연동</b>';
+  return `<b>${Number(v).toLocaleString('ko-KR')}${unit || ''}</b>`;
+}
+function kpiCard(label, value, extra) {
+  return `<div class="kpi-card"><span>${plX(label)}</span>${value}${extra || ''}</div>`;
+}
+function buildingKpiSection(b) {
+  const api = sysApi();
+  const ops = (() => { try { const f = window.PAV_FINAL; return f && typeof f.ops === 'function' ? f.ops() : null; } catch (e) { return null; } })();
+  const board = (() => { try { const c = ceoApi(); return c ? c.staffBoard() : null; } catch (e) { return null; } })();
+  const brief = (() => { try { const c = ceoApi(); return c ? c.ceoBriefing() : null; } catch (e) { return null; } })();
+  const line = key => { const l = brief && Array.isArray(brief.lines) ? brief.lines.find(x => x.key === key) : null; return l ? l.value : null; };
+  const revenue = ops && ops.revenue ? ops.revenue : null;
+  const sns = ops && Array.isArray(ops.sns) ? ops.sns : [];
+  const kids = ops && ops.kidsnote ? ops.kidsnote.count : null;
+  const schedule = ops && ops.schedule ? ops.schedule : null;
+  let cards = [];
+  switch (b.id) {
+    case 'hq': {
+      const working = board ? board.filter(x => x.state === 'working').length : null;
+      const total = board && board.length ? board.length : null;
+      const pct = working != null && total ? Math.round((working / total) * 100) : null;
+      cards = [
+        kpiCard('업무 진행', working == null ? '<b class="none">미연동</b>' : `<b>${working}/${total}명</b>`, pct == null ? '' : `<div class="kpi-bar"><i style="width:${pct}%"></i></div>`),
+        kpiCard('승인 대기', kpiValue(line('approvals'), '건')),
+        kpiCard('병목', kpiValue(board ? board.filter(x => x.state === 'blocked' || x.state === 'quota_exhausted').length : null, '건')),
+        kpiCard('응답 지연', kpiValue((() => { try { const f = window.PAV_FINAL; return f && f.watch ? f.watch().delayedCount : null; } catch (e) { return null; } })(), '건'))
+      ];
+      break;
+    }
+    case 'meeting':
+      cards = [kpiCard('이번 주 회의', '<b class="none">미연동</b>'), kpiCard('결정사항', '<b class="none">미연동</b>'), kpiCard('후속 업무', '<b class="none">미연동</b>'), kpiCard('다음 일정', '<b class="none">미연동</b>')];
+      break;
+    case 'poniq':
+      cards = [kpiCard('매출', '<b class="none">미연동</b>'), kpiCard('재고', '<b class="none">미연동</b>'), kpiCard('런칭 진행률', '<b class="none">미연동</b>'), kpiCard('발주', '<b class="none">미연동</b>')];
+      break;
+    case 'automation': {
+      const total = sns.reduce((sum, acct) => sum + (acct.blspiScore == null ? 0 : 1), 0);
+      cards = [
+        kpiCard('블로그 지수', total ? sns.map(acct => `${acct.name} ${acct.blspiScore == null ? '미연동' : acct.blspiScore}`).join(' · ') : '<b class="none">미연동</b>'),
+        kpiCard('발행 대기', kpiValue(sns.reduce((sum, acct) => sum + (acct.contentSummary && Number.isFinite(acct.contentSummary.scheduled) ? acct.contentSummary.scheduled : 0), 0) || null, '건')),
+        kpiCard('진행 체험단', kpiValue(sns.reduce((sum, acct) => sum + (Array.isArray(acct.imminentAndWaiting) ? acct.imminentAndWaiting.length : 0), 0) || null, '건')),
+        kpiCard('키워드 순위', '<b class="none">미연동</b>')
+      ];
+      break;
+    }
+    case 'revenue': {
+      const rate = revenue && revenue.achievementRate != null ? revenue.achievementRate : null;
+      cards = [
+        kpiCard('월 목표 달성률', rate == null ? '<b class="none">미연동</b>' : `<b>${rate}%</b>`, rate == null ? '' : `<div class="kpi-bar"><i style="width:${Math.max(0, Math.min(100, rate))}%"></i></div>`),
+        kpiCard('월 목표', kpiValue(revenue ? revenue.monthlyGoal : null, '원')),
+        kpiCard('현재 달성', kpiValue(revenue ? revenue.actualAmount : null, '원')),
+        kpiCard('남은 금액', kpiValue(revenue ? revenue.remainingToGoal : null, '원'))
+      ];
+      break;
+    }
+    case 'learning':
+      cards = [kpiCard('AI 학습', '<b class="none">미연동</b>'), kpiCard('독서', '<b class="none">미연동</b>'), kpiCard('완료 과정', '<b class="none">미연동</b>'), kpiCard('기록', '<b class="none">미연동</b>')];
+      break;
+    case 'investment':
+      cards = [kpiCard('종목별 수익률', '<b class="none">미연동</b>'), kpiCard('자산 비중', '<b class="none">미연동</b>'), kpiCard('평가손익', '<b class="none">미연동</b>'), kpiCard('복기 기록', '<b class="none">미연동</b>')];
+      break;
+    case 'lifehouse': {
+      const ds = window.PAV_PRIVATE_MANDALART || null;
+      const goals = ds && Array.isArray(ds.goals) ? ds.goals.filter(g => g.title).length : null;
+      cards = [
+        kpiCard('만다라트 목표', ds ? `${goals}/64` : '<b class="none">미연동</b>'),
+        kpiCard('버킷리스트', ds ? (ds.buckets.length ? ds.buckets.length + '개' : '<b class="none">미연동</b>') : '<b class="none">미연동</b>'),
+        kpiCard('달성률', '<b class="none">미연동</b>'),
+        kpiCard('갱신', ds && ds.updatedAt ? plX(String(ds.updatedAt).slice(0, 10)) : '<b class="none">미연동</b>')
+      ];
+      break;
+    }
+    case 'cafe': {
+      const resting = board ? board.filter(x => x.state === 'resting' || x.state === 'idle').length : null;
+      cards = [kpiCard('휴식·대기 직원', kpiValue(resting, '명')), kpiCard('재실', kpiValue(board ? board.length : null, '명')), kpiCard('다음 복귀', '<b class="none">미확인</b>'), kpiCard('예약', '<b class="none">미연동</b>')];
+      break;
+    }
+    case 'residence': {
+      const delayed = (() => { try { const f = window.PAV_FINAL; return f && f.watch ? f.watch().delayedCount : null; } catch (e) { return null; } })();
+      cards = [kpiCard('직원 활동', kpiValue(board ? board.length : null, '명')), kpiCard('응답 지연', kpiValue(delayed, '건')), kpiCard('교대', '<b class="none">미확인</b>'), kpiCard('비상 대기', '<b class="none">미확인</b>')];
+      break;
+    }
+    default:
+      cards = [kpiCard('상태', '<b class="none">미연동</b>')];
+  }
+  const note = ops && ops.status === 'connected'
+    ? '실데이터 · 읽기 전용'
+    : (ops && ops.status === 'owner_required' ? '비공개 데이터 · 소유자 확인 후 표시' : '데이터 연동 전 — 0으로 채우지 않습니다');
+  return `<div class="sec-h">핵심 KPI · 시각화 <span class="num">${b.id === 'revenue' ? '수익' : b.id === 'automation' ? 'SNS' : b.id === 'lifehouse' ? 'Life' : 'KPI'}</span></div>
+    <div class="kpi-grid">${cards.join('')}</div>
+    <p class="kpi-note">${plX(note)}${b.id === 'automation' ? ' · 자동화 스튜디오와 SNS 현황은 같은 데이터를 씁니다.' : ''}</p>`;
+}
 function renderInfo(id) {
   const b = buildingById[id];
   const z = zoneById[b.zone];
   const hex = accentHex(b);
   const list = (b.rooms || []).map(([sid, room]) => ({ ...STAFF[sid], room }));
+  const staffHtml = `<div class="sec-h">이 건물의 직원 <span class="num">${list.length}</span></div>
+    ${list.length ? list.map(s => {
+      const visit = s.home !== b.id;
+      const direct = staffLinked(s.id);
+      return `<div class="staff" style="--sc:${s.color}" data-staff="${s.id}" title="${s.name} 프로필 · 바로 지시">
+        <span class="savatar">${s.initial}</span>
+        <div class="si"><b>${s.name}${direct ? '' : ' <span class="sns-flag">미연결</span>'}</b><span class="role">${s.role}</span>
+          <small>${s.dept} · ${s.room}${visit ? ' · 방문' : ''}</small>
+          <small style="color:var(--ink4)">화면 연출 · <b class="cact" data-act="${s.id}">${actorStatusText(s.id)}</b></small></div>
+        <span class="sfle" aria-hidden="true">›</span>
+        ${visit ? `<button class="sgo" type="button" data-home="${s.home}">이동</button>` : ''}
+      </div>`;
+    }).join('') : `<div class="block"><div class="bt">상주 직원 없음 <span class="pending">공용 공간</span></div><p>이 건물은 상주 없이 필요할 때 방문하는 공간입니다. 빈 건물을 직원으로 채우지 않습니다.</p></div>`}`;
   const html = `
     <div class="b-top" style="--zc:${z.color}">
       <span class="sw" style="--bc:${hex}"></span>
@@ -5087,27 +5693,31 @@ function renderInfo(id) {
     </div>
     <p class="b-desc">${b.desc}</p>
     <div class="tags">${b.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
-    <div class="sec-h">이 건물의 직원 <span class="num">${list.length}</span></div>
-    ${list.length ? list.map(s => {
-      const visit = s.home !== b.id;
-      return `<div class="staff" style="--sc:${s.color}" data-staff="${s.id}" title="${s.name} 프로필">
-        <span class="savatar">${s.initial}</span>
-        <div class="si"><b>${s.name}</b><span class="role">${s.role}</span>
-          <small>${s.dept} · ${s.room}${visit ? ' · 방문' : ''}</small>
-          <small style="color:var(--ink4)">화면 연출 · <b class="cact" data-act="${s.id}">${actorStatusText(s.id)}</b></small></div>
-        <span class="sfle" aria-hidden="true">›</span>
-        ${visit ? `<button class="sgo" type="button" data-home="${s.home}">이동</button>` : ''}
-      </div>`;
-    }).join('') : `<div class="block"><div class="bt">상주 직원 없음 <span class="pending">공용 공간</span></div><p>이 건물은 상주 없이 필요할 때 방문하는 공간입니다. 빈 건물을 직원으로 채우지 않습니다.</p></div>`}
+    <div class="sec-h">핵심 기능 · 바로가기</div>
+    <div class="pl-links">${(b.next || []).slice(0, 4).map(label => `<button class="btn" type="button" data-bin-next="${plX(label)}">${plX(label)}</button>`).join('')}</div>
+    ${buildingKpiSection(b)}
     ${officeSection(b)}
-    ${bottleneckSectionHtml((b.rooms || []).map(([sid]) => sid))}
     ${dataSection(b)}
-    ${plannerLinksSection(b)}
-    <p class="fine">직책은 AI 비서 내부 역할 구분 명칭이며, 최종 의사결정권과 승인 권한은 대표님에게 있습니다. 이 페이지는 공개 정보만 담고, 건강·가족·자산·보유수량·매입단가·API 키는 넣지 않습니다.</p>`;
+    ${staffHtml}
+    <details class="sys-details">
+      <summary>데이터 연동 · 시스템 정보</summary>
+      ${bottleneckSectionHtml((b.rooms || []).map(([sid]) => sid))}
+      ${plannerLinksSection(b)}
+      <p class="fine">직책은 AI 비서 내부 역할 구분 명칭이며, 최종 의사결정권과 승인 권한은 대표님에게 있습니다. 이 페이지는 공개 정보만 담고, 건강·가족·자산·보유수량·매입단가·API 키는 넣지 않습니다.</p>
+    </details>`;
   el('tab-info').innerHTML = html;
   el('tab-info').querySelectorAll('.sgo').forEach(btn => {
-    btn.addEventListener('click', () => selectBuilding(btn.dataset.home, { fly: true }));
+    btn.addEventListener('click', (ev) => { ev.stopPropagation(); selectBuilding(btn.dataset.home, { fly: true }); });
   });
+  el('tab-info').querySelectorAll('[data-bin-next]').forEach(btn => btn.addEventListener('click', () => {
+    const label = btn.getAttribute('data-bin-next');
+    if (/승인/.test(label)) return openDrawer('approve');
+    if (/브리핑/.test(label)) return openBriefing();
+    if (/검색/.test(label)) return (window.innerWidth <= 900 ? openSearchModal() : (searchInput.focus(), searchInput.select()));
+    if (/일정|캘린더/.test(label)) return openScheduleModal();
+    if (/지시/.test(label)) return openStaffBoard({ target: 'all', focus: true });
+    return openDrawer('all');
+  }));
   bindPlannerLinks();
 }
 
@@ -5341,6 +5951,8 @@ function showToast(msg, ms = 4200) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
+/* [P08-12] 메시지 복사 모듈(js/village-chat-copy.js)이 같은 토스트를 쓰도록 열어 둔다 */
+window.PAV_TOAST = showToast;
 let modalOpen = false;
 function openModal(cfg) {
   const root = el('modal');
@@ -5350,6 +5962,7 @@ function openModal(cfg) {
       <div><h3>${cfg.title}</h3><p>${cfg.sub || ''}</p></div>
       <button class="xbtn modal-x" type="button" id="modalClose" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <p class="mb">${cfg.body || ''}</p>
+    ${cfg.raw || ''}
     ${formHtml}
     ${cfg.note ? `<div class="mnote">${cfg.note}</div>` : ''}
     <div class="ma">${(cfg.actions || [{ label: '확인', kind: 'primary' }]).map((a, i) => `<button class="btn ${a.kind === 'primary' ? 'primary' : ''}" data-a="${i}" type="button">${a.label}</button>`).join('')}</div>
@@ -5382,6 +5995,9 @@ function openModal(cfg) {
   if (mx) mx.addEventListener('click', close);
   root.querySelector('.modal-card').addEventListener('click', (e) => e.stopPropagation());
   root.addEventListener('click', close);
+  if (typeof cfg.mount === 'function') {
+    try { cfg.mount(root, close); } catch (e) { window.__pavErrors.push('modal-mount: ' + (e && e.message ? e.message : e)); }
+  }
 }
 function closeModal() {
   el('modal').hidden = true;
@@ -5503,6 +6119,10 @@ function plIsoWeeks(year) {
 
 /* 만다라트 골격 — 연도만 바꾸면 같은 구조로 확장된다. 공개 모드에는 비공개 메타데이터를 담지 않는다. */
 function plDataset() {
+  /* VILLAGE-V1.1-P — 소유자로 확인되어 비공개 만다라트를 읽었으면 그 데이터를 쓴다.
+     (공개 저장소·정적 번들에는 값이 없다. 읽지 못하면 아래 골격만 보인다.) */
+  const priv = window.PAV_PRIVATE_MANDALART;
+  if (priv && Number(priv.year) === PL_STATE.year && Array.isArray(priv.goals)) return priv;
   const demo = plDemo();
   const yy = String(PL_STATE.year).slice(2);
   const areas = PL_AREA_IDS.map((id, i) => ({ id, title: demo ? `합성 ${plPad2(i + 1)}` : null }));
@@ -5853,17 +6473,146 @@ function openStaffModal(staffId) {
   const linked = Boolean(st && st.linkState === 'linked');
   const home = (buildingById[s.home] || {}).name || s.home;
   const stateLabel = linked ? (plDemo() ? st.statusLabel : '상태 미확인') : '미연결';
+  const direct = staffLinked(staffId);
+
+  /* VILLAGE-V1.1-P — 프로필 안에서 바로 지시한다.
+     실시간 지시 탭으로 강제 이동하지 않고, 보낸 지시·회신은 같은 `/messages` 방에 그대로 쌓인다. */
+  const compose = direct ? `
+    <div class="pm-compose" data-pm="compose">
+      <div class="pm-head"><b>${plX(s.name)}에게 업무지시</b><span>기존 실시간 지시창과 같은 방으로 전송됩니다</span></div>
+      <textarea data-pm="text" rows="2" maxlength="5000" placeholder="업무 내용을 적고 지시를 누르세요 (Ctrl+Enter)"></textarea>
+      <div class="pm-atts" data-pm="atts" hidden></div>
+      <div class="pm-row">
+        <button class="btn" type="button" data-pm="attach">📎 파일·사진</button>
+        <input type="file" data-pm="file" multiple hidden />
+        <span class="pm-note" data-pm="note"></span>
+        <button class="btn primary" type="button" data-pm="send">지시</button>
+      </div>
+    </div>
+    <div class="pm-recent">
+      <div class="pm-recent-head"><b>최근 지시 · 회신</b><button class="btn" type="button" data-pm="all">전체 보기</button></div>
+      <div class="pm-recent-list" data-pm="recent"><p class="sysline">불러오는 중…</p></div>
+    </div>` : `
+    <div class="pm-off">${plX(STAFF_LINK_NOTE[staffId] || '실행 채널이 연결되지 않아 지시를 보낼 수 없습니다.')}</div>`;
+
   openModal({
     title: `${s.name} · ${s.role}`,
     sub: `${s.dept} · ${s.id}`,
-    body: `상주 건물: ${plX(home)}<br>담당: ${plX(s.note)}<br>Office 연결: ${linked ? `계약 ${plX(st.contractId)}` : '계약 미등록'} · 상태 <b>${plX(stateLabel)}</b><br>화면 연출: ${plX(actorStatusText(staffId))}`,
-    note: '직원 상태는 비서 보고 기반이며 3D 캐릭터 연출과 별개입니다. 실제 업무·목표 연결은 비공개 전송 확정 후 표시됩니다.',
+    body: `상주 건물: ${plX(home)}<br>담당: ${plX(s.note)}<br>Office 연결: ${linked ? `계약 ${plX(st.contractId)}` : '계약 미등록'} · 상태 <b>${plX(stateLabel)}</b><br>지시 연결: <b>${direct ? '연결됨 · pickle-office /messages' : '미연결'}</b> · 화면 연출: ${plX(actorStatusText(staffId))}`,
+    raw: compose,
+    note: '직원 상태는 비서 보고 기반이며 3D 캐릭터 연출과 별개입니다. 프로필에서 보낸 지시도 대화 이력·첨부·회신 기능을 그대로 씁니다.',
     actions: [
       { label: '닫기' },
-      { label: '업무 지시', kind: 'primary', run: () => openStaffBoard({ target: staffId, focus: true }) },
       { label: '프로필 · 4메뉴', run: () => { try { document.dispatchEvent(new CustomEvent('pav:staff-profile', { detail: { staffId } })); } catch (e) { } } }
-    ]
+    ],
+    mount: (rootEl, close) => mountStaffDirective(rootEl, staffId)
   });
+}
+
+/* 프로필 입력창 — 같은 전송 함수(window.PAV_FINAL.sendTo)를 쓴다. 저장은 한 곳(/messages)뿐. */
+function mountStaffDirective(rootEl, staffId) {
+  const text = rootEl.querySelector('[data-pm="text"]');
+  const fileInput = rootEl.querySelector('[data-pm="file"]');
+  const sendBtn = rootEl.querySelector('[data-pm="send"]');
+  const note = rootEl.querySelector('[data-pm="note"]');
+  const attsBox = rootEl.querySelector('[data-pm="atts"]');
+  const recentBox = rootEl.querySelector('[data-pm="recent"]');
+  if (!text || !sendBtn) return;
+  let files = [];
+  let sending = false;
+
+  const say = (msg) => { if (note) note.textContent = String(msg || ''); };
+  const paintAtts = () => {
+    if (!attsBox) return;
+    if (!files.length) { attsBox.hidden = true; attsBox.innerHTML = ''; return; }
+    attsBox.hidden = false;
+    attsBox.innerHTML = files.map((file, i) => `<span class="pm-att">${plX(file.name || '파일')} <small>${Math.round((file.size || 0) / 1024)}KB</small><button type="button" data-pm-remove="${i}" aria-label="빼기">×</button></span>`).join('');
+  };
+  const paintRecent = () => {
+    if (!recentBox) return;
+    const api = window.PAV_FINAL;
+    const rows = api && typeof api.recentFor === 'function' ? api.recentFor(staffId, 4) : [];
+    if (!rows.length) {
+      recentBox.innerHTML = '<p class="sysline">아직 이 직원에게 보낸 지시나 회신이 없습니다.</p>';
+      return;
+    }
+    recentBox.innerHTML = rows.map(row => `<div class="pm-msg${row.mine ? ' is-mine' : ''}">
+      <div class="pm-msg-meta"><b>${plX(row.sender || (row.mine ? '대표님' : '직원'))}</b><span>${plX(pmTime(row.createdAt))}</span></div>
+      <div class="pm-msg-text">${plX(String(row.text || '').replace(/^(@\S+\s*)+/, '')).replace(/\n/g, '<br>')}</div>
+    </div>`).join('');
+  };
+
+  sendBtn.addEventListener('click', async () => {
+    if (sending) return;
+    const body = String(text.value || '').trim();
+    if (!body && !files.length) { say('업무 내용을 적어 주세요.'); text.focus(); return; }
+    const api = window.PAV_FINAL;
+    if (!api || typeof api.sendTo !== 'function') { say('지시 모듈을 아직 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); return; }
+    sending = true;
+    sendBtn.disabled = true;
+    say('보내는 중…');
+    try {
+      const out = await api.sendTo(staffId, body, { files: files.slice() });
+      if (out && out.ok) {
+        text.value = '';
+        files = [];
+        paintAtts();
+        say('보냈습니다 · ' + ((out.target || []).join(' ') || ''));
+        showToast('지시를 보냈습니다.');
+        paintRecent();
+      } else {
+        const reason = out && out.reason ? out.reason : 'UNKNOWN';
+        const messages = {
+          STAFF_NOT_CONNECTED: '이 직원은 실행 채널이 연결되지 않았습니다.',
+          NO_TARGET_SELECTED: '지시 대상을 정하지 못했습니다.',
+          TEXT_REQUIRED: '업무 내용을 적어 주세요.',
+          DUPLICATE_IGNORED: '같은 지시가 방금 저장되어 다시 보내지 않았습니다.',
+          AUTHENTICATED_SESSION_REQUIRED: '로그인 세션이 없어 보낼 수 없습니다.',
+          SENDER_NOT_IDENTIFIED: '이 계정은 대표님 이름으로 보낼 수 없습니다.',
+          ATTACHMENT_TOO_LARGE: '첨부는 합계 1.5MB까지입니다.',
+          ATTACHMENT_LIMIT: '첨부는 한 번에 3개까지입니다.'
+        };
+        say(messages[reason] || ('보내지 못했습니다 (' + reason + ')'));
+      }
+    } catch (e) {
+      say('보내지 못했습니다 (' + (e && e.message ? e.message : 'network') + ')');
+    } finally {
+      sending = false;
+      sendBtn.disabled = false;
+    }
+  });
+
+  const attachBtn = rootEl.querySelector('[data-pm="attach"]');
+  if (attachBtn && fileInput) attachBtn.addEventListener('click', () => fileInput.click());
+  if (fileInput) fileInput.addEventListener('change', () => {
+    files = files.concat(Array.from(fileInput.files || [])).slice(0, 3);
+    fileInput.value = '';
+    paintAtts();
+  });
+  text.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); sendBtn.click(); }
+  });
+  if (attsBox) attsBox.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-pm-remove]');
+    if (!btn) return;
+    files.splice(Number(btn.getAttribute('data-pm-remove')), 1);
+    paintAtts();
+  });
+  const allBtn = rootEl.querySelector('[data-pm="all"]');
+  if (allBtn) allBtn.addEventListener('click', () => {
+    /* 명시적으로 '전체 보기'를 누를 때만 실시간 지시 탭으로 이동한다. */
+    closeModal();
+    try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: true, target: [staffId] } })); } catch (e) { }
+  });
+  paintRecent();
+  /* 방을 열어 최근 지시/회신을 채운다 — 프로필은 같은 방을 읽기만 한다. */
+  const api = window.PAV_FINAL;
+  if (api && api.room) {
+    try { api.room.start(); api.room.refresh().then(paintRecent).catch(() => { }); } catch (e) { }
+  }
+  const onUpdate = () => { if (!rootEl.isConnected) { document.removeEventListener('pav:chat-updated', onUpdate); return; } paintRecent(); };
+  document.addEventListener('pav:chat-updated', onUpdate);
+  setTimeout(() => { try { text.focus(); } catch (e) { } }, 80);
 }
 
 function plannerLinksSection(b) {
@@ -6002,7 +6751,7 @@ function scrimOn(kind) {
   const s = el('scrim');
   s.hidden = false;
   s.dataset.kind = kind;
-  s.style.zIndex = kind === 'staff' ? '47' : (kind === 'drawer' || kind === 'modal' ? '44' : '28');
+  s.style.zIndex = (kind === 'staff' || kind === 'sns') ? '47' : (kind === 'drawer' || kind === 'modal' ? '44' : '28');
   /* 모바일 탭은 pointerup 뒤에 click 이 하나 더 발생한다. 그 click 이 방금 켠
      스크림에 닿아 시트/모달을 곧바로 닫아 버리므로, 켠 직후의 click 은 무시한다. */
   scrimShownAt = performance.now();
@@ -6016,14 +6765,16 @@ function scrimOff(kind) {
 }
 function anyOverlay() { return drawerOpen || modalOpen || SB.open || app.classList.contains('show-left') || app.classList.contains('show-right'); }
 el('scrim').addEventListener('click', () => {
+  try { closeSnsBoard(); } catch (e) { }
   if (performance.now() - scrimShownAt < 450) return;
   closeStaffBoard(); closeDrawer(); closeModal(); closeSheets();
 });
 
 const app = el('app');
-function openSheet(side) {
+function openSheet(side, opts = {}) {
   app.classList.add('show-' + side);
-  app.classList.remove(side === 'left' ? 'show-right' : 'show-left');
+  const keepLeft = side === 'right' && opts && opts.keepLeft && window.innerWidth > 900;
+  if (!keepLeft) app.classList.remove(side === 'left' ? 'show-right' : 'show-left');
   if (side === 'left') renderZones2();
   if (window.innerWidth <= 900) scrimOn('sheet');
   hideHint();
@@ -6036,9 +6787,12 @@ function closeSheets() {
 function renderZones2() { /* 목록은 초기 렌더 그대로 사용 */ }
 
 /* 독 — PC·모바일 동일한 핵심 3개 */
+/* VILLAGE-V1.1-P — 하단 고정 메뉴 4개 (CEO 브리핑 / AI 직원 관리 / SNS 현황 / Life Planner).
+   PC·모바일 모두 한 줄이다. */
 const DOCK = [
   { id: 'brief', label: 'CEO 브리핑', short: '브리핑', icon: 'sun', run: () => openBriefing() },
   { id: 'staff', label: 'AI 직원 관리', short: '직원 관리', icon: 'staff', run: () => openStaffBoard() },
+  { id: 'sns', label: 'SNS 현황', short: 'SNS', icon: 'star', run: () => openSnsBoard() },
   { id: 'life', label: 'Life Planner', short: 'Life', icon: 'grid', run: () => openPlanner('life') }
 ];
 const ICONS = {
@@ -6087,10 +6841,13 @@ function openStaffBoard(opts = {}) {
   closeSheets();
   renderStaffBoard();
   scrimOn('staff');
-  if (opts.focus) setTimeout(() => { const i = el('sbInput'); if (i) { i.focus(); i.select(); } }, 90);
+  if (opts.focus) setTimeout(() => { const i = el('sbChat') && el('sbChat').querySelector('[data-vd="input"]'); if (i) { i.focus(); i.select(); } }, 90);
   hideHint();
-  // VILLAGE-FINAL-INTEGRATION — 캐릭터/건물에서 들어온 대상으로 실시간 지시 대상을 맞춘다.
-  try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: true, target: SB.target } })); } catch (e) { }
+  // VILLAGE-FINAL-INTEGRATION — 대상이 **명시적으로 주어졌을 때만** 실시간 지시 대상을 맞춘다.
+  // VILLAGE-V1.1-P — 그냥 여는 경우 대상은 비어 있어야 한다(기본 대상 선택 없음).
+  if (opts.target) {
+    try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: true, target: opts.target } })); } catch (e) { }
+  }
 }
 function closeStaffBoard() {
   if (!SB.open) return;
@@ -6102,6 +6859,118 @@ function closeStaffBoard() {
   scrimOff('staff');
   try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: false } })); } catch (e) { }
 }
+/* ============================================================
+   SNS 현황 (VILLAGE-V1.1-P) — 계정 3개 카드 + 계정별 체험단 목록
+   - 값은 window.PAV_FINAL.ops()(비공개 스냅샷, 소유자만)에서만 읽는다.
+   - 미연동이면 0이 아니라 '미연동'으로 적는다.
+   - 자동화 스튜디오와 같은 정규화(sns.mjs)를 쓴다.
+   ============================================================ */
+const SNS_STATE = { open: false, account: null };
+function snsOps() {
+  try {
+    const api = window.PAV_FINAL;
+    return api && typeof api.ops === 'function' ? api.ops() : null;
+  } catch (e) { return null; }
+}
+function pmTime(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  try {
+    return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(n));
+  } catch (e) { return '—'; }
+}
+function snsNum(v, unit) {
+  return (v === null || v === undefined || Number.isNaN(Number(v))) ? '<span class="none">미연동</span>' : `${Number(v).toLocaleString('ko-KR')}${unit || ''}`;
+}
+function snsDday(dateStr) {
+  if (!dateStr) return '날짜 미정';
+  const target = new Date(String(dateStr) + 'T00:00:00+09:00');
+  if (Number.isNaN(target.getTime())) return String(dateStr);
+  const now = new Date();
+  const kstNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Seoul' }));
+  const today = new Date(kstNow.getFullYear(), kstNow.getMonth(), kstNow.getDate());
+  const days = Math.round((target - today) / 86400000);
+  if (days === 0) return 'D-day';
+  return days > 0 ? 'D-' + days : 'D+' + Math.abs(days);
+}
+function renderSnsBoard() {
+  const root = el('snsBody');
+  if (!root) return;
+  const ops = snsOps();
+  const accounts = (ops && Array.isArray(ops.sns)) ? ops.sns : [];
+  const status = ops ? ops.status : 'not_connected';
+  const header = `<p class="sysline" style="margin:0 0 8px">${status === 'connected'
+    ? '실데이터 · 읽기 전용' + (ops.observedAt ? ' · ' + plX(String(ops.observedAt).slice(0, 16).replace('T', ' ')) : '')
+    : (status === 'owner_required' ? '비공개 데이터 · 소유자 계정 확인 후 표시됩니다 (미연동)' : '데이터 연동 전 — 값을 표시하지 않습니다 (미연동)')}</p>`;
+  const cards = accounts.map(acct => {
+    const active = SNS_STATE.account === acct.accountId;
+    /* 연결 전에는 빈 배열도 '0건'이 아니라 '미연동'으로 적는다. */
+    const connected = status === 'connected';
+    const waiting = connected && Array.isArray(acct.imminentAndWaiting) ? acct.imminentAndWaiting.length : null;
+    const scheduled = connected && acct.contentSummary && Number.isFinite(acct.contentSummary.scheduled) ? acct.contentSummary.scheduled : null;
+    return `<button class="sns-card${active ? ' is-on' : ''}" type="button" data-sns-account="${plX(acct.accountId)}" aria-pressed="${active ? 'true' : 'false'}">
+      <h3>${plX(acct.name)} <span class="sns-handle">@${plX(acct.accountId)}</span></h3>
+      <div class="sns-metrics">
+        <span class="sns-metric">블로그 지수<b${acct.blspiScore === null ? ' class="none"' : ''}>${snsNum(acct.blspiScore)}</b></span>
+        <span class="sns-metric">최근 측정일<b${acct.lastMeasuredAt ? '' : ' class="none"'}>${acct.lastMeasuredAt ? plX(String(acct.lastMeasuredAt)) : '미연동'}</b></span>
+        <span class="sns-metric">진행 체험단<b${waiting === null ? ' class="none"' : ''}>${snsNum(waiting, '건')}</b></span>
+        <span class="sns-metric">발행 대기<b${scheduled === null ? ' class="none"' : ''}>${snsNum(scheduled, '건')}</b></span>
+      </div>
+      <div class="sns-flags">
+        <span class="sns-flag${acct.blspiStatus === 'unconfirmed' ? ' warn' : ''}">${acct.blspiStatus === 'measured' ? '실측' : acct.blspiStatus === 'last_confirmed' ? '마지막 확인값' : '미수집'}</span>
+        ${acct.domain ? `<span class="sns-flag">${plX({ living: '리빙', beauty: '뷰티', health: '생활건강' }[acct.domain] || acct.domain)}</span>` : ''}
+      </div>
+    </button>`;
+  }).join('');
+  const selected = accounts.find(acct => acct.accountId === SNS_STATE.account) || null;
+  const rows = selected && status === 'connected' && Array.isArray(selected.assignedCampaigns) ? selected.assignedCampaigns
+    .slice()
+    .sort((a, b) => String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')))
+    .map(campaign => {
+      const done = Boolean(campaign.completed);
+      return `<div class="sns-row${done ? ' is-done' : ''}">
+        <span class="tag">${plX(campaign.categoryTag || campaign.kindLabel || campaign.type || '체험단')}</span>
+        <span class="t"><b>${plX(campaign.title || campaign.campaign || '(제목 없음)')}</b>
+          <small>${plX(campaign.channel || '채널 미기재')} · ${plX(campaign.statusLabel || (done ? '완료' : '진행'))}${campaign.visitDate ? ' · 방문 ' + plX(campaign.visitDate) : ''}</small></span>
+        <span class="d">${done ? '완료' : snsDday(campaign.dueDate)}</span>
+      </div>`;
+    }).join('') : '';
+  const listBlock = selected
+    ? `<div class="sns-list"><div class="sec-h">${plX(selected.name)} 체험단 <span class="num">${Array.isArray(selected.assignedCampaigns) ? selected.assignedCampaigns.length : 0}건</span></div>
+        ${rows || '<p class="sysline">연결된 체험단 목록이 없습니다 (미연동 또는 0건 확인).</p>'}
+        <p class="sysline">완료 건은 흐리게 표시하고 마감일이 가까운 순으로 정렬합니다. 원본 자료는 기존 CRM·시트에서 엽니다.</p></div>`
+    : '<p class="sysline" style="margin-top:10px">계정을 누르면 그 계정에 할당된 체험단 목록이 열립니다.</p>';
+  root.innerHTML = header + `<div class="sns-grid">${cards || '<p class="sysline">계정 정보를 불러오지 못했습니다.</p>'}</div>` + listBlock;
+  root.querySelectorAll('[data-sns-account]').forEach(card => card.addEventListener('click', () => {
+    const id = card.getAttribute('data-sns-account');
+    SNS_STATE.account = SNS_STATE.account === id ? null : id;
+    renderSnsBoard();
+  }));
+}
+function openSnsBoard() {
+  const root = el('snsBoard');
+  if (!root) return;
+  closeStaffBoard();
+  closeSheets();
+  SNS_STATE.open = true;
+  root.hidden = false;
+  root.classList.add('is-open');
+  renderSnsBoard();
+  scrimOn('sns');
+  try { const api = window.PAV_FINAL; if (api && api.privateData && typeof api.privateData.load === 'function') api.privateData.load().then(renderSnsBoard).catch(() => {}); } catch (e) { }
+}
+function closeSnsBoard() {
+  const root = el('snsBoard');
+  if (!root || root.hidden) return;
+  SNS_STATE.open = false;
+  root.hidden = true;
+  root.classList.remove('is-open');
+  scrimOff('sns');
+}
+const snsCloseBtn = el('snsClose');
+if (snsCloseBtn) snsCloseBtn.addEventListener('click', closeSnsBoard);
+document.addEventListener('pav:ops-updated', () => { if (SNS_STATE.open) renderSnsBoard(); });
+
 function sbLabel(target) {
   if (!target || target === 'all') return '전체 직원';
   if (target.indexOf('dept:') === 0) return target.slice(5);
@@ -6162,17 +7031,18 @@ function renderStaffBoard() {
     }
     return '<p class="sysline">활동 기록은 Office 인증 후에만 표시됩니다. 확인할 수 없는 기록을 만들지 않습니다.</p>';
   })();
+  /* VILLAGE-V1.1-P — 직원 현황에는 입력창을 두지 않는다(중복 입력창 제거).
+     부서·직원 선택은 이 탭 안에서만 목록을 좁히고, 탭을 바꾸지 않는다.
+     실시간 지시로 넘어가는 것은 '업무지시' 버튼을 누를 때뿐이다. */
   root.innerHTML = `
     <div class="sb-sec">
-      <div class="sb-label">업무 지시 대상</div>
-      <div class="sb-chips">${chip('all', '전체 직원')}${depts.map(d => chip('dept:' + d, d)).join('')}</div>
-      <div class="sb-chips">${all.map(s => chip(s.id, s.name, 'person')).join('')}</div>
+      <div class="sb-label">직원 선택</div>
+      <div class="sb-chips">${chip('all', '전체 직원')}${all.map(s => chip(s.id, s.name, 'person')).join('')}</div>
+      <div class="sb-direct-row">
+        <button class="btn primary" type="button" data-sb-direct>${sbLabel(sel)}에게 업무지시</button>
+        <span class="sb-hint">직원 이름을 누르면 프로필에서 바로 지시할 수 있습니다.</span>
+      </div>
     </div>
-    <form class="sb-form" id="sbForm" autocomplete="off">
-      <input id="sbInput" type="text" placeholder="지시할 업무 — 예: 이번 주 승인 대기 정리해 줘" aria-label="통합 업무 지시" />
-      <button type="submit">지시</button>
-    </form>
-    <p class="sb-note">대상 <b>${sbLabel(sel)}</b> · 업무 실행은 아직 연결되지 않아 저장·전송되지 않습니다.${sysDemo() ? ' (합성 데모)' : ''}</p>
 
     <div class="sec-h">직원별 업무 현황 <span class="num">${scoped.length}명</span></div>
     ${staffRows || '<p class="sysline">해당 대상이 없습니다.</p>'}
@@ -6194,22 +7064,21 @@ function renderStaffBoard() {
     ${activity}
   `;
   root.querySelectorAll('[data-sbtarget]').forEach(b => b.addEventListener('click', () => {
+    /* 탭 유지 — 목록만 좁힌다(강제 탭 이동 금지). */
     SB.target = b.dataset.sbtarget;
     renderStaffBoard();
-    try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: true, target: SB.target } })); } catch (e) { }
   }));
+  const directBtn = root.querySelector('[data-sb-direct]');
+  if (directBtn) directBtn.addEventListener('click', () => {
+    /* 명시적으로 업무지시를 누를 때만 실시간 지시 탭으로 이동한다. */
+    try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: true, target: SB.target } })); } catch (e) { }
+  });
   root.querySelectorAll('[data-staff]').forEach(b => b.addEventListener('click', () => openStaffModal(b.dataset.staff)));
   root.querySelectorAll('[data-sb-go]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.sbGo;
     if (k === 'approve') openDrawer('approve');
     else if (k === 'schedule') openScheduleModal();
   }));
-  const form = el('sbForm');
-  if (form) form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const input = el('sbInput');
-    if (input && cmdSubmit(input.value, SB.target)) input.value = '';
-  });
 }
 
 /* 헤더 버튼 */
@@ -6427,6 +7296,8 @@ function applyTimePreset(name, opts = {}) {
     _glassMat.emissiveIntensity = 0.04 + T.interior * 0.62;
   }
   syncFamilyMaterials();
+  /* [P08-15] 크리스마스 장식의 발광만 시간대에 맞춰 올린다(광원 추가 없음) */
+  xmasSyncTime(T, name);
   INTERIOR_LEVEL = T.interior;
   updateInteriorLights();
   applyEnvIntensity(T.env);
@@ -7713,6 +8584,7 @@ window.PICKLE_VILLAGE = {
 
 <!-- VILLAGE-FINAL-INTEGRATION — 접근제어 세션 위에서 공통 업무 패널 · 실시간 지시 · 주식연구소를 연결한다.
      실데이터·RTDB 규칙·배포는 승인 전이므로 값이 없으면 '미연결'로 표시한다. -->
+<script type="module" src="js/village-chat-copy.js"></script>
 <script type="module">
   (function bootFinal() {
     const demo = new URLSearchParams(location.search).get('demo') === '1';
