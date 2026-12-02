@@ -36,6 +36,19 @@
 - P1 스타일은 `village-s0.html` 의 `<link href="modules/p1/p1.css">` 한 줄로만 들어간다. **마크업·스크립트·로그인 로직은 화면 HTML 에 넣지 않았다.**
 - 공식 `village.html`·`index.html` 은 건드리지 않았다.
 
+## 3-1. 소유자 UID 연결 (2026-12-03 확정)
+
+- 소유자 확정은 **Firebase UID 일치** 기준입니다(이메일 원문·해시 단독 허용 없음).
+- 저장소 소스의 `integration/access-control/config.mjs` 는 `OWNER_SCOPE.uid = null`(자리표시자) 그대로 둡니다.
+  UID 를 소스·번들·문서에 박지 않습니다(프라이버시 검사 `PV-06` 유지).
+- 대신 **배포 산출물**을 만들 때만 주입합니다:
+  `OWNER_UID=<uid> bash integration/live-readiness/scripts/prepare-pages-preview.sh <커밋>`
+  → `preview-rc1/integration/access-control/config.mjs` 의 `OWNER_SCOPE.uid` 한 곳만 채웁니다.
+- `js/village-access-boot.js` 가 `owner: config.OWNER_SCOPE` 를 `createVillageAccessControl` 에 넘깁니다.
+  이 연결이 없으면 RTDB `/private` 규칙을 열어도 `policy.mjs` 가 `PRIVATE_AREA_IDS` 를 `OWNER_SCOPE_UNCONFIGURED` 로 막습니다.
+- 값이 비면 예전처럼 fail-closed(누구에게도 개인 영역이 열리지 않음).
+- 확인: `node tests/access-control/owner-scope.test.mjs`(14검사) — 같은 UID만 통과·이메일 단독 거부·부트 전달·주입 경로.
+
 ## 3. 개인정보·정직 표시
 
 - `/private` 는 **소유자로 확인된 세션에서만** 읽는다(`readPrincipal().ownerMode === 'owner_verified'`). 아니면 리더를 넘기지 않고 `미연동`.

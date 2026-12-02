@@ -44,6 +44,26 @@ git archive "${SOURCE_COMMIT}" \
   integration/investment-center/interior/interior.css \
   modules/p1/p1.css | tar -x -C "${DEST}"
 
+# 소유자 UID 주입 — 저장소 소스에는 값을 두지 않고, 배포 산출물에만 넣는다.
+#   OWNER_UID=<firebase-uid> bash prepare-pages-preview.sh <커밋>
+# 값이 없으면 config.mjs 의 자리표시자(null) 그대로 = 소유자 미설정(fail-closed).
+OWNER_UID="${OWNER_UID:-}"
+if [ -n "${OWNER_UID}" ]; then
+  python3 - "${DEST}/integration/access-control/config.mjs" "${OWNER_UID}" <<'PY'
+import re, sys
+path, uid = sys.argv[1], sys.argv[2]
+text = open(path, encoding="utf-8").read()
+pattern = r"(export const OWNER_SCOPE = Object\.freeze\(\{\s*\n\s*uid: )null"
+new, count = re.subn(pattern, lambda m: m.group(1) + repr(uid), text, count=1)
+if count != 1:
+    sys.exit("OWNER_SCOPE 주입 실패 — config.mjs 형식이 바뀌었는지 확인하세요")
+open(path, "w", encoding="utf-8").write(new)
+print(f"owner uid injected into preview-rc1 config (uid len {len(uid)})")
+PY
+else
+  echo "owner uid: 자리표시자 그대로(개인 영역 미개방)"
+fi
+
 # 무결성 기록 — 승인 요청서에 이 값을 적습니다.
 (
   cd "${DEST}"

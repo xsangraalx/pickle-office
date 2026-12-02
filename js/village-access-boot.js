@@ -102,6 +102,9 @@
       var access = accessMod.createVillageAccessControl({
         auth: resolved ? resolved.auth : null,
         config: config.FIREBASE_PUBLIC_CONFIG,
+        /* 소유자 스코프(2026-12-03 확정) — UID 일치로만 개인 영역을 엽니다.
+           값이 없으면 fail-closed(아무에게도 안 열림) 그대로입니다. */
+        owner: config.OWNER_SCOPE || config.OWNER_SCOPE_PLACEHOLDER,
         document: doc,
         storage: safeStorage('sessionStorage'),
         localStorage: safeStorage('localStorage'),
