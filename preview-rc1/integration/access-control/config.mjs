@@ -51,6 +51,18 @@ export const OWNER_SCOPE_PLACEHOLDER = Object.freeze({
   emailHashPrefix: null
 });
 
+/**
+ * 소유자 스코프 — **저장소 소스에는 값을 두지 않습니다**(자리표시자).
+ * 배포 산출물(`preview-rc1/`)을 만들 때 `prepare-pages-preview.sh` 가 `OWNER_UID` 환경변수로
+ * 이 파일의 `uid` 만 채웁니다(UID 일치 기준, 이메일 단독 허용 없음).
+ * RTDB `/private` 규칙(`auth.uid === …`)과 같은 값을 써야 개인 영역이 열립니다.
+ * 비어 있으면 지금처럼 fail-closed(누구에게도 개인 영역이 열리지 않음)입니다.
+ */
+export const OWNER_SCOPE = Object.freeze({
+  uid: 'RGGbrwRlwERsXQTwBCC2W1yzm3j1',
+  emailHashPrefix: null
+});
+
 /** 개인 전용 영역 — 허용 계정 중에서도 소유자만. */
 export const PRIVATE_AREA_IDS = Object.freeze(['mandalart', 'revenue', 'investment', 'lifehouse']);
 

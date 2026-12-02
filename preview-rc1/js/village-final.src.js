@@ -1622,7 +1622,7 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
      - `/private` 는 소유자로 확인된 세션에서만 읽는다. 401·미로그인은 그대로 `미연동`(0·빈값 대체 없음).
      - 원본 만다라트 JSON 은 화면에만 그리고 저장·전송하지 않는다.
      - 업무지시는 초안까지만(기존 지시 창의 입력창에 채움) — 전송은 사용자가 누를 때만. */
-  const p1 = { status: 'idle', view: null, adapter: null, mandalart: null, connection: null, surface: null, error: null };
+  const p1 = { status: 'idle', view: null, adapter: null, mandalart: null, connection: null, surface: null, error: null, privateReason: null };
 
   function p1Owner() {
     const principal = readPrincipal(win);
@@ -1635,12 +1635,22 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
     p1.status = 'loading';
     try {
       const owner = p1Owner();
-      const readMandalart = owner
-        ? async (path) => {
-          const out = await privateReader.read(path || PRIVATE_PATHS.mandalart);
-          return out && out.status === 'ok' ? out.data : null;
+      /* 원본을 먼저 한 번 읽어 본다(privateReader 가 캐시한다).
+         소유자가 아니거나 401·미연동이면 리더를 넘기지 않는다 — 그때는 '미연동'이 사실이고
+         '구조 확인 필요' 같은 엉뚱한 문구를 만들지 않는다. */
+      let readMandalart = null;
+      p1.privateReason = owner ? null : 'owner_required';
+      if (owner) {
+        const probe = await privateReader.read(PRIVATE_PATHS.mandalart);
+        if (probe && probe.status === 'ok') {
+          readMandalart = async (path) => {
+            const out = await privateReader.read(path || PRIVATE_PATHS.mandalart);
+            return out && out.status === 'ok' ? out.data : null;
+          };
+        } else {
+          p1.privateReason = String((probe && probe.status) || 'not_connected');
         }
-        : null;
+      }
       const boot = await bootstrapP1({
         document: doc,
         window: win,
@@ -2020,6 +2030,7 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
       connection: () => p1.connection,
       surface: () => p1.surface,
       error: () => p1.error,
+      privateReason: () => p1.privateReason,
       sync: () => syncP1(),
       refresh: () => initP1()
     }),

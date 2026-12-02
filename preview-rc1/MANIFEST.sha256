@@ -70,7 +70,7 @@ b51f663fbda623637da9263fd93cf6a0ea6913f5ff61b2e1cdcd59f2ae9d3552  ./assets/scene
 1d160b6568ecf20379f22a830df1b0a48fe08d5229651dc38a6c0bf922890235  ./assets/scene/sea-sunset.webp
 383cbf7951f72752bac756914f7fdddc0cb1218d86f2b55cef4a83729196321d  ./integration/access-control/access-control.mjs
 6c434ce921b3af8946d88a5517dd2ed63f1380626ed101a757f2fecbf192130f  ./integration/access-control/clear-private.mjs
-8576d3427c167ad5075673870cb80b692d4e04b6cc73f1414ecd8afc20e944e6  ./integration/access-control/config.mjs
+2152d10708252d3df9d30fc10950172ada3d37c584849928258c3e95f92f6001  ./integration/access-control/config.mjs
 8ae8fcbf20cd016dd36aca917f14546dec136f97a271a4bcf90896947ab7c368  ./integration/access-control/demo-guard.mjs
 615c0d702d880ba1f43c1650557af775a4b70b6e68c2c421993a5ac4372c833f  ./integration/access-control/dom-gate.mjs
 9fc26dca1d3daae328c8388b2123c1c8f06bcae2658fc974a662878b1ed124ae  ./integration/access-control/hash.mjs
@@ -81,13 +81,13 @@ b51f663fbda623637da9263fd93cf6a0ea6913f5ff61b2e1cdcd59f2ae9d3552  ./assets/scene
 639a0dc52b9d55c7488c98f1f87088cb79407f3d456491199713b65e7cb92477  ./integration/functional-upgrade/panel/panel.css
 369478c940be3706282bb8170232029c940b65d61c2ae9798306c985998e951d  ./integration/investment-center/interior/interior.css
 6dc1b06d6b093e9cccb20bee06a93836eee0420ae26803ca2ce4065d82f070d1  ./js/package.json
-a138ac584f70444c9f52b177368b7605e5e7a6063493f1f22b1b5a7c38098d4b  ./js/village-access-boot.js
+fa32fbe2087910e45daf19b7546d997590ed8a6bae1066c2d0570fcce05f2cc0  ./js/village-access-boot.js
 7c0ea19097c81da21e5549d6f1f3531b6bbd78ddec0de8fa2794fdde67b271c8  ./js/village-ceo.src.js
 51d07d2c3f08e03015bc17374a561d78dee7c929a56be1f6d67c8f5a1b8a69cd  ./js/village-chat-copy.js
 2c24cbbbc5134796c9f0a46462b466bcd68ce0e455c0810002908a8e5733d453  ./js/village-directive-status.mjs
 4118a6613b7ecca60c03018c83d3c595d74630b0e14de280f03f88892af8663c  ./js/village-final.css
-291e819af609333f1d03fcf438e0838b65d994f293dbef716705ad635efb8cd9  ./js/village-final.js
-4379e9c65bde5e8f9551ede739c295e2c522c21354a46e7caa222eebd3b82151  ./js/village-final.src.js
+c8424ba2ba225a9508c43f9683e42f206d784dbca30a85ea6b1eeecdceab007c  ./js/village-final.js
+4c7029e128bf3c8d3fc411419ee37edf5638e5f4115c760adeecf2f2691d84ae  ./js/village-final.src.js
 51f6d11b78ae1a133a6397b7f78f550516de6482eb45d7b1476817326b85e7fa  ./js/village-firebase-config.mjs
 b9dadce66ff7800d305147b3e78ee6b68801a3bb235020bbd48f09a92eda5c62  ./js/village-integration.js
 541bf6db94825ab6e331e0ec3f856c9dd4dabf3763424768a671ed80b05eb076  ./js/village-integration.src.js
