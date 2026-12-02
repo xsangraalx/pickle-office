@@ -34,11 +34,13 @@ function payloadFields(source, marker) {
   return [...body.matchAll(/^\s+([A-Za-z]+):/gm)].map(match => match[1]);
 }
 
-test('IC-01 현재 화면은 발신자를 선택값으로 쓰고 authorUid 를 보내지 않는다 (패치 필요 근거)', () => {
-  assert.ok(html.includes('senderId: state.speaker,'), '현재 전송 페이로드');
-  assert.equal(/authorUid/.test(html), false, '지금 화면에는 authorUid 가 없다');
-  assert.ok(html.includes('const sp = SPEAKERS[state.speaker] || SPEAKERS.boss;'));
-  assert.ok(html.includes('<select id="chat-speaker">'), '말하는 사람 선택 UI 가 남아 있다');
+test('IC-01 화면은 이제 발신자를 대표님으로 고정하고 authorUid 를 보낸다 (패치 적용 후)', () => {
+  assert.ok(html.includes('senderId: "boss",'), '전송 페이로드 senderId 고정');
+  assert.ok(html.includes('authorUid: uid,'), '전송 페이로드 authorUid');
+  assert.equal(/senderId: state\.speaker,/.test(html), false, '선택값 발신자는 사라졌다');
+  assert.ok(html.includes('const sp = SPEAKERS.boss;'));
+  assert.ok(html.includes('const uid = (authCfg.user && authCfg.user.uid) || "";'));
+  assert.ok(html.includes('sel.hidden = true;'), '말하는 사람 선택 UI 는 숨김');
 });
 
 test('IC-02 재시도 PATCH 필드는 전부 업무 상태 6필드 안이다', () => {
