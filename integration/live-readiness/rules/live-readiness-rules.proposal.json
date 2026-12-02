@@ -1,0 +1,148 @@
+{
+  "_상태": "제안(PROPOSAL) — Firebase 콘솔에 반영하지 않았습니다. 반영은 대표님 승인 후에만 합니다.",
+  "_생성": "integration/live-readiness/scripts/build-rules-proposal.mjs · 2026-12-02",
+  "_원칙": [
+    "이 파일은 전체 규칙이 아니라 현재 규칙의 rules 객체 안에 **추가**할 조각입니다. 통째로 붙여 넣으면 기존 운영 노드가 사라집니다.",
+    "기존 .read·.write 표현식은 콘솔 값과 같습니다(약화 없음). /messages 는 필드별 .validate 만 새로 생깁니다.",
+    "워커(rtdb.py, 서비스 계정)는 규칙을 우회하므로 worker 전용 쓰기 권한을 브라우저에 주지 않습니다.",
+    "삭제(DELETE)는 .write 로만 판정되고 .validate 는 값이 있을 때만 평가됩니다 — 기존 수정·재시도·삭제 기능과 호환."
+  ],
+  "_적용절차": [
+    "1) 대표님 승인 (docs/APPROVALS.md 순서)",
+    "2) Firebase 콘솔 → Realtime Database → 규칙에서 현재 JSON 전체를 복사해 파일로 보관(되돌리기용)",
+    "3) 현재 rules 객체 안에 아래 messages·village·private·officeData·syncState 조각을 하나씩 추가 (다른 키는 그대로)",
+    "4) <ALLOWED_EMAIL_1..3>·<OWNER_UID> 자리를 콘솔에서만 실제 값으로 교체 (저장소에는 원문을 두지 않음)",
+    "5) 저장 → 비로그인 GET /messages.json 401 · /meta/lastMessageAt 200 · /village.json 401 · /private/mandalart.json 401 확인",
+    "6) 허용 3계정 각각 로그인 → #chat 읽기·보내기·수정·재시도·삭제, 대화 전체 삭제 확인",
+    "7) 문제가 있으면 2)의 JSON 을 붙여 넣어 1분 안에 복구 (docs/RULES-CHANGE-PLAN.md §4)"
+  ],
+  "_주의": "학습(/learningHub)·동기화 요청(/syncRequests)·시각(/meta)은 이 조각에 없습니다 — 현재 규칙을 그대로 둡니다.",
+  "rules": {
+    "messages": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".indexOn": [
+        "createdAt"
+      ],
+      "$msgId": {
+        "sender": {
+          ".validate": "newData.isString() && newData.val().matches(/^(대표님|곰뎅|꼬미|포로리|뭉치|채티)$/) && ((newData.val() === '대표님' && newData.parent().child('senderId').val() === 'boss') || (newData.val() === '곰뎅' && newData.parent().child('senderId').val() === 'gomdeng') || (newData.val() === '꼬미' && newData.parent().child('senderId').val() === 'kkoomi') || (newData.val() === '포로리' && newData.parent().child('senderId').val() === 'porori') || (newData.val() === '뭉치' && newData.parent().child('senderId').val() === 'mungchi') || (newData.val() === '채티' && newData.parent().child('senderId').val() === 'chati'))"
+        },
+        "senderId": {
+          ".validate": "newData.isString() && newData.val().matches(/^(boss|gomdeng|kkoomi|porori|mungchi|chati)$/) && (newData.val() !== 'boss' || auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length <= 5000"
+        },
+        "status": {
+          ".validate": "newData.isString() && newData.val().matches(/^(pending|received|working|answered|done|error|sent|seen|reading|running|failed)$/)"
+        },
+        "target": {
+          ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^@(곰뎅|꼬미|포로리|뭉치|채티|전체)$/))"
+        },
+        "replyTo": {
+          ".validate": "newData.isString() && newData.val().length <= 64"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "createdAtISO": {
+          ".validate": "newData.isString() && newData.val().length <= 32"
+        },
+        "editedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "editedAtISO": {
+          ".validate": "newData.isString() && newData.val().length <= 32"
+        },
+        "completedAtISO": {
+          ".validate": "newData.isString() && newData.val().length <= 32"
+        },
+        "retryCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        },
+        "retriedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "errorReason": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "assignedTo": {
+          ".validate": "newData.isString() && newData.val().matches(/^(gomdeng|kkoomi|porori|mungchi|chati)$/)"
+        },
+        "room": {
+          ".validate": "newData.val() === 'pickle-office'"
+        },
+        "v": {
+          ".validate": "newData.val() === 1"
+        },
+        "attachmentsV": {
+          ".validate": "newData.val() === 1"
+        },
+        "mentions": {
+          "$m": {
+            ".validate": "newData.isString() && newData.val().matches(/^@(곰뎅|꼬미|포로리|뭉치|채티|전체)$/)"
+          }
+        },
+        "attachments": {
+          "$i": {
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "type": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "size": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2097152"
+            },
+            "kind": {
+              ".validate": "newData.val() === 'image' || newData.val() === 'file'"
+            },
+            "dataUrl": {
+              ".validate": "newData.isString() && newData.val().length <= 2100000"
+            }
+          }
+        }
+      }
+    },
+    "village": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": false,
+      "design": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+        ".write": false
+      },
+      "meta": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+        ".write": false
+      }
+    },
+    "private": {
+      ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+      ".write": false,
+      "mandalart": {
+        ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+        ".write": false
+      },
+      "metrics": {
+        ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+        ".write": false
+      },
+      "meta": {
+        ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+        ".write": false
+      }
+    },
+    "officeData": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": false,
+      "weeklyScheduleHidden": {
+        ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+      }
+    },
+    "syncState": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": false
+    }
+  }
+}

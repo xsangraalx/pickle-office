@@ -26,11 +26,11 @@ const accessControl = fs.existsSync(accessControlDir)
   ? fs.readdirSync(accessControlDir).filter(name => name.endsWith('.test.mjs')).sort().map(name => `tests/access-control/${name}`)
   : [];
 
-/* VILLAGE-FUNCTIONAL-UPGRADE · INVESTMENT-CENTER — 새 모듈 테스트(폴더가 있으면 항상 포함). */
+/* VILLAGE-FUNCTIONAL-UPGRADE · INVESTMENT-CENTER · FINAL-K01 — 새 모듈 테스트(폴더가 있으면 항상 포함). */
 const listDir = dir => (fs.existsSync(path.join(repo, dir))
   ? fs.readdirSync(path.join(repo, dir)).filter(name => name.endsWith('.test.mjs')).sort().map(name => `${dir}/${name}`)
   : []);
-const functional = [...listDir('tests/functional-upgrade'), ...listDir('tests/investment-center')];
+const functional = [...listDir('tests/functional-upgrade'), ...listDir('tests/investment-center'), ...listDir('tests/live-readiness')];
 
 const extra = all
   ? [
