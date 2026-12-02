@@ -59,7 +59,7 @@
 - `integration/auth/appsscript/Code.gs` · `appsscript.json` — 주식수익률 시트 **읽기 전용** 웹앱 템플릿
   (ID 토큰 검증 → 허용 이메일 해시 → 시트 읽기 → JSON). 시트 ID·탭·허용 해시는 **스크립트 속성에만** 둔다.
 - `integration/auth/rules.proposal.json` · `integration/access-control/rules/village-rules.proposal.json` — RTDB 규칙 제안(미적용).
-- `js/village-office-data.src.js` — `/officeData` 읽기 경로가 `LIVE_DATA_APPROVED=false` 로 잠겨 있다(승인 뒤 해제).
+- `js/village-office-data.src.js` — `/officeData` 읽기 경로. FINAL-P07 3단계 승인으로 `LIVE_DATA_APPROVED=true`(읽기 전용, 세션 ID 토큰 필요).
 - 배포·규칙 반영·시트 읽기는 **승인 후** 단계다: `downloads/village-final-approvals.md`.
 
 ## 4. 값의 정직성

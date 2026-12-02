@@ -12,7 +12,7 @@
 
 - 곰뎅(`integration/real-data/` @ `94f4530`): 10개 대상 읽기 전용 수집·계약 브리지(`village-bridge.mjs`·`office-link.mjs`) 담당.
 - 꼬미(`integration/daily-ops/` · `scripts/daily-ops/collect.py`): 사용자가 매일 확인하는 **5대 실사용 업무 데이터** 연결 및 중복 제거·CEO 브리핑 산출 담당.
-- 원본 시트 수정 **0건**, 수익 관리 시트 수식 개편 **0건**, RTDB 쓰기/운영 배포 **0건**(`LIVE_DATA_APPROVED = false` 유지).
+- 원본 시트 수정 **0건**, 수익 관리 시트 수식 개편 **0건**, RTDB 쓰기/운영 배포 **0건**(FINAL-P07 3단계에서 `LIVE_DATA_APPROVED = true` — `/officeData` 읽기 전용만).
 
 ---
 

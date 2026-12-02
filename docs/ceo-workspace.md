@@ -11,7 +11,7 @@
 
 | 파일 | 역할 |
 | --- | --- |
-| `js/village-office-data.src.js` | `/officeData` 모양 읽기 레이어 + 합성 fixture. 기본 `locked`, `?demo=1` 합성, `live`는 `LIVE_DATA_APPROVED=false`로 잠금 |
+| `js/village-office-data.src.js` | `/officeData` 모양 읽기 레이어 + 합성 fixture. 기본 `live`(FINAL-P07 3단계 승인, 읽기 전용), `?demo=1` 합성. 세션 ID 토큰이 없으면 값을 만들지 않음 |
 | `js/village-ceo.src.js` | 순수 계산 — D-day 3구간, 마감 정규화·합성, 직원 8상태, 병목(장시간·순환·인계 제안), 브리핑, 수신함, `/village` 설계 |
 | `js/village-integration.src.js` | 파사드. `officeData`·`schedule`·`deadlines`·`ceoBriefing`·`inbox`·`staffBoard`·`bottlenecks`·`villageStore` 노출 |
 | `js/village-integration.js` | esbuild 번들(재생성 대상) |
