@@ -1,0 +1,213 @@
+{
+  "_상태": "제안(PROPOSAL) — Firebase 콘솔에 반영하지 않았습니다. 반영은 대표님 승인 후 단일 담당자(포로리)만 합니다.",
+  "_버전": "FINAL-K02/1.0.0",
+  "_생성": "integration/message-security/scripts/build-rules-final.mjs · 2026-12-02",
+  "_단일규칙안": "K02 는 조각이 아니라 **전체 규칙**입니다. 콘솔 편집창에는 아래 `rules` 객체의 안쪽만 붙여 넣습니다(바깥 `_` 키는 편집기 형식이 아닙니다).",
+  "_대체": [
+    "integration/live-readiness/rules/live-readiness-rules.proposal.json (FINAL-K01 — 필드 검사 원본, 이 파일이 흡수)",
+    "integration/access-control/rules/village-rules.proposal.json (VILLAGE-ACCESS-CONTROL — /village 조각, 이 파일이 흡수)"
+  ],
+  "_핵심변경": [
+    "/messages 의 .write 를 false 로 내리고 $msgId/.write 로만 씀 (부모 상속 차단 → 대화 전체 삭제 차단)",
+    "브라우저 작성은 senderId:\"boss\" + authorUid === auth.uid 만 (AI 직원 발신은 서비스 계정 워커 경로)",
+    "수정·삭제는 authorUid 일치 작성자만 (레거시는 _레거시정책)",
+    "업무 상태 6필드는 작성자와 무관하게 허용 3계정이 쓸 수 있음",
+    "authorUid·sender·senderId·createdAt 등 신원 필드는 만든 뒤 변경 불가",
+    "본문(text)은 처리 전(pending|received|error) 상태에서만 변경 가능",
+    "/officeData·/syncState 브라우저 쓰기 차단(weeklyScheduleHidden 예외), /village 읽기 전용, /private fail-closed"
+  ],
+  "_적용순서": [
+    "0) (선행) 화면 패치 patches/0002-chat-author-uid-boss-only.patch 를 먼저 배포한다 — 이 규칙은 authorUid 없는 글을 거부하므로, 규칙을 먼저 넣으면 #chat 전송이 전부 403 이 된다.",
+    "1) Firebase 콘솔 → Realtime Database → 규칙에서 현재 JSON 전체 복사 → secrets/rtdb-rules-before-YYYYMMDD-HHMM.json 로 보관",
+    "2) `node integration/message-security/scripts/compare-rules.mjs <현재JSON>` 으로 노드 키 차이 확인(이 파일에 없는 노드가 있으면 그 노드를 합친 뒤 넣는다)",
+    "3) 편집창에 이 파일의 rules 객체 안쪽을 붙여 넣고, <ALLOWED_EMAIL_1..3> 을 실제 이메일로 바꾼다(저장소에는 원문 금지)",
+    "4) <OWNER_UID> 는 확정 전까지 쓰지 않는다 — /private 는 false 로 잠겨 있다(fail-closed)",
+    "5) 게시 → 비로그인 GET /messages.json 401 · /meta/lastMessageAt 200 · /village.json 401 · /private/mandalart.json 401 확인",
+    "6) 허용 3계정 각각 로그인 → #chat 읽기·보내기·수정·재시도·개별 삭제, AI 직원 답장 수정 거부(403) 확인",
+    "7) 문제 시 1)의 JSON 을 붙여 넣어 1분 안에 복구"
+  ],
+  "_복구": "규칙 저장은 부분 적용이 없습니다. 1)에서 복사한 JSON 전체를 붙여 넣고 게시하면 즉시 원복됩니다. 비로그인 401 · /meta 200 두 줄이 기준선입니다.",
+  "_레거시정책": {
+    "기본": "browser_boss",
+    "설명": "authorUid 가 없는 기존 메시지(2026-12-02 현재 361건 전부)는 senderId:\"boss\" 인 것만 수정·삭제를 허용하고, AI 직원이 쓴 글(senderId != boss)은 상태 필드만 바꿀 수 있습니다.",
+    "선택지": {
+      "allowlist": "허용 3계정이면 레거시 전부 수정·삭제(가장 관대, 계정 간 사칭 여지)",
+      "owner_only": "소유자 UID 1명만 수정·삭제",
+      "read_only": "아무도 못 고침(상태 필드만) — 레거시를 완전히 동결"
+    }
+  },
+  "_결정필요": [
+    "boss 발신 계정: 브라우저 작성은 3계정 모두(=각 계정의 authorUid) — 유지. 계정을 1개로 좁히려면 authorUid 대신 이메일 화이트리스트 1개로 바꾼다.",
+    "<OWNER_UID> 확정: /private 를 열 시점(개인 영역 실사용)에 결정. 확정 전에는 false.",
+    "레거시 정책: 기본 browser_boss 유지 vs read_only 동결",
+    "대화 전체 삭제: 차단 유지(권고) vs 소유자 1계정에만 허용(부모 .write 재개방 = 자식 보호 무효)"
+  ],
+  "_한계": [
+    "서비스 계정 워커는 규칙을 우회한다 — AI 직원 상호 변조·사칭은 규칙으로 막을 수 없다. 워커 키 관리와 코드 경로 통제가 그 몫이다.",
+    "이름↔ID 짝 검사는 스키마 검증이다. 인증 축은 authorUid 이며, authorUid 없는 글은 작성자를 증명하지 못한다.",
+    "첨부 개수·합계 용량은 RTDB 규칙으로 배열 길이를 셀 수 없어 화면·워커 검사로만 막는다."
+  ],
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "messages": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": false,
+      ".indexOn": [
+        "createdAt"
+      ],
+      "$msgId": {
+        ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>') && ((!data.exists() && newData.child('senderId').val() === 'boss' && newData.child('sender').val() === '대표님' && newData.child('authorUid').val() === auth.uid) || (data.exists() && data.child('authorUid').exists() && data.child('authorUid').val() === auth.uid) || (data.exists() && !data.child('authorUid').exists() && data.child('senderId').val() === 'boss'))",
+        "sender": {
+          ".validate": "(newData.isString() && newData.val().matches(/^(대표님|곰뎅|꼬미|포로리|뭉치|채티)$/) && ((newData.val() === '대표님' && newData.parent().child('senderId').val() === 'boss') || (newData.val() === '곰뎅' && newData.parent().child('senderId').val() === 'gomdeng') || (newData.val() === '꼬미' && newData.parent().child('senderId').val() === 'kkoomi') || (newData.val() === '포로리' && newData.parent().child('senderId').val() === 'porori') || (newData.val() === '뭉치' && newData.parent().child('senderId').val() === 'mungchi') || (newData.val() === '채티' && newData.parent().child('senderId').val() === 'chati'))) && (!data.exists() || newData.val() === data.val())"
+        },
+        "senderId": {
+          ".validate": "(newData.isString() && newData.val() === 'boss' && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')) && (!data.exists() || newData.val() === data.val())"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length <= 5000 && (!data.exists() || newData.val() === data.val() || data.parent().child('status').val() === 'pending' || data.parent().child('status').val() === 'received' || data.parent().child('status').val() === 'error')"
+        },
+        "status": {
+          ".validate": "newData.isString() && newData.val().matches(/^(pending|received|working|done|answered|error|sent|seen|reading|running|failed)$/) && (!data.exists() ? (newData.val() === 'pending' || newData.val() === 'sent') : ((data.val() === 'pending' && (newData.val() === 'pending' || newData.val() === 'received' || newData.val() === 'working' || newData.val() === 'done' || newData.val() === 'error')) || (data.val() === 'received' && (newData.val() === 'received' || newData.val() === 'working' || newData.val() === 'done' || newData.val() === 'error')) || (data.val() === 'working' && (newData.val() === 'working' || newData.val() === 'done' || newData.val() === 'answered' || newData.val() === 'error')) || (data.val() === 'error' && (newData.val() === 'error' || newData.val() === 'pending')) || (data.val() === 'done' && (newData.val() === 'done' || newData.val() === 'pending')) || (data.val() === 'answered' && (newData.val() === 'answered' || newData.val() === 'pending')) || (data.val() === 'sent' && (newData.val() === 'sent'))))",
+          ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+        },
+        "target": {
+          ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^@(곰뎅|꼬미|포로리|뭉치|채티|전체)$/))"
+        },
+        "replyTo": {
+          ".validate": "(newData.isString() && newData.val().length <= 64) && (!data.exists() || newData.val() === data.val())"
+        },
+        "createdAt": {
+          ".validate": "(newData.isNumber()) && (!data.exists() || newData.val() === data.val())"
+        },
+        "createdAtISO": {
+          ".validate": "(newData.isString() && newData.val().length <= 32) && (!data.exists() || newData.val() === data.val())"
+        },
+        "editedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "editedAtISO": {
+          ".validate": "newData.isString() && newData.val().length <= 32"
+        },
+        "completedAtISO": {
+          ".validate": "newData.isString() && newData.val().length <= 32",
+          ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+        },
+        "retryCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100",
+          ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+        },
+        "retriedAt": {
+          ".validate": "newData.isNumber()",
+          ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+        },
+        "errorReason": {
+          ".validate": "newData.isString() && newData.val().length <= 300",
+          ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+        },
+        "assignedTo": {
+          ".validate": "newData.isString() && newData.val().matches(/^(gomdeng|kkoomi|porori|mungchi|chati)$/)",
+          ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+        },
+        "room": {
+          ".validate": "(newData.val() === 'pickle-office') && (!data.exists() || newData.val() === data.val())"
+        },
+        "v": {
+          ".validate": "(newData.val() === 1) && (!data.exists() || newData.val() === data.val())"
+        },
+        "attachmentsV": {
+          ".validate": "(newData.val() === 1) && (!data.exists() || newData.val() === data.val())"
+        },
+        "authorUid": {
+          ".validate": "newData.isString() && newData.val() === auth.uid && (!data.exists() || newData.val() === data.val())"
+        },
+        "mentions": {
+          "$m": {
+            ".validate": "newData.isString() && newData.val().matches(/^@(곰뎅|꼬미|포로리|뭉치|채티|전체)$/)"
+          }
+        },
+        "attachments": {
+          "$i": {
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "type": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "size": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2097152"
+            },
+            "kind": {
+              ".validate": "newData.val() === 'image' || newData.val() === 'file'"
+            },
+            "dataUrl": {
+              ".validate": "newData.isString() && newData.val().length <= 2100000"
+            }
+          }
+        }
+      }
+    },
+    "meta": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+    },
+    "learningHub": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      "items": {
+        ".indexOn": [
+          "createdAt",
+          "status",
+          "category",
+          "owner"
+        ]
+      }
+    },
+    "officeData": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": false,
+      "weeklyScheduleHidden": {
+        ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+      }
+    },
+    "syncRequests": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".indexOn": [
+        "requestedAt"
+      ]
+    },
+    "syncState": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": false
+    },
+    "village": {
+      ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+      ".write": false,
+      "design": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+        ".write": false
+      },
+      "meta": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
+        ".write": false
+      }
+    },
+    "private": {
+      ".read": false,
+      ".write": false,
+      "mandalart": {
+        ".read": false,
+        ".write": false
+      },
+      "metrics": {
+        ".read": false,
+        ".write": false
+      },
+      "meta": {
+        ".read": false,
+        ".write": false
+      }
+    }
+  }
+}
