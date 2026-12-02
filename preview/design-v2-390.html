@@ -15,11 +15,15 @@
   var q = new URLSearchParams(location.search);
   var sha = q.get('c') || '';
   var t = q.get('t') || 'DAY';
+  /* [P08] 높이 검증용(작은 화면·가로 모바일): ?h=580 처럼 프레임 높이를 바꾼다 */
+  var h = Math.max(420, Math.min(1000, parseInt(q.get('h') || '844', 10) || 844));
+  var frame = document.querySelector('.frame'), ifr = document.getElementById('f');
+  frame.style.height = h + 'px'; ifr.style.height = h + 'px';
   var v = q.get('v') || 'EXTERIOR';
   if (!/^[0-9a-f]{7,40}$/i.test(sha)) { document.getElementById('cap').textContent = '커밋 SHA(?c=)가 필요합니다.'; return; }
   var src = 'design-v2.html?c=' + sha + (q.get('f') ? '&f=' + encodeURIComponent(q.get('f')) : '');
   document.getElementById('f').src = src;
-  document.getElementById('cap').textContent = 'village-s0.html · 390 × 844 · ' + sha.slice(0, 7) + ' · ' + v + ' / ' + t;
+  document.getElementById('cap').textContent = 'village-s0.html · 390 × ' + h + ' · ' + sha.slice(0, 7) + ' · ' + v + ' / ' + t;
   /* 프레임 로드 후 표시 상태를 맞춘다 (검증용) */
   document.getElementById('f').addEventListener('load', function () {
     var w = this.contentWindow;
