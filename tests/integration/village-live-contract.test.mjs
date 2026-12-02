@@ -24,6 +24,8 @@ import {
   readPrincipal,
   LIVE_CONTRACT_LAYER
 } from '../../js/village-final.src.js';
+import { setKnownExhausted } from '../../integration/daily-ops/staff-availability.mjs';
+setKnownExhausted([]); // 대상 라우팅 검사 — 소진표는 staff-availability.test.mjs 에서 따로 검증
 import { validateMessage, canTransition } from '../../integration/live-readiness/contract.mjs';
 import { createLiveChatBridge } from '../../integration/live-readiness/chat-bridge-live.mjs';
 import { authorize } from '../../integration/message-security/rules-final.mjs';

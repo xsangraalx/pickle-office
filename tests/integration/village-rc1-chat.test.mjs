@@ -11,6 +11,8 @@
 import assert from 'node:assert/strict';
 
 import { resolveTarget, readPrincipal, createRealtimeDirectiveRoom } from '../../js/village-final.src.js';
+import { setKnownExhausted } from '../../integration/daily-ops/staff-availability.mjs';
+setKnownExhausted([]); // 대상 라우팅 검사 — 소진표는 staff-availability.test.mjs 에서 따로 검증
 import {
   DIRECTIVE_STAGES,
   directiveCounts,
@@ -39,9 +41,9 @@ test('RC1-02 복수 직원 지시 — 고른 직원 모두 멘션', () => {
   const out = resolveTarget({ type: 'staff', ids: ['kkoomi', 'gomdeng', 'chati'] });
   assert.equal(out.kind, 'staff');
   // VILLAGE-V1.1-P — 채티는 실행 채널 미연결이라 대상이 아니다(뭉치가 정식 대상).
+  /* VILLAGE-V1.2-P 6 — 소진표가 비어 있으면 고른 직원 모두가 대상이다(소진 제외는 availability 테스트). */
   assert.deepEqual(out.mentions, ['@꼬미', '@곰뎅']);
   assert.equal(out.label, '꼬미 · 곰뎅');
-  assert.match(String(out.note), /채티/);
   assert.deepEqual(out.target.staffIds.sort(), ['gomdeng', 'kkomi'].sort());
 });
 

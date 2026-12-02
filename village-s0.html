@@ -444,7 +444,11 @@ a{color:inherit}
 .pl-row .id{font-size:9px;font-weight:800;color:var(--ink4);border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:#FAF6EC;flex:none}
 .pl-row .st{margin-left:auto;font-size:9px;font-weight:800;color:var(--ink4);white-space:nowrap;flex:none}
 .pl-buckets{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px}
-.pl-bucket{font-size:9.5px;font-weight:800;color:var(--ink3);padding:7px 4px;text-align:center;border-radius:8px;border:1px dashed var(--line3);background:#FFFDF7}
+.pl-bucket{font-size:9.5px;font-weight:800;color:var(--ink3);padding:6px 3px;text-align:center;border-radius:8px;border:1px dashed var(--line3);background:#FFFDF7;line-height:1.25}
+.pl-bucket b{display:block;font-size:9px;color:var(--ink4)}
+.pl-bucket small{display:block;font-size:8px;font-weight:700;color:var(--ink4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-bucket.is-on{border-style:solid;border-color:var(--sagem);background:#F4FAF2}
+.pl-bucket.is-on b,.pl-bucket.is-on small{color:var(--ink2)}
 .pl-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .pl-month{padding:9px 8px;border-radius:10px;border:1px solid var(--line2);background:#fff}
 .pl-month b{font-size:10.5px;font-weight:800;color:var(--ink2)}
@@ -1898,22 +1902,50 @@ BUILDINGS.forEach(b => {
   pathTo(fx, fz, 2.5);
 });
 
-/* 분수 */
-(function fountain() {
-  const B = batchEnvironment;
-  B.add(new THREE.CylinderGeometry(2.75, 2.95, 0.55, 40), stoneMat2, { y: GROUND_Y + 0.28 });
-  B.add(new THREE.CylinderGeometry(2.45, 2.45, 0.5, 40), M(0xFBFAF4, { rough: 0.9 }), { y: GROUND_Y + 0.5 });
-  B.add(new THREE.CircleGeometry(2.32, 40), waterMat, { y: GROUND_Y + 0.62, rx: -Math.PI / 2 });
-  B.add(new THREE.CylinderGeometry(0.34, 0.46, 1.5, 16), stoneMat2, { y: GROUND_Y + 1.2 });
-  B.add(new THREE.CylinderGeometry(1.05, 0.5, 0.24, 24), stoneMat2, { y: GROUND_Y + 1.92 });
-  B.add(new THREE.CylinderGeometry(0.24, 0.3, 0.34, 12), stoneMat2, { y: GROUND_Y + 2.14 });
-  B.add(new THREE.CircleGeometry(1.02, 24), waterMat, { y: GROUND_Y + 2.05, rx: -Math.PI / 2 });
+/* 분수 — [VILLAGE-V1.2-P 5] 크리스마스 시즌(12월)에는 숨기고 시즌이 끝나면 다시 보여야 하므로
+   공용 배치(batchEnvironment)에 굽지 않고 자체 그룹으로 만든다. 재질별로 합쳐 draw call 은 4개다. */
+const FOUNTAIN = (function fountain() {
+  const group = new THREE.Group();
+  group.name = 'plaza-fountain';
+  const parts = new Map();
+  const add = (geo, mat, p = {}) => {
+    const m = new THREE.Matrix4().compose(
+      new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, p.ry || 0, p.rz || 0)),
+      new THREE.Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1)
+    );
+    const g = geo.clone().applyMatrix4(m);
+    if (!parts.has(mat)) parts.set(mat, []);
+    parts.get(mat).push(g);
+    geo.dispose();
+  };
+  add(new THREE.CylinderGeometry(2.75, 2.95, 0.55, 40), stoneMat2, { y: GROUND_Y + 0.28 });
+  add(new THREE.CylinderGeometry(2.45, 2.45, 0.5, 40), M(0xFBFAF4, { rough: 0.9 }), { y: GROUND_Y + 0.5 });
+  add(new THREE.CircleGeometry(2.32, 40), waterMat, { y: GROUND_Y + 0.62, rx: -Math.PI / 2 });
+  add(new THREE.CylinderGeometry(0.34, 0.46, 1.5, 16), stoneMat2, { y: GROUND_Y + 1.2 });
+  add(new THREE.CylinderGeometry(1.05, 0.5, 0.24, 24), stoneMat2, { y: GROUND_Y + 1.92 });
+  add(new THREE.CylinderGeometry(0.24, 0.3, 0.34, 12), stoneMat2, { y: GROUND_Y + 2.14 });
+  add(new THREE.CircleGeometry(1.02, 24), waterMat, { y: GROUND_Y + 2.05, rx: -Math.PI / 2 });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    B.add(new THREE.CylinderGeometry(0.035, 0.05, 0.55, 6), M(0xDFF4F5, { rough: 0.1, metal: 0.1, opacity: 0.55 }), {
+    add(new THREE.CylinderGeometry(0.035, 0.05, 0.55, 6), M(0xDFF4F5, { rough: 0.1, metal: 0.1, opacity: 0.55 }), {
       x: Math.cos(a) * 0.32, y: GROUND_Y + 2.4, z: Math.sin(a) * 0.32
     });
   }
+  for (const [mat, list] of parts) {
+    list.forEach(g => ensureIndexed(g));
+    const geo = mergeGeometries(list, false);
+    if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = 'fountain-part';
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    mesh.raycast = function () { };   /* 건물 클릭·지면 더블클릭 판정을 가로막지 않는다 */
+    group.add(mesh);
+    list.length = 0;
+  }
+  world.add(group);
+  return group;
 })();
 
 /* 벤치 */
@@ -2126,19 +2158,26 @@ function xmasEntrance(matte, bright, b) {
 function buildChristmas() {
   if (XMAS.group) return XMAS.group;
   const matteList = [], brightList = [], warmList = [];
-  /* 1. 중앙 광장 대형 트리 — 분수 뒤편, 광장과 산책로 사이의 빈 띠(경로·동선 비켜) */
-  const TREE_X = 0, TREE_Z = -11.6, TREE_H = 9.2;
+  /* 1. 중앙 광장 대형 트리 — [VILLAGE-V1.2-P 5] 분수대 자리(광장 정중앙 0,0)로 옮기고
+     높이·너비를 각각 2배로 키운다(xmasTree 는 반지름을 높이에 비례시켜 만들므로 H 만 2배면 폭도 2배다).
+     분수대는 12월 동안만 숨긴다(xmasApply). */
+  const TREE_X = 0, TREE_Z = 0;
+  const TREE_BASE_H = 9.2;
+  const TREE_SCALE = 2;
+  const TREE_H = TREE_BASE_H * TREE_SCALE;
   const treeTop = xmasTree(matteList, brightList, warmList, TREE_X, TREE_Z, TREE_H, true);
-  xmasPush(warmList, new THREE.IcosahedronGeometry(0.37, 0), XMAS_COLOR.gold, { x: TREE_X, y: treeTop + 0.24, z: TREE_Z });
-  /* 트리 주변 선물 상자 — 남쪽(광장 쪽)으로 몰아 눈에 띄게 */
+  xmasPush(warmList, new THREE.IcosahedronGeometry(0.37 * TREE_SCALE, 0), XMAS_COLOR.gold, { x: TREE_X, y: treeTop + 0.24 * TREE_SCALE, z: TREE_Z });
+  /* 트리 하단 선물 상자 — 큰 나무 아래로 보이게 바깥으로 넓히고 함께 키운다 */
   const gifts = [
     [1.15, 1.05, 0.62, XMAS_COLOR.red, 0.4],
     [-1.0, 0.95, 0.52, XMAS_COLOR.gold, -0.6],
     [0.15, 1.65, 0.7, XMAS_COLOR.cream, 0.2],
     [1.9, 0.5, 0.44, XMAS_COLOR.mint, 1.1],
     [-1.75, 0.35, 0.5, XMAS_COLOR.pink, -0.3],
-    [-0.35, 2.05, 0.38, XMAS_COLOR.blue, 0.8]
-  ];
+    [-0.35, 2.05, 0.38, XMAS_COLOR.blue, 0.8],
+    [2.55, 1.75, 0.34, XMAS_COLOR.berry, -1.2],
+    [-2.45, 1.55, 0.3, XMAS_COLOR.gold, 0.9]
+  ].map(([dx, dz, s, color, ry]) => [dx * 1.6, dz * 1.6, s * 1.35, color, ry]);
   gifts.forEach(([dx, dz, s, color, ry]) => {
     const x = TREE_X + dx, z = TREE_Z + dz;
     xmasPush(matteList, new THREE.BoxGeometry(s, s * 0.8, s), color, { x, y: GROUND_Y + s * 0.4, z, ry });
@@ -2225,6 +2264,8 @@ function xmasApply(force = false) {
   if (!force && XMAS.month === month && XMAS.on === on) return on;
   XMAS.month = month;
   XMAS.on = on;
+  /* [VILLAGE-V1.2-P 5] 12월에는 분수대를 숨기고, 시즌이 끝나면 자동으로 되돌린다(매 초 paintClock 이 호출) */
+  if (typeof FOUNTAIN !== 'undefined' && FOUNTAIN) FOUNTAIN.visible = !on;
   if (on) {
     const g = buildChristmas();
     g.visible = true;
@@ -2235,6 +2276,15 @@ function xmasApply(force = false) {
   return on;
 }
 window.PAV_XMAS = {
+  /* VILLAGE-V1.2-P 5 — 12월에는 분수대가 숨는다(시즌 종료 시 자동 복원). 검증·디버그용. */
+  fountain: () => Boolean(typeof FOUNTAIN !== 'undefined' && FOUNTAIN && FOUNTAIN.visible),
+  tree: () => {
+    const g = XMAS.group;
+    if (!g || !g.visible) return null;
+    const box = new THREE.Box3().setFromObject(g);
+    const size = box.getSize(new THREE.Vector3());
+    return { height: +size.y.toFixed(1), width: +size.x.toFixed(1), meshes: XMAS.meshes, triangles: XMAS.triangles };
+  },
   state: () => ({
     on: XMAS.on, month: (XMAS.month == null ? null : XMAS.month + 1), override: XMAS.override,
     built: !!XMAS.group, visible: !!(XMAS.group && XMAS.group.visible),
@@ -5573,6 +5623,21 @@ function refreshSystemUI() {
 /* 오른쪽 패널 — 건물 · 직원
    VILLAGE-V1.1-P 표시 순서: ① 건물명 ② 핵심 기능·바로가기 ③ 핵심 KPI·시각화
    ④ 상세 업무·데이터 ⑤ 소속 직원·프로필 ⑥ 데이터 연동·시스템 정보(접이식). */
+/* VILLAGE-V1.2-P 2 — 수익관리센터 연/월 선택(세션 상태). 선택이 바뀌면 정보 패널만 다시 그린다. */
+const REV_PICK = { year: null, month: null };
+document.addEventListener('change', (event) => {
+  const target = event.target;
+  if (!target || typeof target.matches !== 'function') return;
+  if (target.matches('[data-rev-year]')) {
+    REV_PICK.year = target.value ? Number(target.value) : null;
+    REV_PICK.month = null;
+    try { renderInfo(selectedId || 'revenue'); } catch (e) { }
+  } else if (target.matches('[data-rev-month]')) {
+    REV_PICK.month = target.value || null;
+    if (REV_PICK.month) REV_PICK.year = Number(String(REV_PICK.month).slice(0, 4));
+    try { renderInfo(selectedId || 'revenue'); } catch (e) { }
+  }
+});
 function kpiValue(v, unit) {
   if (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) return '<b class="none">미연동</b>';
   return `<b>${Number(v).toLocaleString('ko-KR')}${unit || ''}</b>`;
@@ -5621,28 +5686,50 @@ function buildingKpiSection(b) {
       break;
     }
     case 'revenue': {
-      const rate = revenue && revenue.achievementRate != null ? revenue.achievementRate : null;
-      const connected = revenue && revenue.status === 'connected';
+      /* VILLAGE-V1.2-P 2 — 연/월 선택형. 실패는 '연동 오류', 기록 없음은 '미연동'으로 적고 0원으로 채우지 않는다. */
+      const apiR = window.PAV_FINAL;
+      const periods = (apiR && typeof apiR.revenueFor === 'function')
+        ? apiR.revenueFor({ year: REV_PICK.year, month: REV_PICK.month })
+        : null;
+      const cur = periods && periods.current ? periods.current : (revenue || null);
+      const connected = Boolean(cur && cur.status === 'connected');
+      const failed = Boolean(cur && cur.status === 'error');
+      const months = periods && Array.isArray(periods.availableMonths) ? periods.availableMonths : [];
+      const years = periods && Array.isArray(periods.availableYears) ? periods.availableYears : [];
+      const none = failed ? '<b class="none">연동 오류</b>' : '<b class="none">미연동</b>';
+      const money = value => (value === null || value === undefined) ? (failed ? '연동 오류' : '미연동') : Number(value).toLocaleString('ko-KR') + '원';
+      const rate = connected && cur.achievementRate != null ? cur.achievementRate : null;
+      const opt = (value, label, selected) => `<option value="${plX(value)}"${selected ? ' selected' : ''}>${plX(label)}</option>`;
+      const picker = `<div class="rev-pick">
+        <label>연도<select data-rev-year>${opt('', years.length ? '전체' : '기록 없음', REV_PICK.year == null)}${years.map(y => opt(String(y), y + '년', Number(REV_PICK.year) === Number(y))).join('')}</select></label>
+        <label>월<select data-rev-month>${opt('', months.length ? '최근' : '기록 없음', REV_PICK.month == null)}${months.map(m => opt(String(m), String(m).slice(5) + '월', String(REV_PICK.month) === String(m))).join('')}</select></label>
+        <span class="rev-basis">${cur && cur.revenueBasis === 'net_profit' ? '순이익 기준' : cur && cur.revenueBasis === 'gross' ? '매출 기준' : '기준 미확인'}</span>
+      </div>`;
       cards = [
-        kpiCard('월 목표 달성률', rate == null ? '<b class="none">미연동</b>' : `<b>${rate}%</b>`, rate == null ? '' : `<div class="kpi-bar"><i style="width:${Math.max(0, Math.min(100, rate))}%"></i></div>`),
-        kpiCard('월 목표', kpiValue(revenue ? revenue.monthlyGoal : null, '원')),
-        kpiCard('현재 달성', kpiValue(revenue ? revenue.actualAmount : null, '원')),
-        kpiCard('남은 금액', kpiValue(revenue ? revenue.remainingToGoal : null, '원'))
+        kpiCard('월 목표 달성률', rate == null ? none : `<b>${rate}%</b>`, rate == null ? '' : `<div class="kpi-bar"><i style="width:${Math.max(0, Math.min(100, rate))}%"></i></div>`),
+        kpiCard('목표금액', connected ? kpiValue(cur.monthlyGoal, '원') : none),
+        kpiCard('달성금액', connected ? kpiValue(cur.actualAmount, '원') : none),
+        kpiCard('남은 목표금액', connected ? kpiValue(cur.remainingToGoal, '원') : none)
       ];
-      /* 예상·확정·실입금과 근로·사업·투자 구분 — 연결된 값만, 없으면 미연동. */
-      const money = value => (value === null || value === undefined) ? '미연동' : Number(value).toLocaleString('ko-KR') + '원';
-      const byType = (revenue && revenue.byIncomeType) || {};
+      const byType = (cur && cur.byIncomeType) || {};
       const extraRows = [
-        ['기준월', connected && revenue.month ? plX(revenue.month) : '미연동'],
-        ['예상 수익', money(revenue ? revenue.expectedRevenue : null)],
-        ['확정 수익', money(revenue ? revenue.confirmedRevenue : null)],
-        ['실입금', money(revenue ? revenue.actualDeposit : null)],
+        ['기준월', connected && cur.month ? plX(cur.month) : (failed ? '연동 오류' : '미연동')],
+        ['예상 수익', money(connected ? cur.expectedRevenue : null)],
+        ['확정 수익', money(connected ? cur.confirmedRevenue : null)],
+        ['실입금', money(connected ? cur.actualDeposit : null)],
         ['근로수익', money(byType.earned)], ['사업수익', money(byType.business)], ['투자수익', money(byType.investment)]
       ].map(([label, value]) => `<div class="sysrow"><span class="sk">${label}</span><span class="sv">${value}</span></div>`).join('');
+      if (failed) {
+        return `<div class="sec-h">핵심 KPI · 시각화 <span class="num">수익</span></div>
+          <div class="kpi-grid">${cards.join('')}</div>
+          ${picker}
+          <p class="kpi-note">수익 데이터를 불러오지 못했습니다(연동 오류). 값을 0원으로 바꿔 표시하지 않습니다${cur && cur.errorMessage ? ' · ' + plX(cur.errorMessage) : ''}.</p>`;
+      }
       return `<div class="sec-h">핵심 KPI · 시각화 <span class="num">수익</span></div>
         <div class="kpi-grid">${cards.join('')}</div>
+        ${picker}
         ${extraRows}
-        <p class="kpi-note">${plX(ops && ops.status === 'connected' ? '실데이터 · 읽기 전용' : '데이터 연동 전 — 0으로 채우지 않습니다')} · 채널별 비중은 원본 시트에서 확인합니다.</p>`;
+        <p class="kpi-note">${plX(connected ? '실데이터 · 읽기 전용' : (ops && ops.status === 'connected' ? '수익 기록 없음 — 0으로 채우지 않습니다' : '데이터 연동 전 — 0으로 채우지 않습니다'))} · 채널별 비중은 원본 시트에서 확인합니다.</p>`;
     }
     case 'learning':
       cards = [kpiCard('AI 학습', '<b class="none">미연동</b>'), kpiCard('독서', '<b class="none">미연동</b>'), kpiCard('완료 과정', '<b class="none">미연동</b>'), kpiCard('기록', '<b class="none">미연동</b>')];
@@ -6347,9 +6434,15 @@ function plBucketHTML(ds, vm) {
       <i>목표 구조 ${y.goals || 64} · 분기 ${y.quarters}</i>
     </button>`).join('');
   const months = Array.from({ length: 12 }, (_, i) => `<div class="pl-month"><b>${i + 1}월</b><span>계획 미연결</span></div>`).join('');
-  const buckets = ds.buckets.map(b => `<div class="pl-bucket" title="${plX(b.id)}">${plX(b.id)}</div>`).join('');
+  /* VILLAGE-V1.2-P 3 — 확정 데이터가 있으면 제목·연결 목표를, 없으면 '미확정'을 적는다(지어내지 않는다). */
+  const confirmedBuckets = ds.buckets.filter(b => b.title).length;
+  const buckets = ds.buckets.map(b => {
+    const linked = Array.isArray(b.goal_ids) ? b.goal_ids.length : 0;
+    const tip = b.title ? `${b.id} · ${b.title} · 연결 목표 ${linked}개` : `${b.id} · 제목 미확정`;
+    return `<div class="pl-bucket${b.title ? ' is-on' : ''}" title="${plX(tip)}"><b>${plX(b.id)}</b><small>${b.title ? plX(String(b.title).slice(0, 12)) : '미확정'}</small></div>`;
+  }).join('');
   return `
-    <div class="pl-bar"><span class="pl-chip on">${PL_STATE.year}</span><span class="pl-chip">버킷 ${ds.buckets.length}</span><span class="pl-chip ${vm.demo ? 'warn' : ''}">${vm.demo ? '합성 데모' : '미연결'}</span><span class="pl-chip">${years[0].year}–${years[years.length - 1].year}</span></div>
+    <div class="pl-bar"><span class="pl-chip on">${PL_STATE.year}</span><span class="pl-chip">버킷 ${ds.buckets.length} · 확정 ${confirmedBuckets}</span><span class="pl-chip ${vm.demo ? 'warn' : (confirmedBuckets ? '' : 'warn')}">${vm.demo ? '합성 데모' : (confirmedBuckets ? '확정 데이터' : '제목 미확정 · 미연동')}</span><span class="pl-chip">${years[0].year}–${years[years.length - 1].year}</span></div>
     <div class="pl-h">장기 로드맵 <span class="num">${years[0].year}–${years[years.length - 1].year} · ${years.length}년</span></div>
     <div class="pl-years">${yearCards}</div>
     <p class="pl-note">연도를 누르면 그 해의 <b>월별 실행계획</b>으로 바뀝니다. 연도별 단계·요약은 승인된 로드맵 데이터가 연결되면 채워집니다.</p>
@@ -6358,7 +6451,7 @@ function plBucketHTML(ds, vm) {
     <p class="pl-note">월별 실행계획은 장기 로드맵과 분리합니다. 로드맵 승인 전에는 월 카드만 두고 값을 만들지 않습니다.</p>
     <div class="pl-h">버킷리스트 <span class="num">B01–B40</span></div>
     <div class="pl-buckets">${buckets}</div>
-    <p class="pl-note">버킷 제목과 목표 연결은 승인 데이터가 들어오면 같은 자리에 표시됩니다.</p>`;
+    <p class="pl-note">버킷 40칸 구조는 그대로 두고, 제목·목표 연결은 확정 데이터가 들어오면 같은 자리에 표시합니다. 확정 데이터가 없는 칸은 '미확정'으로 남깁니다.</p>`;
 }
 
 function plGrowthHTML(ds, vm) {
@@ -6584,7 +6677,8 @@ function mountStaffDirective(rootEl, staffId) {
           AUTHENTICATED_SESSION_REQUIRED: '로그인 세션이 없어 보낼 수 없습니다.',
           SENDER_NOT_IDENTIFIED: '이 계정은 대표님 이름으로 보낼 수 없습니다.',
           ATTACHMENT_TOO_LARGE: '첨부는 합계 1.5MB까지입니다.',
-          ATTACHMENT_LIMIT: '첨부는 한 번에 3개까지입니다.'
+          ATTACHMENT_LIMIT: '첨부는 한 번에 3개까지입니다.',
+          STAFF_QUOTA_EXHAUSTED: '이 직원은 토큰 소진 상태라 새 업무를 보내지 않습니다(초기화 확인 후 자동 복귀).'
         };
         say(messages[reason] || ('보내지 못했습니다 (' + reason + ')'));
       }
@@ -6907,46 +7001,86 @@ function snsDday(dateStr) {
   if (days === 0) return 'D-day';
   return days > 0 ? 'D-' + days : 'D+' + Math.abs(days);
 }
+function snsRankDelta(delta) {
+  if (delta == null || Number.isNaN(Number(delta))) return '<span class="none">—</span>';
+  const n = Number(delta);
+  if (n === 0) return '<span class="flat">0</span>';
+  return n > 0 ? `<span class="up">▲${n}</span>` : `<span class="down">▼${Math.abs(n)}</span>`;
+}
 function renderSnsBoard() {
   const root = el('snsBody');
   if (!root) return;
   const ops = snsOps();
-  const accounts = (ops && Array.isArray(ops.sns)) ? ops.sns : [];
+  const dash = ops && ops.snsDashboard ? ops.snsDashboard : null;
+  const accounts = dash && Array.isArray(dash.primaryBlogs) ? dash.primaryBlogs
+    : (ops && Array.isArray(ops.sns) ? ops.sns : []);
   const status = ops ? ops.status : 'not_connected';
-  const header = `<p class="sysline" style="margin:0 0 8px">${status === 'connected'
+  const connected = status === 'connected';
+  const challenge = dash && dash.influencerKeywordChallenge ? dash.influencerKeywordChallenge : null;
+  const header = `<p class="sysline" style="margin:0 0 8px">${connected
     ? '실데이터 · 읽기 전용' + (ops.observedAt ? ' · ' + plX(String(ops.observedAt).slice(0, 16).replace('T', ' ')) : '')
-    : (status === 'owner_required' ? '비공개 데이터 · 소유자 계정 확인 후 표시됩니다 (미연동)' : '데이터 연동 전 — 값을 표시하지 않습니다 (미연동)')}</p>`;
+    : (status === 'owner_required' ? '비공개 데이터 · 소유자 계정 권한 확인 후 표시됩니다 (미연동)' : '데이터 연동 전 — 값을 표시하지 않습니다 (미연동)')}</p>`;
+
+  /* 1) 최상단 — 네이버 인플루언서 키워드챌린지 순위 */
+  const rankList = challenge && Array.isArray(challenge.ranks) ? challenge.ranks : [];
+  const challengeRows = rankList.map(item => `<div class="kw-row${item.needsReinforcement ? ' is-warn' : ''}">
+      <span class="kw-name">${plX(item.keyword || '(키워드 미기재)')}${item.topic ? `<small>${plX(item.topic)}</small>` : ''}</span>
+      <span class="kw-acct">${plX(item.accountName || item.accountId || '')}</span>
+      <span class="kw-rank">${item.currentRank == null ? '<b class="none">미연동</b>' : item.currentRank + '위'}</span>
+      <span class="kw-delta">${snsRankDelta(item.rankDelta)}</span>
+      <span class="kw-date">${item.lastPublishedAt ? plX(String(item.lastPublishedAt).slice(0, 10)) : '—'}</span>
+    </div>`).join('');
+  const challengeBlock = `<div class="sns-section">
+      <div class="sec-h">네이버 인플루언서 키워드챌린지 순위 <span class="num">${rankList.length ? rankList.length + '개' : '미연동'}</span></div>
+      ${challengeRows || '<p class="sysline">키워드 순위 데이터가 아직 없습니다 (미연동). 순위·변동은 수집된 측정값만 표시합니다.</p>'}
+      ${challenge && challenge.measuredAt ? `<p class="sysline">측정 ${plX(String(challenge.measuredAt).slice(0, 16).replace('T', ' '))} · 하락 폭이 큰 키워드는 강조 표시</p>` : ''}
+    </div>`;
+
+  /* 2) 주요 3개 블로그 카드 */
   const cards = accounts.map(acct => {
     const active = SNS_STATE.account === acct.accountId;
-    /* 연결 전에는 빈 배열도 '0건'이 아니라 '미연동'으로 적는다. */
-    const connected = status === 'connected';
     const waiting = connected && Array.isArray(acct.imminentAndWaiting) ? acct.imminentAndWaiting.length : null;
     const scheduled = connected && acct.contentSummary && Number.isFinite(acct.contentSummary.scheduled) ? acct.contentSummary.scheduled : null;
+    const ranks = Array.isArray(acct.keywordChallengeRanks) ? acct.keywordChallengeRanks.slice(0, 3) : [];
+    const nearest = connected && Array.isArray(acct.imminentAndWaiting) && acct.imminentAndWaiting.length
+      ? acct.imminentAndWaiting.slice().sort((a, b) => String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')))[0]
+      : null;
     return `<button class="sns-card${active ? ' is-on' : ''}" type="button" data-sns-account="${plX(acct.accountId)}" aria-pressed="${active ? 'true' : 'false'}">
       <h3>${plX(acct.name)} <span class="sns-handle">@${plX(acct.accountId)}</span></h3>
       <div class="sns-metrics">
-        <span class="sns-metric">블로그 지수<b${acct.blspiScore === null ? ' class="none"' : ''}>${snsNum(acct.blspiScore)}</b></span>
-        <span class="sns-metric">최근 측정일<b${acct.lastMeasuredAt ? '' : ' class="none"'}>${acct.lastMeasuredAt ? plX(String(acct.lastMeasuredAt)) : '미연동'}</b></span>
+        <span class="sns-metric">블로그 지수<b${acct.blspiScore === null || acct.blspiScore === undefined ? ' class="none"' : ''}>${snsNum(acct.blspiScore)}</b></span>
+        <span class="sns-metric">지수 변동<b${acct.blspiDelta === null || acct.blspiDelta === undefined ? ' class="none"' : ''}>${snsRankDelta(acct.blspiDelta)}</b></span>
         <span class="sns-metric">진행 체험단<b${waiting === null ? ' class="none"' : ''}>${snsNum(waiting, '건')}</b></span>
         <span class="sns-metric">발행 대기<b${scheduled === null ? ' class="none"' : ''}>${snsNum(scheduled, '건')}</b></span>
+      </div>
+      <div class="sns-ranks">
+        <span class="sk">키워드 순위</span>
+        ${ranks.length ? ranks.map(r => `<span class="kw-mini">${plX(r.keyword || '-')} <b>${r.currentRank == null ? '—' : r.currentRank + '위'}</b> ${snsRankDelta(r.rankDelta)}</span>`).join('')
+      : '<span class="none">미연동</span>'}
       </div>
       <div class="sns-flags">
         <span class="sns-flag${acct.blspiStatus === 'unconfirmed' ? ' warn' : ''}">${acct.blspiStatus === 'measured' ? '실측' : acct.blspiStatus === 'last_confirmed' ? '마지막 확인값' : '미수집'}</span>
         ${acct.domain ? `<span class="sns-flag">${plX({ living: '리빙', beauty: '뷰티', health: '생활건강' }[acct.domain] || acct.domain)}</span>` : ''}
+        ${nearest ? `<span class="sns-flag">다음 마감 ${plX(String(nearest.dueDate || '').slice(5))} ${snsDday(nearest.dueDate)}</span>` : ''}
+        ${acct.ownerAgent ? `<span class="sns-flag">${plX(acct.ownerAgent)}</span>` : ''}
       </div>
     </button>`;
   }).join('');
+
+  /* 체험단 목록(선택 계정) — 원본 링크 포함 */
   const selected = accounts.find(acct => acct.accountId === SNS_STATE.account) || null;
-  const rows = selected && status === 'connected' && Array.isArray(selected.assignedCampaigns) ? selected.assignedCampaigns
+  const rows = selected && connected && Array.isArray(selected.assignedCampaigns) ? selected.assignedCampaigns
     .slice()
     .sort((a, b) => String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')))
     .map(campaign => {
       const done = Boolean(campaign.completed);
+      const link = campaign.url || campaign.sourceUrl || campaign.originalUrl || null;
       return `<div class="sns-row${done ? ' is-done' : ''}">
         <span class="tag">${plX(campaign.categoryTag || campaign.kindLabel || campaign.type || '체험단')}</span>
         <span class="t"><b>${plX(campaign.title || campaign.campaign || '(제목 없음)')}</b>
           <small>${plX(campaign.channel || '채널 미기재')} · ${plX(campaign.statusLabel || (done ? '완료' : '진행'))}${campaign.visitDate ? ' · 방문 ' + plX(campaign.visitDate) : ''}</small></span>
         <span class="d">${done ? '완료' : snsDday(campaign.dueDate)}</span>
+        ${link ? `<a class="src" href="${plX(link)}" target="_blank" rel="noopener noreferrer">원본</a>` : ''}
       </div>`;
     }).join('') : '';
   const listBlock = selected
@@ -6954,7 +7088,23 @@ function renderSnsBoard() {
         ${rows || '<p class="sysline">연결된 체험단 목록이 없습니다 (미연동 또는 0건 확인).</p>'}
         <p class="sysline">완료 건은 흐리게 표시하고 마감일이 가까운 순으로 정렬합니다. 원본 자료는 기존 CRM·시트에서 엽니다.</p></div>`
     : '<p class="sysline" style="margin-top:10px">계정을 누르면 그 계정에 할당된 체험단 목록이 열립니다.</p>';
-  root.innerHTML = header + `<div class="sns-grid">${cards || '<p class="sysline">계정 정보를 불러오지 못했습니다.</p>'}</div>` + listBlock;
+
+  /* 3) 하단 — 그 외 운영 블로그 */
+  const secondary = dash && Array.isArray(dash.secondaryBlogs) ? dash.secondaryBlogs : [];
+  const secondaryRows = secondary.map(blog => `<div class="sns-row${blog.status === 'unconfirmed' ? ' is-done' : ''}">
+      <span class="tag">${plX(blog.platform || '블로그')}</span>
+      <span class="t"><b>${plX(blog.name)}</b><small>${plX(blog.status === 'unconfirmed' ? '미연동' : blog.status)}${blog.ownerAgent ? ' · ' + plX(blog.ownerAgent) : ''}${blog.note ? ' · ' + plX(blog.note) : ''}</small></span>
+      <span class="d">${blog.url ? `<a class="src" href="${plX(blog.url)}" target="_blank" rel="noopener noreferrer">원본</a>` : '—'}</span>
+    </div>`).join('');
+  const secondaryBlock = `<div class="sns-section">
+      <div class="sec-h">그 외 운영 블로그 <span class="num">${secondary.length ? secondary.length + '개' : '미연동'}</span></div>
+      ${secondaryRows || '<p class="sysline">주요 3개 외 블로그 목록이 아직 연결되지 않았습니다 (미연동).</p>'}
+    </div>`;
+
+  root.innerHTML = header + challengeBlock
+    + `<div class="sns-section"><div class="sec-h">주요 3개 블로그 <span class="num">${accounts.length}개</span></div>
+       <div class="sns-grid">${cards || '<p class="sysline">계정 정보를 불러오지 못했습니다.</p>'}</div></div>`
+    + listBlock + secondaryBlock;
   root.querySelectorAll('[data-sns-account]').forEach(card => card.addEventListener('click', () => {
     const id = card.getAttribute('data-sns-account');
     SNS_STATE.account = SNS_STATE.account === id ? null : id;
@@ -8243,6 +8393,22 @@ function plazaEdge(x, z) {
   const bearing = Math.atan2(x, z);
   return { x: Math.sin(bearing) * 9.8, z: Math.cos(bearing) * 9.8 };
 }
+/* [VILLAGE-V1.2-P 5] 광장 정중앙에 큰 트리가 서므로, 광장 가장자리에서 가장자리로 갈 때
+   두 점을 잇는 현(중심을 지난다) 대신 r=9.8 원호를 따라 돈다 — 캐릭터가 트리를 통과하지 않는다. */
+function plazaArc(from, to, radius = 9.8, stepDeg = 12) {
+  const a1 = Math.atan2(from.x, from.z);
+  const a2 = Math.atan2(to.x, to.z);
+  let d = a2 - a1;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  const steps = Math.max(1, Math.ceil(Math.abs(d) / (stepDeg * Math.PI / 180)));
+  const out = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = a1 + d * (i / steps);
+    out.push({ x: Math.sin(a) * radius, z: Math.cos(a) * radius });
+  }
+  return out;
+}
 
 function actorPath(actor, anchor) {
   const b = buildingById[anchor.buildingId];
@@ -8256,8 +8422,7 @@ function actorPath(actor, anchor) {
     const door = doorWorld(b);
     const p1 = plazaEdge(pts.length ? pts[0].x : cur.x, pts.length ? pts[0].z : cur.z);
     const p2 = plazaEdge(door.x, door.z);
-    pts.push({ x: p1.x, z: p1.z, y: ACTOR_OUTSIDE_Y });
-    pts.push({ x: p2.x, z: p2.z, y: ACTOR_OUTSIDE_Y });
+    plazaArc(p1, p2).forEach(q => pts.push({ x: q.x, z: q.z, y: ACTOR_OUTSIDE_Y }));
     pts.push({ x: door.x, z: door.z, y: ACTOR_OUTSIDE_Y });
   }
   const target = anchorWorldPos(anchor);
@@ -8574,6 +8739,8 @@ window.PICKLE_VILLAGE = {
   version: 'phase1', buildings: BUILDINGS.length, zones: ZONES.length, staff: Object.keys(STAFF).length,
   get camera() { return { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) }; },
   get target() { return { x: +controls.target.x.toFixed(2), y: +controls.target.y.toFixed(2), z: +controls.target.z.toFixed(2) }; },
+  get distance() { return +camera.position.distanceTo(controls.target).toFixed(2); },
+  get camera() { return { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2) }; },
   get selected() { return selectedId; },
   get calls() { return renderer.info.render.calls; },
   get tris() { return renderer.info.render.triangles; },

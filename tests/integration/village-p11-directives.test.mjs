@@ -21,6 +21,8 @@ import {
   stripLeadingMentions,
   targetSpecFromText
 } from '../../js/village-final.src.js';
+import { setKnownExhausted } from '../../integration/daily-ops/staff-availability.mjs';
+setKnownExhausted([]); // 대상 라우팅 검사 — 소진표는 staff-availability.test.mjs 에서 따로 검증
 import { STAFF_LINKS, isDirectiveConnected } from '../../integration/contract/staff-links.mjs';
 import { evaluateAgentWatch, WATCH_STATES } from '../../integration/daily-ops/watch-backup.mjs';
 

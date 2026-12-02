@@ -11,3 +11,7 @@ node_modules/
 real-sources.local.json
 *.local.json
 private-data/real-data/
+
+# VILLAGE-V1.2-P — 확정 만다라트 v3.0 JSON 은 저장소에 넣지 않는다(비공개)
+mandalart_2027_v3_private*.json
+mandalart_2027_v3*.json

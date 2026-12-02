@@ -33,6 +33,10 @@ import { directiveTargetOf } from '../integration/functional-upgrade/catalog/bui
 import { STAFF_MAP } from '../integration/contract/mapping.mjs';
 import { directiveStaff, isDirectiveConnected, linkStaffId } from '../integration/contract/staff-links.mjs';
 import { evaluateAgentWatch } from '../integration/daily-ops/watch-backup.mjs';
+import { buildSnsDashboardView } from '../integration/daily-ops/sns.mjs';
+import { normalizeRevenueCenterByPeriod } from '../integration/daily-ops/revenue.mjs';
+import { normalizePrivateMandalart } from '../integration/daily-ops/mandalart-support.mjs';
+import { exhaustedRecords, setExhausted, staffAvailability, availabilityLabel } from '../integration/daily-ops/staff-availability.mjs';
 import { SCHEDULE_CATEGORY_META } from '../integration/daily-ops/schema.mjs';
 import { normalizeRevenueCenter } from '../integration/daily-ops/revenue.mjs';
 import { normalizeSnsAccountStatuses } from '../integration/daily-ops/sns.mjs';
@@ -133,6 +137,7 @@ export function resolveTarget(spec = null) {
     const requested = (Array.isArray(spec.ids) ? spec.ids : [spec.id]).map(value => String(value ?? '')).filter(Boolean);
     const picked = [];
     const excluded = [];
+    const exhaustedIds = exhaustedRecords().map(record => linkStaffId(record.staffId) || record.staffId);
     requested.forEach(id => {
       const resolution = forCharacter(id);
       const entry = STAFF_MAP.find(staff => staff.sceneId === id || staff.contractId === id) ?? null;
@@ -140,18 +145,27 @@ export function resolveTarget(spec = null) {
         excluded.push({ id, name: entry ? entry.name : id, reason: resolution.target.reason ?? 'NO_EXECUTION_PERMISSION' });
         return;
       }
+      const canonical = linkStaffId(resolution.staffId ?? id) || (resolution.staffId ?? id);
+      if (exhaustedIds.includes(canonical)) {
+        excluded.push({ id, name: entry ? entry.name : id, reason: 'QUOTA_EXHAUSTED' });
+        return;
+      }
       picked.push({ id: resolution.staffId ?? id, entry, target: resolution.target });
-    });    if (picked.length === 0) {
+    });
+    if (picked.length === 0) {
       const single = requested.length === 1 ? STAFF_MAP.find(staff => staff.sceneId === requested[0] || staff.contractId === requested[0]) ?? null : null;
+      const onlyExhausted = excluded.length > 0 && excluded.every(item => item.reason === 'QUOTA_EXHAUSTED');
       return {
         kind: 'none',
-        target: { kind: 'none', reason: 'NO_EXECUTION_PERMISSION', staffIds: [] },
+        target: { kind: 'none', reason: onlyExhausted ? 'QUOTA_EXHAUSTED' : 'NO_EXECUTION_PERMISSION', staffIds: [] },
         mentions: [],
         label: single ? `${single.name} · 대상 아님` : '대상 아님',
-        reason: 'NO_EXECUTION_PERMISSION',
-        note: requested.length === 1
-          ? `${excluded[0]?.name || '선택한 직원'} 은(는) 업무 실행 권한이 없어 지시 대상이 아닙니다(조회·자문 전용).`
-          : '선택한 직원 중 업무를 받을 수 있는 직원이 없습니다.'
+        reason: onlyExhausted ? 'QUOTA_EXHAUSTED' : 'NO_EXECUTION_PERMISSION',
+        note: onlyExhausted
+          ? `${excluded.map(item => item.name).join(' · ')} 은(는) 토큰 소진 상태입니다 — 초기화가 확인되면 자동으로 복귀합니다.`
+          : (requested.length === 1
+            ? `${excluded[0]?.name || '선택한 직원'} 은(는) 업무 실행 권한이 없어 지시 대상이 아닙니다(조회·자문 전용).`
+            : '선택한 직원 중 업무를 받을 수 있는 직원이 없습니다.')
       };
     }
     const staffIds = [...new Set(picked.map(item => item.target.staffIds?.[0] ?? item.id))];
@@ -172,6 +186,26 @@ export function resolveTarget(spec = null) {
   if (spec.type === 'dept') {
     const target = { kind: 'department', departments: [spec.dept] };
     return { kind: 'dept', target, mentions: mentionsForTarget(target), label: spec.dept, reason: null, note: null };
+  }
+  /* VILLAGE-V1.2-P 6 — 토큰 소진이 확인된 직원은 `@전체`에서 자동으로 뺀다.
+     (초기화가 확인되면 staff-availability 가 복귀시킨다) */
+  const exhausted = exhaustedRecords().map(record => record.staffId);
+  const available = DIRECTIVE_STAFF.filter(entry => entry.connected && !exhausted.includes(linkStaffId(entry.staffId) || entry.staffId));
+  if (exhausted.length && available.length) {
+    const staffIds = available.map(entry => linkStaffId(entry.staffId) || entry.staffId);
+    const target = { kind: 'staff', staffIds, departments: [...new Set(available.map(entry => entry.department).filter(Boolean))] };
+    const excludedNames = DIRECTIVE_STAFF.filter(entry => exhausted.includes(linkStaffId(entry.staffId) || entry.staffId)).map(entry => entry.name);
+    return {
+      kind: 'staff',
+      target,
+      mentions: mentionsForTarget(target),
+      label: `전체 직원 (${excludedNames.join(' · ')} 제외)`,
+      reason: null,
+      note: `${excludedNames.join(' · ')} 은(는) 토큰 소진으로 이번 지시에서 제외했습니다.`
+    };
+  }
+  if (exhausted.length && !available.length) {
+    return { kind: 'none', target: { kind: 'none', reason: 'ALL_STAFF_EXHAUSTED', staffIds: [] }, mentions: [], label: '대상 없음', reason: 'ALL_STAFF_EXHAUSTED', note: '토큰 소진으로 지시할 수 있는 직원이 없습니다.' };
   }
   return { kind: 'all', target: { kind: 'all' }, mentions: mentionsForTarget({ kind: 'all' }), label: '전체 직원', reason: null, note: null };
 }
@@ -421,6 +455,11 @@ export function createRealtimeDirectiveRoom({
       state.status = 'live';
       state.error = null;
       state.lastReadAt = clock();
+      /* VILLAGE-V1.2-P 6 — 소진 시각 이후 그 직원의 회신이 보이면 '초기화 확인'으로 보고 자동 복귀시킨다. */
+      const availability = staffAvailability({ messages: state.messages });
+      for (const [staffId, entry] of Object.entries(availability.byStaff)) {
+        if (entry.recovered) setExhausted(staffId, null);
+      }
     } catch (error) {
       const code = String(error && error.message || error);
       state.status = code === 'AUTH_REQUIRED' || code === 'HTTP_401' ? 'auth' : 'offline';
@@ -809,11 +848,16 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     /* 대상은 `전체` 와 직원 이름만 — 부서 버튼은 없앴다(VILLAGE-V1.1-P).
        실행 채널이 없는 직원은 이름은 보이되 누를 수 없게 구분한다. */
     const chip = (value, label, on, attr = 'data-vd-target', extra = '') => `<button class="vd-chip${on ? ' is-on' : ''}" type="button" ${attr}="${esc(value)}" aria-pressed="${on ? 'true' : 'false'}" ${extra}>${esc(label)}</button>`;
+    /* VILLAGE-V1.2-P 6 — 토큰 소진이 확인된 직원은 칩을 잠그고 '소진'으로 적는다(호출 금지). */
+    const exhaustedIds = exhaustedRecords().map(record => linkStaffId(record.staffId) || record.staffId);
     const staffChips = DIRECTIVE_STAFF.map(entry => {
       const id = linkStaffId(entry.staffId) || entry.staffId;
       const on = selected.has(id) || selected.has(entry.staffId);
       if (!entry.connected) {
         return `<button class="vd-chip is-off" type="button" data-vd-off="${esc(entry.staffId)}" aria-disabled="true" title="${esc(entry.note || '실행 채널 미연결')}">${esc(entry.name)}<small>미연결</small></button>`;
+      }
+      if (exhaustedIds.includes(id)) {
+        return `<button class="vd-chip is-off" type="button" data-vd-off="${esc(entry.staffId)}" aria-disabled="true" title="토큰 소진 — 초기화 확인 후 자동 복귀합니다">${esc(entry.name)}<small>소진</small></button>`;
       }
       return chip(entry.staffId, entry.name, on, 'data-vd-staff') ;
     }).join('');
@@ -1327,34 +1371,100 @@ export function createPrivateDataReader({ win = window, clock = () => Date.now()
 }
 
 /** 비공개 만다라트 payload → Life Planner 데이터셋(공개 저장소에 값을 두지 않는다). */
+export const PLANNER_BUCKET_IDS = Object.freeze(Array.from({ length: 40 }, (_, i) => 'B' + String(i + 1).padStart(2, '0')));
+
+/**
+ * `/private/mandalart` 저장본 → Life Planner 데이터셋.
+ *  - 1세대: `schema: 'village.v1.mandalart'` (areas[].cells 8×8)
+ *  - 확정본: `version: '3.0'` (areas 8 · goals 64 · buckets 40) — 꼬미 `normalizePrivateMandalart()` 로 정규화
+ * 두 형태 모두 받는다(예전에는 1세대만 통과해 확정본이 null 로 떨어졌다).
+ * 버킷은 확정 데이터가 있으면 그대로 쓰고, 없으면 B01~B40 40칸 구조만 유지한다(제목을 지어내지 않는다).
+ */
 export function mandalartDatasetFromPrivate(payload, { year = 2027 } = {}) {
-  if (!payload || payload.schema !== 'village.v1.mandalart' || !Array.isArray(payload.areas)) return null;
+  if (!payload || typeof payload !== 'object') return null;
   const yy = String(year).slice(2);
-  const areas = payload.areas.slice(0, 8).map((area, i) => ({
-    id: 'A' + String(i + 1).padStart(2, '0'),
-    title: area.name || null
-  }));
+  const legacy = payload.schema === 'village.v1.mandalart' && Array.isArray(payload.areas);
+  const normalized = normalizePrivateMandalart(payload);
+  if (!legacy && !normalized.valid && !(Array.isArray(payload.goals) && payload.goals.length)) return null;
+
+  const areas = [];
   const goals = [];
-  payload.areas.slice(0, 8).forEach((area, i) => {
-    const cells = Array.isArray(area.cells) ? area.cells : [];
-    for (let s = 1; s <= 8; s++) {
-      const cell = cells[s - 1] || null;
-      goals.push({
-        id: `M${yy}-0${i + 1}-0${s}`, year, area: i + 1, slot: s,
-        title: cell && cell.text ? cell.text : null,
-        target: null, unit: null, method: null, owner: null, executor: null,
-        due: null, privacy: 'private', weight: 1, bucket_ids: [], mark: cell && cell.mark ? cell.mark : null
-      });
+  if (legacy) {
+    payload.areas.slice(0, 8).forEach((area, i) => {
+      areas.push({ id: 'A' + String(i + 1).padStart(2, '0'), title: area.name || null });
+      const cells = Array.isArray(area.cells) ? area.cells : [];
+      for (let s = 1; s <= 8; s++) {
+        const cell = cells[s - 1] || null;
+        goals.push({
+          id: `M${yy}-0${i + 1}-0${s}`, year, area: i + 1, slot: s,
+          title: cell && cell.text ? cell.text : null,
+          target: null, unit: null, method: null, owner: null, executor: null,
+          due: null, privacy: 'private', weight: 1, bucket_ids: [], mark: cell && cell.mark ? cell.mark : null
+        });
+      }
+    });
+  } else {
+    const rawAreas = Array.isArray(payload.areas) ? payload.areas : (Array.isArray(payload.pillars) ? payload.pillars : []);
+    rawAreas.slice(0, 8).forEach((area, i) => {
+      areas.push({ id: 'A' + String(i + 1).padStart(2, '0'), title: area.name || area.title || null });
+    });
+    const byArea = new Map();
+    for (const goal of (Array.isArray(payload.goals) ? payload.goals : [])) {
+      const areaRaw = goal.area ?? goal.pillarId ?? goal.areaId ?? null;
+      let idx = Number(areaRaw);
+      if (!Number.isFinite(idx)) {
+        const match = String(areaRaw || '').match(/(\d+)/);
+        idx = match ? Number(match[1]) : NaN;
+      }
+      if (!Number.isFinite(idx) || idx < 1 || idx > 8) continue;
+      if (!byArea.has(idx)) byArea.set(idx, []);
+      byArea.get(idx).push(goal);
     }
-  });
+    /* slot 이 있으면 그 자리에, 없으면 들어온 순서대로 놓는다(임의 재배치 금지). */
+    for (const list of byArea.values()) list.sort((a, b) => (Number(a.slot) || 99) - (Number(b.slot) || 99));
+    for (let i = 1; i <= 8; i++) {
+      const list = byArea.get(i) || [];
+      for (let s = 1; s <= 8; s++) {
+        const goal = list.find(item => Number(item.slot) === s) || list[s - 1] || null;
+        goals.push({
+          id: (goal && (goal.goalId || goal.id)) || `M${yy}-0${i}-0${s}`,
+          year, area: i, slot: s,
+          title: goal && goal.title ? goal.title : null,
+          target: goal && goal.target != null ? goal.target : null,
+          unit: goal && goal.unit ? goal.unit : null,
+          method: null, owner: goal && goal.owner ? goal.owner : null, executor: null,
+          due: goal && goal.due ? goal.due : null, privacy: 'private', weight: 1,
+          bucket_ids: goal && Array.isArray(goal.bucket_ids) ? goal.bucket_ids : (goal && Array.isArray(goal.bucketIds) ? goal.bucketIds : []),
+          mark: goal && goal.mark ? goal.mark : null
+        });
+      }
+    }
+  }
+
+  /* 버킷 — 확정본의 buckets(40) 우선, 없으면 40칸 골격만 */
+  const rawBuckets = Array.isArray(payload.buckets) ? payload.buckets
+    : (Array.isArray(payload.bucketList) ? payload.bucketList : []);
+  const bucketById = new Map();
+  for (const bucket of rawBuckets) {
+    const id = bucket.bucketId || bucket.id || null;
+    if (!id) continue;
+    bucketById.set(id, {
+      id,
+      title: bucket.title || bucket.name || null,
+      goal_ids: Array.isArray(bucket.goal_ids) ? bucket.goal_ids : (Array.isArray(bucket.linkedGoalIds) ? bucket.linkedGoalIds : []),
+      confirmed: Boolean(bucket.title || bucket.name)
+    });
+  }
+  const buckets = PLANNER_BUCKET_IDS.map(id => bucketById.get(id) || { id, title: null, goal_ids: [], confirmed: false });
+
   return {
-    version: '3.0', year, vision: payload.center || null, timezone: 'Asia/Seoul', approval: null,
-    areas, goals,
-    buckets: [], roadmap: {},
+    version: '3.0', year, vision: payload.center || payload.vision || null, timezone: 'Asia/Seoul', approval: null,
+    areas, goals, buckets, roadmap: {},
     sources: [], rules: { roles: {} }, years: [],
     kpi: Array.isArray(payload.kpi) ? payload.kpi : [],
-    updatedAt: payload.updatedAt || null,
-    source: payload.source || null
+    updatedAt: payload.updatedAt || payload.syncedAt || null,
+    source: payload.source || null,
+    privateMandalart: { valid: normalized.valid, version: normalized.version || null, bucketCount: buckets.length }
   };
 }
 
@@ -1374,6 +1484,26 @@ export function buildOpsView({ dailyOps = null, now = Date.now() } = {}) {
     campaigns: (dailyOps && Array.isArray(dailyOps.campaigns)) ? dailyOps.campaigns : [],
     contents: (dailyOps && Array.isArray(dailyOps.contents)) ? dailyOps.contents : []
   });
+  /* VILLAGE-V1.2-P 2 — 연/월 선택형 수익 데이터. 월별 기록이 있으면 그 목록으로 고른다.
+     기록이 없으면 미연동(0원 아님)으로 남긴다. */
+  const revenueRecords = dailyOps
+    ? (Array.isArray(dailyOps.revenueRecords) ? dailyOps.revenueRecords
+      : (dailyOps.revenue ? [dailyOps.revenue] : []))
+    : [];
+  const revenuePeriods = normalizeRevenueCenterByPeriod(revenueRecords, {
+    year: (dailyOps && dailyOps.revenueYear) || null,
+    month: (dailyOps && dailyOps.revenueMonth) || null,
+    fetchFailed: Boolean(dailyOps && dailyOps.revenueFetchFailed)
+  });
+  /* VILLAGE-V1.2-P 1 — SNS 현황 대시보드(키워드챌린지 순위 · 주요 3 · 그 외 블로그) */
+  const snsDashboard = buildSnsDashboardView({
+    metricsByAccount: (dailyOps && dailyOps.snsMetrics) || {},
+    campaigns: (dailyOps && Array.isArray(dailyOps.campaigns)) ? dailyOps.campaigns : [],
+    contents: (dailyOps && Array.isArray(dailyOps.contents)) ? dailyOps.contents : [],
+    crmItems: (dailyOps && Array.isArray(dailyOps.crmItems)) ? dailyOps.crmItems : [],
+    secondaryBlogs: (dailyOps && Array.isArray(dailyOps.secondaryBlogs)) ? dailyOps.secondaryBlogs : [],
+    influencerKeywordChallenge: (dailyOps && dailyOps.influencerKeywordChallenge) || null
+  });
   return {
     observedAt: dailyOps ? dailyOps.observedAt || null : null,
     status: dailyOps ? 'connected' : 'not_connected',
@@ -1388,7 +1518,11 @@ export function buildOpsView({ dailyOps = null, now = Date.now() } = {}) {
       imminent: summary.ceoBriefing ? summary.ceoBriefing.imminentDeadlines ?? null : null
     } : null,
     revenue,
-    sns
+    revenuePeriods,
+    revenueRecords,
+    sns,
+    snsDashboard,
+    secondaryBlogs: (dailyOps && Array.isArray(dailyOps.secondaryBlogs)) ? dailyOps.secondaryBlogs : []
   };
 }
 
@@ -1468,6 +1602,11 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
   }
 
   async function sendToStaff(staffId, text, options = {}) {
+    /* VILLAGE-V1.2-P 6 — 토큰 소진 직원에게는 새 업무를 배정하지 않는다. */
+    const targetId = linkStaffId(staffId) || staffId;
+    if (exhaustedRecords().some(record => (linkStaffId(record.staffId) || record.staffId) === targetId)) {
+      return { ok: false, reason: 'STAFF_QUOTA_EXHAUSTED' };
+    }
     const prepared = await prepareAttachments(options.files || []);
     if (prepared.errors.includes('ATTACHMENT_TOO_LARGE')) return { ok: false, reason: 'ATTACHMENT_TOO_LARGE' };
     if (prepared.errors.includes('ATTACHMENT_LIMIT')) return { ok: false, reason: 'ATTACHMENT_LIMIT' };
@@ -1700,6 +1839,13 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
     recentFor,
     watch: () => room.watch(),
     ops: () => ({ ...ops.view, status: ops.status }),
+    /* VILLAGE-V1.2-P 6 — 토큰 소진/무응답 구분. 화면 칩·직원 현황이 같은 계산을 쓴다. */
+    /* VILLAGE-V1.2-P 2 — 연/월 선택. 기록이 없으면 미연동(0원 아님). */
+    revenueFor: ({ year = null, month = null } = {}) => normalizeRevenueCenterByPeriod(ops.view.revenueRecords || [], { year, month }),
+    availability: () => {
+      const snapshot = staffAvailability({ messages: room.snapshot().messages || [] });
+      return { ...snapshot, label: Object.fromEntries(Object.entries(snapshot.byStaff).map(([id, entry]) => [id, availabilityLabel(entry)])) };
+    },
     privateData: { load: loadPrivateData, reader: privateReader, state: () => ops },
     mandalart: () => (ops.mandalart ? mandalartDatasetFromPrivate(ops.mandalart, { year: ops.mandalart.year || 2027 }) : null),
     sns: () => ops.view.sns,
