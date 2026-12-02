@@ -193,19 +193,25 @@ export function normalizePrivateMandalart(payload = null) {
     version: payload.version || payload.schema || 'v3.0',
     year: payload.year || 2027,
     areas,
-    goals: goals.map((g) => ({
-      goalId: g.id || g.goalId,
-      areaId: g.area || g.pillarId,
-      slot: g.slot ?? null,
-      title: g.title || '',
-      target: g.target ?? g.targetValue ?? null,
-      actual: g.actual ?? g.actualValue ?? null,
-      progress: g.progress ?? g.achievementRate ?? null,
-      kpi: g.formula || g.kpi || g.acceptance || null,
-      due: g.due || g.dueDate || null,
-      owner: g.owner || null,
-      bucketIds: Array.isArray(g.bucket_ids) ? g.bucket_ids : (Array.isArray(g.linkedBucketIds) ? g.linkedBucketIds : []),
-    })),
+    goals: goals.map((g) => {
+      const rawArea = g.area || g.pillarId;
+      const areaId = typeof rawArea === 'number'
+        ? `A${String(rawArea).padStart(2, '0')}`
+        : (/^\d+$/.test(String(rawArea || '')) ? `A${String(rawArea).padStart(2, '0')}` : rawArea);
+      return {
+        goalId: g.id || g.goalId,
+        areaId,
+        slot: g.slot ?? null,
+        title: g.title || '',
+        target: g.target ?? g.targetValue ?? null,
+        actual: g.actual ?? g.actualValue ?? null,
+        progress: g.progress ?? g.achievementRate ?? null,
+        kpi: g.formula || g.kpi || g.acceptance || null,
+        due: g.due || g.dueDate || null,
+        owner: g.owner || null,
+        bucketIds: Array.isArray(g.bucket_ids) ? g.bucket_ids : (Array.isArray(g.linkedBucketIds) ? g.linkedBucketIds : []),
+      };
+    }),
     buckets: buckets.map((b) => ({
       bucketId: b.id || b.bucketId,
       title: b.title || '',
