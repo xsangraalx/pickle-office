@@ -1996,8 +1996,8 @@ function xmasTree(matte, bright, warm, x, z, h, big = false) {
     const ringN = big ? (i === 0 ? 8 : i === 1 ? 7 : i === 2 ? 6 : 5) : 4;
     for (let k = 0; k < ringN; k++) {
       const a = (k / ringN) * Math.PI * 2 + i * 0.7;
-      xmasPush(warm, new THREE.SphereGeometry(h * (big ? 0.034 : 0.05), 5, 4), 0xFFE7C0, {
-        x: x + Math.sin(a) * r * 0.93, y: cy - ch * 0.4, z: z + Math.cos(a) * r * 0.93
+      xmasPush(warm, new THREE.SphereGeometry(h * (big ? 0.0125 : 0.022), 5, 4), 0xFFD79E, {
+        x: x + Math.sin(a) * r * 0.95, y: cy - ch * 0.4, z: z + Math.cos(a) * r * 0.95
       });
     }
     /* 가지 끝의 눈 덩어리 — 겨울 설경 톤 */
@@ -2165,7 +2165,7 @@ function xmasSyncTime(T, name) {
   if (name) XMAS.preset = name;
   if (!XMAS.warm || !XMAS.bright) return;
   const lamp = (T && typeof T.lamp === 'number') ? T.lamp : 0.45;
-  XMAS.warm.material.emissiveIntensity = 0.25 + lamp * 0.95;
+  XMAS.warm.material.emissiveIntensity = 0.2 + lamp * 0.85;
   XMAS.bright.material.color.setScalar(lamp > 1.2 ? 1 : 0.9);
 }
 function xmasMonth() {
