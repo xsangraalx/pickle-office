@@ -1651,7 +1651,9 @@ function buildVillageTerrain() {
     const n = 0.5 + 0.5 * terrainWave(x * 1.7 + 3.1, z * 1.7 - 4.6);
     tmp.copy(cGrass).lerp(cHill, Math.min(1, h / 10) * 0.85 + n * 0.2);
     /* 숲 바닥은 조금 어둡게 — 밝은 잔디가 숲속까지 이어져 보이지 않게 */
-    if (r > 46) tmp.lerp(cFar, Math.min(1, (r - 46) / 120) * 0.42);
+    const ang = Math.atan2(x, z);
+    const floorMask = Math.min(1, (r - 38) / 26) * (0.34 + 0.1 * Math.sin(ang * 4.3 + 1.1) + 0.06 * Math.sin(ang * 9.1 + 0.4));
+    if (r > 38) tmp.lerp(cFar, Math.max(0, floorMask));
     tmp.multiplyScalar(0.93 + n * 0.13);
     col[k * 3] = tmp.r; col[k * 3 + 1] = tmp.g; col[k * 3 + 2] = tmp.b;
     k++;
@@ -2342,7 +2344,7 @@ const LAND = { trail: [], clearing: null };
   const leafMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.94, metalness: 0, flatShading: true });
   leafMat.userData.envBase = 0.08;
   const bands = [
-    { r0: 43.5, r1: 58, n: 260, s0: 0.9, s1: 1.45, simple: false, shadow: true, pine: 0.4 },
+    { r0: 43.5, r1: 58, n: 300, s0: 0.75, s1: 1.2, simple: false, shadow: true, pine: 0.4 },
     { r0: 58, r1: 95, n: 520, s0: 0.95, s1: 1.65, simple: true, shadow: false, pine: 0.42 },
     { r0: 95, r1: 150, n: 430, s0: 1.0, s1: 1.85, simple: true, shadow: false, pine: 0.45 },
     { r0: 150, r1: 235, n: 340, s0: 1.1, s1: 2.05, simple: true, shadow: false, pine: 0.5 }
@@ -2356,6 +2358,9 @@ const LAND = { trail: [], clearing: null };
       const a = rnd() * Math.PI * 2;
       const r = Math.sqrt(rnd()) * (band.r1 - band.r0) + band.r0;
       const x = Math.sin(a) * r, z = Math.cos(a) * r;
+      /* 숲 가장자리를 각도에 따라 울퉁불퉁하게 — 원형 판처럼 보이지 않게 */
+      const edge = Math.max(40.5, 41.8 + 4.2 * Math.sin(a * 3.1 + 1.2) + 3.0 * Math.sin(a * 5.7 + 0.4) + 1.7 * Math.sin(a * 9.3 + 2.6));
+      if (r < edge) continue;
       let blocked = false;
       for (let i = 0; i < LAND.trail.length; i += 2) {
         const p = LAND.trail[i];
@@ -2409,6 +2414,47 @@ const LAND = { trail: [], clearing: null };
     batchEnvironment.add(petal, M(cols[i % cols.length], { rough: 0.9, flat: true }), { x, y: groundAt(x, z) + 0.09, z, sy: 0.8 });
   }
   petal.dispose();
+})();
+
+/* 숲 바닥 덤불 — 나무 사이를 채워 울창한 숲으로 (병합 1 draw) */
+(function forestUnderstory() {
+  let seed = 771203;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const blob = new THREE.IcosahedronGeometry(1, 0);
+  const hq = buildingById.hq;
+  const gardenAngle = hq.ry + Math.PI;
+  for (let i = 0; i < 260; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = 44 + rnd() * 52;
+    const dAng = Math.atan2(Math.sin(a - gardenAngle), Math.cos(a - gardenAngle));
+    if (r < 62 && Math.abs(dAng) < 0.34) continue;
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    const sc = 0.55 + rnd() * 0.85;
+    batchEnvironment.add(blob, rnd() < 0.5 ? LEAF3() : LEAF2(), {
+      x, z, y: groundAt(x, z) + sc * 0.42, sx: sc * 1.2, sy: sc * 0.62, sz: sc * 1.15, ry: rnd() * 6.28
+    });
+  }
+})();
+
+/* 뒤뜰 정원 뒤 과수원 — 분홍·흰 꽃나무가 정원 전망의 중간을 채운다 */
+(function gardenOrchard() {
+  const hq = buildingById.hq;
+  const ga = hq.ry + Math.PI;
+  const ux = Math.cos(ga), uz = -Math.sin(ga), vx = Math.sin(ga), vz = Math.cos(ga);
+  const blossom = [0xF7C9D6, 0xFBEFE8, 0xEFB6C6, 0xF8DDE2];
+  let seed = 424242;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  for (let i = 0; i < 16; i++) {
+    const u = (i % 8 - 3.5) * 3.2 + (rnd() - 0.5) * 1.1;
+    const v = 15.5 + Math.floor(i / 8) * 8.5 + (rnd() - 0.5) * 2.0;
+    const x = hq.x + vx * v + ux * u, z = hq.z + vz * v + uz * u;
+    const sc = 0.62 + rnd() * 0.3;
+    const y = groundAt(x, z);
+    batchEnvironment.add(new THREE.CylinderGeometry(0.1 * sc, 0.16 * sc, 1.7 * sc, 5), WOODD(), { x, y: y + 0.85 * sc, z });
+    batchEnvironment.add(new THREE.SphereGeometry(1.05 * sc, 8, 6), M(blossom[i % 4], { rough: 0.92, flat: true }), { x, y: y + 2.2 * sc, z, sy: 0.92 });
+    batchEnvironment.add(new THREE.SphereGeometry(0.72 * sc, 7, 5), M(blossom[(i + 2) % 4], { rough: 0.92, flat: true }), { x: x + ux * 0.7 * sc, y: y + 2.55 * sc, z: z + uz * 0.7 * sc, sy: 0.85 });
+    batchEnvironment.add(new THREE.SphereGeometry(0.62 * sc, 7, 5), M(blossom[(i + 1) % 4], { rough: 0.92, flat: true }), { x: x - ux * 0.62 * sc, y: y + 2.45 * sc, z: z - uz * 0.62 * sc, sy: 0.85 });
+  }
 })();
 
 /* 본사 2층 집무실·테라스 뒤뜰 정원 — 창밖 전망을 숲과 정원으로 */
