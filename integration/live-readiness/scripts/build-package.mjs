@@ -123,7 +123,9 @@ const applyDoc = `# APPLY — FINAL-K01 라이브 준비 패키지 v${VERSION}
 
 ## 1. 적용 순서
 
-1. ZIP을 저장소 루트에 풉니다(기존 파일을 덮어쓰지 않습니다 — 새 폴더 \`integration/live-readiness\`, \`tests/live-readiness\` 만 추가).
+1. ZIP을 저장소 루트에 풉니다. 같은 기준 트리(\`55aae5c\`)에서는 의존 파일이 동일하므로 실제로 달라지는 것은
+   새 폴더(\`integration/live-readiness\`, \`scripts/live-readiness\`, \`tests/live-readiness\`)와
+   \`integration/scripts/run-tests.mjs\` 의 **한 줄**(새 테스트 폴더를 목록에 추가)뿐입니다.
 2. \`node integration/scripts/run-tests.mjs --all\` → 라이브 준비 테스트 포함 exit 0 확인.
 3. \`node integration/live-readiness/scripts/check-privacy.mjs\` → 0 violations.
 4. \`node integration/live-readiness/scripts/check-index-auth.mjs\` → 화면 잠금·허용 목록 3개 일치 확인.
