@@ -15,18 +15,26 @@ const CONTENT_STATUS_MAP = new Map([
   ['작성예정', CONTENT_STATUSES.PLANNED],
   ['작성 예정', CONTENT_STATUSES.PLANNED],
   ['대기', CONTENT_STATUSES.PLANNED],
+  ['초안', CONTENT_STATUSES.PLANNED],
   ['작성완료', CONTENT_STATUSES.DRAFTED],
   ['작성 완료', CONTENT_STATUSES.DRAFTED],
+  ['원고완료', CONTENT_STATUSES.DRAFTED],
+  ['원고 완료', CONTENT_STATUSES.DRAFTED],
   ['보유', CONTENT_STATUSES.DRAFTED],
   ['검수필요', CONTENT_STATUSES.REVIEW_NEEDED],
   ['검수 필요', CONTENT_STATUSES.REVIEW_NEEDED],
   ['수정필요', CONTENT_STATUSES.REVIEW_NEEDED],
   ['발행예정', CONTENT_STATUSES.SCHEDULED],
   ['발행 예정', CONTENT_STATUSES.SCHEDULED],
+  ['발행대기', CONTENT_STATUSES.SCHEDULED],
+  ['발행 대기', CONTENT_STATUSES.SCHEDULED],
+  ['예약완료', CONTENT_STATUSES.SCHEDULED],
+  ['예약 완료', CONTENT_STATUSES.SCHEDULED],
   ['임시저장', CONTENT_STATUSES.SCHEDULED],
   ['발행완료', CONTENT_STATUSES.PUBLISHED],
   ['발행 완료', CONTENT_STATUSES.PUBLISHED],
   ['완료', CONTENT_STATUSES.PUBLISHED],
+  ['보류', CONTENT_STATUSES.HOLD],
 ]);
 
 export function mapContentStatus(rawStatus, hasBody = false) {
@@ -87,6 +95,8 @@ export function normalizeContentItems(items = []) {
       manuscriptId: item.manuscriptId || null,
       title: item.title || '미확인',
       status,
+      imageStatus: item.imageStatus || 'unconfirmed',
+      reviewStatus: item.reviewStatus || 'unconfirmed',
       scheduledDate: normalizeDate(item.scheduledDate),
       publishedDate: normalizeDate(item.publishedDate),
       sourceRef: item.sourceRef || null,
@@ -114,11 +124,13 @@ export function mergeUnifiedSchedule({
         dedupKey: key,
         title: entry.title,
         date: normalizeDate(entry.date),
+        endDate: normalizeDate(entry.endDate),
         completed: Boolean(entry.completed),
         sources: [entry.source],
         refs: entry.ref ? [entry.ref] : [],
         bucket: classifyScheduleBucket({
           dueDate: entry.date,
+          endDate: entry.endDate,
           completed: Boolean(entry.completed),
           baseDate,
         }),
@@ -128,9 +140,11 @@ export function mergeUnifiedSchedule({
     const prev = merged.get(key);
     if (!prev.sources.includes(entry.source)) prev.sources.push(entry.source);
     if (entry.ref && !prev.refs.includes(entry.ref)) prev.refs.push(entry.ref);
+    if (entry.endDate && !prev.endDate) prev.endDate = normalizeDate(entry.endDate);
     prev.completed = prev.completed || Boolean(entry.completed);
     prev.bucket = classifyScheduleBucket({
       dueDate: prev.date,
+      endDate: prev.endDate,
       completed: prev.completed,
       baseDate,
     });
@@ -139,9 +153,21 @@ export function mergeUnifiedSchedule({
   for (const ev of calendarEvents) {
     const date = normalizeDate(ev.date || ev.start?.date || ev.start?.dateTime);
     if (!date) continue;
+    let endDate = null;
+    if (ev.end?.date) {
+      const ed = normalizeDate(ev.end.date);
+      if (ed && ed > date) {
+        const dt = new Date(`${ed}T00:00:00Z`);
+        dt.setUTCDate(dt.getUTCDate() - 1);
+        endDate = dt.toISOString().slice(0, 10);
+      }
+    } else if (ev.end?.dateTime) {
+      endDate = normalizeDate(ev.end.dateTime);
+    }
     upsert({
       title: ev.summary || ev.title || '일정',
       date,
+      endDate,
       completed: Boolean(ev.completed),
       source: `calendar:${ev.account || 'primary'}`,
       ref: ev.id || null,

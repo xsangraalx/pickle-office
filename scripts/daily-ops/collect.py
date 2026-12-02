@@ -24,7 +24,7 @@ KST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parents[2]
 WS_ROOT = ROOT.parent  # /workspace
 
-def norm_date(val):
+def norm_date(val, default_year=2026):
     if val is None:
         return None
     if isinstance(val, datetime):
@@ -35,6 +35,11 @@ def norm_date(val):
     m = re.search(r"(\d{4})[-./\s]+(\d{1,2})[-./\s]+(\d{1,2})", s)
     if m:
         return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+    m2 = re.search(r"(?<!\d)(\d{1,2})/(\d{1,2})(?!\d)", s)
+    if m2:
+        mo, d = int(m2.group(1)), int(m2.group(2))
+        if 1 <= mo <= 12 and 1 <= d <= 31:
+            return f"{default_year}-{mo:02d}-{d:02d}"
     return None
 
 def build_dedup_key(date_str, title):
@@ -44,7 +49,7 @@ def build_dedup_key(date_str, title):
     cleaned = re.sub(r"[^0-9a-zA-Z가-힣]+", "", cleaned).lower()
     return f"{d}::{cleaned[:14] or 'untitled'}"
 
-def classify_bucket(due_date, completed, base_date):
+def classify_bucket(due_date, completed, base_date, end_date=None):
     if completed:
         return "completed"
     t = norm_date(due_date)
@@ -53,6 +58,15 @@ def classify_bucket(due_date, completed, base_date):
     dt = datetime.strptime(t, "%Y-%m-%d").date()
     bd = datetime.strptime(base_date, "%Y-%m-%d").date()
     diff = (dt - bd).days
+    if diff < 0 and end_date:
+        ed = norm_date(end_date)
+        if ed:
+            edt = datetime.strptime(ed, "%Y-%m-%d").date()
+            ediff = (edt - bd).days
+            if ediff == 0:
+                return "due_today"
+            if ediff > 0:
+                return "this_week"
     if diff < 0:
         return "overdue"
     if diff == 0:
@@ -111,25 +125,29 @@ def collect_campaigns(blog_xlsx: Path):
         title = s.cell(r, 10).value
         if not title:
             continue
+        raw_end = str(s.cell(r, 6).value or "").strip()
+        raw_pub = str(s.cell(r, 8).value or "").strip()
+        is_canceled = ("취소" in raw_end) or ("보류" in raw_pub)
         due = norm_date(s.cell(r, 6).value)
         pub = norm_date(s.cell(r, 8).value)
         add({
             "id": f"group_buy-{r}", "type": "group_buy", "channel": str(s.cell(r, 3).value or "unconfirmed"),
             "title": str(title), "dueDate": due, "visitDate": None,
-            "completed": bool(pub), "sourceRef": f"2026_blog_ops:3.공동구매:R{r}"
+            "completed": bool(pub or is_canceled), "sourceRef": f"2026_blog_ops:3.공동구매:R{r}"
         })
 
     # 4. 기자단 (R4 header, R5+ data: B=번호, C=채널, D=의뢰일, E=작성일, F=보고일, J=타이틀, K=URL)
     s = wb["4. 기자단"]
     for r in range(5, s.max_row + 1):
-        title = s.cell(r, 10).value or s.cell(r, 7).value
-        if not title:
+        title = s.cell(r, 10).value
+        url = s.cell(r, 11).value
+        if not title and not url:
             continue
         pub = norm_date(s.cell(r, 5).value)
         rep = norm_date(s.cell(r, 6).value)
         add({
             "id": f"reporter-{r}", "type": "reporter", "channel": str(s.cell(r, 3).value or "unconfirmed"),
-            "title": str(title), "dueDate": norm_date(s.cell(r, 4).value), "visitDate": None,
+            "title": str(title or url), "dueDate": norm_date(s.cell(r, 4).value), "visitDate": None,
             "completed": bool(rep or pub), "sourceRef": f"2026_blog_ops:4.기자단:R{r}"
         })
 
@@ -183,11 +201,12 @@ def collect_campaigns(blog_xlsx: Path):
 def map_status(raw, has_body=False):
     k = re.sub(r"\s+", "", str(raw or ""))
     mapping = {
-        "작성예정": "planned", "대기": "planned",
-        "작성완료": "drafted", "보유": "drafted",
+        "작성예정": "planned", "대기": "planned", "초안": "planned",
+        "작성완료": "drafted", "원고완료": "drafted", "보유": "drafted",
         "검수필요": "review_needed", "수정필요": "review_needed",
-        "발행예정": "scheduled", "임시저장": "scheduled",
+        "발행예정": "scheduled", "발행대기": "scheduled", "예약완료": "scheduled", "임시저장": "scheduled",
         "발행완료": "published", "완료": "published",
+        "보류": "hold",
     }
     if k in mapping:
         return mapping[k]
@@ -209,9 +228,10 @@ def collect_contents(beauty_xlsx: Path, living_xlsx: Path, edu_xlsx: Path, dawon
             if not cid and not title:
                 continue
             st = map_status(s.cell(r, 2).value, bool(s.cell(r, 13).value))
+            img_st = str(s.cell(r, 17).value or "unconfirmed").strip() or "unconfirmed"
             items.append({
                 "id": str(cid or f"{channel}-{r}"), "channel": channel, "manuscriptId": str(cid or ""),
-                "title": str(title or "미확인"), "status": st,
+                "title": str(title or "미확인"), "status": st, "imageStatus": img_st,
                 "scheduledDate": norm_date(s.cell(r, 5).value),
                 "sourceRef": f"{channel}:콘텐츠관리:R{r}"
             })
@@ -226,9 +246,13 @@ def collect_contents(beauty_xlsx: Path, living_xlsx: Path, edu_xlsx: Path, dawon
             continue
         has_body = bool(s.cell(r, 12).value)
         st = "drafted" if has_body else "planned"
+        img_url = s.cell(r, 14).value
+        checks = [str(s.cell(r, c).value or "").strip() for c in range(16, 20)]
+        review_st = "미완료" if any("미완료" in c for c in checks) else ("완료" if all(c for c in checks) else "unconfirmed")
         items.append({
             "id": str(cid), "channel": "education_crm", "manuscriptId": str(cid),
             "title": str(s.cell(r, 9).value or s.cell(r, 7).value or cid), "status": st,
+            "imageStatus": "준비완료" if img_url else "미등록", "reviewStatus": review_st,
             "scheduledDate": None, "sourceRef": f"education_crm:콘텐츠관리:R{r}"
         })
         counts_by_channel["education_crm"] += 1
@@ -241,9 +265,12 @@ def collect_contents(beauty_xlsx: Path, living_xlsx: Path, edu_xlsx: Path, dawon
         if not cid:
             continue
         st = map_status(s.cell(r, 3).value, bool(s.cell(r, 11).value))
+        img_plan = bool(s.cell(r, 13).value)
+        rev_st = str(s.cell(r, 16).value or "unconfirmed").strip() or "unconfirmed"
         items.append({
             "id": str(cid), "channel": "dawon_agency", "manuscriptId": str(cid),
             "title": str(s.cell(r, 8).value or s.cell(r, 5).value or cid), "status": st,
+            "imageStatus": "구성안있음" if img_plan else "미등록", "reviewStatus": rev_st,
             "scheduledDate": norm_date(s.cell(r, 2).value),
             "sourceRef": f"dawon_agency:원고후보:R{r}"
         })
@@ -254,23 +281,41 @@ def collect_contents(beauty_xlsx: Path, living_xlsx: Path, edu_xlsx: Path, dawon
 
 def main():
     base_date = datetime.now(KST).strftime("%Y-%m-%d")
-    campaigns, camp_counts = collect_campaigns(WS_ROOT / "downloads/blog_ops_crm_check.xlsx")
-    contents, cont_counts = collect_contents(
-        WS_ROOT / "downloads/beauty_auto_check.xlsx",
-        WS_ROOT / "downloads/living_auto_check.xlsx",
-        WS_ROOT / "downloads/speak_auto_after.xlsx",
-        WS_ROOT / "downloads/dawon_check.xlsx",
-    )
+    audit_dir = WS_ROOT / "downloads/audit_20261202"
+    if audit_dir.exists():
+        campaigns, camp_counts = collect_campaigns(audit_dir / "blog_ops.xlsx")
+        contents, cont_counts = collect_contents(
+            audit_dir / "beauty_blog.xlsx",
+            audit_dir / "living_blog.xlsx",
+            audit_dir / "speak_edu.xlsx",
+            audit_dir / "dawon_agency.xlsx",
+        )
+        cal_paths = [("xsangraalx", "downloads/audit_20261202/cal_xsangraalx.json"), ("poniq2027", "downloads/audit_20261202/cal_poniq2027.json")]
+    else:
+        campaigns, camp_counts = collect_campaigns(WS_ROOT / "downloads/blog_ops_crm_check.xlsx")
+        contents, cont_counts = collect_contents(
+            WS_ROOT / "downloads/beauty_auto_check.xlsx",
+            WS_ROOT / "downloads/living_auto_check.xlsx",
+            WS_ROOT / "downloads/speak_auto_after.xlsx",
+            WS_ROOT / "downloads/dawon_check.xlsx",
+        )
+        cal_paths = [("xsangraalx", "downloads/cal_xsangraalx.json"), ("poniq2027", "downloads/cal_poniq2027.json")]
 
     cal_events = []
-    for acc, fn in [("xsangraalx", "downloads/cal_xsangraalx.json"), ("poniq2027", "downloads/cal_poniq2027.json")]:
+    for acc, fn in cal_paths:
         p = WS_ROOT / fn
         if p.exists():
             d = json.loads(p.read_text(encoding="utf-8"))
             for ev in d.get("data", {}).get("events", []):
                 dt = norm_date((ev.get("start") or {}).get("date") or (ev.get("start") or {}).get("dateTime"))
+                ed_raw = (ev.get("end") or {}).get("date")
+                ed = None
+                if ed_raw and dt and ed_raw > dt:
+                    ed = (datetime.strptime(ed_raw, "%Y-%m-%d").date() - timedelta(days=1)).strftime("%Y-%m-%d")
+                elif (ev.get("end") or {}).get("dateTime"):
+                    ed = norm_date((ev.get("end") or {}).get("dateTime"))
                 if dt:
-                    cal_events.append({"id": ev.get("id"), "summary": ev.get("summary"), "date": dt, "account": acc})
+                    cal_events.append({"id": ev.get("id"), "summary": ev.get("summary"), "date": dt, "endDate": ed, "account": acc})
 
     # Merge & deduplicate unified schedule
     merged = {}
@@ -278,7 +323,7 @@ def main():
     for ev in cal_events:
         raw_schedule_count += 1
         k = build_dedup_key(ev["date"], ev["summary"])
-        merged.setdefault(k, {"dedupKey": k, "title": ev["summary"], "date": ev["date"], "completed": False, "sources": []})
+        merged.setdefault(k, {"dedupKey": k, "title": ev["summary"], "date": ev["date"], "endDate": ev.get("endDate"), "completed": False, "sources": []})
         merged[k]["sources"].append(f"calendar:{ev['account']}")
 
     for c in campaigns:
@@ -287,14 +332,14 @@ def main():
             continue
         raw_schedule_count += 1
         k = build_dedup_key(dt, c["title"])
-        merged.setdefault(k, {"dedupKey": k, "title": c["title"], "date": dt, "completed": c["completed"], "sources": []})
+        merged.setdefault(k, {"dedupKey": k, "title": c["title"], "date": dt, "endDate": None, "completed": c["completed"], "sources": []})
         merged[k]["sources"].append(f"campaign:{c['type']}")
         merged[k]["completed"] = merged[k]["completed"] or c["completed"]
 
     buckets = {b: 0 for b in ["due_today", "due_d1", "due_d3", "overdue", "this_week", "completed"]}
     unified_list = []
     for item in merged.values():
-        b = classify_bucket(item["date"], item["completed"], base_date)
+        b = classify_bucket(item["date"], item["completed"], base_date, item.get("endDate"))
         item["bucket"] = b
         if b:
             buckets[b] += 1
