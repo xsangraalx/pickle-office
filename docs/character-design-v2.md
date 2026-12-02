@@ -181,6 +181,8 @@ V2.2 는 두 캐릭터의 외형 모델링 방식을 바꿨다.
 
 - 저사양 대응: `setFurShell(0)` 으로 털 셸을 끄면 캐릭터당 draw 3개·삼각형 ~36% 감소.
 - `preview/character-preview.standalone.html` 재빌드 후 동일 수치·에러 0 확인.
+- 원격 미리보기(2026-12-02 확인): `https://raw.githack.com/xsangraalx/pickle-office/ad274545525a4600d59335e4b806d03bf90902ab/preview/character-preview.standalone.html`
+  — raw.githack 이 HTML 에 **"Open the page" 안내 페이지**를 먼저 띄운다(클릭 1회 후 정상 렌더, 헤드리스로 실제 확인). htmlpreview.github.io 는 ES 모듈 번들을 깨뜨려 사용 불가.
 
 ## 7. 남은 한계 (정직하게)
 

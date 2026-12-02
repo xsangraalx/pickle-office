@@ -127,7 +127,7 @@ export function buildKnitOutfit(rig, def, outfitId) {
 
   const shell = new THREE.Mesh(knitShellGeo(dims, yBot, yTop, knit.pad ?? 0.016), knitMat);
   shell.castShadow = true;
-  shell.receiveShadow = false;
+  shell.receiveShadow = true;      // 머리·털 그림자가 니트에 앉아야 목 아래가 산다
   shell.name = 'knit-body';
   g.add(shell);
 

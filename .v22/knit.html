@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>knit texture debug</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+} }
+</script>
+<style>body{margin:0;background:#222;display:flex;flex-wrap:wrap;gap:8px;padding:8px}
+canvas{background:#111;border:1px solid #444}</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { v2KnitMat, v2RibBump } from '../modules/characters/character-materials.mjs';
+
+const spec = {
+  base: '#F2E6CF', pattern: '#CB6459', motif: 'deer', repeatX: 6, seed: 3,
+  circ: 1.66, hs: 0.55, stitch: 0.0105
+};
+const mat = v2KnitMat(spec);
+const img = mat.map.image;
+img.style.width = '1180px';
+document.body.appendChild(img);
+const rib = v2RibBump();
+const rimg = rib.image;
+rimg.style.width = '260px';
+document.body.appendChild(rimg);
+window.__ready = true;
+</script>
+</body>
+</html>

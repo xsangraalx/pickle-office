@@ -86,7 +86,7 @@ export function buildFaceV2(def, head, place) {
         [0, eyeR * 0.78, 0.009],
         [eyeR * 0.55, eyeR * 0.62, 0.008],
         [eyeR * 1.05, eyeR * 0.02, 0.004]
-      ], Math.max(0.0018, eyeR * 0.085), 20, 6),
+      ], Math.max(0.0022, eyeR * 0.115), 20, 6),
       lineMat
     );
     arc.castShadow = false;
@@ -182,11 +182,11 @@ export function buildFaceV2(def, head, place) {
   openMouth.name = 'open';
   openMouth.visible = false;
   mouthGroup.add(openMouth);
-  add(openMouth, v2FluffySphere(1, 18, 14, 0.02, 5), v2LineMat('#7A4446'), {
-    pos: [0, -mw * 0.16, 0.001], scale: [mw * 0.34, mw * 0.30, mw * 0.10], cast: false
+  add(openMouth, v2FluffySphere(1, 18, 14, 0.02, 5), v2LineMat('#8B5350'), {
+    pos: [0, -mw * 0.12, 0.001], scale: [mw * 0.26, mw * 0.22, mw * 0.07], cast: false
   });
-  add(openMouth, new THREE.SphereGeometry(1, 14, 10), v2LineMat('#E48E96'), {
-    pos: [0, -mw * 0.28, 0.008], scale: [mw * 0.20, mw * 0.10, mw * 0.05], cast: false
+  add(openMouth, new THREE.SphereGeometry(1, 14, 10), v2LineMat('#EBA0A2'), {
+    pos: [0, -mw * 0.20, 0.006], scale: [mw * 0.15, mw * 0.075, mw * 0.04], cast: false
   });
 
   // 집중 — 짧은 일자 입

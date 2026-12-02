@@ -2138,7 +2138,7 @@ const CHARACTERS = Object.freeze([
     outfits: {
       office: {
         color: '#F3E7CF', trim: '#D9776A', style: 'knit', head: null, rib: '#DE8B7C',
-        knit: { base: '#F2E6CF', pattern: '#CB6459', motif: 'deer', repeatX: 5, seed: 3, stitch: 0.0115 }
+        knit: { base: '#F2E6CF', pattern: '#CB6459', motif: 'deer', repeatX: 5, seed: 3, stitch: 0.0095 }
       },
       casual: {
         color: '#EDE3CF', trim: '#8FA98B', style: 'knit', head: null, rib: '#9CB193',
@@ -2254,7 +2254,7 @@ const CHARACTERS = Object.freeze([
     outfits: {
       office: {
         color: '#F7D9DE', trim: '#E293A6', style: 'knit', head: null, rib: '#E39FAF',
-        knit: { base: '#F9DADF', pattern: '#CE7188', motif: 'heart', repeatX: 6, seed: 21, stitch: 0.0100 }
+        knit: { base: '#F9DADF', pattern: '#CE7188', motif: 'heart', repeatX: 6, seed: 21, stitch: 0.0085 }
       },
       casual: {
         color: '#F6E3D8', trim: '#D8A98C', style: 'knit', head: null, rib: '#E0B49B',
@@ -2729,7 +2729,7 @@ function buildFaceV2(def, head, place) {
         [0, eyeR * 0.78, 0.009],
         [eyeR * 0.55, eyeR * 0.62, 0.008],
         [eyeR * 1.05, eyeR * 0.02, 0.004]
-      ], Math.max(0.0018, eyeR * 0.085), 20, 6),
+      ], Math.max(0.0022, eyeR * 0.115), 20, 6),
       lineMat
     );
     arc.castShadow = false;
@@ -2825,11 +2825,11 @@ function buildFaceV2(def, head, place) {
   openMouth.name = 'open';
   openMouth.visible = false;
   mouthGroup.add(openMouth);
-  add(openMouth, v2FluffySphere(1, 18, 14, 0.02, 5), v2LineMat('#7A4446'), {
-    pos: [0, -mw * 0.16, 0.001], scale: [mw * 0.34, mw * 0.30, mw * 0.10], cast: false
+  add(openMouth, v2FluffySphere(1, 18, 14, 0.02, 5), v2LineMat('#8B5350'), {
+    pos: [0, -mw * 0.12, 0.001], scale: [mw * 0.26, mw * 0.22, mw * 0.07], cast: false
   });
-  add(openMouth, new THREE.SphereGeometry(1, 14, 10), v2LineMat('#E48E96'), {
-    pos: [0, -mw * 0.28, 0.008], scale: [mw * 0.20, mw * 0.10, mw * 0.05], cast: false
+  add(openMouth, new THREE.SphereGeometry(1, 14, 10), v2LineMat('#EBA0A2'), {
+    pos: [0, -mw * 0.20, 0.006], scale: [mw * 0.15, mw * 0.075, mw * 0.04], cast: false
   });
 
   // 집중 — 짧은 일자 입
@@ -3747,7 +3747,7 @@ function buildBearV2(def) {
   headMesh.name = 'bear-head';
   head.add(headMesh);
   addFurShell(head, headMesh, p.body, {
-    geo: headShellGeo, len: 0.012, density: 0.60, layers: 2, clipY: -0.210,
+    geo: headShellGeo, len: 0.016, density: 0.66, layers: 2, clipY: -0.210,
     eyeSkip: [[-eyeX, eyeY, 0.20], [eyeX, eyeY, 0.20]], eyeSkipR: eyeR * 1.55
   });
 
@@ -3984,7 +3984,7 @@ function buildPoodleV2(def) {
   headMesh.castShadow = true;
   head.add(headMesh);
   addFurShell(head, headMesh, p.body, {
-    geo: headShellGeo, len: 0.014, density: 0.62, layers: 2, clipY: -0.180,
+    geo: headShellGeo, len: 0.017, density: 0.66, layers: 2, clipY: -0.180,
     eyeSkip: [[-eyeX, eyeY, 0.19], [eyeX, eyeY, 0.19]], eyeSkipR: eyeR * 1.55
   });
 
@@ -4189,7 +4189,7 @@ function buildKnitOutfit(rig, def, outfitId) {
 
   const shell = new THREE.Mesh(knitShellGeo(dims, yBot, yTop, knit.pad ?? 0.016), knitMat);
   shell.castShadow = true;
-  shell.receiveShadow = false;
+  shell.receiveShadow = true;      // 머리·털 그림자가 니트에 앉아야 목 아래가 산다
   shell.name = 'knit-body';
   g.add(shell);
 

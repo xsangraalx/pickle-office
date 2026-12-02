@@ -86,7 +86,7 @@ export const CHARACTERS = Object.freeze([
     outfits: {
       office: {
         color: '#F3E7CF', trim: '#D9776A', style: 'knit', head: null, rib: '#DE8B7C',
-        knit: { base: '#F2E6CF', pattern: '#CB6459', motif: 'deer', repeatX: 5, seed: 3, stitch: 0.0115 }
+        knit: { base: '#F2E6CF', pattern: '#CB6459', motif: 'deer', repeatX: 5, seed: 3, stitch: 0.0095 }
       },
       casual: {
         color: '#EDE3CF', trim: '#8FA98B', style: 'knit', head: null, rib: '#9CB193',
@@ -202,7 +202,7 @@ export const CHARACTERS = Object.freeze([
     outfits: {
       office: {
         color: '#F7D9DE', trim: '#E293A6', style: 'knit', head: null, rib: '#E39FAF',
-        knit: { base: '#F9DADF', pattern: '#CE7188', motif: 'heart', repeatX: 6, seed: 21, stitch: 0.0100 }
+        knit: { base: '#F9DADF', pattern: '#CE7188', motif: 'heart', repeatX: 6, seed: 21, stitch: 0.0085 }
       },
       casual: {
         color: '#F6E3D8', trim: '#D8A98C', style: 'knit', head: null, rib: '#E0B49B',

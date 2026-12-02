@@ -272,7 +272,7 @@ function buildBearV2(def) {
   headMesh.name = 'bear-head';
   head.add(headMesh);
   addFurShell(head, headMesh, p.body, {
-    geo: headShellGeo, len: 0.012, density: 0.60, layers: 2, clipY: -0.210,
+    geo: headShellGeo, len: 0.016, density: 0.66, layers: 2, clipY: -0.210,
     eyeSkip: [[-eyeX, eyeY, 0.20], [eyeX, eyeY, 0.20]], eyeSkipR: eyeR * 1.55
   });
 
@@ -509,7 +509,7 @@ function buildPoodleV2(def) {
   headMesh.castShadow = true;
   head.add(headMesh);
   addFurShell(head, headMesh, p.body, {
-    geo: headShellGeo, len: 0.014, density: 0.62, layers: 2, clipY: -0.180,
+    geo: headShellGeo, len: 0.017, density: 0.66, layers: 2, clipY: -0.180,
     eyeSkip: [[-eyeX, eyeY, 0.19], [eyeX, eyeY, 0.19]], eyeSkipR: eyeR * 1.55
   });
 
