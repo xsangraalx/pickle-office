@@ -1577,16 +1577,29 @@ batchEnvironment.add(new THREE.CylinderGeometry(7.4, 7.4, 0.24, 72), M(0xF8F0DF,
 /* 둘레 산책로 */
 batchEnvironment.add(new THREE.RingGeometry(13.4, 15.5, 96), pathMat, { y: GROUND_Y + 0.02, rx: -Math.PI / 2 });
 
-/* 방사형 산책로 */
+/* 방사형 산책로 — 직선 대신 완만한 S 곡선으로 잇는다 (짧은 조각 + 원형 디딤돌) */
 function pathTo(x, z, width, fromR = 8.9, y = GROUND_Y + 0.035) {
-  const len = Math.hypot(x, z) - fromR;
+  const outer = Math.hypot(x, z);
+  if (outer <= fromR + 0.4) return;
   const ang = Math.atan2(x, z);
-  const midX = Math.sin(ang) * (fromR + len / 2);
-  const midZ = Math.cos(ang) * (fromR + len / 2);
-  const geo = new THREE.BoxGeometry(width, 0.1, len);
-  batchEnvironment.add(geo, pathMat, { x: midX, y, z: midZ, ry: ang });
+  const bend = (Math.sin(ang * 3.1) >= 0 ? 1 : -1) * Math.min(1.45, (outer - fromR) * 0.075);
+  const seg = 9;
+  const pts = [];
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg;
+    const r = fromR + (outer - fromR) * t;
+    const off = Math.sin(t * Math.PI) * bend;
+    pts.push({ x: Math.sin(ang) * r + Math.cos(ang) * off, z: Math.cos(ang) * r - Math.sin(ang) * off });
+  }
+  for (let i = 0; i < seg; i++) {
+    const a = pts[i], b2 = pts[i + 1];
+    const mx2 = (a.x + b2.x) / 2, mz2 = (a.z + b2.z) / 2;
+    const len = Math.hypot(b2.x - a.x, b2.z - a.z) + 0.05;
+    const ry = Math.atan2(b2.x - a.x, b2.z - a.z);
+    batchEnvironment.add(new THREE.BoxGeometry(width, 0.1, len), pathMat, { x: mx2, y, z: mz2, ry });
+    batchEnvironment.add(new THREE.CircleGeometry(width * 0.62, 12), pathMat, { x: b2.x, y: y + 0.002, z: b2.z, rx: -Math.PI / 2, sy: 0.72 });
+  }
   batchEnvironment.add(new THREE.CircleGeometry(width / 2, 22), pathMat, { x: Math.sin(ang) * fromR, y, z: Math.cos(ang) * fromR, rx: -Math.PI / 2 });
-  batchEnvironment.add(new THREE.CircleGeometry(width / 2, 22), pathMat, { x: Math.sin(ang) * (fromR + len), y, z: Math.cos(ang) * (fromR + len), rx: -Math.PI / 2 });
 }
 BUILDINGS.forEach(b => {
   const fx = b.x + b.front.x * (Math.max(b.w, b.d) / 2 + 1.2);
@@ -1927,6 +1940,334 @@ function makeSignTexture(title, sub, color, w = 512, h = 160) {
     batchEnvironment.add(new THREE.BoxGeometry(0.24, 2.2, 0.24), WOODD(), { x: -6.2 + x * Math.cos(-0.2), y: GROUND_Y + 1.1, z: 16.86 - x * Math.sin(-0.2) });
   });
 })();
+/* ============================================================
+   RESORT-V2 ─ 「숲속 힐링 리조트」 환경 마감
+   바다 · 등대 · 해안 산책로 · 깊은 숲 · 야간 조명
+   기존 광장·건물 좌표·경로·앵커·시간/날씨/계절 인터페이스는 그대로 둔다.
+   ============================================================ */
+const SEA_Y = -0.62;
+const RESORT = { night: false, evening: false, seaMat: null, beamPivot: null, beamMat: null, fireflies: null, lanternMat: null };
+
+/* 바다 — 섬을 감싸는 얕은 물빛 + 먼바다, 해안 거품 */
+(function resortSea() {
+  const deepMat = new THREE.MeshStandardMaterial({ color: 0x4F93AE, roughness: 0.32, metalness: 0.34, transparent: true, opacity: 0.97 });
+  deepMat.userData.envBase = 1.0;
+  const deep = new THREE.Mesh(new THREE.CircleGeometry(298, 96), deepMat);
+  deep.rotation.x = -Math.PI / 2;
+  deep.position.y = SEA_Y - 0.06;
+  deep.name = 'sea-deep';
+  deep.receiveShadow = false;
+  world.add(deep);
+
+  const nearMat = new THREE.MeshStandardMaterial({ color: 0x86CBD6, roughness: 0.16, metalness: 0.42, transparent: true, opacity: 0.9 });
+  nearMat.userData.envBase = 1.25;
+  nearMat.emissive = new THREE.Color(0x0B2A33);
+  nearMat.emissiveIntensity = 0.06;
+  RESORT.seaMat = nearMat;
+  const near = new THREE.Mesh(new THREE.RingGeometry(41.6, 298, 128, 1), nearMat);
+  near.rotation.x = -Math.PI / 2;
+  near.position.y = SEA_Y;
+  near.name = 'sea-near';
+  world.add(near);
+
+  /* 해안 거품 — 섬 가장자리에 부서지는 물보라 */
+  const foam = new THREE.Mesh(
+    new THREE.TorusGeometry(43.6, 0.26, 6, 128),
+    new THREE.MeshBasicMaterial({ color: 0xF4FCFC, transparent: true, opacity: 0.5, depthWrite: false })
+  );
+  foam.rotation.x = Math.PI / 2;
+  foam.position.y = SEA_Y + 0.03;
+  world.add(foam);
+
+  /* 잔물결 띠 — 정적인 얇은 흰 링 3겹 */
+  [56, 86, 126].forEach((r, i) => {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(r, r + 0.42 + i * 0.16, 128),
+      new THREE.MeshBasicMaterial({ color: 0xEAF7F8, transparent: true, opacity: 0.1 - i * 0.02, depthWrite: false, side: THREE.DoubleSide })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = SEA_Y + 0.012 + i * 0.002;
+    world.add(m);
+  });
+
+  /* 먼 섬 실루엣 — 안개에 잠기는 수평선 */
+  const farA = new THREE.MeshStandardMaterial({ color: 0x7EA088, roughness: 1 });
+  const farB = new THREE.MeshStandardMaterial({ color: 0x6B8C7A, roughness: 1 });
+  [[-150, -190, 34, 9], [96, -232, 46, 12], [204, 62, 40, 8], [-224, 44, 32, 7], [-60, 236, 38, 9]].forEach(([x, z, r, h], i) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), i % 2 ? farA : farB);
+    m.scale.set(r, h, r * 0.72);
+    m.position.set(x, SEA_Y - h * 0.3, z);
+    m.castShadow = false;
+    m.receiveShadow = false;
+    world.add(m);
+  });
+})();
+
+/* 등대 섬 — 바다 위 바위섬 · 등대 · 등대지기 오두막 · 나무부두 */
+(function resortLighthouse() {
+  const ix = -38, iz = -43;
+  const rockMat = M(0xBDB19E, { rough: 0.95, flat: true });
+  const stoneMat3 = M(0xE7DDCB, { rough: 0.95 });
+  /* 섬 기단 */
+  batchEnvironment.add(new THREE.CylinderGeometry(6.5, 4.9, 3.4, 20), rockMat, { x: ix, y: SEA_Y - 0.85, z: iz });
+  batchEnvironment.add(new THREE.CylinderGeometry(6.0, 6.0, 0.34, 20), M(0xC7D9B0, { rough: 1 }), { x: ix, y: SEA_Y + 0.42, z: iz });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.3;
+    batchEnvironment.add(new THREE.DodecahedronGeometry(0.85 + (i % 3) * 0.35, 0), rockMat, {
+      x: ix + Math.sin(a) * 5.4, y: SEA_Y + 0.1, z: iz + Math.cos(a) * 5.0, sy: 0.68, ry: i * 0.8
+    });
+  }
+  /* 등대 기단 · 탑신 */
+  const baseY = SEA_Y + 0.6;
+  batchEnvironment.add(new THREE.CylinderGeometry(1.9, 2.2, 0.55, 24), stoneMat3, { x: ix, y: baseY + 0.27, z: iz });
+  batchEnvironment.add(new THREE.CylinderGeometry(0.98, 1.5, 11.2, 24), M(0xF8F2E6, { rough: 0.76 }), { x: ix, y: baseY + 6.15, z: iz });
+  [3.4, 6.5, 9.6].forEach((y, i) => {
+    batchEnvironment.add(new THREE.CylinderGeometry(1.44 - i * 0.15, 1.5 - i * 0.15, 0.52, 24), M(0xC46A5A, { rough: 0.78 }), { x: ix, y: baseY + y, z: iz });
+  });
+  /* 전망대 · 난간 */
+  batchEnvironment.add(new THREE.CylinderGeometry(1.6, 1.6, 0.18, 24), M(0x6E5A46, { rough: 0.6 }), { x: ix, y: baseY + 11.85, z: iz });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    batchEnvironment.add(new THREE.BoxGeometry(0.055, 0.52, 0.055), M(0x6E5A46, { rough: 0.6 }), {
+      x: ix + Math.sin(a) * 1.48, y: baseY + 12.2, z: iz + Math.cos(a) * 1.48
+    });
+  }
+  batchEnvironment.add(new THREE.TorusGeometry(1.48, 0.04, 6, 24), M(0x6E5A46, { rough: 0.6 }), { x: ix, y: baseY + 12.47, z: iz, rx: Math.PI / 2 });
+  /* 등명기 · 지붕 */
+  batchEnvironment.add(new THREE.ConeGeometry(1.16, 0.95, 18), M(0xB4544A, { rough: 0.75 }), { x: ix, y: baseY + 13.75, z: iz });
+  batchEnvironment.add(new THREE.SphereGeometry(0.15, 10, 8), M(0xD9B36A, { metal: 0.5, rough: 0.3 }), { x: ix, y: baseY + 14.3, z: iz });
+  /* 등명기 유리 — 시간대에 따라 밝기가 바뀐다 */
+  const lanternMat = new THREE.MeshStandardMaterial({
+    color: 0xFFF3CE, transparent: true, opacity: 0.62, roughness: 0.12, metalness: 0.1,
+    emissive: new THREE.Color(0xFFC46A), emissiveIntensity: 0.4
+  });
+  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 1.5, 18), lanternMat);
+  lantern.position.set(ix, baseY + 12.82, iz);
+  world.add(lantern);
+  RESORT.lanternMat = lanternMat;
+
+  /* 회전 불빛 — 밤에만 켜지는 얇은 원뿔 (그림자 없음) */
+  const beamGeo = new THREE.ConeGeometry(4.4, 36, 20, 1, true);
+  beamGeo.translate(0, -18, 0);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xFFE2A8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.DoubleSide, fog: false
+  });
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.rotation.z = Math.PI / 2;
+  beam.visible = false;
+  const pivot = new THREE.Group();
+  pivot.position.set(ix, baseY + 12.82, iz);
+  pivot.add(beam);
+  world.add(pivot);
+  RESORT.beamPivot = pivot;
+  RESORT.beamMat = beamMat;
+
+  /* 등대지기 오두막 */
+  const cx = ix + 3.1, cz = iz + 2.0;
+  batchEnvironment.add(new THREE.BoxGeometry(2.7, 1.9, 2.1), M(0xF8F1E3, { rough: 0.86 }), { x: cx, y: SEA_Y + 1.5, z: cz });
+  batchEnvironment.add(new THREE.ConeGeometry(2.1, 1.1, 4), M(0xC46A5A, { rough: 0.8 }), { x: cx, y: SEA_Y + 3.0, z: cz, ry: Math.PI / 4 });
+  batchEnvironment.add(new THREE.BoxGeometry(0.45, 0.7, 0.06), M(0x7A5A3E, { rough: 0.7 }), { x: cx - 0.55, y: SEA_Y + 1.1, z: cz + 1.06 });
+  batchEnvironment.add(new THREE.BoxGeometry(0.5, 0.45, 0.06), LAMP(), { x: cx + 0.55, y: SEA_Y + 1.65, z: cz + 1.06 });
+  batchEnvironment.add(new THREE.BoxGeometry(0.32, 0.9, 0.32), M(0xE3CDB8, { rough: 0.95 }), { x: cx + 0.8, y: SEA_Y + 3.1, z: cz - 0.5 });
+  /* 섬의 소나무 */
+  [[-2.6, -2.4, 1.0], [1.6, -3.0, 0.8], [-3.4, 1.4, 0.85]].forEach(([ox, oz, s]) => {
+    batchEnvironment.add(new THREE.CylinderGeometry(0.1 * s, 0.16 * s, 1.6 * s, 6), WOODD(), { x: ix + ox, y: SEA_Y + 0.8 * s, z: iz + oz });
+    [0, 0.6, 1.15].forEach((y, n) => {
+      batchEnvironment.add(new THREE.ConeGeometry((0.92 - n * 0.22) * s, 1.15 * s, 7), n % 2 ? LEAF3() : LEAF(), {
+        x: ix + ox, y: SEA_Y + (1.35 + y) * s, z: iz + oz
+      });
+    });
+  });
+
+  /* 나무부두 — 섬 해안에서 등대섬으로 */
+  const ang = Math.atan2(ix, iz);
+  for (let i = 0; i < 11; i++) {
+    const r = 41.0 + i * 0.95;
+    batchEnvironment.add(new THREE.BoxGeometry(2.0, 0.08, 1.02), i % 2 ? WOODL() : WOOD(), {
+      x: Math.sin(ang) * r, y: SEA_Y + 0.5, z: Math.cos(ang) * r, ry: ang + Math.PI / 2
+    });
+    if (i % 2 === 0) {
+      [-0.86, 0.86].forEach(o => {
+        batchEnvironment.add(new THREE.BoxGeometry(0.11, 1.5, 0.11), WOODD(), {
+          x: Math.sin(ang) * r + Math.cos(ang) * o, y: SEA_Y + 0.05, z: Math.cos(ang) * r - Math.sin(ang) * o
+        });
+      });
+    }
+  }
+  batchEnvironment.add(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 8), DARK(), { x: Math.sin(ang) * 50.2, y: SEA_Y + 1.2, z: Math.cos(ang) * 50.2 });
+  batchEnvironment.add(new THREE.SphereGeometry(0.16, 10, 8), LAMP(), { x: Math.sin(ang) * 50.2, y: SEA_Y + 2.0, z: Math.cos(ang) * 50.2 });
+})();
+
+/* 해안 산책로 · 바다를 보는 벤치와 조명 */
+(function resortShore() {
+  batchEnvironment.add(new THREE.RingGeometry(39.6, 41.1, 128), M(0xE8D6B4, { rough: 0.98 }), { y: GROUND_Y + 0.018, rx: -Math.PI / 2 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.32;
+    if (Math.abs(a - Math.atan2(-38, -43) + Math.PI * 2) % (Math.PI * 2) < 0.26) continue;
+    const r = 40.4;
+    bench(Math.sin(a) * r, Math.cos(a) * r, a + Math.PI);
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.9;
+    const x = Math.sin(a) * 40.2, z = Math.cos(a) * 40.2;
+    batchEnvironment.add(new THREE.CylinderGeometry(0.07, 0.1, 0.95, 6), DARK(), { x, y: GROUND_Y + 0.48, z });
+    batchEnvironment.add(new THREE.SphereGeometry(0.14, 10, 8), LAMP(), { x, y: GROUND_Y + 1.0, z });
+    batchEnvironment.add(new THREE.CircleGeometry(1.05, 20), POOL_MAT, { x, y: GROUND_Y + 0.036, z, rx: -Math.PI / 2 });
+  }
+})();
+
+/* 깊은 숲 — 외곽 활엽수 군락 · 마당 사이 관목 · 길가 야생화 */
+(function resortForest() {
+  const leafGeo = (() => {
+    const parts = [];
+    const push = (geo, p) => {
+      const m = new THREE.Matrix4().compose(
+        new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(0, p.ry || 0, 0)),
+        new THREE.Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1)
+      );
+      parts.push(geo.clone().applyMatrix4(m));
+      geo.dispose();
+    };
+    push(new THREE.CylinderGeometry(0.15, 0.24, 2.3, 6), { y: 1.15 });
+    push(new THREE.SphereGeometry(1.18, 10, 8), { y: 2.9, sy: 0.94 });
+    push(new THREE.SphereGeometry(0.8, 9, 7), { x: 0.72, y: 3.35, z: -0.24 });
+    push(new THREE.SphereGeometry(0.66, 8, 6), { x: -0.66, y: 3.15, z: 0.28 });
+    push(new THREE.SphereGeometry(0.6, 8, 6), { x: 0.1, y: 3.75, z: 0.12 });
+    return mergeGeometries(parts, false);
+  })();
+  const spots = [];
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2 + 0.11;
+    const r = 35.0 + (i % 4) * 2.3 + Math.sin(i * 1.3) * 1.5;
+    spots.push([Math.sin(a) * r, Math.cos(a) * r, 0.92 + (i % 5) * 0.12, i * 0.7]);
+  }
+  [[-21.5, 19.0, 1.0], [16.8, 6.2, 0.95], [13.5, -15.5, 0.9], [-4.2, -17.2, 0.92], [22.2, 22.6, 1.0], [-25.6, -21.0, 0.95], [-30.5, 3.0, 0.85]].forEach((s, i) => spots.push([s[0], s[1], s[2], 2 + i]));
+  const inst = new THREE.InstancedMesh(leafGeo, LEAF2(), spots.length);
+  inst.castShadow = true;
+  inst.receiveShadow = true;
+  const m4 = new THREE.Matrix4();
+  spots.forEach(([x, z, s, ry], i) => {
+    m4.compose(
+      new THREE.Vector3(x, GROUND_Y + 0.02, z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry || 0, 0)),
+      new THREE.Vector3(s, s, s)
+    );
+    inst.setMatrixAt(i, m4);
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  world.add(inst);
+  leafGeo.dispose();
+
+  /* 마당 사이 관목 — 건물과 길 사이를 부드럽게 잇는다 */
+  const shrub = new THREE.SphereGeometry(0.6, 8, 6);
+  [[-6.6, -16.6, 1.0], [6.2, -16.9, 0.9], [16.6, -4.2, 0.85], [17.6, 9.6, 0.9], [6.0, 15.8, 0.85],
+   [-16.4, 5.2, 0.9], [-4.6, 8.4, 0.8], [10.2, -11.4, 0.85], [-12.4, -8.2, 0.8], [24.6, 6.4, 0.8]].forEach(([x, z, s], i) => {
+    batchEnvironment.add(shrub, i % 2 ? LEAF3() : LEAF2(), { x, y: GROUND_Y + 0.4 * s, z, sx: s, sy: 0.72, sz: s });
+  });
+  shrub.dispose();
+
+  /* 길가 야생화 — 산책로 가장자리 */
+  const petal = new THREE.SphereGeometry(0.11, 6, 5);
+  const cols = [0xF2A7B8, 0xF7D98A, 0xFFFFFF, 0xC9A7E8, 0xF0B7C8];
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2 + 0.07;
+    const r = 16.4 + (i % 4) * 1.1;
+    batchEnvironment.add(petal, M(cols[i % cols.length], { rough: 0.9, flat: true }), {
+      x: Math.sin(a) * r, y: GROUND_Y + 0.11, z: Math.cos(a) * r, sy: 0.8
+    });
+  }
+  petal.dispose();
+})();
+
+/* 선셋 데크 — 바다와 등대를 바라보는 목재 데크 */
+(function resortDeck() {
+  const dx = -28.6, dz = -30.4;
+  const ry = Math.atan2(-38 - dx, -43 - dz);
+  for (let i = 0; i < 7; i++) {
+    batchEnvironment.add(new THREE.BoxGeometry(6.2, 0.08, 0.52), i % 2 ? WOODL() : WOOD(), {
+      x: dx, y: GROUND_Y + 0.06, z: dz - 1.6 + i * 0.53
+    });
+  }
+  [[-2.7, -1.6], [2.7, -1.6], [-2.7, 1.5], [2.7, 1.5]].forEach(([ox, oz]) => {
+    batchEnvironment.add(new THREE.BoxGeometry(0.1, 0.34, 0.1), WOODD(), { x: dx + ox, y: GROUND_Y + 0.17, z: dz + oz });
+  });
+  /* 바다 쪽 유리 난간 */
+  batchEnvironment.add(new THREE.BoxGeometry(6.3, 0.62, 0.05), GLASS(), { x: dx, y: GROUND_Y + 0.68, z: dz - 1.66 });
+  batchEnvironment.add(new THREE.BoxGeometry(6.3, 0.06, 0.09), WOODD(), { x: dx, y: GROUND_Y + 1.0, z: dz - 1.66 });
+  /* 라운저 2 + 사이드 테이블 + 파라솔 */
+  [[-1.5, 0.15], [1.4, 0.15]].forEach(([ox, oz], i) => {
+    const rot = ry;
+    batchEnvironment.add(new THREE.BoxGeometry(0.66, 0.14, 1.5), M(0xF3E7D2, { rough: 0.95 }), { x: dx + ox, y: GROUND_Y + 0.3, z: dz + oz, ry: rot });
+    batchEnvironment.add(new THREE.BoxGeometry(0.66, 0.5, 0.12), M(0xEADCC2, { rough: 0.95 }), { x: dx + ox - Math.sin(rot) * 0.68, y: GROUND_Y + 0.52, z: dz + oz - Math.cos(rot) * 0.68, ry: rot, rx: -0.22 });
+    batchEnvironment.add(new THREE.BoxGeometry(0.56, 0.1, 0.55), M(0xFFFFFF, { rough: 0.95 }), { x: dx + ox, y: GROUND_Y + 0.4, z: dz + oz + Math.cos(rot) * 0.44, ry: rot });
+  });
+  batchEnvironment.add(new THREE.CylinderGeometry(0.03, 0.03, 2.0, 8), WOODD(), { x: dx, y: GROUND_Y + 1.0, z: dz + 1.2 });
+  batchEnvironment.add(new THREE.ConeGeometry(1.25, 0.4, 10), M(0xF2E2CB, { rough: 0.9 }), { x: dx, y: GROUND_Y + 2.05, z: dz + 1.2 });
+  batchEnvironment.add(new THREE.CylinderGeometry(0.22, 0.24, 0.04, 14), M(0xF8EFE0, { rough: 0.8 }), { x: dx, y: GROUND_Y + 0.5, z: dz + 1.2 });
+  batchEnvironment.add(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), WOODD(), { x: dx, y: GROUND_Y + 0.25, z: dz + 1.2 });
+  [[-3.1, 1.35], [3.1, 1.35]].forEach(([ox, oz]) => {
+    batchEnvironment.add(new THREE.CylinderGeometry(0.3, 0.24, 0.5, 12), stoneMat2, { x: dx + ox, y: GROUND_Y + 0.25, z: dz + oz });
+    batchEnvironment.add(new THREE.SphereGeometry(0.4, 9, 7), LEAF2(), { x: dx + ox, y: GROUND_Y + 0.72, z: dz + oz, sy: 0.75 });
+  });
+})();
+
+/* 반딧불 — 밤에만 은은하게 떠다니는 점광 (1 draw call) */
+(function resortFireflies() {
+  const N = 150;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 11 + Math.random() * 26;
+    pos[i * 3] = Math.sin(a) * r;
+    pos[i * 3 + 1] = GROUND_Y + 0.5 + Math.random() * 2.6;
+    pos[i * 3 + 2] = Math.cos(a) * r;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xFFE9B0, size: 0.3, sizeAttenuation: true, transparent: true, opacity: 0,
+    depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+  });
+  const pts = new THREE.Points(g, mat);
+  pts.name = 'fireflies';
+  world.add(pts);
+  RESORT.fireflies = mat;
+})();
+
+/* 시간대 연동 — 기존 시간 프리셋(낮/노을/밤)을 그대로 따른다 */
+function resortApplyTime(name) {
+  const day = name === 'DAY';
+  const eve = name === 'EVENING';
+  const night = name === 'NIGHT';
+  RESORT.night = night;
+  RESORT.evening = eve;
+  if (RESORT.seaMat) {
+    RESORT.seaMat.color.set(day ? 0x86CBD6 : eve ? 0xE0AF92 : 0x2E5670);
+    RESORT.seaMat.emissive.set(day ? 0x0B2A33 : eve ? 0x3A2418 : 0x0A1D2E);
+    RESORT.seaMat.emissiveIntensity = day ? 0.06 : eve ? 0.16 : 0.32;
+  }
+  if (RESORT.beamMat) {
+    RESORT.beamMat.opacity = night ? 0.2 : eve ? 0.07 : 0;
+    if (RESORT.beamPivot) RESORT.beamPivot.visible = !day;
+  }
+  if (RESORT.fireflies) RESORT.fireflies.opacity = night ? 0.85 : eve ? 0.4 : 0;
+  if (RESORT.lanternMat) RESORT.lanternMat.emissiveIntensity = night ? 1.55 : eve ? 1.05 : 0.32;
+}
+
+/* 매 프레임 — 등대 불빛 회전 · 반딧불 깜빡임 */
+function resortTick(now) {
+  const t = now * 0.001;
+  if (RESORT.beamPivot && RESORT.beamPivot.visible) RESORT.beamPivot.rotation.y = t * 0.5;
+  if (RESORT.fireflies && RESORT.fireflies.opacity > 0) {
+    RESORT.fireflies.opacity = Math.max(0.25, (RESORT.night ? 0.72 : 0.36) + Math.sin(t * 1.6) * 0.16);
+  }
+  if (RESORT.lanternMat) {
+    RESORT.lanternMat.emissiveIntensity = (RESORT.night ? 1.5 : RESORT.evening ? 1.0 : 0.32) + Math.sin(t * 2.1) * (RESORT.night ? 0.16 : 0.05);
+  }
+}
+
 batchEnvironment.build(world);
 /* ------------------------------------------------------------
    4. 건물 — 절차적 인형의 집(Dollhouse)
@@ -2032,14 +2373,31 @@ function buildDynamicWalls(ctx, opt = {}) {
     return g;
   };
   mkWall('back', (B) => {
-    B.add(new THREE.BoxGeometry(W, H0, 0.28), col, { y: B0 + H0 / 2, z: -D / 2 + 0.14 });
-    B.add(new THREE.BoxGeometry(W - 0.34, H0 - 0.08, 0.06), liner, { y: B0 + H0 / 2, z: -D / 2 + 0.31 });
-    B.add(new THREE.BoxGeometry(W + 0.04, 0.26, 0.3), baseBand, { y: B0 + 0.05, z: -D / 2 + 0.14 });
+    const zc = -D / 2 + 0.14, zi = -D / 2 + 0.31;
+    /* 2층 CEO 집무실 파노라마 창 — 뒤쪽 바다와 등대를 향해 벽을 띄운다 */
+    const bx0 = -W / 2 + 0.7, bx1 = W / 2 - 4.6;
+    const by0 = B0 + 2.62, by1 = B0 + 3.92;
+    B.add(new THREE.BoxGeometry(W, by0 - B0, 0.28), col, { y: (B0 + by0) / 2, z: zc });
+    B.add(new THREE.BoxGeometry(W, B0 + H0 - by1, 0.28), col, { y: (by1 + B0 + H0) / 2, z: zc });
+    B.add(new THREE.BoxGeometry(bx0 + W / 2, by1 - by0, 0.28), col, { x: (-W / 2 + bx0) / 2, y: (by0 + by1) / 2, z: zc });
+    B.add(new THREE.BoxGeometry(W / 2 - bx1, by1 - by0, 0.28), col, { x: (bx1 + W / 2) / 2, y: (by0 + by1) / 2, z: zc });
+    B.add(new THREE.BoxGeometry(W - 0.34, by0 - B0 - 0.08, 0.06), liner, { y: (B0 + by0) / 2, z: zi });
+    B.add(new THREE.BoxGeometry(W - 0.34, B0 + H0 - by1 - 0.08, 0.06), liner, { y: (by1 + B0 + H0) / 2, z: zi });
+    B.add(new THREE.BoxGeometry(bx0 + W / 2 - 0.34, by1 - by0, 0.06), liner, { x: (-W / 2 + bx0) / 2, y: (by0 + by1) / 2, z: zi });
+    B.add(new THREE.BoxGeometry(W / 2 - bx1 - 0.17, by1 - by0, 0.06), liner, { x: (bx1 + W / 2) / 2, y: (by0 + by1) / 2, z: zi });
+    B.add(new THREE.BoxGeometry(W + 0.04, 0.26, 0.3), baseBand, { y: B0 + 0.05, z: zc });
+    B.add(new THREE.BoxGeometry(bx1 - bx0, by1 - by0 - 0.05, 0.05), glass, { x: (bx0 + bx1) / 2, y: (by0 + by1) / 2, z: zc - 0.06 });
+    const oakFrame = MAT('WOOD', 0xB99A77, { rough: 0.62 });
+    const nb = Math.max(2, Math.round((bx1 - bx0) / 1.15));
+    for (let i = 0; i <= nb; i++) B.add(new THREE.BoxGeometry(0.07, by1 - by0, 0.11), oakFrame, { x: bx0 + (bx1 - bx0) * i / nb, y: (by0 + by1) / 2, z: zc - 0.06 });
+    B.add(new THREE.BoxGeometry(bx1 - bx0 + 0.06, 0.08, 0.12), oakFrame, { x: (bx0 + bx1) / 2, y: by0 + 0.03, z: zc - 0.06 });
+    B.add(new THREE.BoxGeometry(bx1 - bx0 + 0.06, 0.1, 0.12), oakFrame, { x: (bx0 + bx1) / 2, y: by1 - 0.03, z: zc - 0.06 });
+    /* 1층 뒷창 — 사람 키 높이로 낮춰 앉은 자리에서 정원이 보이게 */
     const n = Math.max(2, Math.round(W / 3.4));
     for (let i = 0; i < n; i++) {
       const x = -W / 2 + (W / (n + 1)) * (i + 1);
-      windowInto(B, x, B0 + H0 * 0.55, -D / 2 - 0.01, 0, 1.35, 1.0, trim, glass, -1);
-      windowInto(B, x, B0 + H0 * 0.55, -D / 2 + 0.35, Math.PI, 1.35, 1.0, trim, glass, 1);
+      windowInto(B, x, B0 + 1.55, -D / 2 - 0.01, 0, 1.35, 1.0, trim, glass, -1);
+      windowInto(B, x, B0 + 1.55, -D / 2 + 0.35, Math.PI, 1.35, 1.0, trim, glass, 1);
     }
   });
   const sideWall = (side) => mkWall(side, (B) => {
@@ -2108,13 +2466,18 @@ function buildDynamicWalls(ctx, opt = {}) {
   addPanel(leftEdge, dL, B0, B0 + H0);
   addPanel(dR, rightEdge, B0, B0 + H0);
   addPanel(dL, dR, B0 + doorH + 0.2, B0 + H0);
-  // 채움벽 창 (오른쪽 패널)
-  const frame = MAT('METAL', 0x706C62, { rough: 0.65 });
+  // 채움벽 창 — 2층까지 이어지는 얇은 오크 멀리언 (통유리)
+  const frame = MAT('WOOD', 0xB99A77, { rough: 0.62 });
   for (const [lo, hi] of [[leftEdge,dL],[dR,rightEdge]]) {
-    const n = Math.max(1, Math.ceil((hi-lo)/1.45));
-    for (let i=0;i<=n;i++) IB.add(new THREE.BoxGeometry(0.065,H0,0.12),frame,{x:lo+(hi-lo)*i/n,y:B0+H0/2,z:zf});
+    const n = Math.max(1, Math.ceil((hi-lo)/1.15));
+    for (let i=0;i<=n;i++) IB.add(new THREE.BoxGeometry(0.07,H0,0.12),frame,{x:lo+(hi-lo)*i/n,y:B0+H0/2,z:zf});
+    IB.add(new THREE.BoxGeometry(hi-lo,0.07,0.12),frame,{x:(lo+hi)/2,y:B0+0.16,z:zf});
+    IB.add(new THREE.BoxGeometry(hi-lo,0.09,0.12),frame,{x:(lo+hi)/2,y:B0+H0-0.12,z:zf});
   }
+  const nd = Math.max(1, Math.round((dR-dL)/1.1));
+  for (let i=0;i<=nd;i++) IB.add(new THREE.BoxGeometry(0.07,H0-doorH-0.2,0.12),frame,{x:dL+(dR-dL)*i/nd,y:B0+(doorH+0.2+H0)/2,z:zf});
   IB.add(new THREE.BoxGeometry(rightEdge-leftEdge,0.09,0.12),frame,{y:B0+2.35,z:zf});
+  IB.add(new THREE.BoxGeometry(rightEdge-leftEdge,0.07,0.12),frame,{y:B0+0.18,z:zf});
   flushBatchTo(IB, infill);
   fac.infill = infill;
 }
@@ -2723,6 +3086,109 @@ function buildHq(def) {
     }
     flushBatchTo(RB,grp); ctx.g.add(grp); ctx.g.userData.facade[key]=grp;
   }
+  /* ── RESORT-V2 ── 통유리 · 지정 업무석 · CEO 집무실 · 바다 전망 ──
+     기존 가구·좌표·앵커는 그대로 두고 마감과 용도 표시만 더한다. */
+  const fac = ctx.g.userData.facade || {};
+  const addToFacade = (group, fn) => {
+    if (!group) return;
+    const FB = new Batch();
+    FB.floors = [B0];
+    fn(FB);
+    flushBatchTo(FB, group);
+  };
+  /* 이름 명패 — 캔버스 1장 = 1 draw call */
+  const plaque = (text, x, y, z, ry = 0) => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const g2 = c.getContext('2d');
+    g2.fillStyle = '#FBF6EC'; g2.fillRect(0, 0, 256, 64);
+    g2.strokeStyle = '#C9B79A'; g2.lineWidth = 3; g2.strokeRect(3, 3, 250, 58);
+    g2.fillStyle = '#4A3B2A';
+    g2.font = '800 26px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    g2.fillText(text, 128, 33);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.155), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = ry;
+    ctx.g.add(mesh);
+    box(0.66, 0.17, 0.02, MAT('WOOD', 0xB99A77), { x: x - Math.sin(ry) * 0.014, y, z: z - Math.cos(ry) * 0.014, ry });
+  };
+
+  /* 1층 — 직원별 지정 업무석 (뭉치 운영지원 · 채티 전략기획) */
+  plaque('뭉치 · 운영지원', -1.55, B0 + 0.92, -2.98);
+  plaque('채티 · 전략기획', 0.05, B0 + 0.92, -2.98);
+  box(0.055, 0.88, 0.9, oak, { x: -0.75, y: B0 + 0.45, z: -3.45 });
+  box(0.055, 0.88, 0.9, oak, { x: -2.33, y: B0 + 0.45, z: -3.45 });
+  [-1.55, 0.05].forEach((x) => {
+    box(0.36, 0.02, 0.13, M(0x3A342C, { rough: 0.5 }), { x, y: B0 + 0.81, z: -3.2 });
+    box(0.05, 0.32, 0.05, MAT('METAL', 0x8E8676), { x: x - 0.52, y: B0 + 0.97, z: -3.72 });
+    ctx.cyl(0.09, 0.13, 0.12, LAMP(), { x: x - 0.52, y: B0 + 1.17, z: -3.66 }, 10);
+    ctx.cyl(0.055, 0.05, 0.11, M(0xE7E1D6, { rough: 0.5 }), { x: x + 0.5, y: B0 + 0.87, z: -3.2 }, 10);
+    ctx.cyl(0.09, 0.075, 0.14, M(0xE5D6C0, { rough: 0.9 }), { x: x + 0.56, y: B0 + 0.9, z: -3.68 }, 10);
+    ctx.sph(0.15, LEAF2(), { x: x + 0.56, y: B0 + 1.04, z: -3.68 }, 9);
+  });
+  plaque('공용 업무 · 핫데스크', 2.45, B0 + 0.92, -2.82);
+
+  /* 1층 — 팬트리(커피·티) */
+  counter(ctx, 4.35, 3.05, 1.5, { d: 0.48, h: 0.94 });
+  box(0.46, 0.36, 0.34, MAT('METAL', 0x6B737A, { rough: 0.35 }), { x: 4.0, y: B0 + 1.16, z: 2.95 });
+  box(0.36, 0.06, 0.24, M(0xB9BEC4, { rough: 0.3, metal: 0.6 }), { x: 4.0, y: B0 + 1.0, z: 2.98 });
+  for (let i = 0; i < 4; i++) ctx.cyl(0.06, 0.05, 0.09, M(0xFFFFFF, { rough: 0.6 }), { x: 3.78 + i * 0.28, y: B0 + 1.03, z: 3.12 }, 10);
+  box(1.5, 0.05, 0.26, OAKM(), { x: 4.35, y: B0 + 1.78, z: 3.24 });
+  for (let i = 0; i < 3; i++) ctx.cyl(0.07, 0.06, 0.16, M([0xD9C7A8, 0xC9B79A, 0xE7DCC6][i], { rough: 0.7 }), { x: 3.9 + i * 0.34, y: B0 + 1.89, z: 3.24 }, 10);
+
+  /* 1층 — 라운지 마감 · 간접조명 */
+  pendant(ctx, 2.9, 1.05, B0 + 2.02);
+  pendant(ctx, -2.55, 1.25, B0 + 2.02);
+  floorLamp(ctx, 4.85, 0.1, 1.55);
+  box(W - 1.1, 0.03, 0.06, LAMP(), { y: B0 + mz - 0.18, z: mzFront - 0.05 });
+  box(0.06, 0.03, 3.1, LAMP(), { x: -W / 2 + 0.42, y: B0 + mz - 0.18, z: -2.4 });
+  box(0.06, 0.03, 3.1, LAMP(), { x: W / 2 - 0.42, y: B0 + mz - 0.18, z: -2.4 });
+  box(0.7, 0.05, 0.05, LAMP(), { x: -2.55, y: B0 + 1.3, z: 1.88 });
+
+  /* 2층 — CEO 전용 집무실 라운지 */
+  B.dy = mz;
+  rug(ctx, -2.75, -1.55, 2.9, 1.7, 0xD9D2BE);
+  chair(ctx, -3.45, -1.5, Math.PI, 0xC8BAA3);
+  tableRound(ctx, -2.5, -1.55, 0.42, 0.4, 0xF3E9D6);
+  floorLamp(ctx, -4.55, -1.12, 1.5);
+  pendant(ctx, -1.8, -2.9, B0 + 1.45);
+  box(0.14, 0.42, 0.05, MAT('WOOD', 0x6E4F38), { x: 1.05, y: B0 + 1.32, z: -D / 2 + 0.45 });
+  box(0.72, 0.5, 0.03, M(0xE9E3D2, { rough: 0.9 }), { x: 1.05, y: B0 + 1.32, z: -D / 2 + 0.47 });
+  box(0.5, 0.03, 0.02, sage, { x: 1.05, y: B0 + 1.42, z: -D / 2 + 0.49 });
+  B.dy = 0;
+
+  /* 2층 뒤 — 바다와 등대를 향한 테라스 (벽과 함께 열리고 닫힌다) */
+  addToFacade(fac.walls && fac.walls.back, (FB) => {
+    const y2 = B0 + mz;
+    const zOut = -D / 2 - 1.45;
+    FB.add(new THREE.BoxGeometry(5.4, 0.16, 2.9), MAT('WOOD', 0xC9A87E), { y: y2 - 0.09, z: zOut + 0.25 });
+    for (let i = 0; i < 9; i++) FB.add(new THREE.BoxGeometry(5.3, 0.014, 0.05), MAT('WOOD', 0x8A6238), { y: y2 + 0.005, z: zOut - 1.05 + i * 0.33 });
+    [-2.45, 0, 2.45].forEach(x => FB.add(new THREE.BoxGeometry(0.14, y2, 0.14), MAT('WOOD', 0x8A6238), { x, y: y2 / 2, z: zOut - 1.2 }));
+    FB.add(new THREE.BoxGeometry(5.4, 0.64, 0.05), GLASS(), { y: y2 + 0.48, z: zOut - 1.34 });
+    FB.add(new THREE.BoxGeometry(0.05, 0.64, 2.9), GLASS(), { x: -2.7, y: y2 + 0.48, z: zOut + 0.25 });
+    FB.add(new THREE.BoxGeometry(0.05, 0.64, 2.9), GLASS(), { x: 2.7, y: y2 + 0.48, z: zOut + 0.25 });
+    FB.add(new THREE.BoxGeometry(5.5, 0.07, 0.1), MAT('WOOD', 0x8A6238), { y: y2 + 0.82, z: zOut - 1.34 });
+    [-1.5, 0.9].forEach((ox) => {
+      FB.add(new THREE.BoxGeometry(0.66, 0.13, 1.6), MAT('FABRIC', 0xF2E6D2), { x: ox, y: y2 + 0.2, z: zOut + 0.4 });
+      FB.add(new THREE.BoxGeometry(0.66, 0.5, 0.12), MAT('FABRIC', 0xE6D7BE), { x: ox, y: y2 + 0.44, z: zOut - 0.36, rx: -0.24 });
+      FB.add(new THREE.BoxGeometry(0.52, 0.09, 0.5), MAT('FABRIC', 0xFFFFFF), { x: ox, y: y2 + 0.29, z: zOut + 0.86 });
+    });
+    FB.add(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 14), MAT('WOOD', 0xC9A87E), { x: -0.3, y: y2 + 0.4, z: zOut + 0.55 });
+    FB.add(new THREE.CylinderGeometry(0.03, 0.03, 0.38, 8), MAT('WOOD', 0x8A6238), { x: -0.3, y: y2 + 0.19, z: zOut + 0.55 });
+    [-2.3, 2.3].forEach(x => FB.add(new THREE.SphereGeometry(0.34, 9, 7), LEAF2(), { x, y: y2 + 0.42, z: zOut + 1.05, sy: 0.8 }));
+    FB.add(new THREE.BoxGeometry(0.06, 0.04, 1.9), LAMP(), { y: y2 - 0.02, z: zOut - 1.2 });
+  });
+
+  /* 정면 — 2층까지 이어지는 얇은 오크 캐노피 */
+  addToFacade(fac.front, (FB) => {
+    FB.add(new THREE.BoxGeometry(3.4, 0.1, 1.2), MAT('WOOD', 0xB99A77), { x: -W / 2 + 2.6, y: B0 + 2.62, z: D / 2 + 0.45, rx: 0.06 });
+    FB.add(new THREE.BoxGeometry(3.1, 0.03, 0.07), LAMP(), { x: -W / 2 + 2.6, y: B0 + 2.53, z: D / 2 + 0.9 });
+    [-1.55, 1.55].forEach(o => FB.add(new THREE.BoxGeometry(0.07, 0.52, 0.07), MAT('WOOD', 0x8A6238), { x: -W / 2 + 2.6 + o, y: B0 + 2.3, z: D / 2 + 0.33 }));
+  });
+
   landscape(ctx, 'hq');
   B.build(ctx.g);
   ctx.g.userData.def = def;
@@ -5457,7 +5923,7 @@ const S0_UP = new THREE.Vector3(0, 1, 0);
 const S0 = {
   version: 'phase1.1-s0',
   build: 'feature/village-phase1-1-s0',
-  view: prefs.view || 'INTERIOR',
+  view: prefs.view || 'EXTERIOR',
   timePreset: prefs.timePreset || 'DAY',
   quality: prefs.quality || 'medium',
   exposure: prefs.exposure != null ? prefs.exposure : 1.0,
@@ -5553,6 +6019,7 @@ function applyTimePreset(name, opts = {}) {
   LAMP().emissiveIntensity = T.lamp;
   if (STAR_MAT) STAR_MAT.opacity = name === 'NIGHT' ? 0.9 : name === 'EVENING' ? 0.18 : 0;
   POOL_MAT.opacity = name === 'NIGHT' ? 0.16 : name === 'EVENING' ? 0.07 : 0;
+  resortApplyTime(name);
   SCREEN().emissiveIntensity = 0.35 + T.window * 0.45;
   SCREEN().needsUpdate = false;
   /* 밤에는 창이 은은하게 밝아진다(실내 조명 대체, 광원 추가 없음) */
@@ -6629,6 +7096,7 @@ function s0Tick(now) {
     updateInteriorLights();
   }
   if (_s0Frame % 4 === 0) updateFacade(camera.position);
+  resortTick(now);
 }
 
 /* ------------------------------------------------------------
@@ -6682,17 +7150,15 @@ selectBuilding('hq', { fly: false, tab: 'brief', keepTab: true });
 selRing.position.set(buildingById.hq.x, GROUND_Y + 0.27, buildingById.hq.z);
 selGlow.position.set(buildingById.hq.x, GROUND_Y + 0.26, buildingById.hq.z);
 
-/* 로딩 해제 후 CEO실로 진입 */
+/* 로딩 해제 — 최초 접속 화면은 마을 전체 전경(리조트 조감)이다.
+   선택 상태(본사 · 브리핑)는 유지하고 카메라만 조감에 머문다. */
 const loading = el('loading');
 setTimeout(() => {
   loading.classList.add('is-out');
   setTimeout(() => { loading.style.display = 'none'; }, 600);
-  const { pos, tgt } = focusPoint(buildingById.hq);
-  camMode = 'BUILDING';
-  S0.view = 'INTERIOR';
-  prefs.view = 'INTERIOR'; savePrefs();
-  updateS0UI();
-  flyTo(pos, tgt, 2.0);
+  camMode = 'WORLD';
+  const { pos, tgt } = overviewPose();
+  flyTo(pos, tgt, 1.8);
 }, 420);
 
 /* 루프 */
