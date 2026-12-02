@@ -60,6 +60,16 @@
       document.open();
       document.write(html);
       document.close();
+      /* document.write 가 문서를 갈아치우므로 차단 배지를 다시 붙인다 */
+      try {
+        var d = document.createElement('div');
+        d.id = 'pg';
+        d.style.cssText = 'position:fixed;right:10px;top:10px;z-index:2147483000;font:800 10px/1 ui-monospace,monospace;' +
+          'color:#2F5D46;background:rgba(233,246,238,.95);border:1px solid #B9DCC9;border-radius:8px;padding:6px 8px;' +
+          'pointer-events:none;opacity:.9';
+        d.textContent = 'PREVIEW · 인증/데이터 차단 (' + blocked + ')';
+        document.body.appendChild(d);
+      } catch (e) { }
     })
     .catch(function (e) {
       msg.innerHTML = '불러오기 실패: ' + e.message + '<br><code>' + SRC + '</code>';
