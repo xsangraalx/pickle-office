@@ -64,6 +64,10 @@ const dataset = {
       id: "d-2", title: "판단 보류 결정", origin: "actual", decided_at: "2026-11-20", decided_by: "owner",
       background: "자료 부족", evidence: [{ kind: "episode", ref: "2026-11-20" }],
       outcome: "unknown", expected_result: null, actual_result: null
+    },
+    {
+      id: "d-3", title: "AI 제안 — 배송사 변경", origin: "ai_proposal",
+      background: "규칙 엔진 제안", outcome: "pending", expected_result: "배송비 10% 절감"
     }
   ]
 };
@@ -94,7 +98,7 @@ test("결정 결과 5종이 모두 P1 4종으로 매핑되고 unknown 은 pendin
   assert.equal(OUTCOME_TO_P1.unknown, P1_OUTCOME.PENDING, "판단 보류는 적중률 분모에 넣지 않는다");
 });
 
-test("기회 — P1 계약 필드로 바뀌고 순위·큐가 P1 규칙으로 만들어진다", () => {
+test("기회 — P1 계약 필드로 바뀌고 순위·큐는 전략 계산을 그대로 쓴다", () => {
   const op1 = bridge.opportunities.items.find(item => item.id === "op-1");
   assert.ok(op1);
   assert.equal(op1.kind, P1_KIND.GROUP_BUY);
@@ -106,6 +110,12 @@ test("기회 — P1 계약 필드로 바뀌고 순위·큐가 P1 규칙으로 �
   assert.ok(Array.isArray(bridge.opportunities.ranked));
   assert.ok(Array.isArray(bridge.opportunities.queue));
   assert.equal(bridge.opportunities.totals.count, 3);
+  /* 순위는 전략이 계산한 순서 그대로 — P1 compareOpportunities 로 재계산하지 않는다. */
+  assert.deepEqual(
+    bridge.opportunities.ranked.map(item => item.id),
+    strategy.opportunities.ranked.map(item => item.id)
+  );
+  assert.equal(bridge.opportunities.ranked[0].rank, 1);
 });
 
 test("기회 — 제휴는 '신규 사업'으로 표시하되 원래 이름을 라벨에 남긴다", () => {
@@ -125,11 +135,13 @@ test("기회 — 값이 없으면 P1 기본값으로 순이익을 만들지 않�
   assert.equal("cost" in input, false, "비용이 없으면 넘기지 않는다");
 });
 
-test("결정 — 회고·적중률은 P1 규칙으로 계산되고 unknown 은 pending 이다", () => {
-  assert.equal(bridge.decisions.items.length, 2);
+test("결정 — 회고·적중률은 P1 규칙으로 계산되고 unknown 은 pending, AI 제안은 화면에서 제외한다", () => {
+  assert.equal(bridge.decisions.items.length, 2, "AI 제안은 결정 화면으로 넘기지 않는다");
+  assert.equal(bridge.decisions.aiProposalCount, 1);
   const d1 = bridge.decisions.items.find(item => item.id === "d-1");
   const d2 = bridge.decisions.items.find(item => item.id === "d-2");
   assert.equal(d1.outcome, P1_OUTCOME.SUCCESS);
+  assert.equal(d1.outcomeLabel, "의도대로");
   assert.equal(d2.outcome, P1_OUTCOME.PENDING);
   assert.equal(bridge.decisions.scores.total, 2);
   assert.equal(bridge.decisions.scores.settled, 1, "판단 보류는 분모에서 빠진다");
@@ -158,7 +170,8 @@ test("자유 — 지표 7종은 옮기되 값이 없으면 null, 원장·투영�
     "salaryReplacement", "targetAchievement", "weeklyCoreHours"
   ].sort());
   assert.equal(bridge.freedom.projection.ok, false);
-  assert.match(String(bridge.freedom.projection.reason), /보류/);
+  assert.ok(String(bridge.freedom.projection.reason).length > 0);
+  assert.deepEqual(bridge.freedom.projection.timeline, [], "0에서 시작하는 그래프를 만들지 않는다");
   assert.ok(bridge.freedom.freedomIndex);
   if (bridge.freedom.metrics.monthlyNetProfit.value === null) {
     assert.equal(bridge.freedom.freedomIndex.state, "NOT_CONNECTED");

@@ -132,7 +132,8 @@ export function toP1DecisionInput(item) {
 
 /**
  * 전략 기회 목록 → P1 기회 계약.
- * P1 `normalizeOpportunities` 가 스키마 검사를 하고, 비교점수·순위는 P1 규칙을 씁니다.
+ * P1 `normalizeOpportunities` 가 스키마 검사를 하고, 순위·큐는 **전략이 계산한 것을 그대로** 옮깁니다
+ * (곰뎅 인계 4-4 — P1 `compareOpportunities` 로 재계산하지 않음: 필터·가중치가 다릅니다).
  * 단, 전략이 `null` 로 둔 순이익·시간당 이익은 P1 기본값으로 채우지 않고 되돌립니다.
  */
 export function toP1Opportunities(items = [], options = {}) {
@@ -158,8 +159,19 @@ export function toP1Opportunities(items = [], options = {}) {
         : METRIC_STATE.PARTIAL
     };
   });
-  const ranked = compareOpportunities(mapped);
-  const queue = opportunityQueue(mapped, { now });
+  const mappedById = new Map(mapped.filter(item => item.id).map(item => [String(item.id), item]));
+  const ranked = (Array.isArray(options.ranked) ? options.ranked : [])
+    .map(entry => {
+      const item = mappedById.get(String(entry?.id));
+      return item ? { ...item, rank: entry.rank ?? null, reasons: entry.reasons ?? null } : null;
+    })
+    .filter(Boolean);
+  const queue = (Array.isArray(options.queue) ? options.queue : [])
+    .map(entry => {
+      const item = mappedById.get(String(entry?.id));
+      return item ? { ...item, urgency: entry.urgency ?? null } : null;
+    })
+    .filter(Boolean);
   const totals = {
     count: mapped.length,
     active: mapped.filter(item => item.status === P1_STATUS.ACTIVE).length,
@@ -168,18 +180,31 @@ export function toP1Opportunities(items = [], options = {}) {
     expectedNetProfit: mapped.reduce((sum, item) => sum + (item.netProfit ?? 0), 0),
     hours: mapped.reduce((sum, item) => sum + (item.estimatedHours ?? 0), 0)
   };
-  return { items: mapped, ranked, queue, totals, errors: normalized.errors, warnings: normalized.warnings };
+  return {
+    items: mapped,
+    ranked: ranked.length ? ranked : compareOpportunities(mapped),
+    queue: Array.isArray(options.queue) ? queue : opportunityQueue(mapped, { now }),
+    totals,
+    errors: normalized.errors,
+    warnings: normalized.warnings
+  };
 }
 
-/** 전략 결정 목록 → P1 결정 계약(회고·적중률은 P1 규칙). */
+/** 전략 결정 목록 → P1 결정 계약(회고·적중률은 P1 규칙).
+ *  P1 화면은 출처를 구분해 그리지 않으므로 **실제 결정만** 전달합니다(곰뎅 인계 4-5).
+ *  AI 제안 건수는 `aiProposalCount` 로 따로 남깁니다.
+ */
 export function toP1Decisions(items = [], options = {}) {
   const now = Number.isFinite(options.now) ? options.now : Date.now();
-  const source = Array.isArray(items) ? items : [];
+  const all = Array.isArray(items) ? items : [];
+  const source = all.filter(item => item?.origin !== "ai_proposal");
   const normalized = normalizeDecisions(source.map(toP1DecisionInput), { now });
   const byId = new Map(source.filter(item => item && item.id).map(item => [String(item.id), item]));
   const mapped = normalized.items.map(item => {
     const src = byId.get(String(item.id));
-    return src ? { ...item, origin: src.origin ?? null } : item;
+    return src
+      ? { ...item, origin: src.origin ?? null, outcomeLabel: src.outcomeLabel ?? null }
+      : item;
   });
   const scores = {
     total: mapped.length,
@@ -202,7 +227,7 @@ export function toP1Decisions(items = [], options = {}) {
       overdueDays: entry.review.overdueDays
     })))
     .sort((a, b) => b.overdueDays - a.overdueDays);
-  return { items: mapped, dueReviews: reviews, scores, errors: normalized.errors, warnings: normalized.warnings };
+  return { items: mapped, dueReviews: reviews, scores, errors: normalized.errors, warnings: normalized.warnings, aiProposalCount: all.length - source.length };
 }
 
 /** 전략 자문(9개 항목) → P1 자문 신호 계약. */
@@ -263,6 +288,25 @@ export function toP1Freedom(strategyFreedom) {
       recurringShare: metrics.recurringShare?.value
     }
     : null;
+  const base = strategyFreedom.scenarios?.base?.projection ?? null;
+  const projection = base && base.ok
+    ? {
+      ok: true,
+      basis: base.basis ?? null,
+      reachedMonth: base.reachedMonth ?? null,
+      assumptions: base.assumptions ?? null,
+      note: base.note ?? null,
+      timeline: (Array.isArray(base.timeline) ? base.timeline : []).map(point => ({
+        month: point.month,
+        value: point.netProfit,
+        reached: point.reached ?? null
+      }))
+    }
+    : {
+      ok: false,
+      reason: base?.reason ?? "월별 사업 손익 원장·시뮬레이터 투영은 보류 중입니다(대표님 결정).",
+      timeline: []
+    };
   return {
     dataIntegration: mapLink(strategyFreedom.dataIntegration),
     dataBasis: strategyFreedom.dataBasis ?? null,
@@ -276,8 +320,8 @@ export function toP1Freedom(strategyFreedom) {
     notice: strategyFreedom.notice ?? null,
     fileMetrics: strategyFreedom.fileMetrics ?? null,
     gaps: strategyFreedom.gaps ?? null,
-    /* 월별 사업 손익 원장·시뮬레이터 지표 7종은 대표님 결정으로 보류 — 투영하지 않습니다. */
-    projection: { ok: false, reason: "월별 사업 손익 원장·시뮬레이터 투영은 보류 중입니다(대표님 결정).", timeline: [] }
+    /* 월별 원장·시뮬레이터 투영은 월 사업 순이익 기준값이 있을 때만 옮깁니다(0 대체 없음). */
+    projection
   };
 }
 
@@ -291,7 +335,11 @@ export function buildP1Bridge(strategyView, options = {}) {
     ? options.now
     : (Number.isFinite(Date.parse(String(strategyView?.generatedAt ?? ""))) ? Date.parse(String(strategyView?.generatedAt)) : Date.now());
   const view = strategyView ?? {};
-  const opportunities = toP1Opportunities(view.opportunities?.items ?? [], { now });
+  const opportunities = toP1Opportunities(view.opportunities?.items ?? [], {
+    now,
+    ranked: view.opportunities?.ranked,
+    queue: view.opportunities?.queue
+  });
   const decisions = toP1Decisions(view.decisions?.items ?? [], { now });
   const advisory = toP1Advisory(view.advisory, view.dataIntegration?.advisory);
   const freedom = toP1Freedom(view.freedom);
@@ -308,6 +356,10 @@ export function buildP1Bridge(strategyView, options = {}) {
     decisions,
     advisory,
     freedom,
+    scoreBasis: {
+      weights: view.opportunities?.scoreBasis?.weights ?? null,
+      note: view.opportunities?.scoreBasis?.note ?? "비교용 점수입니다. 전략 모듈 기준(0.4/0.3/0.2/0.1)이며 수익 예측이 아닙니다."
+    },
     separation: view.separation ?? null,
     notes: [
       "화면 소유자는 P1 입니다. 이 브리지는 데이터 계약만 바꿉니다.",
