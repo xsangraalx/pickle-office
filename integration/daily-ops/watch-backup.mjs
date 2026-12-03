@@ -7,9 +7,17 @@
  * - 실제 토큰 소진이 확인된 경우에만 토큰 소진(token_exhausted) 표시
  * - 중복 호출 및 중복 알림 방지
  * - 뭉치 복귀 시 감시 담당 정상화
+ * - 감시기 생존 근거(heartbeat)가 없으면 정상으로 단정하지 않고 '미확인(unknown)'으로 표시
  */
 
 export const RESPONSE_DELAY_MS = 5 * 60 * 1000;
+
+/** 주담당 감시기 판정 — 실제 heartbeat 근거가 있을 때만 healthy/down 을 냅니다. */
+export const WATCHER_STATE = Object.freeze({
+  HEALTHY: 'healthy',
+  DOWN: 'down',
+  UNKNOWN: 'unknown',
+});
 
 export const WATCH_STATES = Object.freeze({
   NORMAL: 'normal',
@@ -42,17 +50,35 @@ export function evaluateAgentWatch({
   alreadyAlertedIds = [],
 } = {}) {
   const lastHeartbeat = Number(primaryWatcherStatus.lastHeartbeatAt || 0);
-  const watcherHealthy =
-    typeof primaryWatcherStatus.healthy === 'boolean'
-      ? primaryWatcherStatus.healthy && (lastHeartbeat === 0 || nowMs - lastHeartbeat <= RESPONSE_DELAY_MS)
-      : lastHeartbeat > 0 && nowMs - lastHeartbeat <= RESPONSE_DELAY_MS;
+  /**
+   * 감시기 상태는 **실제 heartbeat(>0)** 가 있어야 판정합니다(뭉치 #5 D3).
+   * `healthy:true` 만 넘기고 heartbeat 가 없으면(화면이 고정값을 넣던 경로) '정상'이 아니라 '미확인'입니다.
+   *  - heartbeat 최신 + healthy !== false → healthy
+   *  - healthy === false 또는 heartbeat 만료 → down(백업 인계)
+   *  - 그 외(heartbeat 없음) → unknown(미확인) — 백업 인계도 단정하지 않습니다.
+   */
+  const hasHeartbeat = Number.isFinite(lastHeartbeat) && lastHeartbeat > 0;
+  const heartbeatFresh = hasHeartbeat && nowMs - lastHeartbeat <= RESPONSE_DELAY_MS;
+  const healthyReported = typeof primaryWatcherStatus.healthy === 'boolean'
+    ? primaryWatcherStatus.healthy
+    : null;
+  const watcherState = healthyReported === false || (hasHeartbeat && !heartbeatFresh)
+    ? WATCHER_STATE.DOWN
+    : (heartbeatFresh && healthyReported !== false ? WATCHER_STATE.HEALTHY : WATCHER_STATE.UNKNOWN);
+  const watcherHealthy = watcherState === WATCHER_STATE.HEALTHY
+    ? true
+    : (watcherState === WATCHER_STATE.DOWN ? false : null);
 
-  const backupActive = !watcherHealthy && backupWatcherAvailable;
-  const escalateToPorori = !watcherHealthy && !backupWatcherAvailable;
-  const activeWatcher = watcherHealthy ? 'mungchi' : (backupWatcherAvailable ? 'kkoomi' : 'porori');
-  const mode = watcherHealthy
+  const backupActive = watcherState === WATCHER_STATE.DOWN && backupWatcherAvailable;
+  const escalateToPorori = watcherState === WATCHER_STATE.DOWN && !backupWatcherAvailable;
+  const activeWatcher = watcherState === WATCHER_STATE.HEALTHY
+    ? 'mungchi'
+    : (watcherState === WATCHER_STATE.DOWN ? (backupWatcherAvailable ? 'kkoomi' : 'porori') : null);
+  const mode = watcherState === WATCHER_STATE.HEALTHY
     ? 'primary_normal'
-    : (backupWatcherAvailable ? 'backup_takeover' : 'escalated_to_porori');
+    : (watcherState === WATCHER_STATE.DOWN
+      ? (backupWatcherAvailable ? 'backup_takeover' : 'escalated_to_porori')
+      : 'unknown');
   const alertedSet = new Set(alreadyAlertedIds);
   const delayedMessages = [];
   const tokenExhaustedAgents = [];
@@ -96,8 +122,11 @@ export function evaluateAgentWatch({
     backupWatcher: 'kkoomi',
     secondaryBackupWatcher: 'porori',
     backupChain: ['mungchi', 'kkoomi', 'porori'],
-    activeWatcher,
+    watcherState,
     watcherHealthy,
+    activeWatcher,
+    heartbeatAt: hasHeartbeat ? lastHeartbeat : null,
+    heartbeatAgeMs: hasHeartbeat ? nowMs - lastHeartbeat : null,
     backupActive,
     escalateToPorori,
     mode,

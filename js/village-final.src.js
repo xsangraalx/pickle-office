@@ -606,15 +606,17 @@ export function createRealtimeDirectiveRoom({
     if (!isDirectiveConnected(staffId)) return { ok: false, reason: 'STAFF_NOT_CONNECTED' };
     return send(text, { ...options, targetSpec: { type: 'staff', ids: [staffId] }, source: 'profile', resetTarget: false });
   }
-  /** 응답 감시 — 뭉치 주담당 → 꼬미 1차 → 포로리 2차. 5분+ 미응답은 '지연'으로만 표시한다. */
+  /** 응답 감시 — 뭉치 주담당 → 꼬미 1차 → 포로리 2차. 5분+ 미응답은 '지연'으로만 표시한다.
+   *  감시기 생존 근거(heartbeat)는 실제 값만 씁니다 — 없으면 '미확인'으로 두고 정상 단정을 하지 않습니다(뭉치 #5 D3). */
   function watch(now = clock()) {
     const ledger = {};
     (win.PAV_TOKEN_LEDGER && typeof win.PAV_TOKEN_LEDGER === 'object') ? Object.assign(ledger, win.PAV_TOKEN_LEDGER) : null;
+    const watcherStatus = win.PAV_WATCH_STATUS && typeof win.PAV_WATCH_STATUS === 'object' ? win.PAV_WATCH_STATUS : {};
     const result = evaluateAgentWatch({
       messages: state.messages,
       nowMs: now,
-      primaryWatcherStatus: { healthy: true, lastHeartbeatAt: 0 },
-      backupWatcherAvailable: true,
+      primaryWatcherStatus: watcherStatus,
+      backupWatcherAvailable: typeof win.PAV_BACKUP_WATCHER_AVAILABLE === 'boolean' ? win.PAV_BACKUP_WATCHER_AVAILABLE : true,
       tokenLedger: ledger,
       alreadyAlertedIds: state.watchAlerted
     });
@@ -900,13 +902,23 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     if (!box) return;
     const watch = snap.watch || {};
     const delayed = Number(watch.delayedCount || 0);
-    const mode = watch.activeWatcher === 'mungchi' ? '주담당 뭉치'
-      : watch.activeWatcher === 'kkoomi' ? '1차 백업 꼬미'
-        : (watch.activeWatcher === 'porori' ? '2차 백업 포로리' : '—');
-    const parts = [`응답 감시 ${mode}`, '뭉치 → 꼬미 → 포로리'];
+    const stateKey = watch.watcherState
+      || (watch.watcherHealthy === true ? 'healthy' : (watch.watcherHealthy === false ? 'down' : 'unknown'));
+    const mode = stateKey === 'healthy' ? '주담당 뭉치'
+      : stateKey === 'down' ? (watch.activeWatcher === 'kkoomi' ? '1차 백업 꼬미'
+        : (watch.activeWatcher === 'porori' ? '2차 백업 포로리' : '—'))
+        : '상태 미확인';
+    /* 근거가 없으면 '주담당 뭉치'라고 적지 않습니다 — 확인된 시각도 함께 보여 줍니다. */
+    const head = stateKey === 'unknown' ? '응답 감시 상태 미확인' : `응답 감시 ${mode}`;
+    const parts = [head, '뭉치 → 꼬미 → 포로리'];
     if (delayed > 0) parts.push(`지연 ${delayed}건`);
+    if (stateKey === 'unknown' && Number.isFinite(Number(watch.heartbeatAt))) parts.push('마지막 확인 ' + kstTime(Number(watch.heartbeatAt)));
+    const dotClass = stateKey === 'unknown' ? ' is-unknown' : (delayed ? ' is-alert' : '');
+    const title = stateKey === 'unknown'
+      ? '감시기 생존 신호(heartbeat)가 없어 담당을 확인하지 못했습니다.'
+      : (stateKey === 'healthy' ? '감시기 heartbeat 가 살아 있습니다.' : '주담당 감시기가 멈춰 백업이 맡습니다.');
     box.hidden = false;
-    box.innerHTML = `<span class="vd-watch-dot${delayed ? ' is-alert' : ''}" aria-hidden="true"></span>${parts.map(esc).join(' · ')}`;
+    box.innerHTML = `<span class="vd-watch-dot${dotClass}" title="${esc(title)}" aria-hidden="true"></span>${parts.map(esc).join(' · ')}`;
   }
 
   function messageHtml(message) {

@@ -232,6 +232,30 @@ test('P11-16 실제 토큰 소진이 확인된 직원만 token_exhausted', () =>
   assert.equal(result.delayedMessages[0].state, WATCH_STATES.TOKEN_EXHAUSTED);
 });
 
+test('P11-16b heartbeat 근거가 없으면 정상으로 단정하지 않고 미확인', () => {
+  const now = clock();
+  /* 화면이 넘기던 고정값(healthy:true, lastHeartbeatAt:0) — 실제 생존 신호가 없습니다. */
+  const unknown = evaluateAgentWatch({
+    messages: [], nowMs: now,
+    primaryWatcherStatus: { healthy: true, lastHeartbeatAt: 0 },
+    backupWatcherAvailable: true
+  });
+  assert.equal(unknown.watcherState, 'unknown');
+  assert.equal(unknown.watcherHealthy, null);
+  assert.equal(unknown.activeWatcher, null, '담당을 뭉치로 단정하지 않는다');
+  assert.equal(unknown.mode, 'unknown');
+  assert.equal(unknown.backupActive, false, '근거 없이 백업 인계도 단정하지 않는다');
+  assert.equal(unknown.heartbeatAt, null);
+  /* 상태 자체가 아예 비어 있어도 같습니다. */
+  const empty = evaluateAgentWatch({ messages: [], nowMs: now, primaryWatcherStatus: {} });
+  assert.equal(empty.mode, 'unknown');
+  /* 실제 heartbeat 가 살아 있으면 정상. */
+  const alive = evaluateAgentWatch({ messages: [], nowMs: now, primaryWatcherStatus: { lastHeartbeatAt: now - 60 * 1000 } });
+  assert.equal(alive.watcherState, 'healthy');
+  assert.equal(alive.activeWatcher, 'mungchi');
+  assert.equal(alive.heartbeatAt, now - 60 * 1000);
+});
+
 /* ---------------- 5. 비공개 데이터 · 운영 현황 ---------------- */
 test('P11-17 비공개 만다라트 payload → Life Planner 8영역·64목표', () => {
   const areas = Array.from({ length: 8 }, (_, i) => ({

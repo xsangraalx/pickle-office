@@ -36,6 +36,8 @@
 }
 .vd-watch-dot { width: 6px; height: 6px; border-radius: 50%; background: #8FAE85; flex: none; }
 .vd-watch-dot.is-alert { background: #E0A044; box-shadow: 0 0 0 3px rgba(224, 160, 68, .18); }
+/* 생존 신호(heartbeat)가 없을 때 — 정상(초록)도 지연(주황)도 아닌 미확인. */
+.vd-watch-dot.is-unknown { background: #B9BDB4; box-shadow: 0 0 0 3px rgba(120, 128, 116, .14); }
 .vd-st.st-delayed {
   background: #FFF3E2;
   color: #9A5B12;
