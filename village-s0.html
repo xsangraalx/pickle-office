@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light" />
 <link rel="stylesheet" href="integration/functional-upgrade/panel/panel.css" />
 <link rel="stylesheet" href="integration/investment-center/interior/interior.css" />
-<link rel="stylesheet" href="js/village-final.css" />
+<link rel="stylesheet" href="js/village-final.css?v=20261204a" />
 <!-- VILLAGE-V1.2-P1 — 기존 패널 안쪽 확장 섹션 스타일(새 대시보드 아님) -->
 <link rel="stylesheet" href="modules/p1/p1.css" />
 <link rel="stylesheet" href="js/village-p08.css" />
@@ -395,6 +395,8 @@ a{color:inherit}
 .switch.is-on{background:var(--sage);border-color:var(--sage)}
 .switch.is-on::after{left:18px}
 .set-foot{padding-top:12px;font-size:9.5px;font-weight:600;color:var(--ink4);line-height:1.6}
+.set-acct{border:1px solid var(--line2);background:#FFFDF8;border-radius:12px;padding:9px 10px;margin:0 0 4px}
+.set-acct-h{font-size:9.5px;font-weight:800;letter-spacing:.5px;color:var(--ink4);margin-bottom:3px}
 /* ---------- Life Planner · 2027 만다라트 v3.0 (구조 화면) ---------- */
 .planner{position:absolute;inset:0;z-index:54;display:grid;place-items:center;padding:18px;background:rgba(44,35,24,.26);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .planner-card{width:min(1080px,96vw);max-height:min(92vh,880px);display:flex;flex-direction:column;background:linear-gradient(180deg,#FFFDF9,#FAF4E8);border:1px solid var(--line);border-radius:22px;box-shadow:0 40px 80px -40px rgba(46,32,18,.75);overflow:hidden}
@@ -1043,7 +1045,7 @@ a{color:inherit}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <!-- 실시간 대화 구독(2026-12-03): 같은 버전·같은 프로젝트. 없으면 화면은 REST 제한조회로 동작한다. -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script type="module" src="js/village-access-boot.js"></script>
+<script type="module" src="js/village-access-boot.js?v=20261204a"></script>
 <script type="module">
 /* ============================================================
    PICKLE AI VILLAGE — Phase 1
@@ -7204,6 +7206,138 @@ if (plannerRoot) plannerRoot.addEventListener('click', (e) => { if (e.target ===
 /* 드로어 */
 let drawerOpen = false;
 let drawerKind = null;
+/* ============================================================
+   설정 · 계정 · 소유자 인증 (2026-12-04)
+   - 인증은 부트(js/village-access-boot.js)가 만든 window.VillageAccess ·
+     window.PAV_SIGN_IN · window.PAV_OWNER_RECHECK 를 그대로 씁니다(새 인증 시스템 없음).
+   - 로그인 이메일은 Firebase 세션에서만 읽고 화면·저장소에 남기지 않습니다.
+   ============================================================ */
+function setAcctEsc(value) {
+  return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function setAcctSession() {
+  let signedIn = false, verifiedByScope = false, uid = null, hash = '';
+  try {
+    const va = window.VillageAccess;
+    if (va && typeof va.authState === 'function') {
+      const st = va.authState() || {};
+      signedIn = st.signedIn === true;
+      uid = typeof st.uid === 'string' ? st.uid : null;
+      hash = st.account && st.account.emailHashPrefix ? String(st.account.emailHashPrefix) : '';
+    }
+    if (va && typeof va.status === 'function') {
+      const s = va.status();
+      verifiedByScope = !!(s && s.owner && s.owner.configured);
+    }
+  } catch (e) { /* 상태를 읽지 못하면 '미확인'으로 둡니다 */ }
+  let email = null;
+  try {
+    const f = window.firebase;
+    const auth = f && typeof f.auth === 'function' ? f.auth() : null;
+    const user = auth && auth.currentUser;
+    email = user && typeof user.email === 'string' ? user.email : null;
+  } catch (e) { email = null; }
+  const verdict = window.PAV_OWNER_VERIFY && typeof window.PAV_OWNER_VERIFY === 'object' ? window.PAV_OWNER_VERIFY : null;
+  let verified = verifiedByScope;
+  if (!verified && window.PAV_OWNER_VERIFIED === true) {
+    const vu = verdict && typeof verdict.uid === 'string' ? verdict.uid : null;
+    verified = vu === null || uid === null || vu === uid;
+  }
+  const ruleDeployed = window.PAV_OWNER_RULES_DEPLOYED === true;
+  const notOwner = !verified && signedIn && !!verdict && verdict.result === 'not_owner' && ruleDeployed;
+  let key = 'unknown', label = '미확인', tone = 'unknown', detail = '';
+  if (verified) {
+    key = 'verified'; label = '소유자 인증됨'; tone = 'ok';
+    detail = verdict && verdict.detail === 'rule_allowed'
+      ? '서버 확인(/ownerVerify) 허용 — 대표님 이름으로 전송합니다.'
+      : '소유자 계정으로 확인되었습니다.';
+  } else if (notOwner) {
+    key = 'not_owner'; label = '소유자 아님(읽기 전용)'; tone = 'warn';
+    detail = '허용 계정이지만 소유자 계정이 아닙니다 — 대화는 읽을 수 있고 대표님 이름으로는 보낼 수 없습니다.';
+  } else if (!signedIn) {
+    detail = '로그인 세션이 없습니다 — 승인된 Google 계정으로 로그인하면 확인됩니다.';
+  } else {
+    detail = verdict && verdict.result === 'not_owner'
+      ? '서버가 이 계정을 소유자로 확인하지 않았습니다 — 소유자 계정이 아니거나 /ownerVerify 규칙이 아직 반영되지 않았습니다.'
+      : (verdict && verdict.result === 'unknown'
+        ? '서버 판정을 받지 못했습니다(네트워크·규칙 확인 필요).'
+        : '아직 소유자 확인 전입니다 — 아래 「소유자 인증 다시 확인」을 눌러 주세요.');
+  }
+  const verdictLine = verdict
+    ? '서버 판정: ' + String(verdict.result || '—') + (verdict.detail ? ' (' + String(verdict.detail) + ')' : '')
+    : '서버 판정 기록 없음';
+  return { signedIn: signedIn, email: email, hash: hash, key: key, label: label, tone: tone, detail: detail, verdictLine: verdictLine };
+}
+function setAcctHtml() {
+  const s = setAcctSession();
+  const email = s.email || (s.signedIn ? '이메일을 읽지 못했습니다(세션은 확인됨)' : '로그인 안 됨');
+  const hash = s.hash ? ' · 해시 ' + setAcctEsc(s.hash.slice(0, 8)) + '…' : '';
+  const actions = s.signedIn
+    ? '<button class="vd-set-btn" type="button" data-set-acct="switch">계정 전환</button>'
+      + (s.key !== 'verified' ? '<button class="vd-set-btn" type="button" data-set-acct="recheck">소유자 인증 다시 확인</button>' : '')
+      + '<button class="vd-set-btn is-quiet" type="button" data-set-acct="signout">로그아웃</button>'
+    : '<button class="vd-set-btn" type="button" data-set-acct="switch">Google 로그인</button>';
+  return '<div class="set-acct" id="setAcct">'
+    + '<div class="set-acct-h">계정 · 소유자 인증</div>'
+    + '<div class="vd-set-row"><span>로그인 계정</span><b>' + setAcctEsc(email) + '</b></div>'
+    + '<div class="vd-set-row"><span>허용 계정</span><b>' + (s.signedIn ? '확인됨' : '—') + hash + '</b></div>'
+    + '<div class="vd-set-row"><span>소유자 인증</span><b class="vd-set-owner is-' + s.tone + '">' + setAcctEsc(s.label) + '</b></div>'
+    + '<p class="vd-set-detail">' + setAcctEsc(s.detail) + '<br>' + setAcctEsc(s.verdictLine) + '</p>'
+    + '<div class="vd-set-actions">' + actions + '</div>'
+    + '<p class="vd-set-notice" id="setAcctNotice" hidden></p>'
+    + '</div>';
+}
+function setAcctSay(message, bad) {
+  const box = document.getElementById('setAcctNotice');
+  if (!box) return;
+  box.hidden = false;
+  box.textContent = message;
+  box.style.color = bad ? '#8C3021' : '';
+}
+function refreshSetAcct() {
+  const host = document.getElementById('setAcct');
+  if (host) host.outerHTML = setAcctHtml();
+}
+async function setAcctAction(act) {
+  try {
+    if (act === 'switch') {
+      if (typeof window.PAV_SIGN_IN !== 'function') { setAcctSay('로그인 함수를 찾지 못했습니다 — 새로 고침 후 다시 시도해 주세요.', true); return; }
+      setAcctSay('Google 계정 선택 창을 여는 중입니다…');
+      await window.PAV_SIGN_IN();
+      refreshSetAcct();
+      return;
+    }
+    if (act === 'recheck') {
+      if (typeof window.PAV_OWNER_RECHECK !== 'function') { setAcctSay('소유자 판정 함수를 찾지 못했습니다 — 새로 고침 후 다시 시도해 주세요.', true); return; }
+      setAcctSay('소유자 인증을 다시 확인하는 중입니다…');
+      await window.PAV_OWNER_RECHECK();
+      refreshSetAcct();
+      const now = setAcctSession();
+      setAcctSay(now.key === 'verified'
+        ? '소유자 인증을 확인했습니다 — 대표님 이름으로 보낼 수 있습니다.'
+        : '아직 소유자로 확인되지 않았습니다 — 위 서버 판정과 안내를 확인해 주세요.', now.key !== 'verified');
+      return;
+    }
+    if (act === 'signout') {
+      const va = window.VillageAccess;
+      if (!va || typeof va.signOut !== 'function') { setAcctSay('로그아웃 함수를 찾지 못했습니다.', true); return; }
+      await va.signOut();
+      return;
+    }
+  } catch (e) {
+    setAcctSay(act === 'switch' ? '계정 전환을 시작하지 못했습니다 — 잠시 뒤 다시 시도해 주세요.'
+      : act === 'signout' ? '로그아웃하지 못했습니다 — 잠시 뒤 다시 시도해 주세요.'
+      : '인증 상태를 다시 확인하지 못했습니다 — 새로 고침 후 시도해 주세요.', true);
+  }
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('[data-set-acct]') : null;
+  if (!btn) return;
+  e.preventDefault();
+  setAcctAction(btn.getAttribute('data-set-acct'));
+});
+document.addEventListener('pav:owner-checked', () => refreshSetAcct());
+
 function openDrawer(kind) {
   drawerKind = kind;
   const root = el('drawer');
@@ -7231,20 +7365,21 @@ function openDrawer(kind) {
     : `<div class="block" style="margin-bottom:10px"><div class="bt">승인 대기 <span class="pending">연동 대기</span></div>
         <p>승인 요청 수는 아직 연결되지 않았습니다. 확인할 수 없는 숫자를 만들지 않기 위해 ‘—’로 표시합니다.</p></div>`;
   const settings = `
+    ${setAcctHtml()}
     <div class="set-row"><div class="sl"><b>자동 회전</b><small>마을 전체 보기에서 천천히 회전합니다.</small></div><button class="switch ${prefs.autoRotate ? 'is-on' : ''}" data-pref="autoRotate" type="button" aria-label="자동 회전"></button></div>
     <div class="set-row"><div class="sl"><b>건물 라벨</b><small>3D 위에 건물 이름표를 표시합니다.</small></div><button class="switch ${prefs.labels ? 'is-on' : ''}" data-pref="labels" type="button" aria-label="건물 라벨"></button></div>
     <div class="set-row"><div class="sl"><b>그림자</b><small>끄면 저사양 기기에서 더 부드럽게 동작합니다.</small></div><button class="switch ${prefs.shadows ? 'is-on' : ''}" data-pref="shadows" type="button" aria-label="그림자"></button></div>
     <div class="set-row"><div class="sl"><b>기본 화면으로</b><small>본사 CEO실 + CEO 브리핑으로 돌아갑니다.</small></div><button class="btn" id="resetView" type="button">초기화</button></div>
     <div class="set-row"><div class="sl"><b>기존 대시보드</b><small>index.html의 기존 현황판을 새 창에서 엽니다.</small></div><a class="btn" href="index.html">열기</a></div>
     <div class="set-foot">Pickle AI Village · Phase 1<br>Three.js r161 · 절차적 지오메트리 · 외부 유료 에셋 없음<br>GitHub Pages · xsangraalx/pickle-office/village.html</div>
-    <div class="set-foot" style="border-top:1px solid var(--line2);margin-top:8px">시스템 연동 · ${sysDemo() ? '합성 데모 (?demo=1)' : '공개 모드 · 값 비공개'}<br>공통 계약 v${(sysApi() ? sysApi().contractVersion : '1.0.0')} · 건물 ID 매핑 완료(life → lifehouse) · 직원 4명 연결 / 2명 미연결<br>비공개 데이터 전송 · 인증: 대기</div>`;
+    <div class="set-foot" style="border-top:1px solid var(--line2);margin-top:8px">시스템 연동 · ${sysDemo() ? '합성 데모 (?demo=1)' : '공개 범위 · 비공개 값 미표시'}<br>공통 계약 v${(sysApi() ? sysApi().contractVersion : '1.0.0')} · 건물 ID 매핑 완료(life → lifehouse) · 직원 4명 연결 / 2명 미연결<br>비공개 데이터 전송 · 인증: ${setAcctSession().key === 'verified' ? '소유자 인증됨' : setAcctSession().key === 'not_owner' ? '소유자 아님(읽기 전용)' : '확인 전'}</div>`;
   const approve = `
     ${approvalBlock}
     <div class="note-item"><span class="ni">◻</span><div class="nt"><b>승인 처리는 대표님만 <span class="mini">원칙</span></b><p>결제·게시·삭제 같은 되돌리기 어려운 실행은 대표님 승인 후에만 진행됩니다. 이 페이지는 읽기 전용입니다.</p></div></div>
     <div class="note-item"><span class="ni">→</span><div class="nt"><b>기존 승인 대기함</b><p>현재 승인 항목은 index.html의 ‘01 대표 필수 확인’에서 확인할 수 있습니다.</p></div></div>
     <div style="margin-top:12px"><button class="btn primary" id="goBoard" type="button">기존 현황판 열기</button></div>`;
   root.innerHTML = `
-    <div class="dr-head"><div><h2>${kind === 'settings' ? '설정' : kind === 'approve' ? '승인 요청' : kind === 'deadlines' ? '마감 센터' : kind === 'inbox' ? '통합 수신함' : '통합 알림센터'}</h2><p class="sub">${kind === 'settings' ? '화면 · 성능 · 초기화' : kind === 'deadlines' ? '마감 · 유형 · 담당' : kind === 'inbox' ? '질문 · 승인 · 오류 · 제안' : '알림 · 승인 통합'}</p></div>
+    <div class="dr-head"><div><h2>${kind === 'settings' ? '설정' : kind === 'approve' ? '승인 요청' : kind === 'deadlines' ? '마감 센터' : kind === 'inbox' ? '통합 수신함' : '통합 알림센터'}</h2><p class="sub">${kind === 'settings' ? '계정 · 화면 · 성능' : kind === 'deadlines' ? '마감 · 유형 · 담당' : kind === 'inbox' ? '질문 · 승인 · 오류 · 제안' : '알림 · 승인 통합'}</p></div>
       <button class="dr-close" id="drClose" type="button" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     ${kind !== 'settings' ? `<div class="dr-tabs">
       <button class="drtab ${kind === 'all' || kind === 'notes' ? 'is-on' : ''}" data-dt="all" type="button">전체</button>
@@ -9210,12 +9345,12 @@ window.PICKLE_VILLAGE = {
 
 <!-- VILLAGE-FINAL-INTEGRATION — 접근제어 세션 위에서 공통 업무 패널 · 실시간 지시 · 주식연구소를 연결한다.
      실데이터·RTDB 규칙·배포는 승인 전이므로 값이 없으면 '미연결'로 표시한다. -->
-<script type="module" src="js/village-chat-copy.js"></script>
+<script type="module" src="js/village-chat-copy.js?v=20261204a"></script>
 <script type="module">
   (function bootFinal() {
     const demo = new URLSearchParams(location.search).get('demo') === '1';
     const start = () => {
-      import('./js/village-final.js')
+      import('./js/village-final.js?v=20261204a')
         .then(mod => { try { mod.mountVillageFinal({ demo }); } catch (e) { window.__pavErrors.push('final: ' + (e && e.message ? e.message : e)); } })
         .catch(e => { window.__pavErrors.push('final-load: ' + (e && e.message ? e.message : e)); });
     };
