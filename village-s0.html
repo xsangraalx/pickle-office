@@ -4748,7 +4748,7 @@ function selectBuilding(id, opts = {}) {
   // 라벨
   Object.entries(labelEls).forEach(([k, n]) => n.classList.toggle('is-on', k === id));
   // 링
-  const baseR = Math.max(b.w, b.d) * 0.7;
+  const baseR = Math.max(b.w, b.d) * 0.54;   /* [V1.4] 건물 외곽을 크게 벗어나 광장까지 걸치던 선택 링을 건물 크기에 맞춤 */
   selRing.userData.base = baseR;
   selRing.scale.setScalar(baseR);
   selGlow.scale.setScalar(baseR);
