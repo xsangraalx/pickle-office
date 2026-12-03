@@ -737,7 +737,7 @@ a{color:inherit}
 .hqd-ring .rv{fill:none;stroke:var(--rc,var(--sage));stroke-width:3;stroke-linecap:round;transition:stroke-dasharray .3s ease}
 .hqd-ring i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:8.5px;font-weight:800;color:var(--ink2);letter-spacing:-.2px}
 .hqd-empty{margin:6px 2px 10px;padding:11px;border-radius:11px;border:1px dashed var(--line3);background:rgba(252,248,240,.6);font-size:10px;font-weight:600;color:var(--ink3);line-height:1.55}
-.hqd-status{flex:none;padding:9px 11px 11px;border-top:1px solid var(--line2);background:linear-gradient(180deg,rgba(247,241,230,.6),rgba(255,253,249,.2))}
+.hqd-status{flex:none;margin:8px -2px 4px;padding:9px 2px 2px;border-top:1px solid var(--line2)}
 .hqd-sh{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.4px;color:var(--ink3);margin:0 0 5px}
 .hqd-sh::after{content:"";flex:1;height:1px;background:var(--line2)}
 .hqd-srow{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:10.5px;font-weight:700;color:var(--ink2)}
@@ -1169,8 +1169,10 @@ a{color:inherit}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
-      <div class="hqd-scroll" id="hqdMembers"></div>
-      <div class="hqd-status" id="hqdStatus"></div>
+      <div class="hqd-scroll">
+        <div id="hqdMembers"></div>
+        <div class="hqd-status" id="hqdStatus"></div>
+      </div>
     </aside>
 
     <div id="hqdB" aria-hidden="true"></div>
