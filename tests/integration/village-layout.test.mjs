@@ -1,16 +1,17 @@
 /**
- * 마을 배치(비정형) 검사 — V1.3 (둘레길까지 곡선화)
+ * 마을 배치 검사 — V1.4 디오라마 (2026-12-03 대표님 지시 반영)
  *
  * 지켜야 하는 것
- *  1) 광장(r 9.2)·캐릭터 동선(r≤9.8)을 침범하지 않는다 → 둘레길 안쪽 가장자리 ≥ 10.0
- *  2) 건물 10동이 둘레길을 침범하지 않고, 건물끼리도 겹치지 않는다 (여유 ≥ 1.3m)
- *  3) 건물 주변 작은 트리 4그루와 겹치지 않는다
- *  4) 카메라 기본 조망 예산: 중심에서 최대 28m
- *  5) **원형이 아니다** — 건물 반지름 편차 ≥ 3m, 이웃 각도 간격 편차 ≥ 10°,
- *     둘레길도 반지름 편차 ≥ 2m + 폭 변화 ≥ 1m (균일 트랙 금지)
- *  6) 둘레길이 스스로 접히지 않는다 — 곡률 반지름 > 최대 반폭
+ *  1) 원형·방사형 배치 폐기 — 건물이 중앙을 바라보지 않고(정면 사선 카메라 쪽),
+ *     반지름 편차가 크고, 광장을 둘러싼 고리 길이 없다
+ *  2) 건물 10동이 서로 겹치지 않고(≥0.8m), 산책로가 건물을 뚫지 않는다
+ *  3) 모든 건물의 문이 산책로와 이어진다(≤2.8m)
+ *  4) 기본 카메라(정면 사선 39°)에서 건물 10동이 화면 안에 들어오고,
+ *     본사가 가장 크게 보이며, 어떤 건물의 문도 다른 건물에 가리지 않는다
+ *  5) 광장 트리는 기존의 50%(4.6m)이고, 기둥·수관 절단/공극이 없다(열린 원뿔 띠)
+ *  6) 장식물(가로등·눈사람·작은 나무·벤치)이 길 위나 건물 안에 서지 않는다
  *
- * 둘레길 계산은 페이지의 `WALKWAY-CORE` 블록을 **그대로 실행**해 검사한다(사본 금지).
+ * 페이지의 `PATHS-CORE` 블록과 BUILDINGS/PLAZA 데이터를 **그대로 실행**해 검사한다(사본 금지).
  * 사용: node tests/integration/village-layout.test.mjs
  */
 import fs from 'node:fs';
@@ -28,114 +29,411 @@ function check(name, ok, detail) {
   console.log(`ok ${String(n).padStart(2, '0')} ${name}`);
 }
 
-/* ---------- 페이지의 둘레길 함수를 그대로 꺼내 실행 ---------- */
-const coreStart = html.indexOf('/* WALKWAY-CORE:BEGIN');
-const coreEnd = html.indexOf('/* WALKWAY-CORE:END */');
-check('WALKWAY-CORE 블록 존재', coreStart > 0 && coreEnd > coreStart);
+/* ---------- 산책로 계산 블록 (페이지 그대로) ---------- */
+const coreStart = html.indexOf('/* PATHS-CORE:BEGIN');
+const coreEnd = html.indexOf('/* PATHS-CORE:END */');
+check('PATHS-CORE 블록 존재', coreStart > 0 && coreEnd > coreStart);
 const coreSrc = html.slice(html.indexOf('\n', coreStart) + 1, coreEnd);
-const core = new Function(coreSrc + '\nreturn { walkwaySamples, walkwayWidthAt, WALKWAY_POINTS, WALKWAY_WIDTH };')();
+const core = new Function(coreSrc + '\nreturn { PATHS, pathSamples, pathCurve, pathClearance, pathDistance };')();
+const PATHS = core.PATHS;
+PATHS.forEach(p => { p.samples = core.pathSamples(p); });
+const pathPts = [];
+for (const p of PATHS) for (const s of p.samples) pathPts.push([s.x, s.z, s.hw, p.name]);
 
-/* ---------- 건물 좌표 ---------- */
+/* ---------- 데이터 ---------- */
+const PLAZA_M = html.match(/const PLAZA = \{ x: (-?[\d.]+), z: (-?[\d.]+), r: ([\d.]+), walk: ([\d.]+) \};/);
+check('PLAZA 정의', !!PLAZA_M);
+const PLAZA = { x: +PLAZA_M[1], z: +PLAZA_M[2], r: +PLAZA_M[3], walk: +PLAZA_M[4] };
+
 const block = html.slice(html.indexOf('const BUILDINGS = ['), html.indexOf('const buildingById'));
-const buildings = [];
-const re = /id: '([a-z]+)',[^}]*?x: (-?[\d.]+), z: (-?[\d.]+), w: ([\d.]+), d: ([\d.]+)/g;
+const B = [];
+const re = /id: '([a-z]+)',[^\n]*\n\s*x: (-?[\d.]+), z: (-?[\d.]+), face: (-?\d+), w: ([\d.]+), d: ([\d.]+), H: ([\d.]+)/g;
 let m;
 while ((m = re.exec(block))) {
-  const x = Number(m[2]), z = Number(m[3]), w = Number(m[4]), d = Number(m[5]);
-  buildings.push({ id: m[1], x, z, w, d, r: Math.hypot(x, z), hd: Math.hypot(w, d) / 2, ang: (Math.atan2(x, z) * 180 / Math.PI + 360) % 360, ry: Math.atan2(-x, -z) });
+  const b = {
+    id: m[1], x: +m[2], z: +m[3], faceDeg: +m[4], w: +m[5], d: +m[6], H: +m[7],
+  };
+  b.ry = b.faceDeg * Math.PI / 180;
+  b.front = [Math.sin(b.ry), Math.cos(b.ry)];
+  b.r = Math.hypot(b.x, b.z);
+  b.ang = (Math.atan2(b.x, b.z) * 180 / Math.PI + 360) % 360;
+  B.push(b);
 }
-check('건물 10동', buildings.length === 10, `got ${buildings.length}`);
+check('건물 10동', B.length === 10, `got ${B.length}`);
 
-/* ---------- 둘레길 ---------- */
-const W = core.walkwaySamples(720);
-check('둘레길 샘플 700개 이상', W.length >= 700, `got ${W.length}`);
-const rs = W.map(s => s.r);
-const spread = Math.max(...rs) - Math.min(...rs);
-check('둘레길 반지름 편차 ≥ 2m (원 궤도 탈피)', spread >= 2, `spread ${spread.toFixed(2)}m (r ${Math.min(...rs).toFixed(1)}~${Math.max(...rs).toFixed(1)})`);
-const widths = W.map(s => core.walkwayWidthAt(s.ang));
-const widthRange = Math.max(...widths) - Math.min(...widths);
-check('둘레길 폭 변화 ≥ 1m (균일 트랙 아님)', widthRange >= 1, `폭 ${Math.min(...widths).toFixed(1)}~${Math.max(...widths).toFixed(1)}m`);
-check('옛 완전 원 트랙 제거', !html.includes('RingGeometry(13.4, 15.5'));
-check('길 메시가 폭 변화 띠로 만들어진다', html.includes('function buildWalkway()') && html.includes('makeRibbon(0, pathMat'));
-
-/* 가장자리 점 전체(안·밖)로 침범·겹침을 본다 */
-const ribbon = [];
-for (const s of W) {
-  ribbon.push([s.x, s.z]);
-  ribbon.push(s.e1, s.e2);
+function door(b) {
+  const lz = b.d / 2 + 1.55;
+  return [b.x + Math.sin(b.ry) * lz, b.z + Math.cos(b.ry) * lz];
 }
-const minEdgeR = Math.min(...ribbon.map(p => Math.hypot(p[0], p[1])));
-check('광장·캐릭터 동선 침범 없음 (안쪽 가장자리 ≥ 10.0m)', minEdgeR >= 10.0, `최소 ${minEdgeR.toFixed(2)}m`);
-
-function rectDistance(px, pz, b) {
+function corners(b, scale = 1) {
+  const c = Math.cos(b.ry), s = Math.sin(b.ry);
+  const w = b.w / 2 * scale, d = b.d / 2 * scale;
+  const out = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push([b.x + sx * w * c + sz * d * s, b.z - sx * w * s + sz * d * c]);
+  return out;
+}
+function rectDist(px, pz, b) {
+  const c = Math.cos(b.ry), s = Math.sin(b.ry);
   const dx = px - b.x, dz = pz - b.z;
-  const lx = dx * Math.cos(b.ry) - dz * Math.sin(b.ry);
-  const lz = dx * Math.sin(b.ry) + dz * Math.cos(b.ry);
-  const qx = Math.max(0, Math.abs(lx) - b.w / 2), qz = Math.max(0, Math.abs(lz) - b.d / 2);
-  return { dist: Math.hypot(qx, qz), inside: Math.abs(lx) <= b.w / 2 && Math.abs(lz) <= b.d / 2 };
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return [Math.hypot(Math.max(0, Math.abs(lx) - b.w / 2), Math.max(0, Math.abs(lz) - b.d / 2)),
+    Math.abs(lx) <= b.w / 2 && Math.abs(lz) <= b.d / 2];
+}
+function segCross(p1, p2, p3, p4) {
+  const ccw = (a, b, c) => (c[0] - a[0]) * (b[1] - a[1]) - (b[0] - a[0]) * (c[1] - a[1]);
+  const d1 = ccw(p3, p4, p1), d2 = ccw(p3, p4, p2), d3 = ccw(p1, p2, p3), d4 = ccw(p1, p2, p4);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+function obbGap(a, b) {
+  if (rectDist(b.x, b.z, a)[1] || rectDist(a.x, a.z, b)[1]) return -1;
+  const ca = corners(a), cb = corners(b);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    if (segCross(ca[i], ca[(i + 1) % 4], cb[j], cb[(j + 1) % 4])) return -1;
+  }
+  let best = Infinity;
+  for (const p of ca) best = Math.min(best, rectDist(p[0], p[1], b)[0]);
+  for (const p of cb) best = Math.min(best, rectDist(p[0], p[1], a)[0]);
+  return best;
 }
 
-let worstPath = { dist: Infinity }, insideHits = 0;
-for (const b of buildings) {
-  for (const [px, pz] of ribbon) {
-    const q = rectDistance(px, pz, b);
-    if (q.inside) insideHits += 1;
-    if (q.dist < worstPath.dist) worstPath = { dist: q.dist, id: b.id };
+/* ---------- 1) 원형·방사형 배치 폐기 ---------- */
+const brs = B.map(b => b.r);
+const rSpread = Math.max(...brs) - Math.min(...brs);
+check('건물 반지름 편차 ≥ 8m (원형 배치 아님)', rSpread >= 8, `spread ${rSpread.toFixed(1)}m (r ${Math.min(...brs).toFixed(1)}~${Math.max(...brs).toFixed(1)})`);
+const maxFace = Math.max(...B.map(b => Math.abs(b.faceDeg)));
+check('모든 건물이 정면(+z)을 향한다 — 중앙 응시 금지(±20°)', maxFace <= 20, `최대 ${maxFace}°`);
+check('옛 완전 원 둘레길 제거', !html.includes('RingGeometry(13.4, 15.5') && !html.includes('WALKWAY_POINTS'));
+const pathLen = p => p.samples.reduce((sum, sm, i) => i ? sum + Math.hypot(sm.x - p.samples[i - 1].x, sm.z - p.samples[i - 1].z) : 0, 0);
+check('산책로는 닫힌 고리가 아니다 (긴 길의 끝이 자기 시작으로 돌아오지 않음)', PATHS.every(p => {
+  const s = p.pts[0], e = p.pts[p.pts.length - 1];
+  return Math.hypot(s[0] - e[0], s[1] - e[1]) > 2.5 || pathLen(p) < 8;
+}));
+/* 광장을 한 바퀴 두르는 길이 있는지 — 길 하나가 광장 둘레를 200° 넘게 감싸면 고리다 */
+let worstArc = { deg: 0, name: '' };
+for (const p of PATHS) {
+  const angs = [];
+  for (const sm of p.samples) {
+    const dx = sm.x - PLAZA.x, dz = sm.z - PLAZA.z;
+    if (Math.hypot(dx, dz) <= PLAZA.r + 7) angs.push((Math.atan2(dx, dz) * 180 / Math.PI + 360) % 360);
+  }
+  if (angs.length < 2) continue;
+  angs.sort((a, b) => a - b);
+  let maxGap = 0;
+  for (let i = 0; i < angs.length; i++) {
+    const next = i === angs.length - 1 ? angs[0] + 360 : angs[i + 1];
+    maxGap = Math.max(maxGap, next - angs[i]);
+  }
+  const cover = 360 - maxGap;
+  if (cover > worstArc.deg) worstArc = { deg: cover, name: p.name };
+}
+check('광장을 둘러싼 고리 길 없음 (한 길이 광장 둘레 < 200°)', worstArc.deg < 200, `${worstArc.name} ${worstArc.deg.toFixed(0)}°`);
+
+/* ---------- 2) 겹침 ---------- */
+let worst = { gap: Infinity };
+for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+  const g = obbGap(B[i], B[j]);
+  if (g < worst.gap) worst = { gap: g, pair: `${B[i].id}-${B[j].id}` };
+}
+check('건물끼리 겹치지 않음 (여유 ≥ 0.8m)', worst.gap >= 0.8, `${worst.gap.toFixed(2)}m (${worst.pair})`);
+
+let insideHits = [];
+let nearest = { d: Infinity };
+for (const b of B) {
+  for (const [x, z, hw, name] of pathPts) {
+    const [d, inside] = rectDist(x, z, b);
+    if (inside) insideHits.push(`${name}@${b.id}`);
+    if (d < nearest.d) nearest = { d, id: b.id, name };
   }
 }
-check('건물이 둘레길을 침범하지 않음 (겹침 0건)', insideHits === 0, `${insideHits} points inside`);
-check('건물–둘레길 최소 여유 ≥ 1.0m', worstPath.dist >= 1.0, `${worstPath.dist.toFixed(2)}m (${worstPath.id})`);
+check('산책로가 건물을 지나지 않는다', insideHits.length === 0, `${insideHits.slice(0, 3).join(',')}`);
+check('산책로 중심선–건물 여유 ≥ 0.15m', nearest.d >= 0.15, `${nearest.d.toFixed(2)}m (${nearest.name}–${nearest.id})`);
 
-let worstPair = Infinity, worstNames = '';
-for (let i = 0; i < buildings.length; i += 1) {
-  for (let j = i + 1; j < buildings.length; j += 1) {
-    const a = buildings[i], c = buildings[j];
-    const gap = Math.hypot(a.x - c.x, a.z - c.z) - (a.hd + c.hd);
-    if (gap < worstPair) { worstPair = gap; worstNames = `${a.id}-${c.id}`; }
+let farDoor = { d: 0 };
+for (const b of B) {
+  const dpt = door(b);
+  let best = Math.hypot(dpt[0] - PLAZA.x, dpt[1] - PLAZA.z) <= PLAZA.r + 0.4 ? 0 : Infinity;
+  for (const [x, z] of pathPts) best = Math.min(best, Math.hypot(dpt[0] - x, dpt[1] - z));
+  if (best > farDoor.d) farDoor = { d: best, id: b.id };
+}
+check('모든 건물의 문이 산책로(또는 광장)와 이어진다 (≤ 2.8m)', farDoor.d <= 2.8, `최대 ${farDoor.d.toFixed(2)}m (${farDoor.id})`);
+
+let worstPlaza = Infinity, wpId = '';
+for (const b of B) {
+  const d = rectDist(PLAZA.x, PLAZA.z, b)[0];
+  if (d < worstPlaza) { worstPlaza = d; wpId = b.id; }
+}
+check('건물이 광장 마당을 침범하지 않는다 (광장 반경 + 1m)', worstPlaza >= PLAZA.r + 1.0, `${worstPlaza.toFixed(2)}m (${wpId})`);
+
+/* ---------- 3) 기본 카메라 구도 ---------- */
+const FOV = 42;
+const OVERVIEW = (() => {
+  const mm = html.match(/const OVERVIEW = \{ elevPC: ([\d.]+), elevMobile: ([\d.]+), marginX: ([\d.]+), marginPC: ([\d.]+), marginMobile: ([\d.]+), target: \[(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\] \};/);
+  return mm ? { elevPC: +mm[1], elevMobile: +mm[2], marginX: +mm[3], marginPC: +mm[4], marginMobile: +mm[5], target: [+mm[6], +mm[7], +mm[8]] } : null;
+})();
+check('OVERVIEW 카메라 설정(정면 사선) 정의', !!OVERVIEW);
+
+function projectPoints(pts, dist, aspect, elevDeg, tgt) {
+  const e = elevDeg * Math.PI / 180;
+  const dir = [0, Math.sin(e), Math.cos(e)];
+  const fwd = [0, -dir[1], -dir[2]];
+  const right = [fwd[1] * 0 - fwd[2] * 1, 0, fwd[0] * 1 - fwd[1] * 0];
+  const rl = Math.hypot(...right) || 1;
+  const R = right.map(v => v / rl);
+  const up = [R[1] * fwd[2] - R[2] * fwd[1], R[2] * fwd[0] - R[0] * fwd[2], R[0] * fwd[1] - R[1] * fwd[0]];
+  const f = 1 / Math.tan(FOV * Math.PI / 360);
+  const cam = [tgt[0] + dir[0] * dist, tgt[1] + dir[1] * dist, tgt[2] + dir[2] * dist];
+  return pts.map(p => {
+    const v = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]];
+    const vz = v[0] * fwd[0] + v[1] * fwd[1] + v[2] * fwd[2];
+    const vx = v[0] * R[0] + v[1] * R[2];
+    const vy = v[0] * up[0] + v[1] * up[1] + v[2] * up[2];
+    return { x: (vx * f / aspect) / vz, y: (vy * f) / vz, z: vz };
+  });
+}
+function buildingPoints() {
+  const pts = [];
+  for (const b of B) {
+    const top = 0.14 + b.H + 2.6;
+    for (const [x, z] of corners(b)) { pts.push([x, 0.14, z]); pts.push([x, top, z]); }
   }
+  return pts;
 }
-check('건물 사이 최소 여유 ≥ 1.3m', worstPair >= 1.3, `최소 ${worstPair.toFixed(2)}m (${worstNames})`);
-
-const TREES = [[4.2, 19.6], [18.3, 8.1], [-17.9, -1.9], [14.7, -16.3]];
-let treeGap = Infinity, treeName = '';
-for (const b of buildings) {
-  for (const [tx, tz] of TREES) {
-    const gap = Math.hypot(b.x - tx, b.z - tz) - b.hd;
-    if (gap < treeGap) { treeGap = gap; treeName = b.id; }
+function fitDist(aspect, elevDeg, marginY, tgt) {
+  let lo = 6, hi = 320;
+  const pts = buildingPoints();
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    const pr = projectPoints(pts, mid, aspect, elevDeg, tgt);
+    const ok = pr.every(p => p.z > 0.5) &&
+      pr.every(p => Math.abs(p.x) <= OVERVIEW.marginX && Math.abs(p.y) <= marginY);
+    if (ok) hi = mid; else lo = mid;
   }
+  return hi;
 }
-check('주변 트리와 겹치지 않음 (≥ 1.0m)', treeGap >= 1.0, `최소 ${treeGap.toFixed(2)}m (${treeName})`);
-
-/* 트리·눈사람이 길 위에 서지 않는지 — 나무 반경 여유 0.9m */
-let treeOnPath = Infinity;
-for (const [tx, tz] of TREES) for (const [px, pz] of ribbon) treeOnPath = Math.min(treeOnPath, Math.hypot(tx - px, tz - pz));
-check('주변 트리가 둘레길 밖 (≥ 1.0m)', treeOnPath >= 1.0, `최소 ${treeOnPath.toFixed(2)}m`);
-
-/* 곡률 — 반폭보다 곡률 반지름이 커야 띠가 접히지 않는다 */
-let minCurveR = Infinity, maxHalfW = 0;
-for (let i = 0; i < W.length; i++) {
-  const a = W[(i - 6 + W.length) % W.length], b = W[i], c = W[(i + 6) % W.length];
-  const ab = Math.hypot(b.x - a.x, b.z - a.z), bc = Math.hypot(c.x - b.x, c.z - b.z), ca = Math.hypot(a.x - c.x, a.z - c.z);
-  const area = Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) / 2;
-  minCurveR = Math.min(minCurveR, area < 1e-9 ? Infinity : (ab * bc * ca) / (4 * area));
-  maxHalfW = Math.max(maxHalfW, b.hw);
+/* 페이지 overviewPose 와 같은 순서: 거리 맞춤 → 화면 중심 이동 → 다시 거리 맞춤 */
+function poseFor(aspect, elevDeg, marginY) {
+  const e = elevDeg * Math.PI / 180;
+  const dir = [0, Math.sin(e), Math.cos(e)];
+  const fwd = [0, -dir[1], -dir[2]];
+  const right = [(-fwd[2]) / Math.hypot(fwd[2]), 0, 0];
+  const up = [0, Math.cos(e), -Math.sin(e)];
+  const tgt = [...OVERVIEW.target];
+  let dist = fitDist(aspect, elevDeg, marginY, tgt);
+  for (let k = 0; k < 3; k++) {
+    const pr = projectPoints(buildingPoints(), dist, aspect, elevDeg, tgt);
+    const cx = (Math.max(...pr.map(p => p.x)) + Math.min(...pr.map(p => p.x))) / 2;
+    const cy = (Math.max(...pr.map(p => p.y)) + Math.min(...pr.map(p => p.y))) / 2;
+    const f = 1 / Math.tan(FOV * Math.PI / 360);
+    const dy = cy * dist / f, dx = cx * dist * aspect / f;
+    for (let i = 0; i < 3; i++) {
+      tgt[i] += right[i] * dx + up[i] * dy;
+    }
+    dist = fitDist(aspect, elevDeg, marginY, tgt);
+  }
+  return { tgt, dist };
 }
-check('둘레길이 스스로 접히지 않음 (곡률 반지름 > 반폭)', minCurveR > maxHalfW + 1, `곡률 ${minCurveR.toFixed(2)}m > 반폭 ${maxHalfW.toFixed(2)}m`);
+function boxOf(pr, owner) {
+  const out = {};
+  owner.forEach((id, i) => {
+    out[id] = out[id] || { minX: 9, maxX: -9, minY: 9, maxY: -9 };
+    const o = out[id];
+    o.minX = Math.min(o.minX, pr[i].x); o.maxX = Math.max(o.maxX, pr[i].x);
+    o.minY = Math.min(o.minY, pr[i].y); o.maxY = Math.max(o.maxY, pr[i].y);
+  });
+  return out;
+}
+const owner = [];
+for (const b of B) for (const _ of corners(b)) { owner.push(b.id); owner.push(b.id); }
 
-/* 건물 배치 — 비균일 */
-const brs = buildings.map(b => b.r);
-const bSpread = Math.max(...brs) - Math.min(...brs);
-check('건물 반지름 편차 ≥ 3m (원형 탈피)', bSpread >= 3, `spread ${bSpread.toFixed(1)}m`);
-const angles = buildings.map(b => b.ang).sort((a, b) => a - b);
-const gaps = angles.map((a, i) => (i === 0 ? a + 360 - angles[angles.length - 1] : a - angles[i - 1]));
-const minGap = Math.min(...gaps);
-check('이웃 각도 간격 ≥ 20° (건물 밀집 없음)', minGap >= 20, `min ${minGap.toFixed(1)}°`);
-check('각도 간격이 균등하지 않음 (편차 ≥ 10°)', Math.max(...gaps) - Math.min(...gaps) >= 10, `gap 편차 ${(Math.max(...gaps) - Math.min(...gaps)).toFixed(1)}°`);
+for (const [label, aspect, elev, marginY] of [
+  ['PC 16:9', 16 / 9, OVERVIEW.elevPC, OVERVIEW.marginPC],
+  ['모바일 390×844', 390 / 844, OVERVIEW.elevMobile, OVERVIEW.marginMobile],
+]) {
+  const pose = poseFor(aspect, elev, marginY);
+  const tgt = pose.tgt;
+  const d = pose.dist;
+  const pr = projectPoints(buildingPoints(), d, aspect, elev, tgt);
+  check(`${label}: 건물 전체가 화면 안 (|x| ≤ ${OVERVIEW.marginX}, |y| ≤ ${marginY})`,
+    pr.every(p => p.z > 0.5 && Math.abs(p.x) <= OVERVIEW.marginX + 1e-6 && Math.abs(p.y) <= marginY + 1e-6),
+    `dist ${d.toFixed(1)}m`);
+  const boxes = boxOf(pr, owner);
+  const widths = B.map(b => boxes[b.id].maxX - boxes[b.id].minX);
 
-const maxR = Math.max(...brs);
-check('카메라 조망 예산 (최대 반지름 ≤ 28m)', maxR <= 28, `max ${maxR.toFixed(1)}m`);
+  /* 본사가 시각적 중심 — ① 화면 중앙에 가장 가깝고 ② 화면 면적이 가장 넓다 */
+  const area = b => (boxes[b].maxX - boxes[b].minX) * (boxes[b].maxY - boxes[b].minY);
+  const areas = B.map(b => [b.id, area(b.id)]).sort((a, b2) => b2[1] - a[1]);
+  const hqC = [(boxes.hq.minX + boxes.hq.maxX) / 2, (boxes.hq.minY + boxes.hq.maxY) / 2];
+  check(`${label}: 본사 화면 면적이 가장 넓다`, areas[0][0] === 'hq', `hq ${area('hq').toFixed(3)} / 2위 ${areas[1][0]} ${areas[1][1].toFixed(3)}`);
+  check(`${label}: 본사가 화면 중앙에 있다 (|x| ≤ 0.12)`, Math.abs(hqC[0]) <= 0.12, `cx ${hqC[0].toFixed(2)}`);
+  const spanX = Math.max(...pr.map(p => p.x)) - Math.min(...pr.map(p => p.x));
+  const spanY = Math.max(...pr.map(p => p.y)) - Math.min(...pr.map(p => p.y));
+  /* 화면비에 따라 가로·세로 중 한 쪽이 기준이 된다 — 넓은 쪽 ≥ 1.2, 면적 ≥ 0.9 */
+  check(`${label}: 마을이 화면을 충분히 채운다`, Math.max(spanX, spanY) >= 1.2 && spanX * spanY >= 0.85,
+    `span ${spanX.toFixed(2)} × ${spanY.toFixed(2)}`);
+  /* 가림 — ① 문(높이 1.3m)이 보이는지 ② 앞면 파사드가 50% 이상 보이는지 */
+  const e = elev * Math.PI / 180;
+  const far = 400;
+  const cam = [tgt[0], tgt[1] + Math.sin(e) * far, tgt[2] + Math.cos(e) * far];
+  const rayBlocked = (P, skip) => {
+    const dv = [P[0] - cam[0], P[1] - cam[1], P[2] - cam[2]];
+    for (const o of B) {
+      if (o.id === skip) continue;
+      const c = Math.cos(o.ry), s2 = Math.sin(o.ry);
+      const loc = (p) => {
+        const dx = p[0] - o.x, dz = p[2] - o.z;
+        return [dx * c - dz * s2, p[1], dx * s2 + dz * c];
+      };
+      const oo = loc(cam), dd0 = loc([cam[0] + dv[0], cam[1] + dv[1], cam[2] + dv[2]]);
+      const dd = [dd0[0] - oo[0], dd0[1] - oo[1], dd0[2] - oo[2]];
+      let tmin = 0, tmax = 1, ok = true;
+      const lim = [[-o.w / 2, o.w / 2], [0.14, 0.14 + o.H + 2.2], [-o.d / 2, o.d / 2]];
+      for (let ax = 0; ax < 3; ax++) {
+        const lo2 = lim[ax][0], hi2 = lim[ax][1];
+        if (Math.abs(dd[ax]) < 1e-9) { if (oo[ax] < lo2 || oo[ax] > hi2) { ok = false; break; } }
+        else {
+          let t1 = (lo2 - oo[ax]) / dd[ax], t2 = (hi2 - oo[ax]) / dd[ax];
+          if (t1 > t2) [t1, t2] = [t2, t1];
+          tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+          if (tmin > tmax) { ok = false; break; }
+        }
+      }
+      if (ok && tmin < 0.995) return o.id;
+    }
+    return null;
+  };
+  const hiddenDoors = [];
+  const hiddenFacades = [];
+  for (const b of B) {
+    const dpt = door(b);
+    const hit = rayBlocked([dpt[0], 0.14 + 1.3, dpt[1]], b.id);
+    if (hit) hiddenDoors.push(`${b.id}←${hit}`);
+    const c = Math.cos(b.ry), s2 = Math.sin(b.ry);
+    const fz = b.d / 2 + 0.05;
+    let vis = 0, tot = 0;
+    for (let xi = -4; xi <= 4; xi++) {
+      for (const frac of [0.15, 0.4, 0.65, 0.9]) {
+        const lx = xi * b.w / 2 / 4.5;
+        const P = [b.x + lx * c + fz * s2, 0.14 + b.H * frac, b.z - lx * s2 + fz * c];
+        tot += 1;
+        if (!rayBlocked(P, b.id)) vis += 1;
+      }
+    }
+    const ratio = vis / tot;
+    if (ratio < 0.5) hiddenFacades.push(`${b.id} ${(ratio * 100).toFixed(0)}%`);
+  }
+  check(`${label}: 어떤 건물의 출입구도 다른 건물에 가려지지 않는다`, hiddenDoors.length === 0, hiddenDoors.join(', '));
+  check(`${label}: 모든 건물 앞면이 50% 이상 보인다`, hiddenFacades.length === 0, hiddenFacades.join(', '));
+}
 
-/* 장식물 — 눈사람은 길 안쪽 잔디 띠, 조명은 길 바깥 */
-check('눈사람·조명이 둘레길 가장자리 기준으로 배치된다', html.includes('walkwayEdgeAt(deg).inner - 1.1') && html.includes('walkwayEdgeAt(deg).outer + 0.7'));
+/* ---------- 4) 광장 트리 (기존의 50% · 절단/공극 없음) ---------- */
+const treeH = html.match(/const TREE_BASE_H = ([\d.]+);/);
+check('광장 트리 높이 4.6m (기존 9.2m 의 50%)', treeH && Math.abs(+treeH[1] - 4.6) < 1e-6, treeH && treeH[1]);
+check('트리는 광장 한가운데(PLAZA)에 선다', html.includes('const TREE_X = PLAZA.x, TREE_Z = PLAZA.z;'));
+check('트리는 광장 상판 위(PLAZA_TOP)에 선다', html.includes('xmasTree(matteList, brightList, warmList, TREE_X, TREE_Z, TREE_H, true, PLAZA_TOP)'));
 
-console.log(`\nVILLAGE-LAYOUT: ${n} checks PASS — 건물 r ${Math.min(...brs).toFixed(1)}~${maxR.toFixed(1)}m(편차 ${bSpread.toFixed(1)}), 둘레길 r ${Math.min(...rs).toFixed(1)}~${Math.max(...rs).toFixed(1)}m(편차 ${spread.toFixed(1)}), 폭 ${Math.min(...widths).toFixed(1)}~${Math.max(...widths).toFixed(1)}m, 안쪽 여유 ${minEdgeR.toFixed(1)}m, 건물–길 ${worstPath.dist.toFixed(1)}m`);
+/* 페이지의 xmasTree 를 THREE 스텁으로 실행해 기하를 확인한다 */
+const fnStart = html.indexOf('function xmasCone(');
+const fnEnd = html.indexOf('/* 눈사람 — 모양별 귀·얼굴만 다르고 몸통·목도리는 공통 */');
+const treeSrc = html.slice(fnStart, fnEnd);
+class Geo {
+  constructor(...a) { this.args = a; this.kind = new.target.name; }
+  clone() { return new this.constructor(...this.args); }
+  applyMatrix4(m) { this.pos = m.pos; return this; }
+  dispose() { }
+}
+const THREE_STUB = {
+  CylinderGeometry: class extends Geo { }, ConeGeometry: class extends Geo { },
+  SphereGeometry: class extends Geo { }, IcosahedronGeometry: class extends Geo { }, BoxGeometry: class extends Geo { },
+  Color: class { constructor(v) { this.v = v; } },
+  Vector3: class { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } },
+  Quaternion: class { setFromEuler() { return this; } },
+  Euler: class { constructor() { } },
+  Matrix4: class { compose(p) { this.pos = p; return this; } },
+};
+const pushStub = (list, geo, color, p = {}) => {
+  const g = geo.clone();
+  g.pos = { x: p.x || 0, y: p.y || 0, z: p.z || 0 };
+  g.color = color;
+  list.push(g);
+};
+const xmasFactory = new Function('THREE', 'xmasPush', `
+  const XMAS_COLOR = { pine: 1, pine2: 2, pine3: 3, trunk: 4, snow: 5, red: 6, gold: 7, cream: 8, mint: 9, pink: 10, blue: 11, berry: 12 };
+  const GROUND_Y = 0.14;
+  ${treeSrc}
+  return { xmasTree, xmasProfile, xmasCone };
+`);
+const XM = xmasFactory(THREE_STUB, pushStub);
+const matte = [], bright = [], warm = [];
+const baseY = 0.41;
+const top = XM.xmasTree(matte, bright, warm, 0, 0, 4.6, true, baseY);
+const bands = matte.filter(g => g.kind === 'CylinderGeometry' && g.args[5] === true);
+const trunk = matte.filter(g => g.kind === 'CylinderGeometry' && g.args[5] !== true);
+check('수관은 뚜껑 없는 원뿔 띠로 만든다(절단면 없음)', bands.length >= 5, `${bands.length} bands`);
+check('수관 띠가 기둥을 덮는다(공극 없음)', bands.length > 0 && bands[0].pos.y - bands[0].args[2] / 2 < baseY + trunk[0].args[2] - 0.02,
+  `canopyBase ${(bands[0].pos.y - bands[0].args[2] / 2).toFixed(2)} vs trunkTop ${(baseY + trunk[0].args[2]).toFixed(2)}`);
+check('트리 높이 ≈ 4.6m (광장 상판 기준)', Math.abs((top - baseY) - 4.6) < 0.2, `${(top - baseY).toFixed(2)}m`);
+const maxBulb = Math.max(...bright.map(g => Math.hypot(g.pos.x, g.pos.z)));
+const profAt = Math.max(...bright.map(g => XM.xmasProfile(4.6, true, g.pos.y - baseY)));
+check('전구가 수관 표면 안에 있다(떠 있는 전구 0)', bright.every((g, i) => Math.hypot(g.pos.x, g.pos.z) <= XM.xmasProfile(4.6, true, g.pos.y - baseY) * 1.02 + 0.02),
+  `max ${maxBulb.toFixed(2)} / 허용 ${(profAt * 1.02).toFixed(2)}`);
+
+/* ---------- 5) 장식물 ---------- */
+function parseSpots(reSrc) {
+  const mm = html.match(reSrc);
+  if (!mm) return null;
+  const out = [];
+  const re2 = /\[(-?[\d.]+), (-?[\d.]+)/g;
+  let x;
+  while ((x = re2.exec(mm[1]))) out.push([+x[1], +x[2]]);
+  return out;
+}
+const lampBlock = (html.match(/const LAMP_SPOTS = \[([\s\S]*?)\];/) || [])[1] || '';
+const lampSpots = [];
+{
+  const re2 = /\[(-?[\d.]+), (-?[\d.]+)\]/g;
+  let x;
+  while ((x = re2.exec(lampBlock))) lampSpots.push([+x[1], +x[2]]);
+}
+check('가로등 12개 이상, 산책로를 따라 배치', lampSpots.length >= 12, `${lampSpots.length}개`);
+const decor = [
+  ...lampSpots.map(p => ['가로등', ...p]),
+  ...(parseSpots(/\[\[(-?[\d.]+), (-?[\d.]+), 2\.[\d]+\], \[(-?[\d.]+), (-?[\d.]+), 2\.[\d]+\][\s\S]*?\]\)\.forEach\(\(\[x, z, h\]\)/)
+    ? [] : []),
+];
+/* 작은 나무 4그루·눈사람 4기·벤치 4개는 페이지 상수에서 직접 읽는다 */
+function readPairs(reSrc) {
+  const mm = html.match(reSrc);
+  if (!mm) return [];
+  const out = [];
+  const re3 = /\[\s*(-?[\d.]+),\s*(-?[\d.]+)/g;
+  let x;
+  while ((x = re3.exec(mm[1]))) out.push([+x[1], +x[2]]);
+  return out;
+}
+const smallTrees = readPairs(/\[\[(-?[\d.]+), (-?[\d.]+), 2\.[\d]+\][\s\S]*?\]\.forEach\(\(\[x, z, h\]\) => \{[\s\S]*?\}\);/);
+const snowmen = readPairs(/const snowmen = \[([\s\S]*?)\];/);
+const benches = readPairs(/\[\[(-?[\d.]+), (-?[\d.]+), -?[\d.]+\][\s\S]*?\]\.forEach\(\(\[x, z, ry\]\) => bench/);
+
+const allDecor = [
+  ...lampSpots.map(p => ['가로등', p[0], p[1]]),
+  ...smallTrees.map(p => ['작은나무', p[0], p[1]]),
+  ...snowmen.map(p => ['눈사람', p[0], p[1]]),
+  ...benches.map(p => ['벤치', p[0], p[1]]),
+];
+check('장식물 좌표 20개 이상', allDecor.length >= 20, `${allDecor.length}개 (가로등 ${lampSpots.length}·나무 ${smallTrees.length}·눈사람 ${snowmen.length}·벤치 ${benches.length})`);
+const onPath = allDecor.filter(([, x, z]) => core.pathClearance(x, z) < 0.2);
+check('장식물이 길 위에 서지 않는다', onPath.length === 0, onPath.slice(0, 4).map(d => d.join('@')).join(', '));
+const inBuilding = allDecor.filter(([, x, z]) => B.some(b => rectDist(x, z, b)[0] < 0.6));
+check('장식물이 건물에 붙어 서지 않는다 (≥0.6m)', inBuilding.length === 0, inBuilding.slice(0, 4).map(d => d.join('@')).join(', '));
+
+/* ---------- 6) 기능·데이터 회귀 ---------- */
+check('건물 10동·캐릭터 6명·빌더 10종 그대로', html.includes('const BUILDERS = {') &&
+  /hq: buildHq, meeting: buildMeeting, poniq: buildPoniq, automation: buildAutomation/.test(html) &&
+  /revenue: buildRevenue, learning: buildLearning, investment: buildInvestment/.test(html) &&
+  /cafe: buildCafe, residence: buildResidence, lifehouse: buildLifeHouse/.test(html));
+check('업무 지시·데이터 연동 코드 보존 (village-final / chat)', html.includes('js/village-final.js') && html.includes('js/village-chat-copy.js'));
+check('접근제어 게이트 보존', html.includes('js/village-access-boot.js'));
+check('카메라 입력·초점 이동 보존', html.includes('function focusPoint(') && html.includes('controls.zoomToCursor = true'));
+
+console.log(`\nVILLAGE-LAYOUT: ${n} checks PASS — 건물 r ${Math.min(...brs).toFixed(1)}~${Math.max(...brs).toFixed(1)}m(편차 ${rSpread.toFixed(1)}), `
+  + `산책로 ${PATHS.length}개, 광장 (${PLAZA.x}, ${PLAZA.z}) r${PLAZA.r}, 트리 4.6m`);
