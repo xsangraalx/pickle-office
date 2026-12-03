@@ -110,9 +110,9 @@ messages: {
 
 ### C안 (즉시 효과, 이미 쓰는 방식) — 공식 산출물도 `OWNER_UID` 주입본으로 승격
 
-`prepare-pages-preview.sh`는 `OWNER_UID` 환경변수가 있으면 `config.mjs`의 `uid`만 채웁니다(48~64행). preview-rc1은 이미 그렇게 만들어졌고, **그래서 preview-rc1에서는 소유자 발신이 동작하고 공식 `village.html`에서만 막힙니다.**
+`prepare-pages-preview.sh`는 `OWNER_UID` 환경변수가 있으면 `config.mjs`의 `uid`만 채웁니다(48~64행). preview-rc1은 이미 그렇게 만들어졌고, **그래서 코드 판정상 preview-rc1은 소유자 모드가 되고 공식 `village.html`만 `owner_unconfigured`가 됩니다**(실로그인 검증은 미실시).
 
-- 장점: 규칙 변경 0회, 코드 변경 0회, 지금 바로 발신 복구. 이미 공개된 UID이므로 새 노출이 아닙니다.
+- 장점: 규칙 변경 0회, 코드 변경 0회, 지금 바로 발신 복구(코드 판정상 — 실제 로그인 검증은 미실시). 이미 공개된 UID이므로 새 노출이 아닙니다.
 - 한계: `/private` 데이터는 여전히 401(규칙 문제, §4). 클라이언트 판정은 변조 가능하므로 "소유자만" 보장은 규칙이 해야 합니다.
 - 정리: 정책을 유지하려면 preview-rc1의 주입본을 저장소에서 빼거나, 주입본을 배포 전용 경로로 분리해야 합니다.
 
