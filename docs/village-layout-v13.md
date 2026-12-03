@@ -1,3 +1,5 @@
+> ⚠️ **SUPERSEDED — 이 V1.3 시안은 대표님이 반려했습니다.** 실제 구현은 [village-layout-v14.md](village-layout-v14.md) 입니다.
+
 # 마을 비정형 배치 V1.3 — 둘레길까지 곡선화 (2026-12-03)
 
 > 브랜치 `design/village-layout-v13` · 기준 `94dc165`(P0 모바일 대화) · `main` 미반영(대표님 시안 확인용)
