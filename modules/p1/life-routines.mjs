@@ -72,7 +72,16 @@ export const SAMSUNG_HEALTH = Object.freeze({
   doc: "docs/samsung-health-feasibility.md"
 });
 
-const KINDS = Object.freeze(Object.values(ROUTINE_KIND));
+/** 삼성 헬스 연동 시 표시할 5개 영역 — 지금은 값이 없으면 `미연동`입니다. */
+export const HEALTH_FIELDS = Object.freeze([
+  Object.freeze({ id: "steps", label: "걸음 수", unit: "보", kinds: Object.freeze([ROUTINE_KIND.STEPS]), mode: "sum" }),
+  Object.freeze({ id: "sleep", label: "수면", unit: "시간", kinds: Object.freeze([ROUTINE_KIND.SLEEP]), mode: "sum" }),
+  Object.freeze({ id: "exercise", label: "운동 시간", unit: "분", kinds: Object.freeze([ROUTINE_KIND.EXERCISE]), mode: "sum" }),
+  Object.freeze({ id: "heart_rate", label: "심박수", unit: "bpm", kinds: Object.freeze(["heart_rate"]), mode: "latest" }),
+  Object.freeze({ id: "weight", label: "체중", unit: "kg", kinds: Object.freeze(["weight"]), mode: "latest" })
+]);
+
+const KINDS = Object.freeze([...Object.values(ROUTINE_KIND), "heart_rate", "weight"]);
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const text = value => (typeof value === "string" && value.trim() !== "" ? String(value).trim() : null);
 
@@ -261,6 +270,26 @@ export function buildRoutineView(dataset = {}, context = {}) {
   });
 
   const health = createHealthSource(context.healthSource ?? {});
+  const todayLogs = logs.items.filter(log => log.date === today);
+  const kindByRoutine = new Map(routines.items.map(routine => [routine.id, routine.kind]));
+  const healthMetrics = HEALTH_FIELDS.map(field => {
+    const rows = todayLogs.filter(log => field.kinds.includes(log.kind ?? kindByRoutine.get(log.routineId)));
+    if (rows.length === 0) {
+      return Object.freeze({ id: field.id, label: field.label, unit: field.unit, value: null, state: METRIC_STATE.NOT_CONNECTED, source: null, date: today });
+    }
+    const value = field.mode === "sum"
+      ? round(rows.reduce((sum, log) => sum + log.value, 0), 1)
+      : rows[rows.length - 1].value;
+    return Object.freeze({
+      id: field.id,
+      label: field.label,
+      unit: field.unit,
+      value,
+      state: METRIC_STATE.OK,
+      source: rows[rows.length - 1].source ?? "manual",
+      date: today
+    });
+  });
 
   return Object.freeze({
     schemaVersion: SCHEMA_VERSION,
@@ -301,6 +330,7 @@ export function buildRoutineView(dataset = {}, context = {}) {
       consent: health.consent,
       source: health.source
     }),
+    healthMetrics: Object.freeze(healthMetrics),
     privacy: Object.freeze({
       domain: PRIVATE_DOMAIN.HEALTH,
       valuesShown: owner && logs.items.length > 0,

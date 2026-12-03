@@ -213,6 +213,7 @@ export function buildVisionView(dataset = {}, context = {}) {
     bucketsPresent: bucketRows.length,
     missingBuckets: Math.max(0, BUCKET_TOTAL - bucketRows.length),
     items: Object.freeze(items),
+    images: Object.freeze({ ...(context.images ?? {}) }),
     grid: toBoardGrid(items),
     goals: Object.freeze(goalRows),
     stats: Object.freeze({

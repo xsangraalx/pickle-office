@@ -64,6 +64,7 @@ import {
 } from '../integration/live-readiness/contract.mjs';
 /* VILLAGE-V1.2-P1 — 확장 모듈. 기존 건물 패널·하단 4메뉴 안쪽에만 붙는다(새 건물 없음). */
 import { bootstrapP1 } from '../modules/p1/bootstrap.mjs';
+import { createP1Session } from '../modules/p1/interactive.mjs';
 import { sectionsFor } from '../modules/p1/index.mjs';
 
 /**
@@ -1622,7 +1623,7 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
      - `/private` 는 소유자로 확인된 세션에서만 읽는다. 401·미로그인은 그대로 `미연동`(0·빈값 대체 없음).
      - 원본 만다라트 JSON 은 화면에만 그리고 저장·전송하지 않는다.
      - 업무지시는 초안까지만(기존 지시 창의 입력창에 채움) — 전송은 사용자가 누를 때만. */
-  const p1 = { status: 'idle', view: null, adapter: null, mandalart: null, connection: null, surface: null, error: null, privateReason: null };
+  const p1 = { status: 'idle', view: null, boot: null, session: null, adapter: null, mandalart: null, connection: null, surface: null, error: null, privateReason: null };
 
   function p1Owner() {
     const principal = readPrincipal(win);
@@ -1651,16 +1652,24 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
           p1.privateReason = String((probe && probe.status) || 'not_connected');
         }
       }
+      if (!p1.session) p1.session = createP1Session();
       const boot = await bootstrapP1({
         document: doc,
         window: win,
         owner,
         readMandalart,
-        context: { now: Date.now(), owner },
+        session: p1.session,
+        context: {
+          now: Date.now(),
+          owner,
+          viewer: owner ? 'owner' : null,
+          scope: owner ? 'owner' : null
+        },
         dataset: {},
         surfaceKind: 'building',
         surfaceId: 'hq'
       });
+      p1.boot = boot;
       p1.view = boot.view;
       p1.adapter = boot.adapter;
       p1.mandalart = boot.mandalart;
@@ -1695,13 +1704,10 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
       if (sectionsFor(kind, id).length === 0) return;
       list.push({ kind, id, container });
     };
-    let buildingId = null;
-    try {
-      const state = upgrade.state();
-      const top = state && state.open ? state.top : null;
-      if (top && top.kind === 'building') buildingId = top.id;
-    } catch (error) { buildingId = null; }
-    if (buildingId) push('building', buildingId, doc.querySelector('#village-functional-panel [data-vfu-scroll]'));
+    /* 바닥 메뉴가 열려 있으면 그 화면이 위에 있다 — 건물 패널보다 먼저 고른다.
+       (CEO 브리핑의 오늘의 운세처럼 바닥 메뉴에만 붙는 섹션이 가려지지 않게) */
+    const brief = doc.getElementById('tab-brief');
+    if (brief && brief.hidden !== true) push('dock', 'brief', brief);
     const staffBody = doc.getElementById('staffBody');
     if (staffBody && staffBody.hidden !== true) push('dock', 'staff', staffBody);
     const snsBoard = doc.getElementById('snsBoard');
@@ -1710,8 +1716,13 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
     const plannerBody = doc.querySelector('#planner .pl-body');
     const plannerTab = doc.querySelector('#planner [data-pltab].is-on');
     if (plannerBody && plannerTab && plannerTab.getAttribute('data-pltab') === 'life') push('dock', 'life', plannerBody);
-    const brief = doc.getElementById('tab-brief');
-    if (brief && brief.hidden !== true) push('dock', 'brief', brief);
+    let buildingId = null;
+    try {
+      const state = upgrade.state();
+      const top = state && state.open ? state.top : null;
+      if (top && top.kind === 'building') buildingId = top.id;
+    } catch (error) { buildingId = null; }
+    if (buildingId) push('building', buildingId, doc.querySelector('#village-functional-panel [data-vfu-scroll]'));
     return list;
   }
 
@@ -2025,7 +2036,8 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
     /* VILLAGE-V1.2-P1 — 확장 모듈 상태. 원본 JSON 은 돌려주지 않고 화면 뷰·연결 상태만 노출한다. */
     p1: Object.freeze({
       status: () => p1.status,
-      view: () => p1.view,
+      view: () => (p1.boot && typeof p1.boot.getView === 'function' ? p1.boot.getView() : p1.view),
+      session: () => (p1.session ? p1.session.summary() : null),
       mandalart: () => p1.mandalart,
       connection: () => p1.connection,
       surface: () => p1.surface,
