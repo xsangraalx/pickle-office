@@ -2209,8 +2209,8 @@ function walkRoute(from, to) {
     }
   };
   /* ① 중간 언덕(3.0m) 앞 가장자리 — 안뜰에서 날개로 휘어지는 곡선을 따라 */
-  wallRun({ x0: -22.6, x1: -5.0, step: 1.5, crestZf: (x) => hillEdgeZ(x) - HILL.band1, topY: HILL.L1, band: HILL.band1 });
-  wallRun({ x0: 5.0, x1: 22.6, step: 1.5, crestZf: (x) => hillEdgeZ(x) - HILL.band1, topY: HILL.L1, band: HILL.band1 });
+  wallRun({ x0: -22.6, x1: -9.2, step: 1.5, crestZf: (x) => hillEdgeZ(x) - HILL.band1, topY: HILL.L1, band: HILL.band1 });
+  wallRun({ x0: 9.2, x1: 22.6, step: 1.5, crestZf: (x) => hillEdgeZ(x) - HILL.band1, topY: HILL.L1, band: HILL.band1 });
   /* ② 상단 언덕(5.8m) 앞 가장자리 — 3.0m 단에서 5.8m 단으로 오르는 석축 */
   wallRun({ x0: -24, x1: 24, step: 1.6, crestZf: () => HILL.topEdgeZ - HILL.band2, topY: HILL.L2, band: HILL.band2 });
   /* ③ 단 위 모서리(마루)를 따라 낮은 눈 둑 — 단차선이 빛을 받아 또렷해진다 */
