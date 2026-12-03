@@ -9,7 +9,7 @@
 
 import { buildSnsDashboardView } from '../daily-ops/sns.mjs';
 import { normalizePrivateMandalart } from '../daily-ops/mandalart-support.mjs';
-import { normalizeKidsnotePayload } from '../daily-ops/kidsnote.mjs';
+import { normalizeKidsNoteNotices } from '../daily-ops/kidsnote.mjs';
 import { filterAndSortCampaigns } from '../daily-ops/adapters.mjs';
 
 export const AUTO_REFRESH_DOMAINS = Object.freeze([
@@ -109,6 +109,6 @@ export function buildAutoRefreshStatusBoard(snapshots = {}, { nowIso = new Date(
 export {
   buildSnsDashboardView,
   normalizePrivateMandalart,
-  normalizeKidsnotePayload,
+  normalizeKidsNoteNotices,
   filterAndSortCampaigns,
 };

@@ -131,7 +131,7 @@ export function linkBrainItemsToMandalartAndTasks(brainItems = [], rawMandalart 
           || (text.includes('ai') && gText.includes('ai'));
       })
       .slice(0, 3)
-      .map((g) => g.id);
+      .map((g) => g.id || g.goalId);
 
     const matchedTasks = (Array.isArray(tasks) ? tasks : [])
       .filter((tk) => {
