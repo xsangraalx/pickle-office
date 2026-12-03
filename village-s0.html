@@ -9915,6 +9915,11 @@ setTimeout(() => {
   flyTo(pos, tgt, 1.8);
 }, 420);
 
+/* ?hq=1 — 검증·시연용: 처음부터 본사 상세 뷰로 연다(건물 클릭과 같은 경로). */
+if (pageFlag('hq') === '1') {
+  setTimeout(() => { try { openHqDetail({ dur: 0.6 }); } catch (e) { } }, 700);
+}
+
 /* 루프 */
 let lastT = performance.now();
 let frame = 0;

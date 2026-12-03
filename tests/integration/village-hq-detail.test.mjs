@@ -185,6 +185,7 @@ check('3D 소품은 buildHq 안(병합 배치)에만 있다', (() => {
   return a > 0 && at > a && (b < 0 || at < b);
 })());
 check('미리보기 래퍼의 ?f= 안쪽 파라미터도 읽는다(?demo=1)', /function pageFlag\(name\)/.test(html) && /const SYSTEM_DEMO = pageFlag\('demo'\) === '1';/.test(html));
+check('검증용 ?hq=1 — 클릭과 같은 경로로 상세 뷰를 연다', /if \(pageFlag\('hq'\) === '1'\) \{\n  setTimeout\(\(\) => \{ try \{ openHqDetail\(\{ dur: 0.6 \}\); \}/.test(html));
 
 /* ---------- 11) 반응형 CSS ---------- */
 check('모바일(≤900px)에서 좌/우 패널이 시트로 접힌다', /\.hqd-panel\{position:absolute;left:8px;right:8px;width:auto;top:auto;[\s\S]{0,200}height:min\(52vh,430px\)/.test(html));
