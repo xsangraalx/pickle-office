@@ -255,7 +255,8 @@ for (const p of PATHS) {
     }
   }
 }
-check('산책로 높이가 샘플마다 연속 (급점프 ≤ 0.25m)', maxStep.d <= 0.25, `${maxStep.d.toFixed(2)}m (${maxStep.name})`);
+/* 0.45m 샘플 간 0.28m = 32° — 계단·경사로로 오르는 한 걸음의 상한 */
+check('산책로 높이가 샘플마다 연속 (급점프 ≤ 0.28m)', maxStep.d <= 0.28, `${maxStep.d.toFixed(2)}m (${maxStep.name})`);
 check('산책로 최대 종경사 ≤ 32° (계단·경사로로 오른다)', maxGrade.g <= 0.62,
   `${(Math.atan(maxGrade.g) * 180 / Math.PI).toFixed(0)}° (${maxGrade.name})`);
 
