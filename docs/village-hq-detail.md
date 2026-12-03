@@ -90,7 +90,7 @@ node integration/scripts/run-tests.mjs --all        → 127파일 FAIL 0, exit 0
 
 | PC 1920×993 | 모바일 390×844 | 모바일 시트 |
 | --- | --- | --- |
-| ![PC](https://raw.githubusercontent.com/xsangraalx/pickle-office/ceaff72/docs/screenshots/village-hq-detail-pc.png) | ![모바일](https://raw.githubusercontent.com/xsangraalx/pickle-office/ceaff72/docs/screenshots/village-hq-detail-mobile.png) | ![시트](https://raw.githubusercontent.com/xsangraalx/pickle-office/ceaff72/docs/screenshots/village-hq-detail-mobile-sheet.png) |
+| ![PC](https://raw.githubusercontent.com/xsangraalx/pickle-office/cad1e7d/docs/screenshots/village-hq-detail-pc.png) | ![모바일](https://raw.githubusercontent.com/xsangraalx/pickle-office/cad1e7d/docs/screenshots/village-hq-detail-mobile.png) | ![시트](https://raw.githubusercontent.com/xsangraalx/pickle-office/cad1e7d/docs/screenshots/village-hq-detail-mobile-sheet.png) |
 
 - 원본: `attachments/2026-12-04/village-hq-detail-pc.png`, `...-mobile.png`, `...-mobile-sheet.png`
 - 촬영: `?demo=1&hq=1` — 기존 합성 데모 픽스처로 `/officeData` 경로를 그대로 통과시킨 화면입니다
