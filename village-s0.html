@@ -2183,8 +2183,8 @@ function walkRoute(from, to) {
     let i = 0;
     for (let ax = 6.6; ax <= 26.6; ax += 1.6, i++) {
       const x = ax * side, z = hillEdgeZ(x) + 0.22;
-      if (pathClearance(x, z) < 1.2) { continue; }
-      if (BUILDINGS.some(b => rectGap(x, z, b) < 1.0)) continue;
+      if (pathClearance(x, z) < 1.15) { continue; }
+      if (BUILDINGS.some(b => rectGap(x, z, b) < 0.0)) continue;
       const x2 = (ax + 1.6) * side, z2 = hillEdgeZ(x2) + 0.22;
       const ry = Math.atan2(x2 - x, z2 - z);
       const gy = GROUND_Y + terrainHeight(x, z);
@@ -2197,8 +2197,8 @@ function walkRoute(from, to) {
   /* ② 상단 언덕 앞 가장자리 — 1.7m 단에서 3.6m 단으로 오르는 옹벽 */
   for (let x = -26; x <= 26; x += 1.7) {
     const z = HILL.topEdgeZ + 0.2;
-    if (pathClearance(x, z) < 1.3) continue;
-    if (BUILDINGS.some(b => rectGap(x, z, b) < 1.0)) continue;
+    if (pathClearance(x, z) < 1.15) continue;
+    if (BUILDINGS.some(b => rectGap(x, z, b) < 0.0)) continue;
     const gy = GROUND_Y + terrainHeight(x, z);
     batchEnvironment.add(new THREE.BoxGeometry(1.86, 1.9, 0.62), wallMat, { x, y: gy + 0.66, z });
     batchEnvironment.add(new THREE.BoxGeometry(1.94, 0.14, 0.78), snowLip, { x, y: gy + 1.65, z });
