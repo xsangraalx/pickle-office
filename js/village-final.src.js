@@ -79,6 +79,10 @@ export const CHAT_DB_URL = FIREBASE_WEB_CONFIG.databaseURL;
 export const CHAT_MESSAGES_PATH = '/messages';
 export const CHAT_META_PATH = '/meta';
 export const CHAT_POLL_MS = 5000;
+/* 최근 대화만 읽는다 — `/messages` 는 첨부(base64)가 인라인으로 쌓여 2026-12-03 기준 4.6MB 였고,
+   전체 노드를 5초마다 GET 하면 모바일에서 요청이 끝나지 않아 대화가 0건으로 보인다.
+   `createdAt` 인덱스(.indexOn)가 이미 있어 정렬 쿼리를 쓸 수 있다. */
+export const CHAT_MESSAGES_LIMIT = 200;
 export const CHAT_SEEN_KEY = 'pickle.village.chat.seenAt';
 
 /** 기존 대시보드 `index.html` 첨부 계약과 같은 값 (새 제한을 만들지 않습니다). */
@@ -428,7 +432,8 @@ export function createRealtimeDirectiveRoom({
     let full = url;
     if (auth) {
       const t = await token();
-      full = url + '?auth=' + encodeURIComponent(t);
+      /* 경로에 쿼리(orderBy/limitToLast)가 이미 있으면 & 로 잇는다. */
+      full = url + (url.indexOf('?') === -1 ? '?' : '&') + 'auth=' + encodeURIComponent(t);
       headers['Content-Type'] = 'application/json';
     }
     const res = await win.fetch(full, {
@@ -452,7 +457,7 @@ export function createRealtimeDirectiveRoom({
     if (state.status === 'loading') return state;
     state.status = 'loading';
     try {
-      const raw = await request('GET', CHAT_MESSAGES_PATH + '.json');
+      const raw = await request('GET', CHAT_MESSAGES_PATH + '.json?orderBy=' + encodeURIComponent('"createdAt"') + '&limitToLast=' + CHAT_MESSAGES_LIMIT);
       const entries = raw && typeof raw === 'object'
         ? Object.entries(raw).map(([key, message]) => ({ key, message }))
         : [];
@@ -912,7 +917,9 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     const head = stateKey === 'unknown' ? '응답 감시 상태 미확인' : `응답 감시 ${mode}`;
     const parts = [head, '뭉치 → 꼬미 → 포로리'];
     if (delayed > 0) parts.push(`지연 ${delayed}건`);
-    if (stateKey === 'unknown' && Number.isFinite(Number(watch.heartbeatAt))) parts.push('마지막 확인 ' + kstTime(Number(watch.heartbeatAt)));
+    /* heartbeat 가 null 인데 Number(null)===0 이라 1970-01-01 09:00 이 찍히던 버그 — 실제 값이 있을 때만 그린다. */
+    const heartbeatAt = Number(watch.heartbeatAt);
+    if (stateKey === 'unknown' && watch.heartbeatAt != null && Number.isFinite(heartbeatAt) && heartbeatAt > 0) parts.push('마지막 확인 ' + kstTime(heartbeatAt));
     const dotClass = stateKey === 'unknown' ? ' is-unknown' : (delayed ? ' is-alert' : '');
     const title = stateKey === 'unknown'
       ? '감시기 생존 신호(heartbeat)가 없어 담당을 확인하지 못했습니다.'
