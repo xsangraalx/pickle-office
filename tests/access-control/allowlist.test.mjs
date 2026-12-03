@@ -191,9 +191,11 @@ test('AC-14 소유자 스코프는 설정 전 아무도 통과시키지 않는�
   const uidScope = createOwnerScope({ uid: 'owner-uid' });
   assert.equal(uidScope.allows({ uid: 'owner-uid' }), true);
   assert.equal(uidScope.allows({ uid: 'other-uid' }), false);
+  /* 2026-12-03 확정 — 소유자는 UID 단일. 이메일 해시로는 스코프가 설정되지도, 통과하지도 않는다. */
   const hashScope = createOwnerScope({ emailHashPrefix: ALLOWED_HASH.slice(0, 32) });
-  assert.equal(hashScope.allows({ uid: 'x', emailHashPrefix: ALLOWED_HASH.slice(0, 32) }), true);
-  assert.equal(hashScope.allows({ uid: 'x', emailHashPrefix: 'bb'.repeat(16) }), false);
+  assert.equal(hashScope.configured, false);
+  assert.equal(hashScope.allows({ uid: 'x', emailHashPrefix: ALLOWED_HASH.slice(0, 32) }), false);
+  assert.equal(createOwnerScope({ uid: 'owner-uid' }).allows({ uid: 'x', emailHashPrefix: ALLOWED_HASH.slice(0, 32) }), false);
 });
 
 for (const [name, fn] of queued) {

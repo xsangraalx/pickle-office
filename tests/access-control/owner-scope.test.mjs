@@ -35,9 +35,9 @@ function check(name, ok, detail) {
   console.log(`ok ${String(n).padStart(2, '0')} ${name}`);
 }
 
-/* 1. 저장소 소스는 비어 있다(값은 배포 산출물에만) */
-check('소스 OWNER_SCOPE 는 자리표시자(null)', OWNER_SCOPE.uid === null && OWNER_SCOPE.emailHashPrefix === null);
-check('정책 기본값도 자리표시자(null)', OWNER_SCOPE_PLACEHOLDER.uid === null && OWNER_SCOPE_PLACEHOLDER.emailHashPrefix === null);
+/* 1. 저장소 소스는 비어 있다(값은 배포 산출물에만) — 소유자는 UID 단일 기준 */
+check('소스 OWNER_SCOPE 는 자리표시자(null) · UID 단일', OWNER_SCOPE.uid === null && !('emailHashPrefix' in OWNER_SCOPE));
+check('정책 기본값도 자리표시자(null) · UID 단일', OWNER_SCOPE_PLACEHOLDER.uid === null && !('emailHashPrefix' in OWNER_SCOPE_PLACEHOLDER));
 
 /* 2. 판정 규칙 — 같은 UID 만 통과, 이메일만으로는 통과하지 않는다 */
 const scope = createOwnerScope({ uid: SAMPLE_UID });
@@ -45,6 +45,10 @@ check('소유자 스코프가 설정됨으로 보고된다', scope.configured ==
 check('같은 UID 는 통과', scope.allows({ uid: SAMPLE_UID, emailHashPrefix: null }) === true);
 check('다른 UID 는 거부', scope.allows({ uid: 'someone-else-uid' }) === false);
 check('이메일 해시만 있는 계정은 거부', scope.allows({ uid: 'x', emailHashPrefix: '04e7e8131c42126215258331e1b50860' }) === false);
+const hashOnly = createOwnerScope({ emailHashPrefix: '04e7e8131c42126215258331e1b50860' });
+check('이메일 해시만으로는 소유자 스코프가 설정되지 않는다', hashOnly.configured === false && hashOnly.hasUid === false && hashOnly.hasEmailHash === false);
+check('이메일 해시만으로는 아무도 통과하지 않는다', hashOnly.allows({ uid: 'x', emailHashPrefix: '04e7e8131c42126215258331e1b50860' }) === false);
+check('UID 가 설정돼도 이메일 해시 일치만으로는 통과하지 않는다', scope.allows({ uid: 'other-uid', emailHashPrefix: '04e7e8131c42126215258331e1b50860' }) === false);
 for (const area of PRIVATE_AREA_IDS) {
   const allowed = canAccessArea(area, { principal: { uid: SAMPLE_UID }, ownerScope: scope, state: ACCESS_STATE.SIGNED_IN });
   const denied = canAccessArea(area, { principal: { uid: 'other' }, ownerScope: scope, state: ACCESS_STATE.SIGNED_IN });

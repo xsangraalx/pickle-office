@@ -17,7 +17,7 @@
 | 2 | 기존 허용 계정 정책 확인·승계 | **승계**. `index.html` 의 `ALLOWED_EMAIL_SHA256`(SHA-256 앞 32자 3개)과 **같은 값**을 쓰고, 대조 테스트가 두 값이 갈라지면 실패합니다. 이메일 원문·UID는 번들에 없습니다 | `config.mjs`, `tests/access-control/allowlist.test.mjs` AC-01 |
 | 3 | 비로그인·미허용 계정 차단 | **차단**. 로그인 전에는 화면 전체 잠금 패널 + 로그인 버튼. 미허용 계정은 즉시 로그아웃 + 잠금 + 값 제거 | `dom-gate.mjs`, `access-control.mjs`, `js/village-access-boot.js` |
 | 4 | `index.html` 과 로그인 세션 공유 | **공유(코드 변경 0)**. 같은 출처(GitHub Pages) + 같은 Firebase 프로젝트 + `auth.setPersistence(LOCAL)` → 두 페이지가 같은 IndexedDB 세션을 읽습니다. 그래서 대시보드에서 로그인했으면 Village에서 재로그인하지 않습니다 | `session.mjs` S-01·S-04 |
-| 5 | 개인 전용 영역은 소유자만(2단계) | **2단계**. 허용 계정이어도 `mandalart`·`revenue`·`investment`(주식)·`lifehouse` 는 소유자 UID **또는** 이메일 해시만. 소유자 미설정이면 **아무에게도** 열리지 않음(fail-closed) | `policy.mjs` `canAccessArea()`·`createOwnerScope()` |
+| 5 | 개인 전용 영역은 소유자만(2단계) | **2단계**. 허용 계정이어도 `mandalart`·`revenue`·`investment`(주식)·`lifehouse` 는 **확정된 소유자 UID 1개**만(이메일·해시 대체 없음). 소유자 미설정이면 **아무에게도** 열리지 않음(fail-closed) | `policy.mjs` `canAccessArea()`·`createOwnerScope()` |
 | 6 | 서버·Firebase 권한 검증 | **일관성 확인**. 같은 토큰·같은 허용 목록에서 화면 판정과 `integration/auth/id-token.mjs` 서버 판정이 같은 결론(5개 시나리오). 규칙은 `/village` 조각 제안 + `/private` 정본 재사용 | `rules.mjs`, `rules/village-rules.proposal.json`, `tests/access-control/server-gate.test.mjs` |
 | 7 | 로그아웃·만료 시 비공개 데이터 제거 | **제거**. 메모리 값·등록된 정리(브리지 dispose·모달 닫기)·`pickle.village.*` 저장소 키·`[data-private]` 노드를 지우고 `pickle:auth-cleared` 를 보냅니다. 반환값에는 값이 아니라 개수·키 이름만 있습니다 | `clear-private.mjs` |
 | 8 | 운영 화면 공개 데모 제거 | **차단**. 운영 호스트에서는 부트가 데모 파라미터를 주소에서 지우고(`history.replaceState`), 게이트가 데모 판독보다 먼저 실행됩니다. `localhost` 에서는 검증용으로 허용 | `demo-guard.mjs`, 패치 0001 |
@@ -103,7 +103,7 @@ node integration/access-control/scripts/check-privacy.mjs
 | 1 | RTDB 규칙에 `/village` 조각 추가 | 허용 계정만 Village 노드 읽기(쓰기는 워커) | 콘솔 규칙 JSON 복원 |
 | 2 | RTDB 규칙에 `/private` 조각 추가 + `<OWNER_UID>` 교체 | 개인 전용 영역의 **서버** 차단 | 콘솔 규칙 JSON 복원 |
 | 3 | `village-s0.html` + 게이트 배포 | 화면 입구 차단 | 패치 `git apply -R` |
-| 4 | 소유자 UID/이메일 해시 주입 | 2단계 판정 활성화(저장소에는 null) | 값 제거 |
+| 4 | 소유자 UID(확정 단일 계정) 주입 | 2단계 판정 활성화(저장소에는 null) | 값 제거 |
 
 Apps Script 배포는 이 과업 범위가 아닙니다(시트 읽기 경로는 [`PRIVATE-AUTH-SPEC.md`](PRIVATE-AUTH-SPEC.md) §6).
 

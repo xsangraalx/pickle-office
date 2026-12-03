@@ -5,7 +5,8 @@
  *  - 여기에는 **공개 식별자**만 둡니다. Firebase 웹 apiKey 는 비밀키가 아니라 프로젝트 식별자이며,
  *    이미 `index.html`(운영 대시보드)에 그대로 공개되어 있습니다. 같은 값을 재사용합니다(새 계정·새 서비스 0개).
  *  - **이메일 원문·UID·시트 ID·서비스 계정 키는 넣지 않습니다.** 허용 계정은 SHA-256 앞 32자(해시)로만 둡니다.
- *  - 소유자(개인 전용 영역) UID·해시는 저장소에 두지 않습니다. 배포 시 `<OWNER_UID>` / `<OWNER_EMAIL_HASH>` 자리 교체(승인 후).
+ *  - 소유자(개인 전용 영역) UID 는 저장소에 두지 않습니다. 배포 시 `<OWNER_UID>` 자리 교체(승인 후).
+ *    소유자 판별은 **확정된 단일 계정의 UID 일치**만 사용합니다(이메일 원문·해시 대체 판정 없음, 2026-12-03 확정).
  *
  * 기준: `index.html`(main `6e9bf5e`) 5022~5345 · `docs/rtdb-rules.json` · `contracts/shared-contract.mjs`(V1.0.0 FINAL)
  */
@@ -44,23 +45,22 @@ export const ALLOWLIST_SOURCE = Object.freeze({
 
 /**
  * 소유자 스코프(**개인 전용** 영역) 기본값 — 설정되지 않은 상태.
- * 값은 저장소에 없습니다. 배포 시 승인 후 주입하며, 설정 전에는 **누구에게도** 개인 영역이 열리지 않습니다(fail-closed).
+ * 소유자 계정은 대표님 확정으로 **단일 계정 1개**이며, 값은 저장소에 없습니다.
+ * 설정 전에는 **누구에게도** 개인 영역이 열리지 않습니다(fail-closed).
  */
 export const OWNER_SCOPE_PLACEHOLDER = Object.freeze({
-  uid: null,
-  emailHashPrefix: null
+  uid: null
 });
 
 /**
  * 소유자 스코프 — **저장소 소스에는 값을 두지 않습니다**(자리표시자).
  * 배포 산출물(`preview-rc1/`)을 만들 때 `prepare-pages-preview.sh` 가 `OWNER_UID` 환경변수로
- * 이 파일의 `uid` 만 채웁니다(UID 일치 기준, 이메일 단독 허용 없음).
- * RTDB `/private` 규칙(`auth.uid === …`)과 같은 값을 써야 개인 영역이 열립니다.
+ * 이 파일의 `uid` 만 채웁니다. 판정은 **확정된 소유자 계정 1개의 UID 일치**뿐입니다
+ * (이메일 원문·해시 단독/대체 허용 없음). RTDB `/private` 규칙(`auth.uid === …`)과 같은 값을 써야 열립니다.
  * 비어 있으면 지금처럼 fail-closed(누구에게도 개인 영역이 열리지 않음)입니다.
  */
 export const OWNER_SCOPE = Object.freeze({
-  uid: null,
-  emailHashPrefix: null
+  uid: null
 });
 
 /** 개인 전용 영역 — 허용 계정 중에서도 소유자만. */

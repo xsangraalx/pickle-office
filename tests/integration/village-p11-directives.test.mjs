@@ -86,7 +86,7 @@ function fakeWindow() {
     VillageAccess: {
       authState: () => ({ state: 'signed_in', signedIn: true, uid: 'uid-owner-0001', account: { emailHashPrefix: '04e7e813' } }),
       authorize: () => true,
-      status: () => ({ owner: { configured: false } }),
+      status: () => ({ owner: { configured: true } }),
       canAccess: () => ({ allowed: true })
     },
     setInterval: () => 0,

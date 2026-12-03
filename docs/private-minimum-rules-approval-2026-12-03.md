@@ -2,7 +2,18 @@
 
 > 상태: **제안(PROPOSAL) — 라이브 규칙은 변경하지 않았습니다.**
 > 실행은 대표님 승인 후 단일 담당자(포로리)가 한 번만 합니다.
-> 이 문서는 공개 저장소에 두므로 UID·이메일 원문은 적지 않습니다(`<OWNER_UID>` 자리표시자).
+> 소유자 계정은 **2026-12-03 대표님 확정 — 단일 계정 1개**입니다. 판별은 실제 로그인 세션의 Firebase **UID 일치**만 사용하며,
+> 이메일 원문·해시로 대체 판정하지 않습니다. 이 문서는 공개 저장소에 두므로 **이메일 원문은 적지 않습니다**
+> (UID 는 배포 산출물 `preview-rc1/integration/access-control/config.mjs` 에 이미 주입된 같은 값입니다).
+
+## 0. 확정된 소유자 (2026-12-03)
+
+| 항목 | 확정값 |
+| --- | --- |
+| 소유자 계정 | **1개 단일 계정** — `xsangraalx` (대표님 확정, 2026-12-03) |
+| Firebase UID | `RGGbrwRlwERsXQTwBCC2W1yzm3j1` |
+| 다른 계정 | `poniq2027` 은 허용 업무 영역만 사용 — **소유자 아님**(개인 영역 접근 제한 유지) |
+| 판정 기준 | 로그인 세션의 `auth.uid === 'RGGbrwRlwERsXQTwBCC2W1yzm3j1'` **하나뿐** (이메일·해시 폴백 없음) |
 
 ## 1. 현재 라이브 (2026-12-03 02:4x 실측 · 서비스 계정 `GET /.settings/rules.json`)
 
@@ -34,7 +45,7 @@
 
 ```json
 "private": {
-  ".read": "auth != null && auth.uid === '<OWNER_UID>'",
+  ".read": "auth != null && auth.uid === 'RGGbrwRlwERsXQTwBCC2W1yzm3j1'",
   ".write": false
 }
 ```
@@ -44,26 +55,26 @@
   남겨 두면 "여기는 차단됨"으로 오해만 만들고 실제 효력은 0입니다.
 - `.write: false` 유지가 최소권한의 핵심입니다. 편집이 필요해지면 그때 경로 단위로 엽니다
   (예: `/private/mandalart/buckets/$id`만). 지금은 그런 요구가 없습니다.
-- `<OWNER_UID>`는 마을에 실제로 로그인하는 계정 1개로 확정해야 합니다(대표님 결정 필요).
-  Firebase Auth 사용자는 2명이며, 둘 다 같은 사용자 소유입니다. **어느 계정으로 마을에 들어가는지**
-  확정되면 그 UID 하나만 엽니다. 나머지 계정은 401 → 화면은 `owner_required`로 표시합니다(빈값 대체 없음).
+- UID 는 **0번 항목에서 확정된 소유자 계정 1개**의 값입니다. 다른 계정은 401 → 화면은 `owner_required`로 표시합니다(빈값 대체 없음).
 - 서비스 계정에 관리자 권한을 새로 주지 않습니다(기존 키 그대로, GET만 사용).
 
 ## 4. 규칙만 바꾸면 안 되는 이유 — UI 게이트가 따로 막습니다
 
-`integration/access-control/policy.mjs:267-274` — `PRIVATE_AREA_IDS`(mandalart·revenue·investment·lifehouse)는
-`OWNER_SCOPE`가 **설정돼야** 열립니다. 현재 배포 번들은 `config.mjs:49 OWNER_SCOPE_PLACEHOLDER = { uid:null }`이고
-`village-access-boot.js:102`가 `owner`를 넘기지 않아 `OWNER_SCOPE_UNCONFIGURED`로 막힙니다.
+`integration/access-control/policy.mjs` — `PRIVATE_AREA_IDS`(mandalart·revenue·investment·lifehouse)는
+`OWNER_SCOPE`가 **UID로 설정돼야** 열립니다. 현재 저장소 소스의 `integration/access-control/config.mjs` `OWNER_SCOPE`는
+`{ uid: null }` 자리표시자이고, `js/village-access-boot.js`가 `owner: config.OWNER_SCOPE`를 그대로 넘깁니다.
+값이 비면 `OWNER_SCOPE_UNCONFIGURED`로 막힙니다(fail-closed — 허용 계정 폴백 없음).
 
 → **규칙 변경 + 배포 번들에 OWNER_UID 주입**이 한 세트입니다. 주입은 `integration/live-readiness/scripts/prepare-pages-preview.sh`가
 `OWNER_UID=` 환경변수로 preview 폴더의 `config.mjs`에만 넣습니다(저장소 소스에는 값 없음).
+2026-12-03 현재 `main`의 `preview-rc1`에는 확정 UID가 이미 주입되어 있습니다.
 
 ## 5. 적용 후 테스트 계획 (승인 → 실행, 데이터 무변경부터)
 
-1. 콘솔 규칙 시뮬레이터: 비로그인 `GET /private/mandalart` 거부 · 소유자 UID 허용 · 반대쪽 계정 거부 (데이터 무변경)
+1. 콘솔 규칙 시뮬레이터: 비로그인 `GET /private/mandalart` 거부 · 확정 소유자 UID 허용 · 반대쪽 계정(`poniq2027`) 거부 (데이터 무변경)
 2. 규칙 게시 후 `GET /.settings/rules.json`이 제출 JSON과 완전 일치
 3. 비로그인 REST `GET /private`·`/private/mandalart`·`/private/dailyOps` → 401
-4. 브라우저 소유자 세션 → 200, Life Planner 64목표·40버킷 표시 / 비소유자 세션 → `owner_required`(0·빈값 대체 없음)
+4. 브라우저 확정 소유자 세션 → 200, Life Planner 64목표·40버킷 표시 / 비소유자 세션(`poniq2027`) → `owner_required`(0·빈값 대체 없음)
 5. 회귀: `#chat` 5분 감시 1회(`check.sh` exit 0), 대시보드 `01` 승인 버튼, P0 세션 캐시 테스트 8/8
 6. `PUT /private/...` 시도 → 403 (`.write:false` 확인)
 
@@ -76,6 +87,6 @@
 
 ## 7. 승인 필요 항목
 
-- [ ] 소유자 계정 확정 (1개 UID)
+- [x] 소유자 계정 확정 (1개 UID) — **2026-12-03 확정: `xsangraalx` 단일 계정 / UID `RGGbrwRlwERsXQTwBCC2W1yzm3j1`**
 - [ ] 위 diff 적용 승인 (게시는 1회, 위 테스트 순서대로)
 - [ ] 배포 번들에 OWNER_UID 주입 승인(정식 배포와 함께)

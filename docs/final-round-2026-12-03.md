@@ -73,4 +73,4 @@
 - `main` 병합 · `preview-rc1/` 갱신 · 공식 `village.html` 승격
 - RTDB `/private` 최소권한 적용 → `docs/private-minimum-rules-approval-2026-12-03.md`
 - 정식 배포 시 `OWNER_UID` 주입 여부 · `index.html` 캐시 쿼리
-- 소유자 계정 1개 확정
+- ~~소유자 계정 1개 확정~~ → **2026-12-03 확정 완료**(`xsangraalx` 단일 계정, UID 기준)

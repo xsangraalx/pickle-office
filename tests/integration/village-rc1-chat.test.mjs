@@ -81,11 +81,11 @@ test('RC1-05 chat-bridge 멘션은 복수 직원을 모두 남긴다', () => {
 });
 
 /* ---------------- 2. 발신자·사칭 방지 ---------------- */
-test('RC1-06 소유자 스코프 설정 전 — 허용 계정 모드(대표님으로 전송)', () => {
+test('RC1-06 소유자 스코프 설정 전 — 허용 계정이라도 대표님으로 보내지 않는다(fail-closed)', () => {
   const p = readPrincipal(fakeWindow({ ownerConfigured: false }).win);
   assert.equal(p.authenticated, true);
-  assert.equal(p.isOwner, true);
-  assert.equal(p.ownerMode, 'allowlist_fallback');
+  assert.equal(p.isOwner, false);
+  assert.equal(p.ownerMode, 'owner_unconfigured');
 });
 
 test('RC1-07 소유자 스코프 설정 후 — 소유자만 대표님으로 보낸다', () => {
@@ -207,7 +207,8 @@ test('RC1-13 알림 배지 — 마지막으로 본 뒤 온 남의 메시지', ()
 
 /* ---------------- 5. 방(REST) 전송 ---------------- */
 test('RC1-14 방은 복수 대상·첨부를 기존 방에 그대로 쓴다', async () => {
-  const { win, calls } = fakeWindow({ ownerConfigured: false, withFetch: true });
+  /* 2026-12-03 — 허용 계정 폴백 제거: 실제 소유자 확인(ownerConfigured)이 있어야 대표님으로 보냅니다. */
+  const { win, calls } = fakeWindow({ ownerConfigured: true, ownerAllowed: true, withFetch: true });
   const room = createRealtimeDirectiveRoom({ win, doc: fakeDoc(), clock });
   room.setTarget({ type: 'staff', ids: ['kkoomi', 'gomdeng'] });
   const out = await room.send('마감 정리', {

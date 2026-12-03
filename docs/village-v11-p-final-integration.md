@@ -99,9 +99,9 @@ PC 1920×1080 **22/22**, 모바일 390×844 **22/22**, 콘솔·페이지 에러 
 
 ## 5. 남은 승인
 
-1. **소유자 계정 확정** — `xsangraalx`(`RGGbrw…`) / `poniq2027`(`mZyK5r…`) 중 대표님 본인 계정.
-   확정 후 `/private` 읽기를 `auth.uid === '<UID>'` 한 줄로 열면 만다라트·운영 현황이 실제 값으로 표시됩니다.
-   (현재 규칙은 `/private` read/write false라 화면은 `미연동`이 정상입니다.)
+1. ~~소유자 계정 확정~~ — **2026-12-03 확정: `xsangraalx` 단일 계정**(`RGGbrw…`). `poniq2027` 은 허용 업무 영역만 쓰고 소유자가 아닙니다.
+   확정 UID 한 줄(`auth.uid === '<확정 UID>'`)로 `/private` 읽기를 열면 만다라트·운영 현황이 실제 값으로 표시됩니다
+   — 규칙 게시·배포 주입은 별도 승인 대기입니다. (현재 규칙은 `/private` read/write false라 화면은 `미연동`이 정상입니다.)
 2. **실제 `/messages` 왕복** — Google 로그인 세션에서만 가능합니다(브라우저 POST는 계약 검사·`authorUid`까지 확인).
    이번 검증은 같은 코드 경로를 스텁 전송으로 통과시킨 것이며, 실서버 왕복은 로그인 승인 후 1분이면 확인됩니다.
 3. `/private/dailyOps` 채우기 — 꼬미 수집기(`scripts/daily-ops/collect.py`)는 `/workspace/downloads`의

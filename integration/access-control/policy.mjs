@@ -116,29 +116,23 @@ export function createAllowlist(prefixes = ALLOWED_EMAIL_SHA256_PREFIX) {
 
 /**
  * 소유자 스코프 — 개인 전용 영역의 2단계 관문.
- * UID 와 이메일 해시 중 **설정된 것 하나만 맞아도** 통과합니다. 설정이 하나도 없으면 통과 불가.
+ * **확정된 소유자 계정 1개의 Firebase UID 일치만** 통과합니다(2026-12-03 대표님 확정).
+ * 이메일 원문·해시로 대체 판정하지 않습니다 — 다른 계정이 개인 영역에 들어오지 않게 하기 위함입니다.
+ * UID 가 설정되지 않으면 누구도 통과하지 못합니다(fail-closed).
  */
-export function createOwnerScope({ uid = OWNER_SCOPE_PLACEHOLDER.uid, emailHashPrefix = OWNER_SCOPE_PLACEHOLDER.emailHashPrefix } = {}) {
+export function createOwnerScope({ uid = OWNER_SCOPE_PLACEHOLDER.uid } = {}) {
   const cleanUid = typeof uid === 'string' && uid.trim() !== '' ? uid.trim() : null;
-  const cleanHash = typeof emailHashPrefix === 'string' && emailHashPrefix.trim() !== ''
-    ? emailHashPrefix.trim().toLowerCase()
-    : null;
-  const configured = cleanUid !== null || cleanHash !== null;
+  const configured = cleanUid !== null;
   return Object.freeze({
     configured,
     hasUid: cleanUid !== null,
-    hasEmailHash: cleanHash !== null,
+    hasEmailHash: false,
     status() {
-      return Object.freeze({ configured, hasUid: cleanUid !== null, hasEmailHash: cleanHash !== null });
+      return Object.freeze({ configured, hasUid: cleanUid !== null, hasEmailHash: false });
     },
     allows(principal) {
       if (!configured || !principal || typeof principal !== 'object') return false;
-      if (cleanUid !== null && principal.uid === cleanUid) return true;
-      if (cleanHash !== null && typeof principal.emailHashPrefix === 'string') {
-        const prefix = principal.emailHashPrefix.toLowerCase();
-        return cleanHash.length === HASH_PREFIX_LENGTH ? prefix === cleanHash : prefix.startsWith(cleanHash);
-      }
-      return false;
+      return principal.uid === cleanUid;
     }
   });
 }

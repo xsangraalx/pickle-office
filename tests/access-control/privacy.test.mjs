@@ -79,7 +79,7 @@ test('PV-05 모듈·부트에 이메일·토큰·시트 ID 문자열이 없다',
   }
 });
 
-test('PV-06 소유자 UID·이메일 해시는 자리표시자로만 존재한다', () => {
+test('PV-06 소유자 UID 는 자리표시자로만 존재한다(이메일 해시 판정 없음)', () => {
   const files = [
     'integration/access-control/config.mjs',
     'integration/access-control/rules/village-rules.proposal.json'
@@ -92,8 +92,10 @@ test('PV-06 소유자 UID·이메일 해시는 자리표시자로만 존재한�
     assert.equal(/[0-9A-Za-z]{28}/.test(text), false, `${relative}: UID 형태 문자열`);
     if (/<OWNER_UID>|<OWNER_EMAIL_HASH>/.test(text)) owner.push(relative);
   }
-  // config 는 null 기본값, 규칙은 자리표시자
-  assert.equal(fs.readFileSync(path.join(repo, 'integration/access-control/config.mjs'), 'utf8').includes('<OWNER_EMAIL_HASH>'), true);
+  // config 는 null 기본값(UID 단일), 규칙은 자리표시자
+  const configText = fs.readFileSync(path.join(repo, 'integration/access-control/config.mjs'), 'utf8');
+  assert.equal(configText.includes('<OWNER_UID>'), true);
+  assert.equal(configText.includes('emailHashPrefix'), false);
   assert.ok(owner.length >= 1);
 });
 

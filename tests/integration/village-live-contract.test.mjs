@@ -34,7 +34,7 @@ import { resolveTarget } from '../../js/village-final.src.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
 const clock = () => 1796175600000;
-const OWNER_UID = 'uid-poniq2027';
+const OWNER_UID = 'uid_owner_test_000000000000';
 
 let count = 0;
 const queued = [];
@@ -279,7 +279,7 @@ test('K02-17 개별 삭제는 작성자 + 미선점 pending/error 에서만 (R2 
 });
 
 /* ---------------- 스텁 ---------------- */
-function fakeWindow({ uid = OWNER_UID } = {}) {
+function fakeWindow({ uid = OWNER_UID, ownerConfigured = true, ownerAllowed = true } = {}) {
   const calls = [];
   const store = new Map();
   const win = {
@@ -294,8 +294,8 @@ function fakeWindow({ uid = OWNER_UID } = {}) {
     VillageAccess: {
       authState: () => ({ state: 'signed_in', signedIn: true, uid, account: { emailHashPrefix: '04e7e8131c42126215258331e1b50860' } }),
       authorize: () => true,
-      status: () => ({ owner: { configured: false } }),
-      canAccess: () => ({ allowed: true })
+      status: () => ({ owner: { configured: ownerConfigured } }),
+      canAccess: () => ({ allowed: ownerAllowed })
     },
     fetch: async (url, options = {}) => {
       const method = options.method || 'GET';

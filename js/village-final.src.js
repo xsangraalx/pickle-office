@@ -14,8 +14,8 @@
  *  3) 알림 배지: 하단 'AI 직원 관리' 버튼에 새 회신 수(대시보드 `#chat-badge` 와 같은 기준).
  *  4) 첨부: 기존 대시보드와 같은 계약(1건 1.5MB·최대 3개·사진 1280px/0.82)으로 보내고,
  *     받은 첨부는 사진 썸네일(원본 보기)·파일 내려받기로 그립니다.
- *  5) 발신자 고정: 소유자 스코프가 설정되면 소유자만 `boss` 로 보냅니다(비소유 허용 계정은 발신 거부).
- *     설정 전에는 허용 계정 모드(`allowlist_fallback`)로 동작하며, 화면에 그 상태를 적습니다.
+ *  5) 발신자 고정: **확정된 소유자 계정 1명(UID 일치)만** `boss` 로 보냅니다. 허용 계정이라도 소유자가 아니면 발신 거부.
+ *     소유자 스코프가 설정되지 않았거나 UID 가 다르면 대표님으로 보내지 않습니다(`owner_unconfigured` / `not_owner`, fail-closed).
  *
  * 이 파일은 화면 코드가 아니라 **번들 소스**입니다. esbuild 로 `js/village-final.js` 를 만듭니다.
  */
@@ -295,7 +295,8 @@ export function stripLeadingMentions(text) {
 /**
  * 로그인 세션에서만 발신자를 정합니다. 세션이 없으면 `ok:false` 입니다.
  * `ownerMode` — `owner_verified`(소유자 확인) · `not_owner`(허용 계정이지만 소유자 아님) ·
- * `allowlist_fallback`(소유자 스코프 설정 전 — 허용 계정 모드) · `unauthenticated`.
+ * `owner_unconfigured`(소유자 스코프 설정 전 — 대표님 발신 불가) · `unauthenticated`.
+ * 허용 계정이라는 이유만으로 소유자로 인정하는 폴백은 두지 않습니다(2026-12-03 확정: 소유자 단일 계정).
  */
 export function readPrincipal(win) {
   const access = win && win.VillageAccess;
@@ -320,12 +321,12 @@ export function readPrincipal(win) {
       ownerVerified = false;
     }
   }
-  const isOwner = signedIn && allowed && (ownerConfigured ? ownerVerified : true);
+  const isOwner = signedIn && allowed && ownerConfigured && ownerVerified;
   const uid = signedIn && allowed && typeof state?.uid === 'string' && state.uid.trim() !== '' ? state.uid.trim() : null;
   return {
     authenticated: allowed,
     isOwner,
-    ownerMode: !allowed ? 'unauthenticated' : (ownerConfigured ? (ownerVerified ? 'owner_verified' : 'not_owner') : 'allowlist_fallback'),
+    ownerMode: !allowed ? 'unauthenticated' : (ownerConfigured ? (ownerVerified ? 'owner_verified' : 'not_owner') : 'owner_unconfigured'),
     state: state?.state ?? 'signed_out',
     uid,
     account: state?.account ?? null
@@ -1001,20 +1002,19 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       if (snap.status === 'auth') parts.push('로그인 세션이 없습니다 — 지시는 저장되지 않습니다.');
       else if (snap.status === 'offline') parts.push('연결 실패 — 기존 대시보드와 같은 방에 연결하지 못했습니다. (' + esc(snap.error || '') + ')');
       if (!snap.principal.authenticated) parts.push('발신자는 로그인 계정에서만 정해집니다. 손님 이름으로는 보내지 않습니다.');
-      // 허용 계정으로 로그인했으면(allowlist_fallback) 발신자는 이미 대표님으로 고정됩니다.
-      // 상단 표시와 모순되던 소유자 설정 전 안내 문구는 지웠습니다(FINAL-G03-RC · 문구만 제거, 검증은 그대로).
-      else if (snap.principal.ownerMode === 'not_owner') parts.push('이 계정은 대표님 이름으로 보낼 수 없습니다(소유자 전용).');
+      // 대표님 이름으로 보낼 수 있는 것은 확정 소유자 UID 하나뿐입니다(허용 계정 폴백 없음).
+      else if (snap.principal.ownerMode !== 'owner_verified') parts.push('이 계정은 대표님 이름으로 보낼 수 없습니다(소유자 전용).');
       if (snap.mentions && snap.mentions.length) parts.push('대상 ' + snap.mentions.join(' '));
       else if (snap.blocked) parts.push('대상 미지정 — @이름을 쓰거나 입력창 위에서 고르면 전송됩니다.');
       const who = root.querySelector('[data-vd="who"]');
       if (who) {
         who.textContent = snap.principal.authenticated
-          ? (snap.principal.ownerMode === 'not_owner' ? '실시간 업무 지시 · 발신 권한 없음' : '실시간 업무 지시 · 대표님(로그인 계정)으로 전송')
+          ? (snap.principal.ownerMode === 'owner_verified' ? '실시간 업무 지시 · 대표님(로그인 계정)으로 전송' : '실시간 업무 지시 · 발신 권한 없음')
           : '실시간 업무 지시 · 로그인 필요';
       }
       const send = root.querySelector('[data-vd="send"]');
       if (send) {
-        send.disabled = snap.sending || snap.blocked || !snap.principal.authenticated || snap.principal.ownerMode === 'not_owner';
+        send.disabled = snap.sending || snap.blocked || !snap.principal.authenticated || snap.principal.ownerMode !== 'owner_verified';
         send.textContent = snap.sending ? '보내는 중' : (snap.blocked ? '대상 없음' : '지시');
       }
       note.innerHTML = parts.join(' · ');
@@ -1033,7 +1033,7 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     const mode = {
       owner_verified: '소유자 계정 · 확인됨',
       not_owner: '허용 계정 · 소유자 아님',
-      allowlist_fallback: '허용 계정 · 확인됨',
+      owner_unconfigured: '소유자 미설정 · 발신 불가',
       unauthenticated: '로그인 안 됨'
     }[snap.principal.ownerMode] || '—';
     panel.innerHTML = `

@@ -80,7 +80,7 @@ rm -rf integration/access-control js/village-access-boot.js
 | 이메일 미검증 계정 | 거부(`EMAIL_NOT_VERIFIED`) |
 | 토큰 만료 | `expired` 로 닫고 비공개 상태 제거. 만료 1분 전 자동 갱신 시도 |
 | 계정 전환 | 이전 계정의 메모리 값부터 제거 후 새 계정 판정 |
-| 개인 전용 영역(만다라트·수익·주식·Life House) | 허용 계정이라도 **소유자(UID 또는 이메일 해시)** 만 |
+| 개인 전용 영역(만다라트·수익·주식·Life House) | 허용 계정이라도 **확정된 소유자 UID 1개**만(이메일·해시 대체 없음) |
 | 소유자 미설정 | 개인 전용 영역은 **아무에게도** 열리지 않음(안전한 기본값) |
 | `?demo=1` (운영 주소) | 주소에서 제거 + 데모 진입 차단. `localhost` 에서만 허용 |
 | 해시 기능 없음 | 열지 않고 거부(`HASH_UNAVAILABLE`) — `index.html` 의 fail-open 과 다름 |
@@ -90,7 +90,7 @@ rm -rf integration/access-control js/village-access-boot.js
 1. Firebase Realtime Database 규칙에 `/village` 조각 반영(콘솔 붙여넣기)
 2. `/private` 규칙 반영 + `<OWNER_UID>` 교체(개인 전용 영역의 실제 차단)
 3. 운영 주소에 `village-s0.html` + 게이트 배포
-4. 소유자 UID/해시를 배포 시 주입(저장소에는 넣지 않음)
+4. 소유자 UID(확정 단일 계정)를 배포 시 주입(저장소에는 넣지 않음)
 
 > 화면 잠금은 인증의 **입구**일 뿐입니다. 최종 차단은 1·2의 규칙입니다. 규칙을 넣기 전에도
 > 비로그인·미허용 계정은 기존 규칙(`.read: false` + 허용 목록)으로 이미 막혀 있습니다.

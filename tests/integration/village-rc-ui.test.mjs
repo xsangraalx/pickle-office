@@ -111,18 +111,19 @@ test("'소유자 계정 확인 전' 문구는 화면에서 사라졌다", () => 
 });
 test('정상 로그인 표시는 유지된다', () => {
   assert.ok(src.includes('실시간 업무 지시 · 대표님(로그인 계정)으로 전송'));
-  assert.ok(src.includes("allowlist_fallback"));
+  assert.equal(src.includes('allowlist_fallback'), false);
+  assert.ok(src.includes("owner_unconfigured"));
   assert.ok(src.includes('허용 계정 · 확인됨'));
 });
 test('권한 검증은 완화하지 않는다 — 소유자 아님·미로그인은 그대로 막는다', () => {
-  assert.ok(src.includes("snap.principal.ownerMode === 'not_owner'"));
+  assert.ok(src.includes("snap.principal.ownerMode !== 'owner_verified'"));
   assert.ok(src.includes('send.disabled = snap.sending || snap.blocked || !snap.principal.authenticated'));
   assert.ok(src.includes('access.authorize'));
   const allowed = readPrincipal({ VillageAccess: { authState: () => ({ signedIn: true, state: 'signed_in', uid: 'SYNTH', account: null }), authorize: () => false, status: () => ({ owner: { configured: false } }) } });
   assert.equal(allowed.authenticated, false);
   assert.equal(allowed.ownerMode, 'unauthenticated');
 });
-test('허용 계정 모드에서도 발신자는 세션으로만 정해진다', () => {
+test('소유자 미설정이어도 발신자는 세션으로만 정해지고 소유자로 승격되지 않는다', () => {
   const principal = readPrincipal({
     VillageAccess: {
       authState: () => ({ signedIn: true, state: 'signed_in', uid: 'SYNTH-UID', account: { emailHashPrefix: 'abcdef12' } }),
@@ -131,7 +132,8 @@ test('허용 계정 모드에서도 발신자는 세션으로만 정해진다', 
     }
   });
   assert.equal(principal.authenticated, true);
-  assert.equal(principal.ownerMode, 'allowlist_fallback');
+  assert.equal(principal.isOwner, false);
+  assert.equal(principal.ownerMode, 'owner_unconfigured');
   assert.equal(principal.uid, 'SYNTH-UID');
 });
 
