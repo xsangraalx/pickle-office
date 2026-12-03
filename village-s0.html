@@ -1865,7 +1865,7 @@ applySeasonGround(seasonOf(kstParts().m));
    중앙 광장 — 본사 앞(중앙 전면)의 둥근 마당 (V1.4 디오라마)
    ============================================================ */
 /* PLAZA 는 광장 기하·산책로·캐릭터 동선·미니맵이 함께 쓰는 단일 기준점이다. */
-const PLAZA = { x: 0, z: 8.0, r: 5.2, walk: 6.6 };
+const PLAZA = { x: 0, z: 8.0, r: 4.9, walk: 6.3 };
 const PLAZA_TOP = GROUND_Y + 0.27;
 batchEnvironment.add(new THREE.CylinderGeometry(PLAZA.r + 0.55, PLAZA.r + 0.8, 0.26, 64), stoneMat, { x: PLAZA.x, y: GROUND_Y + 0.12, z: PLAZA.z });
 batchEnvironment.add(new THREE.CylinderGeometry(PLAZA.r, PLAZA.r, 0.28, 64), M(0xF8F0DF, { rough: 0.92 }), { x: PLAZA.x, y: GROUND_Y + 0.13, z: PLAZA.z });
@@ -2313,7 +2313,9 @@ function buildChristmas() {
     xmasPush(matteList, new THREE.BoxGeometry(s * 1.02, s * 0.82, s * 0.16), XMAS_COLOR.cream, { x, y: gy, z, ry });
   });
   /* 2. 건물 주변 작은 트리 4개 — 입구 좌우와 좌우 큰길가(길·건물을 비킨 자리) */
-  [[-4.2, 17.4, 2.9], [4.2, 17.4, 2.7], [-13.3, -8.86, 2.8], [13.3, -8.86, 2.6]].forEach(([x, z, h]) => {
+  [[-4.2, 17.4, 2.9], [4.2, 17.4, 2.7], [-13.3, -8.86, 2.8], [13.3, -8.86, 2.6],
+   [-9.6, 16.6, 2.5], [9.6, 16.6, 2.6], [-15.2, 15.0, 2.4], [15.2, 15.0, 2.35],
+   [-22.0, 6.5, 2.6], [22.0, 6.5, 2.5]].forEach(([x, z, h]) => {
     xmasTree(matteList, brightList, warmList, x, z, h);
   });
   /* 3. 눈사람 4종 — 길에서 1.5m 물러선 잔디 자리(앞 좌우 · 뒤 좌우) */
