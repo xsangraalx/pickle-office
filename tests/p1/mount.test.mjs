@@ -235,7 +235,9 @@ test("부팅 — 비공개 원본을 그때 한 번 읽어 비전보드를 채�
   assert.equal(booted.connection.privateMandalart, "read_only");
   assert.equal(booted.mandalart.approvalPending, true);
   assert.equal(booted.view.views.vision.bucketsPresent, 40);
-  assert.ok(booted.adapter.html.includes("인생 비전보드"));
+  // NIGHT-M 에서 탭 이름이 짧아졌다(인생 비전보드 → 비전). 데이터가 비전보드 본문에 실제로 들어갔는지는 렌더로 확인한다.
+  assert.ok(booted.adapter.html.includes("비전"));
+  assert.ok(renderSection("vision-grid", booted.view).includes("인생 비전보드"));
 });
 
 test("부팅 — 리더가 없으면 미연동, 그래도 화면은 뜬다", async () => {
