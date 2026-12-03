@@ -5481,8 +5481,8 @@ function hqViewPads() {
     return { l: 10, r: 10, t: Math.max(118, bt + 10), b: 122, portrait: true };
   }
   const left = el('hqdLeft'), right = el('hqdRight');
-  const l = left ? left.offsetLeft + left.offsetWidth + 26 : 296;
-  const r = right ? (W - (right.offsetLeft + right.offsetWidth)) + 26 : 368;
+  const l = left ? left.offsetLeft + left.offsetWidth + 26 : 294;
+  const r = right ? (W - right.offsetLeft) + 26 : 362;
   return { l, r, t: 94, b: 92, portrait: false };
 }
 
