@@ -1,6 +1,6 @@
 # 마을 배치 V1.4 — 디오라마형 마을 (2026-12-03)
 
-> 브랜치 `design/village-layout-v13` · 커밋 `4b8a63e` · 기준 `94dc165`(P0 모바일 대화) · `main` 미반영(대표님 확인용)
+> 브랜치 `design/village-layout-v13` · 커밋 `00121ba` · 기준 `94dc165`(P0 모바일 대화) · `main` 미반영(대표님 확인용)
 > Issue: `xsangraalx/pickle-ops` #9
 > **V1.3(비정형 원형) 시안은 대표님 반려** — 이 문서가 그 자리를 대신하는 재구현 결과입니다.
 
@@ -80,7 +80,7 @@
 ## 2. 검증 (이 환경에서 실제 실행)
 
 ```
-node tests/integration/village-layout.test.mjs        → 41건 PASS
+node tests/integration/village-layout.test.mjs        → 42건 PASS
 node tests/integration/xmas-tree-geometry.test.mjs    → 22건 PASS
 node integration/scripts/run-tests.mjs --all          → 126파일 FAIL 0, exit 0 (Node v20.18.1)
 ```
@@ -96,7 +96,8 @@ node integration/scripts/run-tests.mjs --all          → 126파일 FAIL 0, exit
 | 21~26 | **모바일 390×844** — 위와 동일 | PASS |
 | 27~33 | 트리 4.6m(기존 50%)·광장 상판 위·열린 띠 6개·공극 0·전구 수관 안 | PASS |
 | 34~37 | 가로등 16·작은 나무 10·눈사람 4·벤치 4가 길 위/건물 안에 없음 | PASS |
-| 38~41 | 건물 10동·빌더 10종·업무지시/데이터 연동·접근제어·카메라 입력 보존 | PASS |
+| 38 | **캐릭터가 건물을 뚫지 않고 산책로로만 걷는다 (문 90쌍 경로)** | PASS |
+| 39~42 | 건물 10동·빌더 10종·업무지시/데이터 연동·접근제어·카메라 입력 보존 | PASS |
 
 - 트리 검사 22건: 높이·폭 50%, 뚜껑 없는 띠, 층 사이 틈 0, 기둥 겹침 0.58m, 전구가 수관 표면 안.
 - 페이지 모듈 문법 검사(`node --check`) 통과.
@@ -105,7 +106,7 @@ node integration/scripts/run-tests.mjs --all          → 126파일 FAIL 0, exit
 
 | 파일 | 내용 |
 | --- | --- |
-| `docs/screenshots/village-v14-pc-1800x953.png` | **PC 1800×953** — 실제 three.js 건물 10동·광장·트리·길 (기본 조감) |
+| `docs/screenshots/village-v14-pc-1920x993.png` | **PC 1920×993** — 실제 three.js 건물 10동·광장·트리·길 (기본 조감) |
 | `docs/screenshots/village-v14-mobile-390x844.png` | **모바일 390×844** — iframe 뷰포트 실측 렌더 |
 | `docs/screenshots/village-v14-focus-learning.png` | 건물 클릭 → 러닝센터 정면 확대(패널·실데이터 연동 자리 포함) |
 | `docs/village-layout-v14-plan.png` | 참고용 투영도(판정용 아님) |
@@ -113,8 +114,8 @@ node integration/scripts/run-tests.mjs --all          → 126파일 FAIL 0, exit
 미리보기(브랜치 커밋 고정 · 인증/데이터 차단 래퍼):
 
 ```
-https://rawcdn.githack.com/xsangraalx/pickle-office/4b8a63e/preview/design-v2.html?c=4b8a63e&f=village-s0.html%3Fdev%3D1%26xmas%3D1
-모바일(390×844): `https://rawcdn.githack.com/xsangraalx/pickle-office/4b8a63e/preview/frame.html?w=390&h=844&src=design-v2.html%3Fc%3D4b8a63e%26f%3Dvillage-s0.html%253Fdev%253D1%2526xmas%253D1`
+https://rawcdn.githack.com/xsangraalx/pickle-office/00121ba/preview/design-v2.html?c=00121ba&f=village-s0.html%3Fdev%3D1%26xmas%3D1
+모바일(390×844): `https://rawcdn.githack.com/xsangraalx/pickle-office/00121ba/preview/frame.html?w=390&h=844&src=design-v2.html%3Fc%3D00121ba%26f%3Dvillage-s0.html%253Fdev%253D1%2526xmas%253D1`
 ```
 
 ## 3. 아직 검증하지 못한 것 (NOT_TESTED)
