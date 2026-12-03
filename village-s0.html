@@ -4653,8 +4653,15 @@ function focusBuilding(id, dur = 1.0, opts = {}) {
 const OVERVIEW = { elevPC: 39, elevMobile: 42, marginPC: 0.95, marginMobile: 0.95, target: [0, 1.4, -3.0] };
 function overviewCorners() {
   const pts = [];
+  const box = new THREE.Box3();
   BUILDINGS.forEach(b => {
-    const top = GROUND_Y + b.H + 2.6;          /* 지붕(박공·돔)까지 여유 */
+    /* 실제로 지어진 건물(지붕·돔 포함)의 경계 상자를 쓴다 — 추정 높이로 자르지 않는다 */
+    const g = S0_GROUPS[b.id];
+    let top = GROUND_Y + b.H + 2.6;
+    if (g) {
+      box.setFromObject(g);
+      if (isFinite(box.max.y)) top = Math.max(top, box.max.y);
+    }
     const c = Math.cos(b.ry), s = Math.sin(b.ry);
     [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
       const lx = sx * b.w / 2, lz = sz * b.d / 2;
@@ -4663,8 +4670,9 @@ function overviewCorners() {
       pts.push(new THREE.Vector3(x, top, z));
     }));
   });
-  /* 광장 앞 입구까지 포함 */
+  /* 광장 앞 입구·표지판까지 포함 */
   pts.push(new THREE.Vector3(0, GROUND_Y, 20.6), new THREE.Vector3(0, GROUND_Y + 2.4, 20.6));
+  pts.push(new THREE.Vector3(-5.6, GROUND_Y + 3.2, 19.0));
   return pts;
 }
 function fitOverviewDistance(tgt, dir, aspect, margin) {
