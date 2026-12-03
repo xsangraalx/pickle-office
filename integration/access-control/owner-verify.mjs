@@ -22,6 +22,14 @@
  */
 
 export const OWNER_VERIFY_PATH = '/ownerVerify';
+/**
+ * 규칙 적용 여부를 **비로그인 상태에서도** 확인하는 공개 자식 노드.
+ * `/ownerVerify` 의 `.read` 는 소유자에게만 열리므로 다른 계정은 401 을 받고, 그 401 만으로는
+ * "소유자가 아니다"와 "규칙이 아직 반영되지 않았다"를 가를 수 없습니다. 자식은 부모의 조건부
+ * 허용을 물려받지 않으므로(더 깊은 `.read: true`) 이 자식만 공개해 두면 규칙이 반영됐는지 알 수 있습니다.
+ * 값이 없어도 200 이면 반영된 것입니다(판정 근거로만 쓰고 값은 두지 않아도 됩니다).
+ */
+export const OWNER_VERIFY_SCHEMA_PATH = '/ownerVerify/schema';
 export const OWNER_VERIFY_RESULT = Object.freeze({
   VERIFIED: 'verified',
   NOT_OWNER: 'not_owner',
@@ -37,14 +45,37 @@ export const OWNER_VERIFY_RESULT = Object.freeze({
  * @param {string} [options.path]
  * @param {() => number} [options.now]
  */
+/**
+ * 세션 스냅샷에서 UID 를 꺼냅니다.
+ *
+ * 접근제어가 넘기는 두 모양이 다릅니다.
+ *  - `access.status()`(= 부트가 paint 에 넘기는 값) → `{ account: { uid } }`
+ *  - `access.authState()`(= 포로리 파사드) → `{ uid }`
+ * 2026-12-03 배포본은 `snapshot.uid` 만 보다가 항상 null 로 조기 반환해 **소유자도 소유자로
+ * 확인되지 않았습니다**(대표님 화면 '이 계정은 대표님 이름으로 보낼 수 없습니다(소유자 전용)' 지속).
+ * 이 함수가 두 모양을 모두 받아 그 결함을 막습니다.
+ *
+ * @param {object|null} snapshot
+ * @returns {string|null} 정규화된 UID (없으면 null)
+ */
+export function resolveSessionUid(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const direct = typeof snapshot.uid === 'string' ? snapshot.uid.trim() : '';
+  if (direct !== '') return direct;
+  const account = snapshot.account;
+  if (account && typeof account === 'object' && typeof account.uid === 'string' && account.uid.trim() !== '') {
+    return account.uid.trim();
+  }
+  return null;
+}
+
 export function createOwnerVerifier({
   fetchImpl = null,
   getIdToken = null,
   databaseUrl = '',
   path = OWNER_VERIFY_PATH,
   now = () => Date.now()
-} = {}) {
-  let last = Object.freeze({ result: OWNER_VERIFY_RESULT.UNKNOWN, checkedAt: null, uid: null, detail: null });
+} = {}) {  let last = Object.freeze({ result: OWNER_VERIFY_RESULT.UNKNOWN, checkedAt: null, uid: null, detail: null });
 
   async function verify({ uid = null } = {}) {
     last = Object.freeze({ result: OWNER_VERIFY_RESULT.UNKNOWN, checkedAt: now(), uid, detail: 'not_started' });
@@ -89,4 +120,43 @@ export function createOwnerVerifier({
     last: () => last,
     isVerified: () => last.result === OWNER_VERIFY_RESULT.VERIFIED
   });
+}
+
+/**
+ * 규칙 반영 여부 탐지 — 비로그인 GET 으로 공개 자식(`/ownerVerify/schema`)을 한 번 읽습니다.
+ *   200 ............... 규칙 반영됨(값이 없어도 200)
+ *   401/403 ........... 미반영(루트 `.read:false` 가 막음)
+ *   그 밖(네트워크 등) .. unknown — '소유자 아님'으로 단정하지 않습니다.
+ *
+ * 이 탐지가 있어야 401 하나를 두 경우로 갈라 말할 수 있습니다.
+ *   · 규칙 반영됨 + 다른 계정 → "소유자 아님(읽기 전용)"
+ *   · 규칙 미반영          → "미확인"(규칙 반영 전에는 소유자도 401 이기 때문)
+ *
+ * @param {object} options
+ * @param {(url:string) => Promise<{ok:boolean,status:number}>} options.fetchImpl
+ * @param {string} options.databaseUrl
+ * @param {string} [options.path]
+ */
+export function probeOwnerVerifyDeployment({
+  fetchImpl = null,
+  databaseUrl = '',
+  path = OWNER_VERIFY_SCHEMA_PATH
+} = {}) {
+  const idle = Object.freeze({ state: 'unknown', status: null });
+  if (typeof fetchImpl !== 'function' || !databaseUrl) return Promise.resolve(idle);
+  let request;
+  try {
+    request = Promise.resolve(fetchImpl(databaseUrl + path + '.json', { method: 'GET' }));
+  } catch (error) {
+    return Promise.resolve(idle);
+  }
+  return request.then(
+    response => {
+      const status = Number(response && response.status);
+      if (status === 200 && response.ok !== false) return Object.freeze({ state: 'deployed', status });
+      if (status === 401 || status === 403) return Object.freeze({ state: 'missing', status });
+      return Object.freeze({ state: 'unknown', status: Number.isFinite(status) ? status : null });
+    },
+    () => idle
+  );
 }

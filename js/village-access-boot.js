@@ -118,16 +118,25 @@
          `/ownerVerify` 를 ID 토큰으로 한 번 읽어 판정한다(2026-12-03 P0 B안). 저장소에 UID 를 두지 않는다.
          200 → 소유자, 401/403 → 다른 계정, 그 밖은 '미확인' — 미확인으로는 절대 소유자로 승격하지 않는다. */
       var ownerVerifyUid = null;
+      var lastSnapshot = null;
       function clearOwnerVerified() {
-        try { global.PAV_OWNER_VERIFIED = false; } catch (error) { /* 무시 */ }
+        try {
+          global.PAV_OWNER_VERIFIED = false;
+          global.PAV_OWNER_VERIFY = null;
+          global.PAV_OWNER_RULES_DEPLOYED = null;
+        } catch (error) { /* 무시 */ }
       }
-      async function runOwnerVerify(snapshot) {
+      async function runOwnerVerify(snapshot, options) {
+        var force = Boolean(options && options.force);
         try {
           var scope = config.OWNER_SCOPE || {};
-          if (scope.uid) { clearOwnerVerified(); return; }          /* 주입값이 있으면 기존 경로 그대로 */
-          if (!snapshot || snapshot.state !== 'signed_in' || !snapshot.uid) { clearOwnerVerified(); return; }
-          if (ownerVerifyUid === snapshot.uid && global.PAV_OWNER_VERIFIED === true) return;
-          ownerVerifyUid = snapshot.uid;
+          if (scope.uid) { clearOwnerVerified(); return null; }          /* 주입값이 있으면 기존 경로 그대로 */
+          /* 부트가 넘겨받는 값은 `access.status()` 라 UID 가 `account.uid` 안에 있습니다.
+             (2026-12-03 배포본은 `snapshot.uid` 만 보아 항상 조기 반환 → 소유자도 확인되지 않았습니다) */
+          var uid = verifyMod.resolveSessionUid(snapshot);
+          if (!snapshot || snapshot.state !== 'signed_in' || !uid) { clearOwnerVerified(); return null; }
+          if (!force && ownerVerifyUid === uid && global.PAV_OWNER_VERIFIED === true) return global.PAV_OWNER_VERIFY || null;
+          ownerVerifyUid = uid;
           var verifier = verifyMod.createOwnerVerifier({
             fetchImpl: typeof global.fetch === 'function' ? global.fetch.bind(global) : null,
             getIdToken: function () {
@@ -137,17 +146,50 @@
             },
             databaseUrl: config.FIREBASE_PUBLIC_CONFIG.databaseURL
           });
-          var verdict = await verifier.verify({ uid: snapshot.uid });
+          var verdict = await verifier.verify({ uid: uid });
+          if (ownerVerifyUid !== uid) return null;   /* 그사이 계정이 바뀌었으면 이 결과는 버린다 */
           global.PAV_OWNER_VERIFIED = verdict.result === verifyMod.OWNER_VERIFY_RESULT.VERIFIED;
           global.PAV_OWNER_VERIFY = verdict;
+          /* 규칙이 반영됐는지 확인 — 401 하나를 "소유자 아님"과 "규칙 미반영"으로 가른다. */
+          await markDeploymentState(uid);
+          notifyOwnerChecked(global.PAV_OWNER_VERIFY);
+          return verdict;
         } catch (error) {
           clearOwnerVerified();
+          notifyOwnerChecked(null);
+          return null;
         }
+      }
+
+      async function markDeploymentState(uid) {
+        try {
+          var probe = await verifyMod.probeOwnerVerifyDeployment({
+            fetchImpl: typeof global.fetch === 'function' ? global.fetch.bind(global) : null,
+            databaseUrl: config.FIREBASE_PUBLIC_CONFIG.databaseURL
+          });
+          if (ownerVerifyUid !== uid) return;         /* 계정이 바뀌었으면 버린다 */
+          global.PAV_OWNER_RULES_DEPLOYED = probe.state === 'deployed';
+        } catch (error) {
+          try { global.PAV_OWNER_RULES_DEPLOYED = null; } catch (ignored) { /* 무시 */ }
+        }
+      }
+
+      /* 판정이 끝났음을 화면에 알립니다 — 설정 패널이 스스로 다시 그립니다. */
+      function notifyOwnerChecked(verdict) {
+        try {
+          if (typeof global.CustomEvent !== 'function') return;
+          doc.dispatchEvent(new global.CustomEvent('pav:owner-checked', { detail: verdict || null }));
+        } catch (error) { /* 알림 실패가 판정을 되돌리지는 않는다 */ }
       }
 
       function paint(snapshot) {
         if (!snapshot) return;
+        lastSnapshot = snapshot;
         if (snapshot.state === 'signed_in') {
+          /* 계정이 바뀌면 이전 계정의 판정을 먼저 지운다 — 다른 계정으로 바꾼 직후
+             잠깐이라도 '소유자'로 남아 대표님 이름으로 보내지는 것을 막는다. */
+          var uid = verifyMod.resolveSessionUid(snapshot);
+          if (uid && ownerVerifyUid && uid !== ownerVerifyUid) clearOwnerVerified();
           clearFallback();
           gate.hide();
           runOwnerVerify(snapshot);
@@ -166,6 +208,17 @@
       adapterMod.publishWindow(adapter, global);
       global.VillageAccess = adapter;
       global.VillageAccessDiagnostics = function () { return access.diagnostics(); };
+
+      /* 화면(설정 패널)이 부르는 두 가지 — 별도 인증 시스템을 만들지 않고 이 부트의 같은 함수를 씁니다.
+         ① PAV_SIGN_IN: 계정 선택 화면을 띄웁니다(prompt:'select_account') — 계정 전환·재로그인.
+         ② PAV_OWNER_RECHECK: 소유자 판정을 한 번 더 요청합니다(규칙 반영 직후 새로고침 없이 확인). */
+      global.PAV_SIGN_IN = function () {
+        if (!resolved) throw new Error('FIREBASE_SDK_REQUIRED');
+        return signIn(resolved.auth);
+      };
+      global.PAV_OWNER_RECHECK = function () {
+        return runOwnerVerify(lastSnapshot || access.status(), { force: true });
+      };
 
       /* 만료 확인 — 탭이 보일 때만, 60초에 한 번 */
       var interval = global.setInterval(function () {
