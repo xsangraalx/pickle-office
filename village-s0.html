@@ -1145,9 +1145,13 @@ const STAFF_LINK_NOTE = { chati: '실행 채널 미연결 — 지시를 받지 �
 function staffLinked(id) { return STAFF_LINK[id] === true; }
 
 const BUILDINGS = [
+  /* [P1 · Issue #9] 원형 배치 → 비원형 1차 시안. 기존 10개 건물의 모델·기능·좌표 규칙은 그대로 두고
+     위치만 다시 잡았다. 중심축은 광장(0,0)과 그 뒤의 본사, 좌측 실무(회의·자동화·포니크),
+     우측 학습/투자/수익(러닝·주식·수익관리), 후방 생활(카페·기숙사·Life House)이다.
+     건물의 앞면은 기존과 같이 광장을 향하도록 b.ry 를 좌표에서 자동 계산한다. */
   {
     id: 'hq', name: '본사 오피스', en: 'Headquarters', zone: 'mgmt', kind: 'hq',
-    x: -10.5, z: -22.5, w: 10.6, d: 8.6, H: 4.5, color: 0xE8DFD0, accent: 0xD9553F, roof: 'gable',
+    x: 0, z: -25, w: 10.6, d: 8.6, H: 4.5, color: 0xE8DFD0, accent: 0xD9553F, roof: 'gable',
     desc: 'CEO실과 전략기획실, 사업관리실이 모인 마을의 중심 건물입니다. 2층 CEO실이 열린 단면으로 보입니다.',
     tags: ['CEO실', '전략기획실', '사업관리실'],
     rooms: [['gomdeng', 'CEO실'], ['chati', '전략기획실'], ['mungchi', '사업관리실']],
@@ -1155,7 +1159,7 @@ const BUILDINGS = [
   },
   {
     id: 'meeting', name: '회의센터', en: 'Meeting Center', zone: 'mgmt', kind: 'meeting',
-    x: 9.8, z: -23, w: 9.4, d: 8.4, H: 3.1, color: 0xEAE2D4, accent: 0xD98C6A, roof: 'dome',
+    x: -25, z: -13, w: 9.4, d: 8.4, H: 3.1, color: 0xEAE2D4, accent: 0xD98C6A, roof: 'dome',
     desc: '전 직원이 모이는 공용 회의 공간입니다. 라운드 테이블과 대형 화면으로 전략 회의를 엽니다.',
     tags: ['대회의실', '전략 회의', '협업 기록'],
     rooms: [['gomdeng', '전략 회의 (연출)'], ['chati', '전략 회의 (연출)']],
@@ -1163,7 +1167,7 @@ const BUILDINGS = [
   },
   {
     id: 'poniq', name: '포니크 사업관', en: 'PONIQ Business Center', zone: 'biz', kind: 'poniq',
-    x: 22.5, z: -10.5, w: 9.2, d: 7.8, H: 3.2, color: 0xF0E5D9, accent: 0xD6457F, roof: 'shed',
+    x: -25, z: 13, w: 9.2, d: 7.8, H: 3.2, color: 0xF0E5D9, accent: 0xD6457F, roof: 'shed',
     desc: '포니크 브랜드의 제품·물류·상세페이지·일정을 관리하는 사업관입니다. 제품 진열과 출고 테이블이 있습니다.',
     tags: ['제품 · 물류', '상세페이지', '일정 관리'],
     rooms: [['porori', '사업관리 데스크'], ['kkoomi', '채널 · 정산 (방문)']],
@@ -1171,7 +1175,7 @@ const BUILDINGS = [
   },
   {
     id: 'automation', name: '자동화 스튜디오', en: 'Automation Studio', zone: 'biz', kind: 'automation',
-    x: 25.5, z: 3.5, w: 8.6, d: 7.4, H: 3.2, color: 0xE7E3D9, accent: 0x128C7E, roof: 'sawtooth',
+    x: -25.5, z: 0, w: 8.6, d: 7.4, H: 3.2, color: 0xE7E3D9, accent: 0x128C7E, roof: 'sawtooth',
     desc: '콘텐츠 제작과 시스템 관제가 함께 있는 스튜디오입니다. 서버 랙과 작업 데스크, 배포 콘솔이 보입니다.',
     tags: ['콘텐츠 자동화', '시스템 관제', '배포'],
     rooms: [['kkoomi', '콘텐츠 데스크'], ['chati', '대량 제작 (방문)']],
@@ -1179,7 +1183,7 @@ const BUILDINGS = [
   },
   {
     id: 'revenue', name: '수익관리센터', en: 'Revenue Management Center', zone: 'biz', kind: 'revenue',
-    x: 21.5, z: 15.5, w: 8.4, d: 7.2, H: 3.3, color: 0xF0E6D5, accent: 0xE5A21C, roof: 'flat',
+    x: 25, z: 13, w: 8.4, d: 7.2, H: 3.3, color: 0xF0E6D5, accent: 0xE5A21C, roof: 'flat',
     desc: '수익 현황과 정산을 한눈에 보는 센터입니다. 채널별 집계는 원본 데이터 연동 후 표시됩니다.',
     tags: ['수익 현황', '정산', '채널별 집계'],
     rooms: [['mungchi', '정산 확인 (연출)']],
@@ -1187,7 +1191,7 @@ const BUILDINGS = [
   },
   {
     id: 'learning', name: '러닝센터', en: 'Learning Center', zone: 'growth', kind: 'learning',
-    x: -22.5, z: -10, w: 9.4, d: 7.8, H: 3.3, color: 0xEAE7DA, accent: 0x3F9C6B, roof: 'gable',
+    x: 25, z: -13, w: 9.4, d: 7.8, H: 3.3, color: 0xEAE7DA, accent: 0x3F9C6B, roof: 'gable',
     desc: 'AI 학습과 자기계발을 위한 자료 아카이브입니다. 긴 학습 테이블과 책장, 화이트보드가 있습니다.',
     tags: ['AI 학습', '자기계발', '자료 아카이브'],
     rooms: [['porori', '러닝 데스크']],
@@ -1195,7 +1199,7 @@ const BUILDINGS = [
   },
   {
     id: 'investment', name: '주식연구소', en: 'Investment Research Lab', zone: 'growth', kind: 'investment',
-    x: -24, z: 6, w: 8.4, d: 7.6, H: 3.2, color: 0xE9E6DE, accent: 0x3D6FD0, roof: 'flat',
+    x: 25.5, z: 0, w: 8.4, d: 7.6, H: 3.2, color: 0xE9E6DE, accent: 0x3D6FD0, roof: 'flat',
     desc: '투자 리서치와 복기 기록을 다루는 연구소입니다. 매매 권한은 없고, 분석과 기록만 담당합니다.',
     tags: ['투자 리서치', '포트폴리오', '복기 기록'],
     rooms: [['buffett', '리서치 데스크'], ['porori', '기록 · 브리핑 (방문)']],
@@ -1203,7 +1207,7 @@ const BUILDINGS = [
   },
   {
     id: 'cafe', name: '카페 라운지', en: 'Cafe Lounge', zone: 'life', kind: 'cafe',
-    x: -12.5, z: 22.5, w: 9.2, d: 7.4, H: 2.9, color: 0xF2E8D9, accent: 0xE9735A, roof: 'pergola',
+    x: -13.5, z: 25, w: 9.2, d: 7.4, H: 2.9, color: 0xF2E8D9, accent: 0xE9735A, roof: 'pergola',
     desc: '대기 중인 직원이 쉬어 가는 카페입니다. 바 카운터와 소파, 야외 테라스가 있습니다.',
     tags: ['휴식', '티타임', '비공식 대화'],
     rooms: [['porori', '테라스 (연출)'], ['kkoomi', '커피 브레이크 (연출)']],
@@ -1211,7 +1215,7 @@ const BUILDINGS = [
   },
   {
     id: 'residence', name: '기숙사', en: 'Staff Residence', zone: 'life', kind: 'residence',
-    x: 0, z: 25.5, w: 8.6, d: 7.2, H: 3.0, color: 0xEDE7DE, accent: 0x7A6BD0, roof: 'gable',
+    x: 0, z: 26.5, w: 8.6, d: 7.2, H: 3.0, color: 0xEDE7DE, accent: 0x7A6BD0, roof: 'gable',
     desc: '교대 근무와 비상 대기를 위한 휴게 공간입니다. 침상과 사물함, 작은 소파가 있습니다.',
     tags: ['휴게', '교대', '비상 대기'],
     rooms: [['mungchi', '대기 휴게 (연출)']],
@@ -1219,7 +1223,7 @@ const BUILDINGS = [
   },
   {
     id: 'life', name: 'Life House', en: 'Life House', zone: 'life', kind: 'lifehouse',
-    x: 12.5, z: 22.5, w: 8.2, d: 7.2, H: 3.1, color: 0xE8E7E0, accent: 0x2FA3A8, roof: 'butterfly',
+    x: 13.5, z: 25, w: 8.2, d: 7.2, H: 3.1, color: 0xE8E7E0, accent: 0x2FA3A8, roof: 'butterfly',
     desc: '대표님의 개인 기록을 위한 비공개 공간입니다. 이 페이지에는 어떤 개인 정보도 담지 않습니다.',
     tags: ['대표 전용', '개인 기록', '비공개'],
     rooms: [['buffett', '기록 정리 (연출)']],
@@ -1999,16 +2003,17 @@ function makeSignTexture(title, sub, color, w = 512, h = 160) {
 (function villageSign() {
   const tex = makeSignTexture('PICKLE AI VILLAGE', '4 ZONES · 10 BUILDINGS', '#5E7C60', 900, 260);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.9), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  board.position.set(-6.2, GROUND_Y + 2.1, 17.0);
-  board.rotation.y = -0.2;
+  /* [P1 · Issue #9] 비원형 배치에서 남서쪽 입구 광장 모서리로 옮긴다(건물·산책로와 겹치지 않는 자리) */
+  board.position.set(-18.6, GROUND_Y + 2.1, 18.6);
+  board.rotation.y = 0.45;
   world.add(board);
   const back = new THREE.Mesh(new THREE.BoxGeometry(6.9, 2.1, 0.16), IVORY());
-  back.position.set(-6.2, GROUND_Y + 2.1, 16.86);
-  back.rotation.y = -0.2;
+  back.position.set(-18.6, GROUND_Y + 2.1, 18.46);
+  back.rotation.y = 0.45;
   back.castShadow = true;
   world.add(back);
   [-2.8, 2.8].forEach(x => {
-    batchEnvironment.add(new THREE.BoxGeometry(0.24, 2.2, 0.24), WOODD(), { x: -6.2 + x * Math.cos(-0.2), y: GROUND_Y + 1.1, z: 16.86 - x * Math.sin(-0.2) });
+    batchEnvironment.add(new THREE.BoxGeometry(0.24, 2.2, 0.24), WOODD(), { x: -18.6 + x * Math.cos(0.45), y: GROUND_Y + 1.1, z: 18.46 - x * Math.sin(0.45) });
   });
 })();
 /* [FINAL-M04] 외곽 숲·정원·과수원·들꽃·개울·숲길·전망 데크·반딧불은 모두 제거했다.
@@ -2064,7 +2069,8 @@ function xmasTree(matte, bright, warm, x, z, h, big = false) {
     const t = i / tiers;
     const r = h * (big ? 0.29 : 0.27) * (1 - t * 0.62);
     const ch = h * (big ? 0.34 : 0.5) * (1 - t * 0.18);
-    const cy = y0 + trunkH + h * 0.1 + i * h * (big ? 0.155 : 0.26) + ch / 2;
+    /* 기둥과 수관 접합부 — 기둥 끝을 6% 덮도록 첫 원뿔을 내려 공극(절단)이 보이지 않게 한다 */
+    const cy = y0 + trunkH * 0.94 + i * h * (big ? 0.155 : 0.26) + ch / 2;
     xmasPush(matte, new THREE.ConeGeometry(r, ch, big ? 12 : 9), i % 2 ? XMAS_COLOR.pine2 : XMAS_COLOR.pine, { x, y: cy, z });
     topY = cy + ch / 2;
     /* 가지 아래 둘레의 전구 줄 — 밤에 따뜻한 빈트로 보인다(emissive, 광원 추가 없음) */
@@ -2160,16 +2166,17 @@ function xmasEntrance(matte, bright, b) {
 function buildChristmas() {
   if (XMAS.group) return XMAS.group;
   const matteList = [], brightList = [], warmList = [];
-  /* 1. 중앙 광장 대형 트리 — [VILLAGE-V1.2-P 5] 분수대 자리(광장 정중앙 0,0)로 옮기고
-     높이·너비를 각각 2배로 키운다(xmasTree 는 반지름을 높이에 비례시켜 만들므로 H 만 2배면 폭도 2배다).
+  /* 1. 중앙 광장 대형 트리 — [VILLAGE-V1.2-P 5] 분수대 자리(광장 정중앙 0,0)에 두되,
+     [P1 실물 피드백] 지난 2배 확대본의 50%로 되돌린다(xmasTree 는 반지름을 높이에 비례시켜
+     만들므로 H 를 절반으로 줄이면 폭도 절반이 된다). 중심 위치는 그대로 둔다.
      분수대는 12월 동안만 숨긴다(xmasApply). */
   const TREE_X = 0, TREE_Z = 0;
   const TREE_BASE_H = 9.2;
-  const TREE_SCALE = 2;
+  const TREE_SCALE = 1;
   const TREE_H = TREE_BASE_H * TREE_SCALE;
   const treeTop = xmasTree(matteList, brightList, warmList, TREE_X, TREE_Z, TREE_H, true);
   xmasPush(warmList, new THREE.IcosahedronGeometry(0.37 * TREE_SCALE, 0), XMAS_COLOR.gold, { x: TREE_X, y: treeTop + 0.24 * TREE_SCALE, z: TREE_Z });
-  /* 트리 하단 선물 상자 — 큰 나무 아래로 보이게 바깥으로 넓히고 함께 키운다 */
+  /* 트리 하단 선물 상자 — 원래(P08) 크기 그대로. 트리를 50%로 되돌려도 광장 선물 배치는 유지한다 */
   const gifts = [
     [1.15, 1.05, 0.62, XMAS_COLOR.red, 0.4],
     [-1.0, 0.95, 0.52, XMAS_COLOR.gold, -0.6],
@@ -2179,19 +2186,20 @@ function buildChristmas() {
     [-0.35, 2.05, 0.38, XMAS_COLOR.blue, 0.8],
     [2.55, 1.75, 0.34, XMAS_COLOR.berry, -1.2],
     [-2.45, 1.55, 0.3, XMAS_COLOR.gold, 0.9]
-  ].map(([dx, dz, s, color, ry]) => [dx * 1.6, dz * 1.6, s * 1.35, color, ry]);
+  ];
   gifts.forEach(([dx, dz, s, color, ry]) => {
     const x = TREE_X + dx, z = TREE_Z + dz;
     xmasPush(matteList, new THREE.BoxGeometry(s, s * 0.8, s), color, { x, y: GROUND_Y + s * 0.4, z, ry });
     xmasPush(matteList, new THREE.BoxGeometry(s * 0.16, s * 0.82, s * 1.02), XMAS_COLOR.cream, { x, y: GROUND_Y + s * 0.4, z, ry });
     xmasPush(matteList, new THREE.BoxGeometry(s * 1.02, s * 0.82, s * 0.16), XMAS_COLOR.cream, { x, y: GROUND_Y + s * 0.4, z, ry });
   });
-  /* 2. 건물 주변 작은 트리 4개 — 건물·산책로·출입 동선을 비킨 자리 */
-  [[4.2, 19.6, 2.9], [18.3, 8.1, 2.7], [-17.9, -1.9, 2.8], [14.7, -16.3, 2.6]].forEach(([x, z, h]) => {
+  /* 2. 건물 주변 작은 트리 4개 — 건물·산책로·출입 동선을 비킨 자리(비원형 배치 기준 재확인) */
+  [[6.6, 19.2, 2.9], [19.4, 5.2, 2.7], [-17.6, -4.6, 2.8], [14.7, -16.3, 2.6]].forEach(([x, z, h]) => {
     xmasTree(matteList, brightList, warmList, x, z, h);
   });
-  /* 3. 눈사람 4종 — 광장과 산책로 사이 띠(r 11.6). 캐릭터 동선(r≤9.8) 밖 */
-  const snowmen = [[44, 'plain', XMAS_COLOR.red], [136, 'rabbit', XMAS_COLOR.pink], [226, 'shiba', XMAS_COLOR.mint], [307, 'bear', XMAS_COLOR.gold]];
+  /* 3. 눈사람 4종 — 광장과 산책로 사이 띠(r 11.6). 캐릭터 동선(r≤9.8) 밖.
+     방위는 왼쪽·오른쪽 열의 진입로(회의 243°·포니크 297° 등)를 비킨 값이다. */
+  const snowmen = [[40, 'plain', XMAS_COLOR.red], [140, 'rabbit', XMAS_COLOR.pink], [220, 'shiba', XMAS_COLOR.mint], [320, 'bear', XMAS_COLOR.gold]];
   snowmen.forEach(([deg, kind, scarf], i) => {
     const a = deg * Math.PI / 180;
     xmasSnowman(matteList, brightList, Math.sin(a) * 11.6, Math.cos(a) * 11.6, kind, scarf, i % 2 ? 1 : -1);
@@ -2286,6 +2294,60 @@ window.PAV_XMAS = {
     const box = new THREE.Box3().setFromObject(g);
     const size = box.getSize(new THREE.Vector3());
     return { height: +size.y.toFixed(1), width: +size.x.toFixed(1), meshes: XMAS.meshes, triangles: XMAS.triangles };
+  },
+  /* 중심 대형 트리만의 실제 치수와 기둥·수관 접합 상태(검증용) */
+  treeBox: () => {
+    const g = XMAS.group;
+    if (!g || !g.visible) return null;
+    let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    g.traverse(m => {
+      if (!m.isMesh || !m.geometry || !m.geometry.attributes || !m.geometry.attributes.position) return;
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        if (Math.hypot(x, z) > 3.4 || y < 1.0) continue;   /* 중심 트리(수관·별·기둥)만, 선물·바닥 제외 */
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    });
+    if (!isFinite(minX)) return null;
+    return { min: [minX, minY, minZ], max: [maxX, maxY, maxZ], height: +(maxY - GROUND_Y).toFixed(2), width: +(Math.max(maxX - minX, maxZ - minZ)).toFixed(2) };
+  },
+  treeCheck: () => {
+    const g = XMAS.group;
+    if (!g || !g.visible || !XMAS.matte) return null;
+    const pos = XMAS.matte.geometry.attributes.position;
+    let minY = Infinity, maxY = -Infinity, maxR = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const r = Math.hypot(x, z);
+      if (r > 4.2 || y < 1.0) continue;           /* 수관·별 높이만(선물 상자 제외) */
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (r > maxR) maxR = r;
+    }
+    const crownBottom = (() => {
+      let lo = Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        if (Math.hypot(x, z) > 4.2 || y < 1.0) continue;
+        if (Math.hypot(x, z) > 1.5 && y < lo) lo = y;
+      }
+      return lo;
+    })();
+    let trunkTop = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const r = Math.hypot(x, z);
+      if (r > 0.8 || y > crownBottom + 0.05) continue;
+      if (y > trunkTop) trunkTop = y;
+    }
+    return {
+      height: +(maxY - GROUND_Y).toFixed(2), width: +(maxR * 2).toFixed(2),
+      crownBottom: +(crownBottom - GROUND_Y).toFixed(2), trunkTop: +(trunkTop - GROUND_Y).toFixed(2),
+      jointGap: +(crownBottom - trunkTop).toFixed(2)
+    };
   },
   state: () => ({
     on: XMAS.on, month: (XMAS.month == null ? null : XMAS.month + 1), override: XMAS.override,
@@ -2584,6 +2646,7 @@ function buildDynamicWalls(ctx, opt = {}) {
 }
 
 function makeCtx(def) {
+  TAG_DEF = def;
   const g = new THREE.Group();
   g.position.set(def.x, GROUND_Y, def.z);
   g.rotation.y = def.ry;
@@ -3077,8 +3140,16 @@ function roomTag(ctx, text, x, y, z, ry = 0, w = 1.5, group = null) {
 }
 /* 여러 실내 라벨을 캔버스 1장 + 병합 1메시로 그린다 (라벨마다 draw call이 늘지 않게) */
 const TAG_QUEUE = [];
+let TAG_DEF = null;   /* makeCtx 가 지정 — tagAdd 좌표를 건물 로컬에서 월드로 옮긴다 */
 function tagAdd(text, x, y, z, ry = 0, w = 1.0, accent = 0x7C6A52) {
-  TAG_QUEUE.push({ text, x, y, z, ry, w, hex: '#' + new THREE.Color(accent).getHexString() });
+  let wx = x, wy = GROUND_Y + y, wz = z, wry = ry;
+  if (TAG_DEF) {
+    const c = Math.cos(TAG_DEF.ry), s = Math.sin(TAG_DEF.ry);
+    wx = TAG_DEF.x + x * c + z * s;
+    wz = TAG_DEF.z - x * s + z * c;
+    wry = ry + TAG_DEF.ry;
+  }
+  TAG_QUEUE.push({ text, x: wx, y: wy, z: wz, ry: wry, w, hex: '#' + new THREE.Color(accent).getHexString() });
 }
 function flushTags(parent) {
   if (!TAG_QUEUE.length) return null;
@@ -3177,15 +3248,24 @@ function buildHq(def) {
   // 2층 바닥
   box(mw, 0.24, mzDepth, WOODL(), { x: mx, y: B0 + mz, z: mzZ });
   box(mw, 0.2, 0.16, ctx.trim, { x: mx, y: B0 + mz - 0.14, z: mzFront });
-  // 난간 — 앞 · 오른쪽(복층 로비 쪽)
-  box(mw, 0.62, 0.05, GLASS(), { x: mx, y: B0 + mz + 0.32, z: mzFront });
-  box(mw, 0.06, 0.09, ctx.trim, { x: mx, y: B0 + mz + 0.68, z: mzFront });
+  // 난간 — 앞(계단이 닿는 자리는 열어 둔다) · 오른쪽(복층 로비 쪽)
+  const railX0 = -W / 2 + 0.02, railX1 = mx + mw / 2;
+  const stairCx = -W / 2 + 1.3, mouthL = stairCx - 0.62, mouthR = stairCx + 0.62;
+  [[railX0, mouthL], [mouthR, railX1]].forEach(([x0, x1]) => {
+    if (x1 - x0 < 0.03) return;
+    box(x1 - x0, 0.62, 0.05, GLASS(), { x: (x0 + x1) / 2, y: B0 + mz + 0.32, z: mzFront });
+    box(x1 - x0 + 0.02, 0.06, 0.09, ctx.trim, { x: (x0 + x1) / 2, y: B0 + mz + 0.68, z: mzFront });
+  });
+  /* 계단 입구 난간 기둥 — 이전에는 계단 한가운데에 1m 기둥이 서 있어 상단 진입을 막았다 */
+  [mouthL, mouthR].forEach(x => box(0.08, 0.74, 0.08, ctx.trim, { x, y: B0 + mz + 0.37, z: mzFront }));
   box(0.05, 0.62, mzDepth, GLASS(), { x: mx + mw / 2, y: B0 + mz + 0.32, z: mzZ });
   box(0.08, 0.06, mzDepth, ctx.trim, { x: mx + mw / 2, y: B0 + mz + 0.68, z: mzZ });
-  // 계단 — 앞쪽 왼편에서 2층으로
-  steps(ctx, -W / 2 + 1.3, B0 + 0.4, 2.5, -W / 2 + 1.3, B0 + mz, mzFront - 0.15, 9, 1.2, MAT('WOOD', 0xEDE0C9, { rough: 0.6 }));
-  box(0.07, 0.07, 3.5, ctx.trim, { x: -W / 2 + 0.7, y: B0 + mz + 0.42, z: 1.2, rx: -0.52 });
-  box(0.08, 1.05, 0.08, ctx.trim, { x: -W / 2 + 1.3, y: B0 + mz + 0.5, z: mzFront - 0.15 });
+  // 계단 — 앞쪽 왼편에서 2층으로. 양쪽 손잡이를 같은 각도로 세워 계단 폭 1.2m 를 지킨다
+  steps(ctx, stairCx, B0 + 0.4, 2.5, stairCx, B0 + mz, mzFront - 0.15, 9, 1.2, MAT('WOOD', 0xEDE0C9, { rough: 0.6 }));
+  [-W / 2 + 0.7, -W / 2 + 1.9].forEach(x => {
+    box(0.07, 0.07, 3.7, ctx.trim, { x, y: B0 + mz + 0.42, z: 0.72, rx: -0.503 });
+    box(0.08, 0.52, 0.08, ctx.trim, { x, y: B0 + 0.66, z: 2.86 });
+  });
   // 1층 다운라이트 (emissive, 실제 광원 아님)
   [[-3.2, -2.0], [-0.4, -2.0]].forEach(([lx, lz]) => {
     ctx.cyl(0.14, 0.16, 0.05, LAMP(), { x: lx, y: B0 + mz - 0.145, z: lz }, 12);
@@ -3260,8 +3340,7 @@ function buildHq(def) {
   rug(ctx, 0.15, -2.2, 1.9, 1.7, 0xC2CCB9);
   chair(ctx, 1.05, -3.45, 0.35, 0xD5C9B4);
   floorLamp(ctx, 1.5, -1.75, 1.35);
-  /* 집무실 문패 + 간접조명 */
-  tagAdd('CEO 집무실', 0.62, B0 + mz + 1.62, partZ + 0.14, 0, 0.82, 0xD9B36A);
+  /* 문패 — 큰 벽 라벨(CEO 전용 집무실)과 겹치지 않게 파티션 위 작은 태그는 두지 않는다 */
   box(2.6, 0.03, 0.05, LAMP(), { x: mx, y: B0 + 1.98, z: -3.05 });
   B.dy = 0;
   roomTag(ctx, 'CEO 전용 집무실', 2.25, B0 + mz + 1.86, mzBack + 0.42, 0, 1.25, ctx.g.userData.facade && ctx.g.userData.facade.walls && ctx.g.userData.facade.walls.back);
@@ -3358,13 +3437,18 @@ function buildHq(def) {
   box(0.06, 0.03, 3.1, LAMP(), { x: W / 2 - 0.42, y: B0 + mz - 0.18, z: -2.4 });
   box(0.7, 0.05, 0.05, LAMP(), { x: -2.55, y: B0 + 1.3, z: 1.88 });
 
-  /* 2층 — CEO 전용 집무실 라운지 */
+  /* 2층 — 휴게 구역. 기존 라운지 세트가 계단 상단·집무실 문 동선을 가로막고
+     파티션과 겹쳐 있어, 왼쪽 벽 쪽으로 옮기고 통로(z -1.3 이상)를 비웠다. */
   B.dy = mz;
-  rug(ctx, -2.75, -1.55, 2.9, 1.7, 0xD9D2BE);
-  chair(ctx, -3.45, -1.5, Math.PI, 0xC8BAA3);
-  tableRound(ctx, -2.5, -1.55, 0.42, 0.4, 0xF3E9D6);
-  floorLamp(ctx, -4.55, -1.12, 1.5);
+  rug(ctx, -4.0, -2.3, 1.4, 1.4, 0xD9D2BE);
+  chair(ctx, -3.95, -2.0, Math.PI / 2, 0xC8BAA3);
+  tableRound(ctx, -4.05, -2.65, 0.28, 0.4, 0xF3E9D6);
+  plant(ctx, -4.8, -1.55, 0.62);
+  floorLamp(ctx, -4.9, -3.6, 1.45);
   pendant(ctx, -1.8, -2.9, B0 + 1.45);
+  /* 2층 구역은 가구 배치로 읽히게 두고, 벽 라벨(CEO 전용 집무실)만 유지한다 —
+     화면 앞에 큰 라벨을 띄우면 2층 내부를 가리므로 두지 않는다. */
+  B.dy = 0;
   box(0.14, 0.42, 0.05, MAT('WOOD', 0x6E4F38), { x: 1.05, y: B0 + 1.32, z: -D / 2 + 0.45 });
   box(0.72, 0.5, 0.03, M(0xE9E3D2, { rough: 0.9 }), { x: 1.05, y: B0 + 1.32, z: -D / 2 + 0.47 });
   box(0.5, 0.03, 0.02, sage, { x: 1.05, y: B0 + 1.42, z: -D / 2 + 0.49 });
@@ -4495,7 +4579,14 @@ function focusPoint(b, close = 1) {
   const radius = Math.hypot(b.w / 2, b.d / 2, b.H / 2 + 1.2);
   const mobile = aspect < 0.9;
   const margin = mobile ? 1.18 : 1.08;
-  const fitDist = radius * margin / Math.sin(Math.min(vHalf, hHalf));
+  let fitDist = radius * margin / Math.sin(Math.min(vHalf, hHalf));
+  /* [P1 · Issue #8] 세로 화면의 본사 내부는 건물 폭에 맞춰 당긴다 — 바운딩 스피어로 잡으면
+     화면 폭의 40%만 차지하고, 앞쪽 광장 트리가 화면 아래에 걸린다. */
+  if (mobile && b.id === 'hq') {
+    const wFit = (b.w * 0.5 + 1.2) * 1.06 / Math.tan(hHalf);
+    const hFit = (b.H * 0.62) / Math.tan(vHalf);
+    fitDist = Math.max(wFit, hFit);
+  }
   const preferredDist = (Math.max(b.w, b.d) * 1.15 + 8) * close;
   const dist = Math.max(fitDist, preferredDist);
   return { pos: tgt.clone().addScaledVector(dir, dist), tgt };
@@ -4514,7 +4605,9 @@ function overviewPose() {
   const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
   const hHalf = Math.atan(Math.tan(vHalf) * aspect);
   const portrait = aspect < 0.9;                 // 세로 화면 — 수평선을 함께 보여 준다
-  const radius = portrait ? 37 : 39;
+  /* [P1 · Issue #9] 비원형 배치(폭 약 60m)에 맞춰 조감 반경을 다시 잡았다 — 기존 39/37 은
+     건물이 화면 가운데 50%에만 몰려 보였다. 10개 건물이 모두 여유 있게 들어오는 값. */
+  const radius = portrait ? 34 : 34;
   const margin = portrait ? 1.02 : 1.05;
   const dist = radius * margin / Math.sin(Math.min(vHalf, hHalf));
   const dir = portrait ? new THREE.Vector3(0, 0.6, 1.0).normalize() : new THREE.Vector3(0, 0.92, 0.98).normalize();
@@ -7368,7 +7461,7 @@ const S0 = {
   autoTimeByClock: false,
   ready: false,
   facadeState: { front: true, back: true, left: true, right: true },
-  shadowFocus: { x: -10.5, z: -22.5, r: 20 },
+  shadowFocus: { x: 0, z: -25, r: 20 },
   assets: { loaded: 0, failed: [], merged: 0 }
 };
 
@@ -7770,7 +7863,7 @@ const COLLIDERS = BUILDINGS.map(b => ({
 const NAV = {
   nodes: [
     { id: 'plaza', x: 0, z: 0 },
-    { id: 'hq.door', x: -10.5 + Math.sin(buildingById.hq.ry) * 7.0, z: -22.5 + Math.cos(buildingById.hq.ry) * 7.0 },
+    { id: 'hq.door', x: buildingById.hq.x + Math.sin(buildingById.hq.ry) * 7.0, z: buildingById.hq.z + Math.cos(buildingById.hq.ry) * 7.0 },
     { id: 'hq.lobby', buildingId: 'hq', local: { x: -2.55, z: 1.2 } },
     { id: 'hq.stair.bottom', buildingId: 'hq', local: { x: -5.0, z: 2.5 } },
     { id: 'hq.stair.top', buildingId: 'hq', local: { x: -5.0, z: -1.05 }, floorId: 'L2' }
@@ -8051,6 +8144,7 @@ window.PAV_S0 = {
   },
   _scene: scene,
   _camera: camera,
+  buildings: () => BUILDINGS.map(b => ({ id: b.id, x: b.x, z: b.z, w: b.w, d: b.d, H: b.H })),
   /* [FINAL-M04] 조작 배선 확인용 — 값만 돌려준다 */
   controlsInfo() {
     return {
