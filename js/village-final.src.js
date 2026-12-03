@@ -1724,7 +1724,6 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
    *   · `pickle:auth-cleared` 이벤트(접근제어가 저장소·DOM 을 지운 뒤 쏘는 이벤트)
    *   · `VillageAccess.onAuthChange` (로그아웃·만료·계정 전환. `pending` 토큰 갱신은 지우지 않음)
    */
-  const sessionGuard = createPrivateSessionGuard({ doc, win, onReset: resetPrivateView });
 
   async function loadPrivateData() {
     const principal = readPrincipal(win);
@@ -2163,6 +2162,8 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
   });
 
   paintChatBadge();
+  /* 모든 상태(p1 포함)가 준비된 뒤 세션 정리 가드를 붙인다. */
+  const sessionGuard = createPrivateSessionGuard({ doc, win, onReset: resetPrivateView });
 
   const api = {
     version: VILLAGE_FINAL_VERSION,
