@@ -660,6 +660,107 @@ a{color:inherit}
 @media (max-width:1080px){.chip.sys{display:none}}
 @media (max-width:900px){.sysbadge{display:none}}
 
+/* ---------- 본사 오피스 3단 상세 뷰 (V1.7) ----------
+   화면을 가리는 모달 대신, 3D 본사로 줌인한 위에 뜨는 반투명 유리 HUD.
+   ① 좌측 빌리지 맵 ② 가운데 3D + 구역 뱃지 ③ 우측 멤버·현황 — 세 덩어리. */
+#hqDetail{position:absolute;inset:0;z-index:33;pointer-events:none;opacity:0;transition:opacity .26s ease}
+#hqDetail[hidden]{display:none}
+#hqDetail.is-in{opacity:1}
+#app.hq-open .stage-tools,#app.hq-open .hint,#app.hq-open #labels,#app.hq-open .subnav{display:none}
+.hqd-bar{
+  position:absolute;top:calc(var(--hdr) + 12px);left:300px;right:368px;z-index:2;
+  display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(255,253,249,.94),rgba(250,245,235,.88));
+  border:1px solid rgba(233,223,208,.95);box-shadow:var(--shadow);
+  backdrop-filter:saturate(150%) blur(14px);-webkit-backdrop-filter:saturate(150%) blur(14px);
+  pointer-events:auto;
+}
+.hqd-bar .hqd-ico{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(160deg,#FFF9EC,#F2E3C6);border:1px solid #E7D6B4;color:#A9792A}
+.hqd-bar .hqd-ico svg{width:21px;height:21px}
+.hqd-bar .hqd-tt{min-width:0}
+.hqd-bar h2{font-size:16px;font-weight:800;letter-spacing:-.35px;line-height:1.15;white-space:nowrap}
+.hqd-bar .hqd-sub{font-size:10.5px;font-weight:700;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hqd-stats{display:flex;align-items:center;gap:6px;margin-left:auto}
+.hqd-stat{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.78);font-size:10.5px;font-weight:750;color:var(--ink3);white-space:nowrap}
+.hqd-stat b{font-size:12px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.hqd-stat .hqd-led{width:6px;height:6px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 3px rgba(94,124,96,.14)}
+.hqd-stat.is-off b{color:var(--ink4)}
+.hqd-bar .xbtn{pointer-events:auto}
+
+.hqd-panel{position:absolute;z-index:2;display:flex;flex-direction:column;pointer-events:auto;
+  border-radius:var(--r);border:1px solid rgba(233,223,208,.95);background:var(--glass);
+  box-shadow:var(--shadow);backdrop-filter:saturate(150%) blur(14px);-webkit-backdrop-filter:saturate(150%) blur(14px);overflow:hidden}
+#hqdLeft{left:16px;top:calc(var(--hdr) + 14px);bottom:calc(var(--dock) + 22px);width:252px}
+#hqdRight{right:16px;top:calc(var(--hdr) + 14px);bottom:calc(var(--dock) + 22px);width:320px}
+.hqd-ph{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:13px 13px 8px;flex:none}
+.hqd-ph h2{font-size:15px;font-weight:800;letter-spacing:-.3px;margin-top:2px}
+.hqd-ph .num{font-size:9.5px;font-weight:800;color:var(--ink4);border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:#fff;margin-left:4px}
+.hqd-sheet-x{display:none}
+.hqd-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 6px;scrollbar-width:thin}
+.hqd-list::-webkit-scrollbar{width:5px}
+.hqd-list::-webkit-scrollbar-thumb{background:#E2D6C4;border-radius:3px}
+.hqd-b{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:6px 7px;border-radius:10px;border:1px solid transparent;transition:.14s ease}
+.hqd-b+.hqd-b{margin-top:2px}
+.hqd-b:hover{background:rgba(255,255,255,.82)}
+.hqd-b[aria-current="true"]{background:linear-gradient(90deg,rgba(238,243,236,.98),rgba(255,255,255,.72));border-color:#D7E3D2;box-shadow:inset 0 0 0 1px #E2EBDD}
+.hqd-b .sw{width:17px;height:17px;border-radius:6px;flex:none;background:var(--bc);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.hqd-b .bi{min-width:0;flex:1}
+.hqd-b .bi b{display:block;font-size:11.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hqd-b .bi small{display:block;font-size:9px;font-weight:700;color:var(--ink4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.hqd-b[aria-current="true"] .bi small{color:var(--sage)}
+.hqd-b .n{flex:none;font-size:9.5px;font-weight:800;color:var(--ink3);border:1px solid var(--line2);border-radius:6px;padding:2px 5px;min-width:19px;text-align:center;background:rgba(255,255,255,.8)}
+.hqd-b[aria-current="true"] .n{background:var(--saged);border-color:var(--saged);color:#fff}
+.hqd-mini{flex:none;margin:4px 9px 9px;padding:7px 8px 3px;border-radius:14px;background:linear-gradient(180deg,rgba(247,241,230,.92),rgba(255,253,249,.86));border:1px solid var(--line2)}
+.hqd-mini-h{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px 5px;font-size:9.5px;font-weight:800;color:var(--ink2)}
+.hqd-mini-map{width:min(100%,176px);margin:0 auto}
+.hqd-mini-map svg{display:block;width:100%;height:auto}
+
+.hqd-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 11px 6px;scrollbar-width:thin}
+.hqd-scroll::-webkit-scrollbar{width:5px}
+.hqd-scroll::-webkit-scrollbar-thumb{background:#E2D6C4;border-radius:3px}
+.hqd-m{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.66);margin-bottom:6px;transition:.14s ease;cursor:pointer}
+.hqd-m:hover{border-color:var(--line3);background:#fff;box-shadow:var(--shadow-s)}
+.hqd-m .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;
+  background:var(--sc);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 2px #fff}
+.hqd-m .mi{min-width:0;flex:1}
+.hqd-m .mi b{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;letter-spacing:-.2px}
+.hqd-m .mi b em{font-style:normal;font-size:9.5px;font-weight:800;color:var(--sc)}
+.hqd-m .mi small{display:block;font-size:9px;font-weight:700;color:var(--ink4);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hqd-m .st{flex:none;font-size:9px;font-weight:800;border-radius:6px;padding:2px 6px;border:1px solid var(--line);background:#fff;color:var(--ink2);white-space:nowrap}
+.hqd-m .st.ok{color:#3F6B45;border-color:#CFE0CB;background:#F3F8F1}
+.hqd-m .st.warn{color:#8A6A22;border-color:#EAD6AF;background:#FBF1DC}
+.hqd-m .st.danger{color:#8C3021;border-color:#E2A091;background:#FFF0EA}
+.hqd-m .st.idle{color:#6B6157;border-color:#E4DACB;background:#F8F3E9}
+.hqd-ring{position:relative;width:34px;height:34px;flex:none}
+.hqd-ring svg{display:block;width:34px;height:34px;transform:rotate(-90deg)}
+.hqd-ring .rt{fill:none;stroke:#EDE4D5;stroke-width:3}
+.hqd-ring .rv{fill:none;stroke:var(--rc,var(--sage));stroke-width:3;stroke-linecap:round;transition:stroke-dasharray .3s ease}
+.hqd-ring i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:8.5px;font-weight:800;color:var(--ink2);letter-spacing:-.2px}
+.hqd-empty{margin:6px 2px 10px;padding:11px;border-radius:11px;border:1px dashed var(--line3);background:rgba(252,248,240,.6);font-size:10px;font-weight:600;color:var(--ink3);line-height:1.55}
+.hqd-status{flex:none;margin:8px -2px 4px;padding:9px 2px 2px;border-top:1px solid var(--line2)}
+.hqd-sh{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.4px;color:var(--ink3);margin:0 0 5px}
+.hqd-sh::after{content:"";flex:1;height:1px;background:var(--line2)}
+.hqd-srow{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:10.5px;font-weight:700;color:var(--ink2)}
+.hqd-srow .si{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.85);border:1px solid var(--line2);color:var(--ink3)}
+.hqd-srow .si svg{width:11px;height:11px}
+.hqd-srow b{margin-left:auto;font-size:11.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.hqd-note{margin:6px 0 0;font-size:9px;font-weight:600;color:var(--ink4);line-height:1.5}
+
+.hqd-badge{position:absolute;z-index:3;transform:translate(-50%,-100%);display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px;border-radius:999px;background:rgba(255,253,249,.95);border:1px solid rgba(233,223,208,.95);
+  box-shadow:0 10px 24px -14px rgba(46,32,18,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-size:10.5px;font-weight:800;color:var(--ink);white-space:nowrap;pointer-events:none;
+  transition:left .18s ease, top .18s ease, opacity .2s ease}
+.hqd-badge .bd{width:6px;height:6px;border-radius:50%;background:var(--sage);flex:none;box-shadow:0 0 0 3px rgba(94,124,96,.13)}
+.hqd-badge b{font-weight:800}
+.hqd-badge i{font-style:normal;font-size:10px;font-weight:800;color:var(--ink3);font-variant-numeric:tabular-nums}
+.hqd-badge.is-rest .bd{background:var(--gold);box-shadow:0 0 0 3px rgba(200,150,62,.14)}
+.hqd-badge.is-off{opacity:.6}
+.hqd-badge::after{content:"";position:absolute;left:50%;bottom:-5px;width:1px;height:5px;background:rgba(46,32,18,.3)}
+.hqd-tabs{display:none}
+
 /* ---------- responsive ---------- */
 @media (max-width:1240px){
   #panel-left{width:268px}
@@ -740,6 +841,40 @@ a{color:inherit}
   .hint{bottom:calc(var(--dock) + 58px + env(safe-area-inset-bottom))}
   .stage-tools{bottom:calc(var(--dock) + 66px + env(safe-area-inset-bottom));right:10px}
   /* [P08-11] 모바일에서도 건물 명칭을 숨기지 않는다 — 배치 계산이 겹침을 피한다 */
+
+  /* [V1.7] 본사 상세 — 가운데 3D를 크게 두고 좌/우 패널은 아래에서 올라오는 시트로 접는다 */
+  .hqd-bar{left:8px;right:8px;top:calc(var(--hdr) + 8px);padding:8px 9px;gap:9px;flex-wrap:wrap;border-radius:15px}
+  .hqd-bar .hqd-ico{width:33px;height:33px;border-radius:11px}
+  .hqd-bar .hqd-ico svg{width:18px;height:18px}
+  .hqd-bar h2{font-size:14.5px}
+  .hqd-bar .hqd-sub{font-size:9.5px;max-width:190px}
+  .hqd-bar .xbtn{width:32px;height:32px;margin-left:auto}
+  .hqd-stats{order:3;width:100%;margin-left:0;gap:5px;overflow-x:auto;scrollbar-width:none}
+  .hqd-stats::-webkit-scrollbar{display:none}
+  .hqd-stat{height:27px;padding:0 8px;font-size:9.5px;flex:none}
+  .hqd-stat b{font-size:10.5px}
+  .hqd-panel{position:absolute;left:8px;right:8px;width:auto;top:auto;border-radius:16px;
+    bottom:calc(var(--dock) + 58px + env(safe-area-inset-bottom));height:min(52vh,430px);
+    visibility:hidden;transform:translateY(calc(100% + 18px));
+    transition:transform .26s cubic-bezier(.2,.7,.3,1), visibility 0s .26s;
+    box-shadow:0 -20px 50px -30px rgba(46,32,18,.7)}
+  /* id 선택자(#hqdLeft/#hqdRight)가 데스크톱 기하를 들고 있으므로 시트 기하도 id로 덮는다 */
+  #hqdLeft,#hqdRight{left:8px;right:8px;width:auto;top:auto;
+    bottom:calc(var(--dock) + 58px + env(safe-area-inset-bottom));height:min(52vh,430px)}
+  #hqDetail.is-left #hqdLeft,#hqDetail.is-right #hqdRight{visibility:visible;transform:none;
+    transition:transform .26s cubic-bezier(.2,.7,.3,1), visibility 0s 0s}
+  .hqd-sheet-x{display:grid}
+  .hqd-mini-map{width:min(100%,150px)}
+  .hqd-badge{font-size:9.5px;padding:4px 8px;gap:5px}
+  .hqd-badge i{font-size:9px}
+  .hqd-tabs{position:absolute;z-index:4;left:8px;right:8px;bottom:calc(var(--dock) + 8px + env(safe-area-inset-bottom));
+    display:flex;gap:6px;pointer-events:auto}
+  .hqd-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:12px;
+    border:1px solid rgba(233,223,208,.95);background:var(--glass2);box-shadow:var(--shadow-s);
+    backdrop-filter:blur(10px);font-size:11px;font-weight:800;color:var(--ink2)}
+  .hqd-tab svg{width:14px;height:14px;color:var(--ink3)}
+  .hqd-tab[aria-expanded="true"]{background:var(--saged);border-color:var(--saged);color:#FFF8EC}
+  .hqd-tab[aria-expanded="true"] svg{color:#FFF8EC}
 }
 @media (max-height:820px){
   /* 화면 높이가 짧으면 미니맵을 줄여 캐릭터 목록에 높이를 넘긴다 */
@@ -998,6 +1133,64 @@ a{color:inherit}
   <!-- [FINAL-M04 추가] 7일 실제 날씨 예보 — 상단 날씨 칩에서 연다. 실제 데이터만 표시한다. -->
   <div id="wxPanel" class="wxpanel" hidden role="dialog" aria-modal="false" aria-label="7일 날씨 예보"></div>
 
+  <!-- [V1.7] 본사 오피스 3단 상세 뷰 — 화면을 가리는 모달이 아니라, 3D 본사로 줌인한 위에 뜨는 반투명 유리 HUD -->
+  <section id="hqDetail" hidden aria-label="본사 오피스 상세 보기">
+    <div class="hqd-bar" role="group" aria-label="본사 오피스 요약">
+      <span class="hqd-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9.6L12 4l8 5.6V20h-5.2v-5.4H9.2V20z"/><path d="M9.2 9.6h1.9M12.9 9.6h1.9"/></svg>
+      </span>
+      <div class="hqd-tt">
+        <h2>본사 오피스</h2>
+        <p class="hqd-sub">피클 AI의 업무가 이루어지는 메인 오피스 · 2층 복층</p>
+      </div>
+      <div class="hqd-stats">
+        <span class="hqd-stat" title="본사 멤버 중 업무중 인원"><span class="hqd-led"></span>근무 인원 <b id="hqdWorking">—</b></span>
+        <span class="hqd-stat" title="본사 멤버에게 배정된 진행중 업무"><span class="hqd-led" style="background:#C8963E;box-shadow:0 0 0 3px rgba(200,150,62,.14)"></span>진행 업무 <b id="hqdTasks">—</b></span>
+        <span class="hqd-stat is-off" id="hqdTokenStat" title="토큰 잔량은 담당자 보고가 있을 때만 표시합니다 — 확인 불가한 값은 만들지 않습니다"><span class="hqd-led" style="background:#B9BCC2;box-shadow:0 0 0 3px rgba(140,128,115,.12)"></span>토큰 여유 <b id="hqdToken">—</b></span>
+      </div>
+      <button class="xbtn" id="hqdClose" type="button" aria-label="본사 상세 닫기" title="닫기 (ESC)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <aside class="hqd-panel" id="hqdLeft" aria-label="빌리지 맵">
+      <div class="hqd-ph">
+        <div><p class="eyebrow">Village Map</p><h2>빌리지 맵 <span class="num">10</span></h2></div>
+        <button class="xbtn hqd-sheet-x" type="button" data-hqd-sheet-close aria-label="빌리지 맵 접기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="hqd-list" id="hqdList"></div>
+      <div class="hqd-mini">
+        <div class="hqd-mini-h"><span>미니맵 · 건물 10</span><button class="ghost" id="hqdOverview" type="button">마을 전체로</button></div>
+        <div class="hqd-mini-map" id="hqdMini"></div>
+      </div>
+    </aside>
+
+    <aside class="hqd-panel" id="hqdRight" aria-label="이 건물의 멤버와 현황">
+      <div class="hqd-ph">
+        <div><p class="eyebrow">Members</p><h2>이 건물의 멤버 <span class="num" id="hqdMemberN">0</span></h2></div>
+        <button class="xbtn hqd-sheet-x" type="button" data-hqd-sheet-close aria-label="멤버·현황 접기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="hqd-scroll">
+        <div id="hqdMembers"></div>
+        <div class="hqd-status" id="hqdStatus"></div>
+      </div>
+    </aside>
+
+    <div id="hqdB" aria-hidden="true"></div>
+    <div class="hqd-tabs" role="tablist" aria-label="본사 상세 패널">
+      <button class="hqd-tab" type="button" role="tab" data-hqd-sheet="left" aria-expanded="false" aria-controls="hqdLeft">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5L3.5 7v12L9 16.5l6 3 5.5-2.5v-12L15 7.5z"/><path d="M9 4.5v12M15 7.5v12"/></svg>빌리지 맵
+      </button>
+      <button class="hqd-tab" type="button" role="tab" data-hqd-sheet="right" aria-expanded="false" aria-controls="hqdRight">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.4 19.2a5.8 5.8 0 0 1 11.2 0"/><path d="M16.4 6.2a3 3 0 0 1 0 5.6M17.6 19.2a5.5 5.5 0 0 0-2-4.2"/></svg>멤버 · 현황
+      </button>
+    </div>
+  </section>
+
   <div id="scrim" class="scrim" hidden></div>
   <aside id="drawer" class="drawer" hidden aria-label="알림과 설정"></aside>
   <div id="modal" class="modal" hidden role="dialog" aria-modal="true"></div>
@@ -1068,7 +1261,7 @@ window.addEventListener('unhandledrejection', (e) => { try { window.__pavErrors.
    ?demo=1 : 고정 합성 fixture로 Office·Data 모듈 경로를 실제로 통과시킨다.
    기본(공개) : 연결·최신성 상태만 표시하고 실제 업무·수익 값은 받지 않는다.
    ------------------------------------------------------------ */
-const SYSTEM_DEMO = new URLSearchParams(location.search).get('demo') === '1';
+const SYSTEM_DEMO = pageFlag('demo') === '1';
 const SYSTEM = { ready: false, api: null, error: null, demo: SYSTEM_DEMO };
 const SYSTEM_READY = (async () => {
   try {
@@ -2686,7 +2879,7 @@ window.PAV_XMAS = {
 /* ?xmas=1|0 — 검증·시연용 오버라이드. 기본값은 실제 월(12월에만 자동) */
 (function xmasUrlOverride() {
   try {
-    const v = new URLSearchParams(location.search).get('xmas');
+    const v = pageFlag('xmas');
     if (v === '1' || v === 'on') XMAS.override = 11;
     else if (v === '0' || v === 'off') XMAS.override = 0;
   } catch (error) { /* 주소를 못 읽어도 기본 동작 */ }
@@ -3839,6 +4032,31 @@ function buildHq(def) {
     FB.add(new THREE.BoxGeometry(3.1, 0.03, 0.07), LAMP(), { x: -W / 2 + 2.6, y: B0 + 2.53, z: D / 2 + 0.9 });
     [-1.55, 1.55].forEach(o => FB.add(new THREE.BoxGeometry(0.07, 0.52, 0.07), MAT('WOOD', 0x8A6238), { x: -W / 2 + 2.6 + o, y: B0 + 2.3, z: D / 2 + 0.33 }));
   }, false);
+
+  /* ── [V1.7] 본사 상세 뷰용 소품 — 기존 재질·병합 배치만 쓴다(새 에셋·draw call 증가 없음)
+     화분 5 · 발광 안내/회의 스크린 1 · 따뜻한 팬던트 2 · 리셉션 코브 1. */
+  const potAt = (x, y, z, s) => {
+    ctx.cyl(0.16 * s, 0.2 * s, 0.28 * s, MAT('PLASTIC', 0xE5D6C0, { rough: 0.78 }), { x, y: y + 0.14 * s, z }, 12);
+    ctx.sph(0.3 * s, LEAF2(), { x, y: y + 0.5 * s, z, sy: 0.82 }, 10);
+    ctx.sph(0.2 * s, M(0x83B66E, { rough: 0.9, flat: true }), { x: x + 0.16 * s, y: y + 0.64 * s, z: z - 0.05 * s }, 9);
+  };
+  /* 1층 — 로비·팬트리 화분 / 2층 — 집무실 창가 화분 */
+  potAt(-4.95, B0, 1.05, 1.05);
+  potAt(5.75, B0, 2.15, 0.95);
+  potAt(2.55, B0, 2.6, 0.78);
+  potAt(-5.5, B0 + mz, -3.95, 0.9);
+  potAt(1.25, B0 + mz, -4.15, 0.7);
+  /* 1층 오른쪽 — 발광 안내/회의 스크린 (통유리 너머로 보인다) */
+  box(1.34, 0.78, 0.05, SCREEN(), { x: 5.15, y: B0 + 1.5, z: -3.92 });
+  box(1.46, 0.9, 0.03, MAT('PLASTIC', 0x2B3238, { rough: 0.5 }), { x: 5.15, y: B0 + 1.5, z: -3.96 });
+  box(0.07, 0.62, 0.07, METAL(), { x: 5.15, y: B0 + 0.78, z: -3.94 });
+  box(0.5, 0.05, 0.3, METAL(), { x: 5.15, y: B0 + 0.02, z: -3.94 });
+  /* 따뜻한 조명 — 2층 라운지 팬던트 2 + 1층 리셉션 코브 */
+  [[-4.6, 0.9], [0.9, 0.6]].forEach(([px, pz]) => {
+    box(0.03, 0.42, 0.03, DARK(), { x: px, y: B0 + 2.06, z: pz });
+    ctx.cyl(0.03, 0.17, 0.13, LAMP(), { x: px, y: B0 + 1.78, z: pz }, 12);
+  });
+  box(2.6, 0.05, 0.05, WARM(), { x: -2.55, y: B0 + 2.24, z: 1.92 });
 
   landscape(ctx);
   B.build(ctx.g);
@@ -5003,6 +5221,8 @@ function overviewPose() {
   return { pos: tgt.clone().addScaledVector(dir, dist), tgt };
 }
 function overview(dur = 1.15) {
+  /* [V1.7] 본사 상세 HUD가 떠 있으면 함께 내린다(카메라는 아래에서 새로 잡는다) */
+  if (HQD.open) closeHqDetail();
   camMode = 'WORLD';
   const { pos, tgt } = overviewPose();
   flyTo(pos, tgt, dur);
@@ -5013,6 +5233,8 @@ function overview(dur = 1.15) {
 function selectBuilding(id, opts = {}) {
   const b = buildingById[id];
   if (!b) return;
+  /* [V1.7] 본사 상세에서 다른 건물을 고르면 HUD를 먼저 내리고 그 건물로 이동한다 */
+  if (HQD.open && id !== 'hq') closeHqDetail();
   selectedId = id;
   // 좌측 목록
   document.querySelectorAll('.brow').forEach(row => row.classList.toggle('is-on', row.dataset.b === id));
@@ -5050,10 +5272,520 @@ function selectBuilding(id, opts = {}) {
   if (opts.fly !== false) focusBuilding(id, opts.dur ?? 0.95, opts);
   // 건물을 고르면 우측 정보 패널을 함께 연다(데스크톱·모바일 공통)
   // [P08-02] 목록·미니맵에서 고를 때는 PC에서 탐색 패널을 닫지 않는다(연속 탐색).
-  if (opts.fly !== false || opts.openPanel) openSheet('right', opts);
+  // [V1.7] 본사 상세 뷰는 자체 우측 패널을 쓰므로 앱 정보 패널을 겹쳐 열지 않는다.
+  const hqDetailOn = id === 'hq' && opts.fly !== false && opts.detail !== false;
+  if ((opts.fly !== false || opts.openPanel) && !hqDetailOn) openSheet('right', opts);
   // VILLAGE-FINAL-INTEGRATION — 선택한 건물의 부서를 업무 지시 대상으로 자동 선택한다.
   /* VILLAGE-V1.1-P — 사용자가 고른 건물일 때만 지시 대상 자동 선택(user). 첫 진입 자동 선택은 대상 없음. */
   try { document.dispatchEvent(new CustomEvent('pav:building-select', { detail: { id, user: opts.fly !== false } })); } catch (e) { }
+  /* [V1.7] 본사를 고르면 3단 상세 뷰로 들어간다 — 초기 화면·설정 복귀는 opts.detail=false */
+  if (id === 'hq' && opts.fly !== false && opts.detail !== false) openHqDetail({ dur: opts.dur ?? 1.05 });
+}
+
+/* ============================================================
+   [V1.7] 본사 오피스 3단 상세 뷰
+   ------------------------------------------------------------
+   · 새 에셋·새 Firebase 쿼리 0 — 이미 있는 3D 본사와 /officeData 스냅샷만 다시 쓴다.
+   · 계산은 HQ-DETAIL-CORE 블록에만 두고(DOM·THREE 없음) 테스트가 그대로 실행한다.
+   · 여닫기는 화면을 가리지 않는다: 카메라만 본사로 다가가고 HUD는 그 위에 뜬다.
+   ============================================================ */
+
+/* HQ-DETAIL-CORE:BEGIN — 순수 계산(테스트가 이 블록을 그대로 실행한다) */
+const HQ_KIND_LABEL = {
+  working: '업무중', meeting: '회의중', approval: '승인 대기', waiting: '대기',
+  resting: '휴식', quota: '토큰 소진', error: '오류', other: '확인 중', unknown: '미연결'
+};
+const HQ_KIND_TONE = {
+  working: 'ok', meeting: 'ok', approval: 'warn', waiting: 'idle', resting: 'idle',
+  quota: 'danger', error: 'danger', other: 'idle', unknown: 'idle'
+};
+const HQ_ROOM_FLOOR = { 'CEO실': 2, '회의실': 2, 'CEO 전용 집무실': 2, '티타임': 2 };
+const HQ_TERMINAL_TASK = new Set(['completed', 'cancelled', 'done']);
+
+/* 토큰 여유 % — 데이터에 숫자가 있을 때만 쓴다. 없으면 null(화면은 '—'). */
+function hqPercent(quota) {
+  if (!quota || typeof quota !== 'object') return null;
+  const cands = [quota.pct, quota.percent, quota.remainingPct, quota.remaining_pct, quota.tokenPct, quota.token_pct, quota.tokenBalance];
+  for (const v of cands) {
+    const n = typeof v === 'string' ? Number(v.replace(/[%\s]/g, '')) : v;
+    if (typeof n === 'number' && isFinite(n) && n >= 0 && n <= 100) return Math.round(n);
+  }
+  return null;
+}
+
+/* 직원 상태 → 화면 그룹. 담당자가 '회의'라고 보고한 경우를 먼저 본다. */
+function hqStateKind(state, reported) {
+  const r = String(reported || '');
+  if (r === 'meeting') return 'meeting';
+  if (r === 'resting' || r === 'idle') return 'resting';
+  switch (String(state || '')) {
+    case 'working': case 'completed': return 'working';
+    case 'waiting_approval': return 'approval';
+    case 'waiting_dependency': return 'waiting';
+    case 'resting': return 'resting';
+    case 'quota_exhausted': return 'quota';
+    case 'tech_error': return 'error';
+    case '': case 'null': case 'undefined': return 'unknown';
+    default: return 'other';
+  }
+}
+
+/* 본사 멤버 = 본사 rooms 에 적힌 사람 ∪ 본사를 home 으로 둔 사람 (중복 없이) */
+function hqRoster({ staff, hq, board }) {
+  const byId = new Map();
+  (board || []).forEach(s => { if (s && s.staffId) byId.set(s.staffId, s); });
+  const rooms = (hq && hq.rooms) || [];
+  const ids = [];
+  const seen = new Set();
+  const add = (sid) => { if (sid && staff[sid] && !seen.has(sid)) { seen.add(sid); ids.push(sid); } };
+  rooms.forEach(([sid]) => add(sid));
+  Object.keys(staff || {}).forEach(sid => { if (staff[sid] && staff[sid].home === (hq && hq.id)) add(sid); });
+  return ids.map(sid => {
+    const s = staff[sid];
+    const roomHit = rooms.find(([id]) => id === sid);
+    const room = roomHit ? roomHit[1] : null;
+    const b = byId.get(sid) || null;
+    const reported = b ? (b.reportedStatus || b.reported_status || null) : null;
+    const kind = hqStateKind(b ? b.state : null, reported);
+    return {
+      id: sid, name: s.name, role: s.role, dept: s.dept, color: s.color, initial: s.initial,
+      room, floor: HQ_ROOM_FLOOR[String(room || '')] || 1,
+      home: s.home === (hq && hq.id),
+      state: b ? (b.state || null) : null,
+      stateLabel: b ? (b.stateLabel || null) : null,
+      kind, label: HQ_KIND_LABEL[kind] || '확인 중', tone: HQ_KIND_TONE[kind] || 'idle',
+      quotaStatus: b && b.quota ? b.quota.status : null,
+      quotaLabel: b && b.quota ? b.quota.label : null,
+      quotaPct: hqPercent(b && b.quota),
+      activeTaskCount: b && typeof b.activeTaskCount === 'number' ? b.activeTaskCount : null
+    };
+  });
+}
+
+/* 3D 본사 위에 띄울 구역 뱃지 — 2층 좌(집무실) · 2층 우(라운지) · 1층 */
+function hqZones(roster) {
+  const known = roster.some(m => m.kind !== 'unknown');
+  const pick = (list, fallback) => {
+    if (!list.length) return { label: fallback, count: known ? 0 : null };
+    const order = ['meeting', 'approval', 'quota', 'error', 'working', 'waiting', 'other'];
+    const kinds = list.map(m => m.kind);
+    const hit = order.find(k => kinds.includes(k));
+    return { label: hit ? HQ_KIND_LABEL[hit] : '확인 중', count: known ? list.length : null };
+  };
+  const upper = roster.filter(m => m.floor === 2 && m.kind !== 'resting');
+  const rest = roster.filter(m => m.kind === 'resting');
+  const main = roster.filter(m => m.floor !== 2 && m.kind !== 'resting');
+  return [
+    Object.assign({ key: 'fl2l', floor: 2, title: '2층 · CEO 집무실' }, pick(upper, '대기')),
+    { key: 'fl2r', floor: 2, title: '2층 · 라운지', label: '티타임', count: known ? rest.length : null, kind: 'resting' },
+    Object.assign({ key: 'fl1', floor: 1, title: '1층 · 업무 데스크' }, pick(main, '대기'))
+  ];
+}
+
+/* 카메라 프레이밍 — 3D 본사가 HUD가 가리지 않는 가운데 영역을 채우는 거리/중심
+   (THREE 없이 숫자만 돌려준다 — 테스트가 이 블록을 그대로 실행한다) */
+function hqFrame({ W, H, pads, fov, halfW, halfH, portrait, faceOffset = 0 }) {
+  const aspect = W / H;
+  const tanV = Math.tan(fov * Math.PI / 360);
+  const tanH = tanV * aspect;
+  const aw = Math.max(120, W - pads.l - pads.r);
+  const ah = Math.max(120, H - pads.t - pads.b);
+  /* 건물 폭이 화면 몇 개를 덮는가 — 모바일은 2층 단면을 읽히게 중앙을 크게 크롭한다 */
+  const fillW = portrait ? 2.2 : 0.90 * (aw / W);
+  const fillH = portrait ? 0.68 : 0.76;
+  /* 화면에 보이는 것은 앞면(통유리)이므로, 그 앞면까지의 거리로 크기를 맞추고
+     건물 중심까지는 그만큼 물러선다(원근으로 앞면이 커 보이는 것을 보정). */
+  const faceDist = halfW / Math.max(0.12, tanH * fillW);
+  const dist = Math.max(faceDist + faceOffset, halfH / Math.max(0.12, tanV * fillH), 9);
+  return {
+    dist, faceDist, aw, ah, tanH, tanV, fillW,
+    dxNdc: ((pads.l + aw / 2) / W) * 2 - 1, dyNdc: ((pads.t + ah / 2) / H) * 2 - 1
+  };
+}
+
+/* 이 건물의 현황 — 진행 업무 · 회의 · 휴식/대기 · 토큰 여유 */
+function hqStatusSummary(roster, tasks) {
+  const known = roster.some(m => m.kind !== 'unknown');
+  const ids = new Set(roster.map(m => m.id));
+  let active = null;
+  if (Array.isArray(tasks) && roster.length) {
+    active = tasks.filter(t => t && ids.has(t.assigneeId) && !HQ_TERMINAL_TASK.has(String(t.status))).length;
+  }
+  const pcts = roster.map(m => m.quotaPct).filter(v => typeof v === 'number');
+  const count = k => (known ? roster.filter(m => m.kind === k).length : null);
+  return {
+    members: roster.length,
+    working: count('working'), meeting: count('meeting'), resting: count('resting'),
+    tasks: active,
+    tokenPct: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null
+  };
+}
+
+/* 빌리지 맵 한 줄 요약 — 상주가 없으면 공용 공간이라고 적는다(빈 건물을 사람으로 채우지 않는다) */
+function hqBuildingBrief(b, staff, board) {
+  const rooms = (b && b.rooms) || [];
+  if (!rooms.length) return { text: '상주 없음 · 공용 공간', count: null, working: 0, resting: 0 };
+  const byId = new Map();
+  (board || []).forEach(s => { if (s && s.staffId) byId.set(s.staffId, s); });
+  let working = 0, waiting = 0, resting = 0, known = 0;
+  rooms.forEach(([sid]) => {
+    const st = byId.get(sid);
+    const kind = st ? hqStateKind(st.state, st.reportedStatus || null) : 'unknown';
+    if (kind === 'unknown') return;
+    known += 1;
+    if (kind === 'working' || kind === 'meeting') working += 1;
+    else if (kind === 'resting') resting += 1;
+    else waiting += 1;                       /* 승인 대기·산출물 대기·토큰 소진·오류 */
+  });
+  const parts = [];
+  if (working) parts.push(`${working}명 근무중`);
+  if (waiting) parts.push(`${waiting}명 대기`);
+  if (resting) parts.push(`${resting}명 휴식`);
+  return {
+    text: known ? parts.join(' · ') || '상태 확인 중' : '업무 상태 미연결',
+    count: rooms.length, working, resting
+  };
+}
+/* HQ-DETAIL-CORE:END */
+
+const HQD = { open: false, sheet: null, anchors: null, roster: [] };
+
+/* 페이지 파라미터 — 미리보기 래퍼(preview/design-v2.html)는 주소를 바꾸지 않고
+   `?c=…&f=village-s0.html?demo=1` 로 넘긴다. 두 자리 모두에서 같은 이름을 찾는다. */
+function pageFlag(name) {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has(name)) return q.get(name);
+    const f = q.get('f');
+    if (f) {
+      const i = f.indexOf('?');
+      if (i >= 0) {
+        const inner = new URLSearchParams(f.slice(i + 1));
+        if (inner.has(name)) return inner.get(name);
+      }
+    }
+  } catch (e) { /* 주소를 못 읽어도 기본 동작 */ }
+  return null;
+}
+
+/* 3D 본사 안에서 뱃지가 붙을 지점 (2층 좌/우 · 1층) */
+function hqBadgeAnchors() {
+  const b = buildingById.hq;
+  const base = GROUND_Y + (b.y || 0);
+  const mz = 2.35;                        /* buildHq 의 2층 높이와 같은 값 */
+  const zf = b.d / 2 + 0.12;
+  const c = Math.cos(b.ry), s = Math.sin(b.ry);
+  const at = (lx, ly, lz) => new THREE.Vector3(b.x + lx * c + lz * s, base + ly, b.z - lx * s + lz * c);
+  return [
+    at(-3.3, B0 + mz + 0.98, zf),
+    at(1.2, B0 + mz + 0.9, zf),
+    at(0.4, B0 + 1.35, zf)
+  ];
+}
+
+/* HUD가 가리지 않는 영역(가운데)을 계산한다 */
+function hqViewPads() {
+  const W = Math.max(1, window.innerWidth);
+  const H = Math.max(1, window.innerHeight);
+  if (W <= 900) {
+    const bar = document.querySelector('#hqDetail .hqd-bar');
+    const bt = bar ? bar.getBoundingClientRect().bottom : 150;
+    return { l: 10, r: 10, t: Math.max(118, bt + 10), b: 122, portrait: true };
+  }
+  const left = el('hqdLeft'), right = el('hqdRight');
+  const l = left ? left.offsetLeft + left.offsetWidth + 26 : 294;
+  const r = right ? (W - right.offsetLeft) + 26 : 362;
+  return { l, r, t: 94, b: 92, portrait: false };
+}
+
+/* 3D 카메라 — 본사 정면(통유리·2층 복층)이 가운데 영역을 채우도록 계산한다 */
+function hqDetailPose() {
+  const b = buildingById.hq;
+  const W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
+  const pads = hqViewPads();
+  const portrait = pads.portrait;
+  const az = THREE.MathUtils.degToRad(portrait ? -12 : -10);
+  const elv = THREE.MathUtils.degToRad(portrait ? 17 : 10.5);
+  const dir = new THREE.Vector3(Math.sin(az) * Math.cos(elv), Math.sin(elv), Math.cos(az) * Math.cos(elv)).normalize();
+  const tgt = new THREE.Vector3(b.x - (portrait ? 0.7 : 0), GROUND_Y + (b.y || 0) + (portrait ? 1.9 : 2.55), b.z);
+  const frame = hqFrame({
+    W, H, pads, fov: camera.fov, portrait, faceOffset: b.d / 2,
+    halfW: (b.w + 1.5) / 2, halfH: (B0 + b.H) / 2
+  });
+  const dist = frame.dist;
+  const fwd = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  tgt.addScaledVector(right, -frame.dxNdc * dist * frame.tanH).addScaledVector(up, frame.dyNdc * dist * frame.tanV);
+  return { pos: tgt.clone().addScaledVector(dir, dist), tgt, dist };
+}
+
+function hqDataSnapshot() {
+  let board = null, tasks = null;
+  try { const api = ceoApi(); board = api ? api.staffBoard() : null; } catch (e) { board = null; }
+  try { const api = ceoApi(); const v = api ? api.officeData() : null; tasks = v && Array.isArray(v.tasks) ? v.tasks : null; } catch (e) { tasks = null; }
+  const hq = buildingById.hq;
+  const roster = hqRoster({ staff: STAFF, hq, board });
+  return { hq, board, tasks, roster, zones: hqZones(roster), sum: hqStatusSummary(roster, tasks) };
+}
+
+const HQ_ICON = {
+  task: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12.3l2.6 2.6L16 9.6"/></svg>',
+  people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.6" r="3"/><path d="M3.6 19a5.6 5.6 0 0 1 10.8 0"/><path d="M16.4 6.6a2.8 2.8 0 0 1 0 5.2M17.6 19a5.4 5.4 0 0 0-2-4"/></svg>',
+  cup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 8.4h10v6a4.2 4.2 0 0 1-4.2 4.2H9.6a4.2 4.2 0 0 1-4.2-4.2z"/><path d="M15.4 9.6h1.8a2.5 2.5 0 0 1 0 5h-1.8"/><path d="M4.4 21h13"/></svg>'
+};
+
+function renderHqBadges(zones) {
+  const box = el('hqdB');
+  if (!box) return;
+  HQD.anchors = hqBadgeAnchors();
+  box.innerHTML = zones.map((z, i) => {
+    const cls = 'hqd-badge' + (z.kind === 'resting' ? ' is-rest' : '') + (z.count === 0 ? ' is-off' : '');
+    const n = z.count == null ? '' : `<i>${z.count}</i>`;
+    return `<span class="${cls}" data-hqd-zone="${i}" title="${plX(z.title)}"><span class="bd"></span><b>${plX(z.label)}</b>${n}</span>`;
+  }).join('');
+  updateHqBadges();
+}
+
+/* 뱃지를 3D 좌표에 붙인다 — 매 프레임 투영해 2층/1층 위치에 정확히 얹는다 */
+function updateHqBadges() {
+  if (!HQD.open) return;
+  const root = el('hqDetail');
+  if (!root || !HQD.anchors) return;
+  const nodes = root.querySelectorAll('[data-hqd-zone]');
+  if (!nodes.length) return;
+  const W = Math.max(1, renderer.domElement.clientWidth);
+  const H = Math.max(1, renderer.domElement.clientHeight);
+  const portrait = window.innerWidth <= 900;
+  const minX = portrait ? 56 : 340;
+  const maxX = portrait ? W - 56 : W - 388;
+  const v = new THREE.Vector3();
+  nodes.forEach(node => {
+    const a = HQD.anchors[Number(node.dataset.hqdZone)];
+    if (!a) return;
+    v.copy(a);
+    const front = v.clone().applyMatrix4(camera.matrixWorldInverse).z < -0.5;
+    v.project(camera);
+    node.style.left = clamp((v.x * 0.5 + 0.5) * W, minX, maxX).toFixed(1) + 'px';
+    node.style.top = clamp((-v.y * 0.5 + 0.5) * H, 118, H - 66).toFixed(1) + 'px';
+    node.style.opacity = front ? '1' : '0';
+  });
+}
+
+/* 좌측 패널의 작은 마을 미니맵 — 이미 그려 둔 미니맵 SVG를 그대로 복제한다(새 좌표·이미지 0) */
+function renderHqdMini() {
+  const box = el('hqdMini');
+  if (!box) return;
+  const src = el('minimap') && el('minimap').querySelector('svg');
+  if (!src) return;
+  if (!box.firstChild) {
+    box.innerHTML = src.outerHTML;
+    box.querySelectorAll('.mm-b').forEach(r => r.addEventListener('click', () => {
+      const id = r.dataset.b;
+      if (!id || id === 'hq') return;
+      selectBuilding(id, { fly: true, view: 'INTERIOR', openPanel: true });
+    }));
+  }
+  hqdSyncMini();
+}
+function hqdSyncMini() {
+  const box = el('hqdMini');
+  if (!box) return;
+  const b = buildingById[selectedId] || buildingById.hq;
+  box.querySelectorAll('.mm-b').forEach(r => r.classList.toggle('is-on', r.dataset.b === b.id));
+  box.querySelectorAll('.mm-label').forEach(t => t.classList.toggle('is-on', t.dataset.b === b.id));
+  const halo = box.querySelector('.mm-halo');
+  if (halo) {
+    halo.setAttribute('cx', b.x.toFixed(2));
+    halo.setAttribute('cy', b.z.toFixed(2));
+    halo.setAttribute('r', (Math.max(b.w, b.d) * 0.82).toFixed(2));
+    halo.setAttribute('stroke', accentHex(b));
+    halo.classList.add('is-on');
+  }
+}
+
+function hqdSyncSheet() {
+  const root = el('hqDetail');
+  if (!root) return;
+  root.classList.toggle('is-left', HQD.sheet === 'left');
+  root.classList.toggle('is-right', HQD.sheet === 'right');
+  root.querySelectorAll('[data-hqd-sheet]').forEach(tab => tab.setAttribute('aria-expanded', String(HQD.sheet === tab.dataset.hqdSheet)));
+}
+
+function renderHqDetail() {
+  const root = el('hqDetail');
+  if (!root) return;
+  const d = hqDataSnapshot();
+  const hasData = d.roster.some(m => m.kind !== 'unknown');
+  HQD.roster = d.roster;
+
+  /* ① 상단 제목 바 — 근무 인원 / 진행 업무 / 토큰 여유 */
+  const setTxt = (id, txt) => { const n = el(id); if (n) n.textContent = txt; };
+  setTxt('hqdWorking', hasData ? `${d.sum.working}/${d.roster.length}` : '—');
+  setTxt('hqdTasks', d.sum.tasks == null ? '—' : `${d.sum.tasks}건`);
+  setTxt('hqdToken', d.sum.tokenPct == null ? '—' : `${d.sum.tokenPct}%`);
+  const tokenStat = el('hqdTokenStat');
+  if (tokenStat) tokenStat.classList.toggle('is-off', d.sum.tokenPct == null);
+
+  /* ② 좌측 — 빌리지 맵 10동 + 한 줄 상태 */
+  const list = el('hqdList');
+  if (list) {
+    list.innerHTML = BUILDINGS.map(b => {
+      const brief = hqBuildingBrief(b, STAFF, d.board);
+      const on = b.id === 'hq';
+      return `<button class="hqd-b" type="button" data-hqd-b="${b.id}" style="--bc:${accentHex(b)}"${on ? ' aria-current="true"' : ''}>
+        <span class="sw"></span>
+        <span class="bi"><b>${plX(b.name)}</b><small>${plX(brief.text)}</small></span>
+        <span class="n">${brief.count == null ? '–' : brief.count}</span>
+      </button>`;
+    }).join('');
+    list.querySelectorAll('[data-hqd-b]').forEach(btn => btn.addEventListener('click', () => {
+      const id = btn.dataset.hqdB;
+      if (!id) return;
+      if (id === 'hq') { renderHqDetail(); return; }
+      selectBuilding(id, { fly: true, view: 'INTERIOR', openPanel: true });
+    }));
+  }
+
+  /* ③ 우측 — 이 건물의 멤버 */
+  const mem = el('hqdMembers');
+  if (mem) {
+    mem.innerHTML = d.roster.length ? d.roster.map(m => {
+      const pct = m.quotaPct;
+      const dash = pct == null ? '0' : (pct * 97.4 / 100).toFixed(1);
+      const ringTitle = pct == null
+        ? (m.quotaLabel ? `토큰 ${m.quotaLabel} · 잔량 % 미보고` : '토큰 잔량 미보고')
+        : `토큰 여유 ${pct}%${m.quotaLabel ? ' · ' + m.quotaLabel : ''}`;
+      const pctTxt = pct == null ? '—' : pct + '%';
+      return `<div class="hqd-m" data-hqd-staff="${m.id}" title="${plX(m.name)} 프로필 · 바로 지시">
+        <span class="av" style="--sc:${m.color}">${plX(m.initial)}</span>
+        <div class="mi"><b>${plX(m.name)} <em>${plX(m.role)}</em></b>
+          <small>${plX(m.room || m.dept)} · ${m.floor === 2 ? '2층' : '1층'}${m.home ? '' : ' · 방문'}</small></div>
+        <span class="st ${m.tone}">${plX(m.label)}</span>
+        <span class="hqd-ring" style="--rc:${pct == null ? '#D9CEBE' : 'var(--sage)'}" title="${plX(ringTitle)}">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="rt" cx="18" cy="18" r="15.5"/><circle class="rv" cx="18" cy="18" r="15.5" stroke-dasharray="${dash} 97.4"${pct == null ? ' opacity="0"' : ''}/></svg>
+          <i>${pctTxt}</i>
+        </span>
+      </div>`;
+    }).join('') : '<div class="hqd-empty">본사에 상주하는 멤버가 없습니다.</div>';
+    mem.querySelectorAll('[data-hqd-staff]').forEach(row => row.addEventListener('click', () => openStaffModal(row.dataset.hqdStaff)));
+  }
+  const mn = el('hqdMemberN');
+  if (mn) mn.textContent = String(d.roster.length);
+
+  /* ④ 우측 하단 — 이 건물의 현황 */
+  const st = el('hqdStatus');
+  if (st) {
+    const val = (n, u) => (n == null ? '—' : `${n}${u}`);
+    st.innerHTML = `<div class="hqd-sh">이 건물의 현황</div>
+      <div class="hqd-srow"><span class="si">${HQ_ICON.task}</span>진행중인 업무<b>${val(d.sum.tasks, '건')}</b></div>
+      <div class="hqd-srow"><span class="si">${HQ_ICON.people}</span>회의<b>${val(d.sum.meeting, '명')}</b></div>
+      <div class="hqd-srow"><span class="si">${HQ_ICON.cup}</span>휴식 / 대기<b>${val(d.sum.resting, '명')}</b></div>
+      <p class="hqd-note">${hasData
+        ? '상태는 담당자 보고·업무 스토어 기준입니다. 3D 캐릭터 연출 행동과 별개입니다.'
+        : '업무 데이터가 연결되면 실제 상태로 채워집니다. 확인할 수 없는 값은 만들지 않습니다.'}</p>`;
+  }
+
+  /* ⑤ 3D 위 구역 뱃지 + 미니맵 */
+  renderHqBadges(d.zones);
+  renderHqdMini();
+  hqdSyncSheet();
+}
+
+function openHqDetail(opts = {}) {
+  const root = el('hqDetail');
+  if (!root || !buildingById.hq) return;
+  if (!HQD.open) {
+    HQD.open = true;
+    HQD.sheet = null;
+    closeSheets(); closeDrawer(); closeModal();
+    try { hideHint(); } catch (e) { }
+    root.hidden = false;
+    app.classList.add('hq-open');
+    void root.offsetWidth;                 /* 전이 시작점을 한 번 강제로 잡는다 */
+    root.classList.add('is-in');
+    /* 앞면 통유리와 2층 복층 단면이 함께 보이도록 내부(도면) 보기로 맞춘다 */
+    if (S0.view !== 'INTERIOR') {
+      S0.view = 'INTERIOR'; prefs.view = 'INTERIOR'; savePrefs();
+      const b = buildingById.hq;
+      S0.shadowFocus.x = b.x; S0.shadowFocus.z = b.z; S0.shadowFocus.r = QUALITY[S0.quality].frustum;
+      applyShadowFocus(); updateInteriorLights(); updateS0UI();
+    }
+    updateFacade(camera.position);
+    /* 광장 한가운데의 계절 장식(트리 등)이 본사 앞면을 가리지 않게 잠시 감춘다 — 닫으면 되돈다 */
+    try {
+      const x = window.PAV_XMAS;
+      const g = x && typeof x.group === 'function' ? x.group() : null;
+      if (g) { HQD.xmasVisible = g.visible; g.visible = false; }
+    } catch (e) { }
+  }
+  renderHqDetail();
+  const pose = hqDetailPose();
+  camMode = 'HQ';
+  controls.autoRotate = false;
+  flyTo(pose.pos, pose.tgt, opts.dur ?? 1.05);
+  controls.enabled = false;
+  /* 프레임이 멈춘 환경(백그라운드 탭·미리보기 촬영)에서도 반쯤 날아간 화면이 남지 않게,
+     비행이 진행되지 않았으면 목표 자세로 바로 앉히고 한 프레임 그린다. */
+  clearTimeout(HQD.snapTimer);
+  HQD.snapTimer = setTimeout(() => {
+    if (!HQD.open || !flight.active) return;
+    camera.position.copy(pose.pos);
+    controls.target.copy(pose.tgt);
+    camera.lookAt(pose.tgt);
+    camera.updateMatrixWorld();
+    flight.active = false;
+    controls.enabled = false;
+    updateFacade(camera.position);
+    try { renderer.render(scene, camera); } catch (e) { }
+    updateHqBadges();
+  }, Math.round((opts.dur ?? 1.05) * 1000) + 320);
+}
+
+/* 닫기 — HUD만 내린다(카메라 복귀는 부르는 쪽이 정한다) */
+function closeHqDetail() {
+  if (!HQD.open) return;
+  HQD.open = false;
+  HQD.sheet = null;
+  clearTimeout(HQD.snapTimer);
+  const root = el('hqDetail');
+  if (root) { root.classList.remove('is-in', 'is-left', 'is-right'); root.hidden = true; }
+  app.classList.remove('hq-open');
+  controls.enabled = true;
+  controls.autoRotate = prefs.autoRotate;
+  try {
+    const x = window.PAV_XMAS;
+    const g = x && typeof x.group === 'function' ? x.group() : null;
+    if (g && HQD.xmasVisible != null) g.visible = HQD.xmasVisible;
+    HQD.xmasVisible = null;
+  } catch (e) { }
+  updateFacade(camera.position);
+  hqdSyncMini();
+}
+
+/* 닫기(×·ESC·마을 전체로) — V1.6 3단 언덕 마을 카메라·HUD로 되돌린다 */
+function leaveHqDetail(dur = 1.0) {
+  if (!HQD.open) return;
+  closeHqDetail();
+  overview(dur);
+}
+
+function bindHqDetail() {
+  const root = el('hqDetail');
+  if (!root || root.dataset.bound === '1') return;
+  root.dataset.bound = '1';
+  const close = el('hqdClose');
+  if (close) close.addEventListener('click', () => leaveHqDetail(1.0));
+  const ov = el('hqdOverview');
+  if (ov) ov.addEventListener('click', () => leaveHqDetail(1.05));
+  root.querySelectorAll('[data-hqd-sheet]').forEach(tab => tab.addEventListener('click', () => {
+    HQD.sheet = HQD.sheet === tab.dataset.hqdSheet ? null : tab.dataset.hqdSheet;
+    hqdSyncSheet();
+  }));
+  root.querySelectorAll('[data-hqd-sheet-close]').forEach(btn => btn.addEventListener('click', () => {
+    HQD.sheet = null;
+    hqdSyncSheet();
+  }));
 }
 
 /* 라벨 투영 */
@@ -5719,6 +6451,7 @@ function mmSelect(id) {
     halo.setAttribute('stroke', accentHex(b));
     halo.classList.add('is-on');
   }
+  if (HQD.open) { try { hqdSyncMini(); } catch (e) { } }
   /* SVG 에는 transform-box 가 없어 라벨을 위로 올리는 대신 굵기로 강조한다 */
 }
 /* 미니맵 계측 — 검증용(라벨 겹침 0 확인) */
@@ -6099,6 +6832,7 @@ function refreshSystemUI() {
   if (infoPane) renderInfo(selectedId || 'hq');
   const briefPane = el('tab-brief');
   if (briefPane && !briefPane.hidden) renderBrief();
+  if (HQD.open) { try { renderHqDetail(); } catch (e) { } }
   updateSocChip();
 
 }
@@ -6484,6 +7218,8 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    /* [V1.7] 본사 상세가 떠 있으면 먼저 닫고 마을 조감으로 돌아간다 */
+    if (HQD.open) { e.stopPropagation(); leaveHqDetail(0.9); return; }
     searchPop.hidden = true;
     closeStaffBoard();
     closeDrawer();
@@ -7445,7 +8181,7 @@ function openDrawer(kind) {
       prefs.autoRotate = false; prefs.labels = true; prefs.shadows = true;
       localStorage.setItem('pav.prefs', JSON.stringify(prefs));
       applyPrefs(); closeDrawer();
-      selectBuilding('hq', { fly: true, tab: 'brief', dur: 1.2 });
+      selectBuilding('hq', { fly: true, tab: 'brief', dur: 1.2, detail: false });
       showToast('기본 화면(본사 CEO실 · CEO 브리핑)으로 돌아왔습니다.');
     });
   }
@@ -8246,6 +8982,20 @@ function updateHqFacade(camPos) {
   const g = S0_GROUPS.hq;
   const mode = S0.view;
   const st = S0.facadeState;
+  /* [V1.7] 본사 상세 — 정면 유리(인필)와 네 벽을 모두 세우고 지붕만 열어
+     2층 복층 단면이 통유리 너머로 보이게 한다(모델·좌표 변경 없음). */
+  if (HQD.open) {
+    if (f.roofFront) f.roofFront.visible = false;
+    if (f.roofRear) f.roofRear.visible = false;
+    if (f.infill) f.infill.visible = true;
+    if (f.door) { f.door.visible = false; f.door.rotation.y = -1.45; }
+    ['front', 'back', 'left', 'right'].forEach(side => {
+      const grp = side === 'front' ? f.front : (f.walls ? f.walls[side] : null);
+      if (grp) grp.visible = true;
+      st[side] = true;
+    });
+    return;
+  }
   if (f.roofFront) f.roofFront.visible = mode !== 'INTERIOR';
   if (f.roofRear) f.roofRear.visible = mode !== 'INTERIOR';
   if (f.infill) f.infill.visible = mode !== 'INTERIOR';
@@ -8627,7 +9377,7 @@ function doorTarget() { return S0.view === 'INTERIOR' ? -1.45 : 0; }
 
 /* ---------- 초기화 ---------- */
 function initS0() {
-  const devMode = new URLSearchParams(window.location.search).get('dev') === '1';
+  const devMode = pageFlag('dev') === '1';
   if (devMode) { buildS0UI(); }
   rendererEnv.toneMapping = 'ACESFilmic';
   applyTone(S0.tone);
@@ -9250,6 +10000,12 @@ function onResize() {
   renderer.setSize(w, h);
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
+    if (HQD.open) {
+      const pose = hqDetailPose();
+      flyTo(pose.pos, pose.tgt, 0.35);
+      controls.enabled = false;
+      return;
+    }
     if (camMode === 'WORLD') {
       const { pos, tgt } = overviewPose();
       flyTo(pos, tgt, 0.35);
@@ -9273,6 +10029,7 @@ renderInfo('hq');
 renderBrief();
 applyPrefs();
 initS0();
+bindHqDetail();
 
 /* 초기 화면: 마을 조감 → 본사 CEO실 */
 (function initCamera() {
@@ -9298,6 +10055,11 @@ setTimeout(() => {
   flyTo(pos, tgt, 1.8);
 }, 420);
 
+/* ?hq=1 — 검증·시연용: 처음부터 본사 상세 뷰로 연다(건물 클릭과 같은 경로). */
+if (pageFlag('hq') === '1') {
+  setTimeout(() => { try { openHqDetail({ dur: 0.6 }); } catch (e) { } }, 700);
+}
+
 /* 루프 */
 let lastT = performance.now();
 let frame = 0;
@@ -9315,12 +10077,13 @@ function tick(now) {
     camera.position.lerpVectors(flight.fromP, flight.toP, e);
     controls.target.lerpVectors(flight.fromT, flight.toT, e);
     camera.lookAt(controls.target);
-    if (t >= 1) { flight.active = false; controls.enabled = true; }
+    if (t >= 1) { flight.active = false; controls.enabled = !HQD.open; }
   }
   controls.update();
   constrainCamera();
 
   if (frame % 3 === 0) updateLabels();
+  if (HQD.open) updateHqBadges();
   if (frame % 6 === 0) updateMiniCam();
   // 선택 링 부드러운 호흡
   const k = 1 + Math.sin(now * 0.0016) * 0.012;
