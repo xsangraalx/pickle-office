@@ -1339,8 +1339,32 @@ export const PRIVATE_PATHS = Object.freeze({
   dailyOps: '/private/dailyOps'
 });
 
-export function createPrivateDataReader({ win = window, clock = () => Date.now() } = {}) {
+export function createPrivateDataReader({ win = window, clock = () => Date.now(), principalOf = null } = {}) {
+  /*
+   * P0 보안(2026-12-03 Codex 후속) — 비공개 캐시는 세션에 묶습니다.
+   *  ① 인증 확인이 캐시 조회보다 먼저입니다. 로그인 전에는 어떤 경로로도 캐시를 읽지 않습니다.
+   *  ② 캐시 키는 `UID|경로` 입니다. 계정이 바뀌면 다른 사람의 값이 재사용되지 않습니다.
+   *  ③ 로그아웃·계정 전환 시 `clear()` 가 캐시를 비우고 generation 을 올립니다.
+   *  ④ 이미 떠난 요청(in-flight)은 generation·UID 가 달라지면 결과를 버립니다(늦게 온 응답이 화면을 덮지 않게).
+   */
   const cache = new Map();
+  let generation = 0;
+
+  function currentPrincipal() {
+    try {
+      if (typeof principalOf === 'function') {
+        const value = principalOf();
+        return value && typeof value.uid === 'string' && value.uid.trim() !== '' ? { uid: value.uid.trim() } : null;
+      }
+      const principal = readPrincipal(win);
+      return principal && principal.authenticated && typeof principal.uid === 'string' && principal.uid.trim() !== ''
+        ? { uid: principal.uid.trim() }
+        : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
   async function token() {
     const firebase = win.firebase;
     const auth = firebase && typeof firebase.auth === 'function' ? firebase.auth() : null;
@@ -1348,8 +1372,22 @@ export function createPrivateDataReader({ win = window, clock = () => Date.now()
     if (!user || typeof user.getIdToken !== 'function') throw new Error('AUTH_REQUIRED');
     return user.getIdToken();
   }
+
+  function clear() {
+    generation += 1;
+    cache.clear();
+    return generation;
+  }
+
   async function read(path) {
-    if (cache.has(path)) return cache.get(path);
+    const startedGeneration = generation;
+    const session = currentPrincipal();
+    /* ① 인증 전에는 캐시를 보지 않고 요청도 보내지 않습니다. */
+    if (!session) return { status: 'owner_required', code: 'AUTH_REQUIRED', path, checkedAt: clock(), cached: false };
+
+    const key = `${session.uid}|${path}`;
+    if (cache.has(key)) return { ...cache.get(key), cached: true };
+
     let out;
     try {
       const t = await token();
@@ -1363,14 +1401,99 @@ export function createPrivateDataReader({ win = window, clock = () => Date.now()
     } catch (error) {
       out = { status: String(error && error.message) === 'AUTH_REQUIRED' ? 'owner_required' : 'error', code: String(error && error.message || error), path, checkedAt: clock() };
     }
-    cache.set(path, out);
-    return out;
+
+    /* ④ 세션이 바뀐 뒤 도착한 응답은 저장하지도, 돌려주지도 않습니다. */
+    const after = currentPrincipal();
+    if (generation !== startedGeneration || !after || after.uid !== session.uid) {
+      return { status: 'discarded', code: 'SESSION_CHANGED', path, checkedAt: clock(), cached: false };
+    }
+
+    cache.set(key, out);
+    return { ...out, cached: false };
   }
+
   return Object.freeze({
     read,
     mandalart: () => read(PRIVATE_PATHS.mandalart),
     dailyOps: () => read(PRIVATE_PATHS.dailyOps),
-    clear: () => cache.clear()
+    clear,
+    generation: () => generation,
+    cacheKeys: () => [...cache.keys()]
+  });
+}
+
+/**
+ * 세션 정리 가드 — 로그아웃·만료·계정 전환을 **한 곳**에서 감지해 비공개 화면을 비웁니다.
+ *
+ *  · `pickle:auth-cleared` : 접근제어(`clear-private.mjs`)가 저장소·DOM 을 지운 뒤 쏘는 이벤트
+ *  · `VillageAccess.onAuthChange` : 로그아웃·만료·계정 전환. `pending`(재확인·토큰 갱신)은 유지.
+ *
+ * 반환값의 `stop()` 은 리스너를 떼고, `isBound()` 는 부트가 늦게 떠도 붙었는지 알려 줍니다.
+ */
+export function createPrivateSessionGuard({ doc = null, win = (typeof window !== 'undefined' ? window : null), onReset = null, retryMs = 250, maxAttempts = 40 } = {}) {
+  let stopped = false;
+  let bound = false;
+  let attempts = 0;
+  let timer = null;
+  let unsubscribe = null;
+  let lastUid = null;
+  let lastState = null;
+
+  function fire(reason) {
+    if (stopped || typeof onReset !== 'function') return;
+    try { onReset(reason); } catch (error) { /* 화면 정리 실패가 세션을 열지 않는다 */ }
+  }
+
+  if (doc && typeof doc.addEventListener === 'function') {
+    doc.addEventListener('pickle:auth-cleared', event => {
+      fire((event && event.detail && event.detail.reason) || 'auth_cleared');
+    });
+  }
+
+  function attach() {
+    timer = null;
+    if (stopped || bound) return true;
+    const access = win && win.VillageAccess;
+    if (!access || typeof access.onAuthChange !== 'function') {
+      attempts += 1;
+      if (attempts <= maxAttempts && win && typeof win.setTimeout === 'function') timer = win.setTimeout(attach, retryMs);
+      return false;
+    }
+    try {
+      const state = access.authState();
+      lastState = state && state.state ? state.state : null;
+      lastUid = state && state.signedIn && state.uid ? state.uid : null;
+    } catch (error) { /* 첫 변화에서 판단한다 */ }
+    unsubscribe = access.onAuthChange(state => {
+      if (!state) return;
+      if (state.state === 'pending') { lastState = state.state; return; }
+      if (!state.signedIn) {
+        if (lastUid !== null || lastState === 'signed_in') fire(state.state === 'expired' ? 'expired' : 'signed_out');
+        lastUid = null;
+        lastState = state.state;
+        return;
+      }
+      const uid = state.uid || null;
+      if (lastUid && uid && lastUid !== uid) fire('account_switch');
+      lastUid = uid;
+      lastState = state.state;
+    });
+    bound = true;
+    return true;
+  }
+  attach();
+
+  return Object.freeze({
+    stop() {
+      stopped = true;
+      if (timer && win && typeof win.clearTimeout === 'function') win.clearTimeout(timer);
+      timer = null;
+      if (typeof unsubscribe === 'function') { try { unsubscribe(); } catch (error) { /* 무시 */ } }
+      unsubscribe = null;
+      bound = false;
+    },
+    isBound: () => bound,
+    state: () => Object.freeze({ lastUid, lastState })
   });
 }
 
@@ -1567,6 +1690,41 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
   function dispatchOps() {
     try { doc.dispatchEvent(new win.CustomEvent('pav:ops-updated', { detail: { ops: ops.view, status: ops.status } })); } catch (error) { /* 화면 갱신 실패는 무시 */ }
   }
+
+  /*
+   * P0 보안 — 로그아웃·만료·계정 전환 때 이 화면이 들고 있는 비공개 값을 **즉시** 버립니다.
+   * 접근제어(`clear-private.mjs`)가 저장소·DOM 은 지우지만, 이 파사드가 메모리에 들고 있는
+   * 비공개 캐시·운영 현황·P1 세션은 여기서 함께 지워야 다음 계정 화면에 남지 않습니다.
+   */
+  function resetPrivateView(reason = 'auth_cleared') {
+    const cleared = privateReader.clear();
+    ops.dailyOps = null;
+    ops.mandalart = null;
+    ops.view = buildOpsView({ dailyOps: null });
+    ops.status = 'idle';
+    p1.status = 'idle';
+    p1.view = null;
+    p1.boot = null;
+    p1.adapter = null;
+    p1.mandalart = null;
+    p1.connection = null;
+    p1.session = null;
+    p1.privateReason = null;
+    p1.error = null;
+    p1.surface = null;
+    try { delete win.PAV_PRIVATE_MANDALART; } catch (error) { win.PAV_PRIVATE_MANDALART = null; }
+    try { doc.dispatchEvent(new win.CustomEvent('pav:mandalart-updated', { detail: { dataset: null, reason } })); } catch (error) { /* 무시 */ }
+    try { doc.dispatchEvent(new win.CustomEvent('pav:p1-reset', { detail: { reason } })); } catch (error) { /* 무시 */ }
+    dispatchOps();
+    return { reason, generation: cleared };
+  }
+
+  /**
+   * 세션 정리 연결 — 두 경로를 함께 봅니다.
+   *   · `pickle:auth-cleared` 이벤트(접근제어가 저장소·DOM 을 지운 뒤 쏘는 이벤트)
+   *   · `VillageAccess.onAuthChange` (로그아웃·만료·계정 전환. `pending` 토큰 갱신은 지우지 않음)
+   */
+  const sessionGuard = createPrivateSessionGuard({ doc, win, onReset: resetPrivateView });
 
   async function loadPrivateData() {
     const principal = readPrincipal(win);
@@ -2032,7 +2190,7 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
       const snapshot = staffAvailability({ messages: room.snapshot().messages || [] });
       return { ...snapshot, label: Object.fromEntries(Object.entries(snapshot.byStaff).map(([id, entry]) => [id, availabilityLabel(entry)])) };
     },
-    privateData: { load: loadPrivateData, reader: privateReader, state: () => ops },
+    privateData: { load: loadPrivateData, reset: resetPrivateView, reader: privateReader, state: () => ops },
     /* VILLAGE-V1.2-P1 — 확장 모듈 상태. 원본 JSON 은 돌려주지 않고 화면 뷰·연결 상태만 노출한다. */
     p1: Object.freeze({
       status: () => p1.status,
