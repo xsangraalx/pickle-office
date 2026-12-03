@@ -1986,7 +1986,7 @@ PATHS.forEach(p => { p.samples = pathSamples(p); });
       uv.push(i / ss.length, 0, i / ss.length, 1);
       if (i < ss.length - 1) {
         const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-        idx.push(a, c, b, b, c, d);
+        idx.push(a, b, c, b, d, c);   /* 위를 향하는 면(지면 띠) */
       }
     });
     const geo = new THREE.BufferGeometry();
