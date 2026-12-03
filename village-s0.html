@@ -2200,19 +2200,21 @@ function walkRoute(from, to) {
       const top = GROUND_Y + o.topY - 0.22;        /* 벽 꼭대기는 단 바로 아래 */
       const bot = gy - 0.45;                       /* 발치는 눈에 조금 묻힌다 */
       if (top - bot < 0.6) continue;
-      batchEnvironment.add(new THREE.BoxGeometry(step * 0.94, top - bot, 0.66), wallMat, { x, y: (top + bot) / 2, z });
-      batchEnvironment.add(new THREE.BoxGeometry(step * 0.98, 0.16, 0.82), snowLip, { x, y: top + 0.02, z });
+      batchEnvironment.add(new THREE.BoxGeometry(step * 1.02, top - bot, 0.66), wallMat, { x, y: (top + bot) / 2, z });
+      batchEnvironment.add(new THREE.BoxGeometry(step * 1.04, 0.16, 0.82), snowLip, { x, y: top + 0.02, z });
       /* 1m 마다 조금 진한 돌을 끼워 석축 이음새를 만든다 */
       if (Math.round((x - x0) / step) % 2 === 0) {
-        batchEnvironment.add(new THREE.BoxGeometry(step * 0.52, (top - bot) * 0.5, 0.12), wallMatD, { x, y: bot + (top - bot) * 0.32, z: z + 0.36 });
+        batchEnvironment.add(new THREE.BoxGeometry(step * 0.62, (top - bot) * 0.3, 0.1), wallMatD, { x, y: bot + (top - bot) * 0.22, z: z + 0.36 });
       }
     }
   };
   /* ① 중간 언덕(3.0m) 앞 가장자리 — 안뜰에서 날개로 휘어지는 곡선을 따라 */
   wallRun({ x0: -22.6, x1: -9.2, step: 1.5, crestZf: (x) => hillEdgeZ(x) - HILL.band1, topY: HILL.L1, band: HILL.band1 });
   wallRun({ x0: 9.2, x1: 22.6, step: 1.5, crestZf: (x) => hillEdgeZ(x) - HILL.band1, topY: HILL.L1, band: HILL.band1 });
-  /* ② 상단 언덕(5.8m) 앞 가장자리 — 3.0m 단에서 5.8m 단으로 오르는 석축 */
-  wallRun({ x0: -24, x1: 24, step: 1.6, crestZf: () => HILL.topEdgeZ - HILL.band2, topY: HILL.L2, band: HILL.band2 });
+  /* ② 상단 언덕(5.8m) 앞 가장자리 — 3.0m 단에서 5.8m 단으로 오르는 석축
+     가운데는 세 길이 계단으로 올라가는 자리라 벽을 두지 않는다(허리가 잘린 돌기둥 방지) */
+  wallRun({ x0: -24, x1: -5.4, step: 1.6, crestZf: () => HILL.topEdgeZ - HILL.band2, topY: HILL.L2, band: HILL.band2 });
+  wallRun({ x0: 5.4, x1: 24, step: 1.6, crestZf: () => HILL.topEdgeZ - HILL.band2, topY: HILL.L2, band: HILL.band2 });
   /* ③ 단 위 모서리(마루)를 따라 낮은 눈 둑 — 단차선이 빛을 받아 또렷해진다 */
   const driftMat = M(0xFDFEFF, { rough: 0.72 });
   const driftRun = (side) => {
