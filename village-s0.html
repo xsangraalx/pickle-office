@@ -1905,8 +1905,8 @@ function buildVillageTerrain() {
     const gx = (terrainHeight(x + 0.6, z) - terrainHeight(x - 0.6, z)) / 1.2;
     const gz = (terrainHeight(x, z + 0.6) - terrainHeight(x, z - 0.6)) / 1.2;
     const grade = Math.min(1, Math.hypot(gx, gz));
-    const c = (0.955 + n * 0.045) * (1 - grade * 0.34);
-    col[k * 3] = c * (0.93 - grade * 0.06); col[k * 3 + 1] = c * (0.96 - grade * 0.03); col[k * 3 + 2] = c * (1.0 + grade * 0.05);
+    const c = (0.955 + n * 0.045) * (1 - grade * 0.42);
+    col[k * 3] = c * (0.90 - grade * 0.05); col[k * 3 + 1] = c * (0.945 - grade * 0.02); col[k * 3 + 2] = c * (1.0 + grade * 0.06);
     k++;
   };
   put(0, 0);
@@ -2181,7 +2181,7 @@ function walkRoute(from, to) {
   /* ① 중간 언덕 앞 가장자리 — 안뜰에서 날개로 휘어지는 곡선을 따라 낮은 돌턱 */
   const wingRun = (side) => {
     let i = 0;
-    for (let ax = 6.6; ax <= 26.6; ax += 1.6, i++) {
+    for (let ax = 6.6; ax <= 22.6; ax += 1.6, i++) {
       const x = ax * side, z = hillEdgeZ(x) + 0.22;
       if (pathClearance(x, z) < 1.15) { continue; }
       if (BUILDINGS.some(b => rectGap(x, z, b) < 0.0)) continue;
@@ -2195,7 +2195,7 @@ function walkRoute(from, to) {
   };
   wingRun(-1); wingRun(1);
   /* ② 상단 언덕 앞 가장자리 — 1.7m 단에서 3.6m 단으로 오르는 옹벽 */
-  for (let x = -26; x <= 26; x += 1.7) {
+  for (let x = -24; x <= 24; x += 1.7) {
     const z = HILL.topEdgeZ + 0.2;
     if (pathClearance(x, z) < 1.15) continue;
     if (BUILDINGS.some(b => rectGap(x, z, b) < 0.0)) continue;
@@ -2203,7 +2203,28 @@ function walkRoute(from, to) {
     batchEnvironment.add(new THREE.BoxGeometry(1.86, 1.9, 0.62), wallMat, { x, y: gy + 0.66, z });
     batchEnvironment.add(new THREE.BoxGeometry(1.94, 0.14, 0.78), snowLip, { x, y: gy + 1.65, z });
   }
-  /* ③ 산책로가 단차를 오르는 구간의 디딤돌 */
+  /* ③ 단 위 모서리(마루)를 따라 낮은 눈 둑 — 단차선이 빛을 받아 또렷해진다 */
+  const driftMat = M(0xFDFEFF, { rough: 0.72 });
+  const driftRun = (side) => {
+    for (let ax = 6.6; ax <= 22.6; ax += 1.35) {
+      const x = ax * side, z = hillEdgeZ(x) - HILL.band1 + 0.28;
+      if (pathClearance(x, z) < 1.0) continue;
+      if (BUILDINGS.some(b => rectGap(x, z, b) < 0.4)) continue;
+      const gy = GROUND_Y + terrainHeight(x, z);
+      batchEnvironment.add(new THREE.SphereGeometry(0.62, 10, 7), driftMat,
+        { x, y: gy - 0.22, z, sx: 1, sy: 0.55, sz: 1.15 });
+    }
+  };
+  driftRun(-1); driftRun(1);
+  for (let x = -24; x <= 24; x += 1.35) {
+    const z = HILL.topEdgeZ - HILL.band2 + 0.3;
+    if (pathClearance(x, z) < 1.0) continue;
+    if (BUILDINGS.some(b => rectGap(x, z, b) < 0.4)) continue;
+    const gy = GROUND_Y + terrainHeight(x, z);
+    batchEnvironment.add(new THREE.SphereGeometry(0.62, 10, 7), driftMat,
+      { x, y: gy - 0.22, z, sx: 1, sy: 0.55, sz: 1.15 });
+  }
+  /* ④ 산책로가 단차를 오르는 구간의 디딤돌 */
   PATHS.forEach(p => {
     const ss = p.samples;
     for (let i = 1; i < ss.length - 1; i += 2) {
