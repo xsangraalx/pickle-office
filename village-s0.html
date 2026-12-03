@@ -1905,7 +1905,7 @@ function buildVillageTerrain() {
     const gx = (terrainHeight(x + 0.6, z) - terrainHeight(x - 0.6, z)) / 1.2;
     const gz = (terrainHeight(x, z + 0.6) - terrainHeight(x, z - 0.6)) / 1.2;
     const grade = Math.min(1, Math.hypot(gx, gz));
-    const c = (0.955 + n * 0.045) * (1 - grade * 0.42);
+    const c = (0.955 + n * 0.045) * (1 - grade * 0.42) * (1 - Math.min(1, h / HILL.L2) * 0.035);
     col[k * 3] = c * (0.90 - grade * 0.05); col[k * 3 + 1] = c * (0.945 - grade * 0.02); col[k * 3 + 2] = c * (1.0 + grade * 0.06);
     k++;
   };
@@ -2211,8 +2211,8 @@ function walkRoute(from, to) {
       if (pathClearance(x, z) < 1.0) continue;
       if (BUILDINGS.some(b => rectGap(x, z, b) < 0.4)) continue;
       const gy = GROUND_Y + terrainHeight(x, z);
-      batchEnvironment.add(new THREE.SphereGeometry(0.62, 10, 7), driftMat,
-        { x, y: gy - 0.22, z, sx: 1, sy: 0.55, sz: 1.15 });
+      batchEnvironment.add(new THREE.SphereGeometry(0.72, 10, 7), driftMat,
+        { x, y: gy - 0.34, z, sx: 1.25, sy: 0.34, sz: 1.05 });
     }
   };
   driftRun(-1); driftRun(1);
@@ -2221,8 +2221,8 @@ function walkRoute(from, to) {
     if (pathClearance(x, z) < 1.0) continue;
     if (BUILDINGS.some(b => rectGap(x, z, b) < 0.4)) continue;
     const gy = GROUND_Y + terrainHeight(x, z);
-    batchEnvironment.add(new THREE.SphereGeometry(0.62, 10, 7), driftMat,
-      { x, y: gy - 0.22, z, sx: 1, sy: 0.55, sz: 1.15 });
+    batchEnvironment.add(new THREE.SphereGeometry(0.72, 10, 7), driftMat,
+      { x, y: gy - 0.34, z, sx: 1.25, sy: 0.34, sz: 1.05 });
   }
   /* ④ 산책로가 단차를 오르는 구간의 디딤돌 */
   PATHS.forEach(p => {
