@@ -4675,29 +4675,35 @@ function overviewCorners() {
   pts.push(new THREE.Vector3(-5.6, GROUND_Y + 3.2, 19.0));
   return pts;
 }
-function fitOverviewDistance(tgt, dir, aspect, margin) {
-  const pts = overviewCorners();
-  const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
-  const f = 1 / Math.tan(vHalf);
-  const up0 = new THREE.Vector3(0, 1, 0);
-  const fwd = dir.clone().negate();                       /* 카메라가 보는 방향 */
-  const right = new THREE.Vector3().crossVectors(fwd, up0).normalize();
+function overviewAxes(dir) {
+  const fwd = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
   const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
-  const measure = (dist) => {
-    const cam = tgt.clone().addScaledVector(dir, dist);
-    let m = 0;
-    for (const p of pts) {
-      const v = p.clone().sub(cam);
-      const vz = v.dot(fwd);
-      if (vz <= 0.5) return Infinity;
-      m = Math.max(m, Math.abs(v.dot(right) * f / aspect / vz), Math.abs(v.dot(up) * f / vz));
-    }
-    return m;
-  };
+  return { fwd, right, up };
+}
+/* 화면 좌표(NDC) 경계 — 건물 전체를 담는 데 필요한 거리를 구한다 */
+function overviewBounds(tgt, dir, dist, aspect) {
+  const { fwd, right, up } = overviewAxes(dir);
+  const f = 1 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const cam = tgt.clone().addScaledVector(dir, dist);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of overviewCorners()) {
+    const v = p.clone().sub(cam);
+    const vz = v.dot(fwd);
+    if (vz <= 0.5) return null;
+    const x = v.dot(right) * f / aspect / vz, y = v.dot(up) * f / vz;
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  return { minX, maxX, minY, maxY };
+}
+function fitOverviewDistance(tgt, dir, aspect, margin) {
   let lo = 6, hi = 320;
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 30; i++) {
     const mid = (lo + hi) / 2;
-    if (measure(mid) <= margin) hi = mid; else lo = mid;
+    const b = overviewBounds(tgt, dir, mid, aspect);
+    if (b && Math.abs(b.minX) <= margin && Math.abs(b.maxX) <= margin && Math.abs(b.minY) <= margin && Math.abs(b.maxY) <= margin) hi = mid;
+    else lo = mid;
   }
   return hi;
 }
@@ -4706,11 +4712,21 @@ function overviewPose() {
   const portrait = aspect < 0.9;
   const elev = THREE.MathUtils.degToRad(portrait ? OVERVIEW.elevMobile : OVERVIEW.elevPC);
   const dir = new THREE.Vector3(0, Math.sin(elev), Math.cos(elev));
+  const margin = portrait ? OVERVIEW.marginMobile : OVERVIEW.marginPC;
   const tgt = new THREE.Vector3(OVERVIEW.target[0], OVERVIEW.target[1], OVERVIEW.target[2]);
-  const dist = fitOverviewDistance(tgt, dir, aspect, portrait ? OVERVIEW.marginMobile : OVERVIEW.marginPC);
+  /* ① 거리 맞춤 → ② 화면 중심으로 이동 → ③ 다시 거리 맞춤 */
+  const { right, up } = overviewAxes(dir);
+  let dist = fitOverviewDistance(tgt, dir, aspect, margin);
+  for (let k = 0; k < 3; k++) {
+    const b = overviewBounds(tgt, dir, dist, aspect);
+    if (!b) break;
+    const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
+    const scale = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    tgt.addScaledVector(right, -cx * scale * aspect / 2).addScaledVector(up, -cy * scale / 2);
+    dist = fitOverviewDistance(tgt, dir, aspect, margin);
+  }
   return { pos: tgt.clone().addScaledVector(dir, dist), tgt };
 }
-
 function overview(dur = 1.15) {
   camMode = 'WORLD';
   const { pos, tgt } = overviewPose();
