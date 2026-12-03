@@ -856,6 +856,9 @@ a{color:inherit}
     visibility:hidden;transform:translateY(calc(100% + 18px));
     transition:transform .26s cubic-bezier(.2,.7,.3,1), visibility 0s .26s;
     box-shadow:0 -20px 50px -30px rgba(46,32,18,.7)}
+  /* id 선택자(#hqdLeft/#hqdRight)가 데스크톱 기하를 들고 있으므로 시트 기하도 id로 덮는다 */
+  #hqdLeft,#hqdRight{left:8px;right:8px;width:auto;top:auto;
+    bottom:calc(var(--dock) + 58px + env(safe-area-inset-bottom));height:min(52vh,430px)}
   #hqDetail.is-left #hqdLeft,#hqDetail.is-right #hqdRight{visibility:visible;transform:none;
     transition:transform .26s cubic-bezier(.2,.7,.3,1), visibility 0s 0s}
   .hqd-sheet-x{display:grid}
