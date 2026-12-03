@@ -112,7 +112,7 @@ check('데이터 없음 — 현황은 전부 null (— 표시)', sumNo.tasks ===
 
 /* ---------- 5) 빌리지 맵 한 줄 ---------- */
 const briefHq = C.hqBuildingBrief(HQ, STAFF, BOARD);
-check('본사 한 줄 — 2명 근무중 · 1명 대기', briefHq.text === '2명 근무중 · 1명 대기', briefHq.text);
+check('본사 한 줄 — 2명 근무중 · 1명 휴식', briefHq.text === '2명 근무중 · 1명 휴식', briefHq.text);
 check('공용 건물 — 상주 없음', C.hqBuildingBrief({ id: 'meeting', rooms: [] }, STAFF, BOARD).text === '상주 없음 · 공용 공간');
 check('데이터 없음 — 업무 상태 미연결', C.hqBuildingBrief(HQ, STAFF, null).text === '업무 상태 미연결');
 

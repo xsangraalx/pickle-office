@@ -5415,17 +5415,24 @@ function hqBuildingBrief(b, staff, board) {
   if (!rooms.length) return { text: '상주 없음 · 공용 공간', count: null, working: 0, resting: 0 };
   const byId = new Map();
   (board || []).forEach(s => { if (s && s.staffId) byId.set(s.staffId, s); });
-  let working = 0, resting = 0;
+  let working = 0, waiting = 0, resting = 0, known = 0;
   rooms.forEach(([sid]) => {
     const st = byId.get(sid);
     const kind = st ? hqStateKind(st.state, st.reportedStatus || null) : 'unknown';
-    if (kind === 'resting') resting += 1;
-    else if (kind !== 'unknown') working += 1;
+    if (kind === 'unknown') return;
+    known += 1;
+    if (kind === 'working' || kind === 'meeting') working += 1;
+    else if (kind === 'resting') resting += 1;
+    else waiting += 1;                       /* 승인 대기·산출물 대기·토큰 소진·오류 */
   });
   const parts = [];
   if (working) parts.push(`${working}명 근무중`);
-  if (resting) parts.push(`${resting}명 대기`);
-  return { text: parts.length ? parts.join(' · ') : '업무 상태 미연결', count: rooms.length, working, resting };
+  if (waiting) parts.push(`${waiting}명 대기`);
+  if (resting) parts.push(`${resting}명 휴식`);
+  return {
+    text: known ? parts.join(' · ') || '상태 확인 중' : '업무 상태 미연결',
+    count: rooms.length, working, resting
+  };
 }
 /* HQ-DETAIL-CORE:END */
 
@@ -5683,7 +5690,8 @@ function openHqDetail(opts = {}) {
     try { hideHint(); } catch (e) { }
     root.hidden = false;
     app.classList.add('hq-open');
-    requestAnimationFrame(() => { if (HQD.open) root.classList.add('is-in'); });
+    void root.offsetWidth;                 /* 전이 시작점을 한 번 강제로 잡는다 */
+    root.classList.add('is-in');
     /* 앞면 통유리와 2층 복층 단면이 함께 보이도록 내부(도면) 보기로 맞춘다 */
     if (S0.view !== 'INTERIOR') {
       S0.view = 'INTERIOR'; prefs.view = 'INTERIOR'; savePrefs();
@@ -5699,6 +5707,21 @@ function openHqDetail(opts = {}) {
   controls.autoRotate = false;
   flyTo(pose.pos, pose.tgt, opts.dur ?? 1.05);
   controls.enabled = false;
+  /* 프레임이 멈춘 환경(백그라운드 탭·미리보기 촬영)에서도 반쯤 날아간 화면이 남지 않게,
+     비행이 진행되지 않았으면 목표 자세로 바로 앉히고 한 프레임 그린다. */
+  clearTimeout(HQD.snapTimer);
+  HQD.snapTimer = setTimeout(() => {
+    if (!HQD.open || !flight.active) return;
+    camera.position.copy(pose.pos);
+    controls.target.copy(pose.tgt);
+    camera.lookAt(pose.tgt);
+    camera.updateMatrixWorld();
+    flight.active = false;
+    controls.enabled = false;
+    updateFacade(camera.position);
+    try { renderer.render(scene, camera); } catch (e) { }
+    updateHqBadges();
+  }, Math.round((opts.dur ?? 1.05) * 1000) + 320);
 }
 
 /* 닫기 — HUD만 내린다(카메라 복귀는 부르는 쪽이 정한다) */
@@ -5706,6 +5729,7 @@ function closeHqDetail() {
   if (!HQD.open) return;
   HQD.open = false;
   HQD.sheet = null;
+  clearTimeout(HQD.snapTimer);
   const root = el('hqDetail');
   if (root) { root.classList.remove('is-in', 'is-left', 'is-right'); root.hidden = true; }
   app.classList.remove('hq-open');
