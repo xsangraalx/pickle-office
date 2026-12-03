@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="-500.0 -500.0 1000 1000">
+<rect x="-500" y="-500" width="1000" height="1000" fill="#F7F4EC"/>
+<circle r="240" fill="none" stroke="#E7DFCF" stroke-width="1" stroke-dasharray="4 6"/>
+<circle r="217.0" fill="#EFE6D5"/><circle r="187.6" fill="#F7F4EC"/>
+<circle r="128.79999999999998" fill="#E8DCC6"/><circle r="103.60000000000001" fill="#FBF6EA"/>
+<circle r="40.6" fill="#2F5D45" opacity="0.85"/><text x="0" y="54.6" text-anchor="middle" font-size="11" fill="#2F5D45">광장 트리(9.2m)</text>
+<circle r="137.20000000000002" fill="none" stroke="#C9B79A" stroke-width="1" stroke-dasharray="3 5"/>
+<circle cx="112.8" cy="116.8" r="5" fill="#FFFFFF" stroke="#9BA7AE"/>
+<circle cx="112.8" cy="-116.8" r="5" fill="#FFFFFF" stroke="#9BA7AE"/>
+<circle cx="-116.8" cy="-112.8" r="5" fill="#FFFFFF" stroke="#9BA7AE"/>
+<circle cx="-129.7" cy="97.7" r="5" fill="#FFFFFF" stroke="#9BA7AE"/>
+<polygon points="58.800000000000004,265.40000000000003 51.800000000000004,280.40000000000003 65.80000000000001,280.40000000000003" fill="#3C7752"/>
+<polygon points="256.2,104.39999999999999 249.2,119.39999999999999 263.2,119.39999999999999" fill="#3C7752"/>
+<polygon points="-250.59999999999997,-35.599999999999994 -257.59999999999997,-20.599999999999998 -243.59999999999997,-20.599999999999998" fill="#3C7752"/>
+<polygon points="205.79999999999998,-237.20000000000002 198.79999999999998,-222.20000000000002 212.79999999999998,-222.20000000000002" fill="#3C7752"/>
+<g transform="translate(-95.2 -294.0) rotate(-17.9)"><rect x="-74.2" y="-60.2" width="148.4" height="120.4" rx="4" fill="#D9553F" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">본사 오피스</text></g>
+<text x="-95.2" y="-316.0" text-anchor="middle" font-size="10" fill="#6B6152">r=22.1m</text>
+<g transform="translate(114.8 -301.0) rotate(20.9)"><rect x="-65.8" y="-58.8" width="131.6" height="117.6" rx="4" fill="#D98C6A" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">회의센터</text></g>
+<text x="114.8" y="-323.0" text-anchor="middle" font-size="10" fill="#6B6152">r=23.0m</text>
+<g transform="translate(263.2 -144.2) rotate(61.3)"><rect x="-64.4" y="-54.6" width="128.8" height="109.2" rx="4" fill="#D6457F" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">포니크 사업관</text></g>
+<text x="263.2" y="-166.2" text-anchor="middle" font-size="10" fill="#6B6152">r=21.4m</text>
+<g transform="translate(343.0 50.4) rotate(98.4)"><rect x="-60.2" y="-51.8" width="120.4" height="103.6" rx="4" fill="#128C7E" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">자동화 스튜디오</text></g>
+<text x="343.0" y="78.4" text-anchor="middle" font-size="10" fill="#6B6152">r=24.8m</text>
+<g transform="translate(302.4 225.4) rotate(126.7)"><rect x="-58.8" y="-50.4" width="117.6" height="100.8" rx="4" fill="#E5A21C" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">수익관리센터</text></g>
+<text x="302.4" y="253.4" text-anchor="middle" font-size="10" fill="#6B6152">r=26.9m</text>
+<g transform="translate(-295.4 -170.8) rotate(-60.0)"><rect x="-65.8" y="-54.6" width="131.6" height="109.2" rx="4" fill="#3F9C6B" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">러닝센터</text></g>
+<text x="-295.4" y="-192.8" text-anchor="middle" font-size="10" fill="#6B6152">r=24.4m</text>
+<g transform="translate(-303.8 86.8) rotate(-105.9)"><rect x="-58.8" y="-53.2" width="117.6" height="106.4" rx="4" fill="#3D6FD0" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">주식연구소</text></g>
+<text x="-303.8" y="114.8" text-anchor="middle" font-size="10" fill="#6B6152">r=22.6m</text>
+<g transform="translate(-183.4 246.4) rotate(-143.3)"><rect x="-64.4" y="-51.8" width="128.8" height="103.6" rx="4" fill="#E9735A" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">카페 라운지</text></g>
+<text x="-183.4" y="274.4" text-anchor="middle" font-size="10" fill="#6B6152">r=21.9m</text>
+<g transform="translate(-28.0 341.6) rotate(-175.3)"><rect x="-60.2" y="-50.4" width="120.4" height="100.8" rx="4" fill="#7A6BD0" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">기숙사</text></g>
+<text x="-28.0" y="369.6" text-anchor="middle" font-size="10" fill="#6B6152">r=24.5m</text>
+<g transform="translate(144.2 305.2) rotate(154.7)"><rect x="-57.4" y="-50.4" width="114.8" height="100.8" rx="4" fill="#2FA3A8" opacity="0.9" stroke="#5B4A3C" stroke-width="1.2"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Life House</text></g>
+<text x="144.2" y="333.2" text-anchor="middle" font-size="10" fill="#6B6152">r=24.1m</text>
+<text x="-470" y="-470" font-size="13" font-weight="700" fill="#4A4038">마을 배치 1차 시안 (V1.3) — 위가 북쪽 · 1칸 눈금 5m</text>
+<line x1="-378" y1="-460" x2="-378" y2="-450" stroke="#B9AC95"/><text x="-378" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">-27m</text>
+<line x1="-308" y1="-460" x2="-308" y2="-450" stroke="#B9AC95"/><text x="-308" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">-22m</text>
+<line x1="-238" y1="-460" x2="-238" y2="-450" stroke="#B9AC95"/><text x="-238" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">-17m</text>
+<line x1="-168" y1="-460" x2="-168" y2="-450" stroke="#B9AC95"/><text x="-168" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">-12m</text>
+<line x1="-98" y1="-460" x2="-98" y2="-450" stroke="#B9AC95"/><text x="-98" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">-7m</text>
+<line x1="-28" y1="-460" x2="-28" y2="-450" stroke="#B9AC95"/><text x="-28" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">-2m</text>
+<line x1="42" y1="-460" x2="42" y2="-450" stroke="#B9AC95"/><text x="42" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">3m</text>
+<line x1="112" y1="-460" x2="112" y2="-450" stroke="#B9AC95"/><text x="112" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">8m</text>
+<line x1="182" y1="-460" x2="182" y2="-450" stroke="#B9AC95"/><text x="182" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">13m</text>
+<line x1="252" y1="-460" x2="252" y2="-450" stroke="#B9AC95"/><text x="252" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">18m</text>
+<line x1="322" y1="-460" x2="322" y2="-450" stroke="#B9AC95"/><text x="322" y="-438" text-anchor="middle" font-size="9" fill="#8A7F6D">23m</text>
+</svg>

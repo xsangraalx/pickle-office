@@ -1149,7 +1149,7 @@ function staffLinked(id) { return STAFF_LINK[id] === true; }
 const BUILDINGS = [
   {
     id: 'hq', name: '본사 오피스', en: 'Headquarters', zone: 'mgmt', kind: 'hq',
-    x: -10.5, z: -22.5, w: 10.6, d: 8.6, H: 4.5, color: 0xE8DFD0, accent: 0xD9553F, roof: 'gable',
+    x: -6.8, z: -21.0, w: 10.6, d: 8.6, H: 4.5, color: 0xE8DFD0, accent: 0xD9553F, roof: 'gable',
     desc: 'CEO실과 전략기획실, 사업관리실이 모인 마을의 중심 건물입니다. 2층 CEO실이 열린 단면으로 보입니다.',
     tags: ['CEO실', '전략기획실', '사업관리실'],
     rooms: [['gomdeng', 'CEO실'], ['chati', '전략기획실'], ['mungchi', '사업관리실']],
@@ -1157,7 +1157,7 @@ const BUILDINGS = [
   },
   {
     id: 'meeting', name: '회의센터', en: 'Meeting Center', zone: 'mgmt', kind: 'meeting',
-    x: 9.8, z: -23, w: 9.4, d: 8.4, H: 3.1, color: 0xEAE2D4, accent: 0xD98C6A, roof: 'dome',
+    x: 8.2, z: -21.5, w: 9.4, d: 8.4, H: 3.1, color: 0xEAE2D4, accent: 0xD98C6A, roof: 'dome',
     desc: '전 직원이 모이는 공용 회의 공간입니다. 라운드 테이블과 대형 화면으로 전략 회의를 엽니다.',
     tags: ['대회의실', '전략 회의', '협업 기록'],
     rooms: [['gomdeng', '전략 회의 (연출)'], ['chati', '전략 회의 (연출)']],
@@ -1165,7 +1165,7 @@ const BUILDINGS = [
   },
   {
     id: 'poniq', name: '포니크 사업관', en: 'PONIQ Business Center', zone: 'biz', kind: 'poniq',
-    x: 22.5, z: -10.5, w: 9.2, d: 7.8, H: 3.2, color: 0xF0E5D9, accent: 0xD6457F, roof: 'shed',
+    x: 18.8, z: -10.3, w: 9.2, d: 7.8, H: 3.2, color: 0xF0E5D9, accent: 0xD6457F, roof: 'shed',
     desc: '포니크 브랜드의 제품·물류·상세페이지·일정을 관리하는 사업관입니다. 제품 진열과 출고 테이블이 있습니다.',
     tags: ['제품 · 물류', '상세페이지', '일정 관리'],
     rooms: [['porori', '사업관리 데스크'], ['kkoomi', '채널 · 정산 (방문)']],
@@ -1173,7 +1173,7 @@ const BUILDINGS = [
   },
   {
     id: 'automation', name: '자동화 스튜디오', en: 'Automation Studio', zone: 'biz', kind: 'automation',
-    x: 25.5, z: 3.5, w: 8.6, d: 7.4, H: 3.2, color: 0xE7E3D9, accent: 0x128C7E, roof: 'sawtooth',
+    x: 24.5, z: 3.6, w: 8.6, d: 7.4, H: 3.2, color: 0xE7E3D9, accent: 0x128C7E, roof: 'sawtooth',
     desc: '콘텐츠 제작과 시스템 관제가 함께 있는 스튜디오입니다. 서버 랙과 작업 데스크, 배포 콘솔이 보입니다.',
     tags: ['콘텐츠 자동화', '시스템 관제', '배포'],
     rooms: [['kkoomi', '콘텐츠 데스크'], ['chati', '대량 제작 (방문)']],
@@ -1181,7 +1181,7 @@ const BUILDINGS = [
   },
   {
     id: 'revenue', name: '수익관리센터', en: 'Revenue Management Center', zone: 'biz', kind: 'revenue',
-    x: 21.5, z: 15.5, w: 8.4, d: 7.2, H: 3.3, color: 0xF0E6D5, accent: 0xE5A21C, roof: 'flat',
+    x: 21.6, z: 16.1, w: 8.4, d: 7.2, H: 3.3, color: 0xF0E6D5, accent: 0xE5A21C, roof: 'flat',
     desc: '수익 현황과 정산을 한눈에 보는 센터입니다. 채널별 집계는 원본 데이터 연동 후 표시됩니다.',
     tags: ['수익 현황', '정산', '채널별 집계'],
     rooms: [['mungchi', '정산 확인 (연출)']],
@@ -1189,7 +1189,7 @@ const BUILDINGS = [
   },
   {
     id: 'learning', name: '러닝센터', en: 'Learning Center', zone: 'growth', kind: 'learning',
-    x: -22.5, z: -10, w: 9.4, d: 7.8, H: 3.3, color: 0xEAE7DA, accent: 0x3F9C6B, roof: 'gable',
+    x: -21.1, z: -12.2, w: 9.4, d: 7.8, H: 3.3, color: 0xEAE7DA, accent: 0x3F9C6B, roof: 'gable',
     desc: 'AI 학습과 자기계발을 위한 자료 아카이브입니다. 긴 학습 테이블과 책장, 화이트보드가 있습니다.',
     tags: ['AI 학습', '자기계발', '자료 아카이브'],
     rooms: [['porori', '러닝 데스크']],
@@ -1197,7 +1197,7 @@ const BUILDINGS = [
   },
   {
     id: 'investment', name: '주식연구소', en: 'Investment Research Lab', zone: 'growth', kind: 'investment',
-    x: -24, z: 6, w: 8.4, d: 7.6, H: 3.2, color: 0xE9E6DE, accent: 0x3D6FD0, roof: 'flat',
+    x: -21.7, z: 6.2, w: 8.4, d: 7.6, H: 3.2, color: 0xE9E6DE, accent: 0x3D6FD0, roof: 'flat',
     desc: '투자 리서치와 복기 기록을 다루는 연구소입니다. 매매 권한은 없고, 분석과 기록만 담당합니다.',
     tags: ['투자 리서치', '포트폴리오', '복기 기록'],
     rooms: [['buffett', '리서치 데스크'], ['porori', '기록 · 브리핑 (방문)']],
@@ -1205,7 +1205,7 @@ const BUILDINGS = [
   },
   {
     id: 'cafe', name: '카페 라운지', en: 'Cafe Lounge', zone: 'life', kind: 'cafe',
-    x: -12.5, z: 22.5, w: 9.2, d: 7.4, H: 2.9, color: 0xF2E8D9, accent: 0xE9735A, roof: 'pergola',
+    x: -13.1, z: 17.6, w: 9.2, d: 7.4, H: 2.9, color: 0xF2E8D9, accent: 0xE9735A, roof: 'pergola',
     desc: '대기 중인 직원이 쉬어 가는 카페입니다. 바 카운터와 소파, 야외 테라스가 있습니다.',
     tags: ['휴식', '티타임', '비공식 대화'],
     rooms: [['porori', '테라스 (연출)'], ['kkoomi', '커피 브레이크 (연출)']],
@@ -1213,7 +1213,7 @@ const BUILDINGS = [
   },
   {
     id: 'residence', name: '기숙사', en: 'Staff Residence', zone: 'life', kind: 'residence',
-    x: 0, z: 25.5, w: 8.6, d: 7.2, H: 3.0, color: 0xEDE7DE, accent: 0x7A6BD0, roof: 'gable',
+    x: -2.0, z: 24.4, w: 8.6, d: 7.2, H: 3.0, color: 0xEDE7DE, accent: 0x7A6BD0, roof: 'gable',
     desc: '교대 근무와 비상 대기를 위한 휴게 공간입니다. 침상과 사물함, 작은 소파가 있습니다.',
     tags: ['휴게', '교대', '비상 대기'],
     rooms: [['mungchi', '대기 휴게 (연출)']],
@@ -1221,7 +1221,7 @@ const BUILDINGS = [
   },
   {
     id: 'life', name: 'Life House', en: 'Life House', zone: 'life', kind: 'lifehouse',
-    x: 12.5, z: 22.5, w: 8.2, d: 7.2, H: 3.1, color: 0xE8E7E0, accent: 0x2FA3A8, roof: 'butterfly',
+    x: 10.3, z: 21.8, w: 8.2, d: 7.2, H: 3.1, color: 0xE8E7E0, accent: 0x2FA3A8, roof: 'butterfly',
     desc: '대표님의 개인 기록을 위한 비공개 공간입니다. 이 페이지에는 어떤 개인 정보도 담지 않습니다.',
     tags: ['대표 전용', '개인 기록', '비공개'],
     rooms: [['buffett', '기록 정리 (연출)']],
