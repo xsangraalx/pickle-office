@@ -2313,6 +2313,8 @@ function bench(x, z, ry) {
 
 /* 가로등 */
 const POOL_MAT = new THREE.MeshBasicMaterial({ color: 0xFFD79A, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+/* [V1.6] 가로등 머리의 따뜻한 빛무리 — 낮에는 옅고 밤에는 환하게 */
+const HALO_MAT = new THREE.MeshBasicMaterial({ color: 0xFFCE8A, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
 /* [V1.4] 둘레 원형 배치 대신 **길을 따라** 세운다 — 길 가장자리에서 0.95m 밖, 건물과 겹치지 않는 자리 */
 const LAMP_SPOTS = [
   [2.55, 17.4], [-2.55, 17.4], [-4.32, 10.1], [4.32, 10.1], [-9.12, 13.89], [9.12, 13.89],
@@ -2326,6 +2328,7 @@ LAMP_SPOTS.forEach(([x, z]) => {
   B.add(new THREE.SphereGeometry(0.19, 12, 10), LAMP(), { x, y: gy + 2.16, z });
   B.add(new THREE.CylinderGeometry(0.2, 0.14, 0.1, 10), DARK(), { x, y: gy + 2.32, z });
   B.add(new THREE.CircleGeometry(1.15, 24), POOL_MAT, { x, y: gy + 0.036, z, rx: -Math.PI / 2 });
+  B.add(new THREE.SphereGeometry(0.43, 10, 8), HALO_MAT, { x, y: gy + 2.16, z });
 });
 
 
@@ -7857,7 +7860,7 @@ const TIME_PRESETS = {
     sky: { top: 0xE7EEF3, mid: 0xF7F5EE, bot: 0xF7F5EE },
     fog: { color: 0xF7F5EE, near: 170, far: 430 },
     exposure: 1.0,
-    lamp: 0.45,
+    lamp: 0.7,
     interior: 0.24,
     window: 0.55,
     env: 1.0
@@ -7929,6 +7932,7 @@ function applyTimePreset(name, opts = {}) {
   WARM().emissiveIntensity = 0.9 + T.interior * 0.9;   /* [V1.6] 실내 골드빛은 밤에 더 밝다 */
   if (STAR_MAT) STAR_MAT.opacity = name === 'NIGHT' ? 0.9 : name === 'EVENING' ? 0.18 : 0;
   POOL_MAT.opacity = name === 'NIGHT' ? 0.16 : name === 'EVENING' ? 0.07 : 0;
+  HALO_MAT.opacity = name === 'NIGHT' ? 0.44 : name === 'EVENING' ? 0.26 : 0.1;
   SCREEN().emissiveIntensity = 0.35 + T.window * 0.45;
   SCREEN().needsUpdate = false;
   /* 밤에는 창이 은은하게 밝아진다(실내 조명 대체, 광원 추가 없음) */
