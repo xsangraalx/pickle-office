@@ -1912,8 +1912,8 @@ function buildVillageTerrain() {
     const gx = (terrainHeight(x + 0.6, z) - terrainHeight(x - 0.6, z)) / 1.2;
     const gz = (terrainHeight(x, z + 0.6) - terrainHeight(x, z - 0.6)) / 1.2;
     const grade = Math.min(1, Math.hypot(gx, gz));
-    const c = (0.955 + n * 0.045) * (1 - grade * 0.56) * (1 - Math.min(1, h / HILL.L2) * 0.05);
-    col[k * 3] = c * (0.98 - grade * 0.10); col[k * 3 + 1] = c * (0.97 - grade * 0.04); col[k * 3 + 2] = c * (0.96 + grade * 0.12);
+    const c = (0.955 + n * 0.045) * (1 - grade * 0.66) * (1 - Math.min(1, h / HILL.L2) * 0.06);
+    col[k * 3] = c * (1.0 - grade * 0.20); col[k * 3 + 1] = c * (0.98 - grade * 0.13); col[k * 3 + 2] = c * (0.97 + grade * 0.08);
     k++;
   };
   put(0, 0);
@@ -2183,8 +2183,8 @@ function walkRoute(from, to) {
   };
   const snowLip = M(0xF7FBFE, { rough: 0.82 });
   /* 옹벽은 눈과 구분되는 돌색 — 눈밭 가운데서도 단차가 읽힌다 */
-  const wallMat = M(0xC9B79C, { rough: 0.95 });
-  const wallMatD = M(0xB6A387, { rough: 0.95 });
+  const wallMat = M(0xAEA08A, { rough: 0.95 });
+  const wallMatD = M(0x94876F, { rough: 0.95 });
   /* ① 중간 언덕 앞 가장자리 — 안뜰에서 날개로 휘어지는 곡선을 따라 낮은 돌턱 */
   const wingRun = (side) => {
     let i = 0;
@@ -2242,7 +2242,7 @@ function walkRoute(from, to) {
       if (Math.abs(dh) / dist < 0.09) continue;
       const sm = ss[i];
       const ry = Math.atan2(b2.x - a.x, b2.z - a.z);
-      batchEnvironment.add(new THREE.BoxGeometry(sm.hw * 2, 0.15, 0.52), stoneMat2,
+      batchEnvironment.add(new THREE.BoxGeometry(sm.hw * 2, 0.15, 0.52), M(0xCAB795, { rough: 0.95 }),
         { x: sm.x, y: GROUND_Y + terrainHeight(sm.x, sm.z) + 0.075, z: sm.z, ry });
     }
   });
@@ -2971,7 +2971,7 @@ function warmInterior(ctx, o = {}) {
   box(0.08, 0.08, D - 1.3, lum, { x: W / 2 - 0.46, y: yTop });
   if (o.wash !== false) {
     const wash = WARMWASH();
-    box(W - 1.4, Math.min(2.2, H * 0.66), 0.05, wash, { y: B0 + H - 1.05, z: -D / 2 + 0.37 });
+    box(W - 1.4, Math.min(1.35, H * 0.4), 0.05, wash, { y: B0 + H - 0.78, z: -D / 2 + 0.37 });
     /* 1층 바닥 걸레받이 조명 — 유리 아래로 따뜻한 띠가 보인다 */
     box(W - 1.4, 0.07, 0.05, lum, { y: B0 + 0.22, z: -D / 2 + 0.37 });
   }
@@ -3851,7 +3851,7 @@ const LINEN = () => MAT('FABRIC', 0xEFE7D8, { rough: 0.98 });
 /* 오크 마루 — 얇은 마감재라 이동 높이에는 영향이 없다 */
 function oakFloor(ctx, o = {}) {
   const { W, D, box } = ctx;
-  box(W - 0.46, 0.022, D - 0.46, OAKM(), { y: B0 + 0.2 });
+  box(W - 0.46, 0.022, D - 0.46, M(0xD7A76E, { rough: 0.62, emis: 0xFFB35E, emisI: 0.10 }), { y: B0 + 0.2 });
   const n = Math.max(7, Math.round((D - 0.5) / 0.6));
   for (let i = 1; i < n; i++) {
     box(W - 0.5, 0.005, 0.022, WALM(), { y: B0 + 0.213, z: -D / 2 + 0.25 + i * (D - 0.5) / n });
