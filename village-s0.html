@@ -2064,7 +2064,7 @@ function xmasTree(matte, bright, warm, x, z, h, big = false) {
     const t = i / tiers;
     const r = h * (big ? 0.29 : 0.27) * (1 - t * 0.62);
     const ch = h * (big ? 0.34 : 0.5) * (1 - t * 0.18);
-    const cy = y0 + trunkH + h * 0.1 + i * h * (big ? 0.155 : 0.26) + ch / 2;
+    const cy = y0 + trunkH - h * 0.04 + i * h * (big ? 0.155 : 0.26) + ch / 2;
     xmasPush(matte, new THREE.ConeGeometry(r, ch, big ? 12 : 9), i % 2 ? XMAS_COLOR.pine2 : XMAS_COLOR.pine, { x, y: cy, z });
     topY = cy + ch / 2;
     /* 가지 아래 둘레의 전구 줄 — 밤에 따뜻한 빈트로 보인다(emissive, 광원 추가 없음) */
@@ -2160,16 +2160,17 @@ function xmasEntrance(matte, bright, b) {
 function buildChristmas() {
   if (XMAS.group) return XMAS.group;
   const matteList = [], brightList = [], warmList = [];
-  /* 1. 중앙 광장 대형 트리 — [VILLAGE-V1.2-P 5] 분수대 자리(광장 정중앙 0,0)로 옮기고
-     높이·너비를 각각 2배로 키운다(xmasTree 는 반지름을 높이에 비례시켜 만들므로 H 만 2배면 폭도 2배다).
+  /* 1. 중앙 광장 대형 트리 — [VILLAGE-V1.2-P 5] 분수대 자리(광장 정중앙 0,0) 유지.
+     [2026-12-03 대표님 실물 피드백] 2배로 키운 상태가 너무 커서 **높이·폭을 현재의 50%** 로 되돌린다
+     (xmasTree 는 반지름을 높이에 비례시켜 만들므로 H 만 1/2 이면 폭도 1/2 이고 중심은 그대로 0,0).
      분수대는 12월 동안만 숨긴다(xmasApply). */
   const TREE_X = 0, TREE_Z = 0;
   const TREE_BASE_H = 9.2;
-  const TREE_SCALE = 2;
+  const TREE_SCALE = 1;
   const TREE_H = TREE_BASE_H * TREE_SCALE;
   const treeTop = xmasTree(matteList, brightList, warmList, TREE_X, TREE_Z, TREE_H, true);
   xmasPush(warmList, new THREE.IcosahedronGeometry(0.37 * TREE_SCALE, 0), XMAS_COLOR.gold, { x: TREE_X, y: treeTop + 0.24 * TREE_SCALE, z: TREE_Z });
-  /* 트리 하단 선물 상자 — 큰 나무 아래로 보이게 바깥으로 넓히고 함께 키운다 */
+  /* 트리 하단 선물 상자 — 나무가 원래 크기로 돌아왔으므로 넓히고 키웠던 값(×1.6·×1.35)도 되돌린다. */
   const gifts = [
     [1.15, 1.05, 0.62, XMAS_COLOR.red, 0.4],
     [-1.0, 0.95, 0.52, XMAS_COLOR.gold, -0.6],
@@ -2179,7 +2180,7 @@ function buildChristmas() {
     [-0.35, 2.05, 0.38, XMAS_COLOR.blue, 0.8],
     [2.55, 1.75, 0.34, XMAS_COLOR.berry, -1.2],
     [-2.45, 1.55, 0.3, XMAS_COLOR.gold, 0.9]
-  ].map(([dx, dz, s, color, ry]) => [dx * 1.6, dz * 1.6, s * 1.35, color, ry]);
+  ];
   gifts.forEach(([dx, dz, s, color, ry]) => {
     const x = TREE_X + dx, z = TREE_Z + dz;
     xmasPush(matteList, new THREE.BoxGeometry(s, s * 0.8, s), color, { x, y: GROUND_Y + s * 0.4, z, ry });
