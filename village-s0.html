@@ -1465,8 +1465,8 @@ const DARK = () => M(0x4B443C, { rough: 0.75 });
 let _glassMat = null;
 const GLASS = () => _glassMat || (_glassMat = (function () {
   const m = new THREE.MeshStandardMaterial({
-    color: 0xFFEED6, transparent: true, opacity: 0.34,
-    roughness: 0.14, metalness: 0.0, depthTest: true, depthWrite: false,
+    color: 0xFFF1DE, transparent: true, opacity: 0.4,
+    roughness: 0.1, metalness: 0.0, depthTest: true, depthWrite: false,
     side: THREE.FrontSide, envMapIntensity: 1.5
   });
   m.userData.envBase = 1.35;
@@ -1912,8 +1912,10 @@ function buildVillageTerrain() {
     const gx = (terrainHeight(x + 0.6, z) - terrainHeight(x - 0.6, z)) / 1.2;
     const gz = (terrainHeight(x, z + 0.6) - terrainHeight(x, z - 0.6)) / 1.2;
     const grade = Math.min(1, Math.hypot(gx, gz));
-    const c = (0.955 + n * 0.045) * (1 - grade * 0.52) * (1 - Math.min(1, h / HILL.L2) * 0.06);
-    col[k * 3] = c * (1.0 - grade * 0.20); col[k * 3 + 1] = c * (0.98 - grade * 0.13); col[k * 3 + 2] = c * (0.97 + grade * 0.08);
+    /* 경사 음영은 마을 안쪽에서만 — 바깥 잦아듦 구간까지 어두워지면 지면이 지저분해진다 */
+    const gm = grade * (1 - smooth01((Math.hypot(x, z) - 42) / 16));
+    const c = (0.955 + n * 0.045) * (1 - gm * 0.52) * (1 - Math.min(1, h / HILL.L2) * 0.06);
+    col[k * 3] = c * (1.0 - gm * 0.20); col[k * 3 + 1] = c * (0.98 - gm * 0.13); col[k * 3 + 2] = c * (0.97 + gm * 0.08);
     k++;
   };
   put(0, 0);
@@ -2971,7 +2973,7 @@ function warmInterior(ctx, o = {}) {
   box(0.08, 0.08, D - 1.3, lum, { x: W / 2 - 0.46, y: yTop });
   if (o.wash !== false) {
     const wash = WARMWASH();
-    box(W - 1.4, Math.min(1.35, H * 0.4), 0.05, wash, { y: B0 + H - 0.78, z: -D / 2 + 0.37 });
+    box(W - 1.4, Math.min(1.75, H * 0.5), 0.05, wash, { y: B0 + H - 0.98, z: -D / 2 + 0.37 });
     /* 1층 바닥 걸레받이 조명 — 유리 아래로 따뜻한 띠가 보인다 */
     box(W - 1.4, 0.07, 0.05, lum, { y: B0 + 0.22, z: -D / 2 + 0.37 });
   }
@@ -3851,7 +3853,7 @@ const LINEN = () => MAT('FABRIC', 0xEFE7D8, { rough: 0.98 });
 /* 오크 마루 — 얇은 마감재라 이동 높이에는 영향이 없다 */
 function oakFloor(ctx, o = {}) {
   const { W, D, box } = ctx;
-  box(W - 0.46, 0.022, D - 0.46, M(0xD7A76E, { rough: 0.62, emis: 0xFFB35E, emisI: 0.10 }), { y: B0 + 0.2 });
+  box(W - 0.46, 0.022, D - 0.46, M(0xD7A76E, { rough: 0.62, emis: 0xFFB35E, emisI: 0.14 }), { y: B0 + 0.2 });
   const n = Math.max(7, Math.round((D - 0.5) / 0.6));
   for (let i = 1; i < n; i++) {
     box(W - 0.5, 0.005, 0.022, WALM(), { y: B0 + 0.213, z: -D / 2 + 0.25 + i * (D - 0.5) / n });
