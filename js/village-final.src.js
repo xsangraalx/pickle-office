@@ -79,6 +79,10 @@ export const CHAT_DB_URL = FIREBASE_WEB_CONFIG.databaseURL;
 export const CHAT_MESSAGES_PATH = '/messages';
 export const CHAT_META_PATH = '/meta';
 export const CHAT_POLL_MS = 5000;
+/* 최근 대화만 읽는다 — `/messages` 는 첨부(base64)가 인라인으로 쌓여 2026-12-03 기준 4.6MB 였고,
+   전체 노드를 5초마다 GET 하면 모바일에서 요청이 끝나지 않아 대화가 0건으로 보인다.
+   `createdAt` 인덱스(.indexOn)가 이미 있어 정렬 쿼리를 쓸 수 있다. */
+export const CHAT_MESSAGES_LIMIT = 200;
 export const CHAT_SEEN_KEY = 'pickle.village.chat.seenAt';
 
 /** 기존 대시보드 `index.html` 첨부 계약과 같은 값 (새 제한을 만들지 않습니다). */
@@ -321,6 +325,12 @@ export function readPrincipal(win) {
       ownerVerified = false;
     }
   }
+  /* 배포본에 소유자 UID 주입값이 없을 때는 서버 규칙(/ownerVerify)이 판정한 결과를 쓴다.
+     부트가 200 을 받은 경우에만 true 로 올리며, 실패·미확인은 그대로 not_owner/unconfigured 다. */
+  if (signedIn && allowed && !ownerConfigured && win && win.PAV_OWNER_VERIFIED === true) {
+    ownerConfigured = true;
+    ownerVerified = true;
+  }
   const isOwner = signedIn && allowed && ownerConfigured && ownerVerified;
   const uid = signedIn && allowed && typeof state?.uid === 'string' && state.uid.trim() !== '' ? state.uid.trim() : null;
   return {
@@ -398,6 +408,8 @@ export function createRealtimeDirectiveRoom({
     targetSource: null,        // 'text' | 'button' | 'profile' — 입력창 동기화 판단용
     messages: [],
     status: 'idle',      // idle | loading | live | offline | auth
+    transport: 'polling', // polling | realtime | idle — 화면 진단용
+    unsubscribe: null,
     error: null,
     sending: false,
     lastReadAt: null,
@@ -428,7 +440,8 @@ export function createRealtimeDirectiveRoom({
     let full = url;
     if (auth) {
       const t = await token();
-      full = url + '?auth=' + encodeURIComponent(t);
+      /* 경로에 쿼리(orderBy/limitToLast)가 이미 있으면 & 로 잇는다. */
+      full = url + (url.indexOf('?') === -1 ? '?' : '&') + 'auth=' + encodeURIComponent(t);
       headers['Content-Type'] = 'application/json';
     }
     const res = await win.fetch(full, {
@@ -448,29 +461,87 @@ export function createRealtimeDirectiveRoom({
       .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
   }
 
-  async function refresh() {
-    if (state.status === 'loading') return state;
-    state.status = 'loading';
-    try {
-      const raw = await request('GET', CHAT_MESSAGES_PATH + '.json');
-      const entries = raw && typeof raw === 'object'
-        ? Object.entries(raw).map(([key, message]) => ({ key, message }))
-        : [];
-      state.messages = sorted(entries);
-      state.status = 'live';
-      state.error = null;
-      state.lastReadAt = clock();
-      /* VILLAGE-V1.2-P 6 — 메시지(회신)는 복귀 근거가 아니다(2026-12-03 지시).
-         복귀는 산출물 근거(recoveredAt/recoveryBasis)로만 판정하고, 근거가 없으면 '확인 안 됨'으로 둔다. */
-    } catch (error) {
-      const code = String(error && error.message || error);
-      state.status = code === 'AUTH_REQUIRED' || code === 'HTTP_401' ? 'auth' : 'offline';
-      state.error = code;
-    }
+  /* 읽은 값을 화면 상태로 반영하고 변경 이벤트를 한 번만 쏜다(REST 폴링·실시간 구독 공통 경로). */
+  function applyEntries(entries) {
+    state.messages = sorted(entries);
+    state.status = 'live';
+    state.error = null;
+    state.lastReadAt = clock();
     if (doc && typeof doc.dispatchEvent === 'function' && typeof win.CustomEvent === 'function') {
       doc.dispatchEvent(new win.CustomEvent('pav:chat-updated', { detail: snapshot() }));
     }
     return state;
+  }
+
+  /*
+   * 실시간 구독(Firebase RTDB SDK) — 2026-12-03 대표님 지시 2항.
+   *  - 폴링과 **같은 쿼리**(`createdAt` 정렬 · 최근 CHAT_MESSAGES_LIMIT 건)만 구독한다(과거 기록 삭제 없음).
+   *  - SDK 가 없거나 구독이 거부되면(권한·네트워크) 조용히 REST 폴링으로 되돌아간다.
+   */
+  function subscribe() {
+    if (state.unsubscribe) return true;
+    const firebase = win.firebase;
+    if (!firebase || typeof firebase.database !== 'function') return false;
+    let ref = null;
+    try {
+      if (typeof firebase.initializeApp === 'function' && Array.isArray(firebase.apps) && firebase.apps.length === 0) {
+        firebase.initializeApp(FIREBASE_WEB_CONFIG);
+      }
+      ref = firebase.database().ref(CHAT_MESSAGES_PATH)
+        .orderByChild('createdAt')
+        .limitToLast(CHAT_MESSAGES_LIMIT);
+    } catch (error) {
+      return false;
+    }
+    const onValue = (snapshot) => {
+      const raw = snapshot && typeof snapshot.val === 'function' ? snapshot.val() : null;
+      const entries = raw && typeof raw === 'object' ? Object.entries(raw).map(([key, message]) => ({ key, message })) : [];
+      state.transport = 'realtime';
+      applyEntries(entries);
+    };
+    try {
+      ref.on('value', onValue, (error) => {
+        /* 구독 실패 → 폴링으로 복구(화면이 빈 채로 남지 않는다) */
+        state.transport = 'polling';
+        state.error = 'REALTIME_' + String((error && error.code) || 'ERROR');
+        startPolling();
+        refresh();
+      });
+    } catch (error) {
+      return false;
+    }
+    state.transport = 'realtime';
+    state.unsubscribe = () => { try { ref.off('value', onValue); } catch (error) { /* 무시 */ } };
+    return true;
+  }
+
+  function startPolling() {
+    if (timer) return;
+    timer = win.setInterval(() => {
+      if (doc && doc.visibilityState === 'hidden') return;
+      refresh();
+    }, pollMs);
+  }
+
+  async function refresh() {
+    if (state.status === 'loading') return state;
+    state.status = 'loading';
+    try {
+      const raw = await request('GET', CHAT_MESSAGES_PATH + '.json?orderBy=' + encodeURIComponent('"createdAt"') + '&limitToLast=' + CHAT_MESSAGES_LIMIT);
+      const entries = raw && typeof raw === 'object'
+        ? Object.entries(raw).map(([key, message]) => ({ key, message }))
+        : [];
+      state.transport = state.transport === 'realtime' ? 'realtime' : 'polling';
+      return applyEntries(entries);
+    } catch (error) {
+      const code = String(error && error.message || error);
+      state.status = code === 'AUTH_REQUIRED' || code === 'HTTP_401' ? 'auth' : 'offline';
+      state.error = code;
+      if (doc && typeof doc.dispatchEvent === 'function' && typeof win.CustomEvent === 'function') {
+        doc.dispatchEvent(new win.CustomEvent('pav:chat-updated', { detail: snapshot() }));
+      }
+      return state;
+    }
   }
 
   function normalizeAttachments(list) {
@@ -585,16 +656,16 @@ export function createRealtimeDirectiveRoom({
 
   function start() {
     state.open = true;
-    if (timer) return;
+    if (timer || state.unsubscribe) return;
+    /* 실시간 구독이 되면 폴링을 돌리지 않는다(5초 전체 조회 → 변경 시에만 수신). */
+    if (subscribe()) { refresh(); return; }
     refresh();
-    timer = win.setInterval(() => {
-      if (doc && doc.visibilityState === 'hidden') return;
-      refresh();
-    }, pollMs);
+    startPolling();
   }
   function stop() {
     state.open = false;
     if (timer) { win.clearInterval(timer); timer = null; }
+    if (state.unsubscribe) { state.unsubscribe(); state.unsubscribe = null; state.transport = 'idle'; }
   }
   function setTarget(spec, source = 'button') {
     state.targetSpec = spec || null;
@@ -912,7 +983,11 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     const head = stateKey === 'unknown' ? '응답 감시 상태 미확인' : `응답 감시 ${mode}`;
     const parts = [head, '뭉치 → 꼬미 → 포로리'];
     if (delayed > 0) parts.push(`지연 ${delayed}건`);
-    if (stateKey === 'unknown' && Number.isFinite(Number(watch.heartbeatAt))) parts.push('마지막 확인 ' + kstTime(Number(watch.heartbeatAt)));
+    /* heartbeat 가 null 인데 Number(null)===0 이라 1970-01-01 09:00 이 찍히던 버그 — 실제 값이 있을 때만 그린다. */
+    const heartbeatAt = Number(watch.heartbeatAt);
+    const hasHeartbeat = watch.heartbeatAt != null && Number.isFinite(heartbeatAt) && heartbeatAt > 0;
+    /* [2026-12-03 대표님 지시] heartbeat 가 null 이면 1970년 날짜(01.01 09:00) 대신 '미접속'/'상태 미확인'으로 적는다. */
+    if (stateKey === 'unknown') parts.push(hasHeartbeat ? '마지막 확인 ' + kstTime(heartbeatAt) : '감시 미접속 · 상태 미확인');
     const dotClass = stateKey === 'unknown' ? ' is-unknown' : (delayed ? ' is-alert' : '');
     const title = stateKey === 'unknown'
       ? '감시기 생존 신호(heartbeat)가 없어 담당을 확인하지 못했습니다.'
