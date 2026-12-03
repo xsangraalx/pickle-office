@@ -325,6 +325,12 @@ export function readPrincipal(win) {
       ownerVerified = false;
     }
   }
+  /* 배포본에 소유자 UID 주입값이 없을 때는 서버 규칙(/ownerVerify)이 판정한 결과를 쓴다.
+     부트가 200 을 받은 경우에만 true 로 올리며, 실패·미확인은 그대로 not_owner/unconfigured 다. */
+  if (signedIn && allowed && !ownerConfigured && win && win.PAV_OWNER_VERIFIED === true) {
+    ownerConfigured = true;
+    ownerVerified = true;
+  }
   const isOwner = signedIn && allowed && ownerConfigured && ownerVerified;
   const uid = signedIn && allowed && typeof state?.uid === 'string' && state.uid.trim() !== '' ? state.uid.trim() : null;
   return {

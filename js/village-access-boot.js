@@ -63,13 +63,15 @@
         import('../integration/access-control/dom-gate.mjs'),
         import('../integration/access-control/session.mjs'),
         import('../integration/access-control/access-control.mjs'),
-        import('../integration/access-control/village-adapter.mjs')
+        import('../integration/access-control/village-adapter.mjs'),
+        import('../integration/access-control/owner-verify.mjs')
       ]);
       var config = mods[0];
       var domGate = mods[1];
       var session = mods[2];
       var accessMod = mods[3];
       var adapterMod = mods[4];
+      var verifyMod = mods[5];
 
       var firebase = global.firebase;
       var resolved = null;
@@ -112,13 +114,47 @@
         onStateChange: function (snapshot) { paint(snapshot); }
       });
 
+      /* 소유자 판정 — `OWNER_SCOPE.uid`(배포 주입값)가 없으면 RTDB 규칙이 소유자에게만 열어 주는
+         `/ownerVerify` 를 ID 토큰으로 한 번 읽어 판정한다(2026-12-03 P0 B안). 저장소에 UID 를 두지 않는다.
+         200 → 소유자, 401/403 → 다른 계정, 그 밖은 '미확인' — 미확인으로는 절대 소유자로 승격하지 않는다. */
+      var ownerVerifyUid = null;
+      function clearOwnerVerified() {
+        try { global.PAV_OWNER_VERIFIED = false; } catch (error) { /* 무시 */ }
+      }
+      async function runOwnerVerify(snapshot) {
+        try {
+          var scope = config.OWNER_SCOPE || {};
+          if (scope.uid) { clearOwnerVerified(); return; }          /* 주입값이 있으면 기존 경로 그대로 */
+          if (!snapshot || snapshot.state !== 'signed_in' || !snapshot.uid) { clearOwnerVerified(); return; }
+          if (ownerVerifyUid === snapshot.uid && global.PAV_OWNER_VERIFIED === true) return;
+          ownerVerifyUid = snapshot.uid;
+          var verifier = verifyMod.createOwnerVerifier({
+            fetchImpl: typeof global.fetch === 'function' ? global.fetch.bind(global) : null,
+            getIdToken: function () {
+              var auth = resolved && resolved.auth;
+              var user = auth && auth.currentUser;
+              return user && typeof user.getIdToken === 'function' ? user.getIdToken() : null;
+            },
+            databaseUrl: config.FIREBASE_PUBLIC_CONFIG.databaseURL
+          });
+          var verdict = await verifier.verify({ uid: snapshot.uid });
+          global.PAV_OWNER_VERIFIED = verdict.result === verifyMod.OWNER_VERIFY_RESULT.VERIFIED;
+          global.PAV_OWNER_VERIFY = verdict;
+        } catch (error) {
+          clearOwnerVerified();
+        }
+      }
+
       function paint(snapshot) {
         if (!snapshot) return;
         if (snapshot.state === 'signed_in') {
           clearFallback();
           gate.hide();
+          runOwnerVerify(snapshot);
           return;
         }
+        clearOwnerVerified();
+        ownerVerifyUid = null;
         clearFallback();
         gate.show(snapshot.state, snapshot.code || null);
       }
