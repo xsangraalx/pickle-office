@@ -5705,6 +5705,12 @@ function openHqDetail(opts = {}) {
       applyShadowFocus(); updateInteriorLights(); updateS0UI();
     }
     updateFacade(camera.position);
+    /* 광장 한가운데의 계절 장식(트리 등)이 본사 앞면을 가리지 않게 잠시 감춘다 — 닫으면 되돈다 */
+    try {
+      const x = window.PAV_XMAS;
+      const g = x && typeof x.group === 'function' ? x.group() : null;
+      if (g) { HQD.xmasVisible = g.visible; g.visible = false; }
+    } catch (e) { }
   }
   renderHqDetail();
   const pose = hqDetailPose();
@@ -5740,6 +5746,12 @@ function closeHqDetail() {
   app.classList.remove('hq-open');
   controls.enabled = true;
   controls.autoRotate = prefs.autoRotate;
+  try {
+    const x = window.PAV_XMAS;
+    const g = x && typeof x.group === 'function' ? x.group() : null;
+    if (g && HQD.xmasVisible != null) g.visible = HQD.xmasVisible;
+    HQD.xmasVisible = null;
+  } catch (e) { }
   updateFacade(camera.position);
   hqdSyncMini();
 }
