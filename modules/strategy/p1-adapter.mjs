@@ -17,10 +17,8 @@
  */
 
 import {
-  compareOpportunities,
   normalizeDecisions,
-  normalizeOpportunities,
-  opportunityQueue
+  normalizeOpportunities
 } from "../p1/office-ceo.mjs";
 import { freedomIndexOf } from "../p1/revenue-freedom.mjs";
 import {
@@ -112,8 +110,25 @@ export function toP1OpportunityInput(item) {
   };
 }
 
+/**
+ * 전략 회고 레코드(`reviews[h]`) → P1 정규화 입력(`review_30`/`review_90`).
+ * 전략은 `reviews:{30:{note,recordedAt,due,overdueDays}}` 만 내보내므로 그대로 넘기면 P1 이
+ * `decided_at` 만으로 회고를 다시 계산해 **이미 기록한 회고를 '필요'로 되돌립니다**(곰뎅 결함 2).
+ * 기록(note·recordedAt)이 있는 회고만 넘겨 P1 이 `due:false` 로 유지하게 합니다.
+ */
+export function toP1Review(item, horizon) {
+  const record = item?.reviews?.[horizon] ?? item?.[`review_${horizon}`] ?? null;
+  if (!record || typeof record !== "object") return null;
+  const note = typeof record.note === "string" && record.note.trim() !== "" ? record.note.trim() : null;
+  const recordedAt = record.recordedAt ?? record.recorded_at ?? null;
+  if (note === null && recordedAt === null) return null;
+  return { note, recorded_at: recordedAt };
+}
+
 /** NIGHT-G 결정 레코드 → P1 정규화 입력. */
 export function toP1DecisionInput(item) {
+  /* 전략은 연결 정보를 `links:{opportunityId,goalId}` 로만 냅니다 — 평탄화하지 않으면 전량 소실됩니다(곰뎅 결함 1). */
+  const links = item?.links && typeof item.links === "object" ? item.links : {};
   return {
     id: item?.id ?? null,
     title: item?.title ?? "",
@@ -122,10 +137,10 @@ export function toP1DecisionInput(item) {
     expected_result: item?.expectedResult ?? item?.expected_result ?? null,
     actual_result: item?.actualResult ?? item?.actual_result ?? null,
     outcome: OUTCOME_TO_P1[item?.outcome] ?? P1_OUTCOME.PENDING,
-    opportunity_id: item?.opportunityId ?? item?.opportunity_id ?? null,
-    linked_goal_id: item?.linkedGoalId ?? item?.linked_goal_id ?? null,
-    review_30: item?.review_30 ?? null,
-    review_90: item?.review_90 ?? null,
+    opportunity_id: item?.opportunity_id ?? item?.opportunityId ?? links.opportunityId ?? null,
+    linked_goal_id: item?.linked_goal_id ?? item?.linkedGoalId ?? links.goalId ?? null,
+    review_30: toP1Review(item, 30),
+    review_90: toP1Review(item, 90),
     origin: item?.origin ?? null
   };
 }
@@ -148,11 +163,16 @@ export function toP1Opportunities(items = [], options = {}) {
     return {
       ...item,
       kindLabel: categoryLabel ?? P1_KIND_LABEL[item.kind] ?? item.kindLabel ?? null,
-      expectedRevenue: numberOrNull(src.expectedRevenue) ?? item.expectedRevenue,
+      expectedRevenue: numberOrNull(src.expectedRevenue),
+      /* P1 은 비용 누락을 0 으로 채웁니다 — 전략이 null 로 둔 값은 null 로 되돌립니다(곰뎅 경미 1). */
+      cost: numberOrNull(src.initialCost ?? src.cost),
       netProfit: numberOrNull(src.netProfit),
       hourlyYield: numberOrNull(src.hourlyYield),
       roi: numberOrNull(src.roi),
-      score: numberOrNull(src.score) ?? item.score,
+      /* 전략이 점수를 만들 수 없어 null 로 둔 경우 P1 기본 가중치로 점수를 만들지 않습니다(곰뎅 주의 1). */
+      score: numberOrNull(src.score),
+      /* 마감 경과는 전략 판정을 그대로 씁니다 — P1 규칙(진행 중만)으로 다시 계산하면 '(지남)'이 사라집니다(곰뎅 주의 2). */
+      overdue: typeof src.overdue === "boolean" ? src.overdue : item.overdue,
       origin: src.origin ?? null,
       dataState: numberOrNull(src.expectedRevenue) !== null && numberOrNull(src.estimatedHours) !== null
         ? METRIC_STATE.OK
@@ -172,18 +192,25 @@ export function toP1Opportunities(items = [], options = {}) {
       return item ? { ...item, urgency: entry.urgency ?? null } : null;
     })
     .filter(Boolean);
+  const sumKnown = key => mapped.reduce((sum, item) => sum + (Number.isFinite(item[key]) ? item[key] : 0), 0);
+  const countKnown = key => mapped.filter(item => Number.isFinite(item[key])).length;
   const totals = {
     count: mapped.length,
     active: mapped.filter(item => item.status === P1_STATUS.ACTIVE).length,
     review: mapped.filter(item => item.status === P1_STATUS.REVIEW).length,
-    expectedRevenue: mapped.reduce((sum, item) => sum + (item.expectedRevenue ?? 0), 0),
-    expectedNetProfit: mapped.reduce((sum, item) => sum + (item.netProfit ?? 0), 0),
-    hours: mapped.reduce((sum, item) => sum + (item.estimatedHours ?? 0), 0)
+    /* 합계는 값이 있는 건만 더하고, 몇 건이 값 있는지 함께 남깁니다(곰뎅 경미 2 — null 을 0 으로 합산하지 않음). */
+    expectedRevenue: sumKnown("expectedRevenue"),
+    expectedNetProfit: sumKnown("netProfit"),
+    hours: sumKnown("estimatedHours"),
+    expectedRevenueKnown: countKnown("expectedRevenue"),
+    netProfitKnown: countKnown("netProfit"),
+    hoursKnown: countKnown("estimatedHours")
   };
   return {
     items: mapped,
-    ranked: ranked.length ? ranked : compareOpportunities(mapped),
-    queue: Array.isArray(options.queue) ? queue : opportunityQueue(mapped, { now }),
+    /* 전략이 순위·큐를 주지 않으면 빈 배열 그대로 둡니다 — P1 규칙으로 재계산하면 필터가 달라집니다(곰뎅 주의 3). */
+    ranked,
+    queue,
     totals,
     errors: normalized.errors,
     warnings: normalized.warnings
@@ -233,6 +260,10 @@ export function toP1Decisions(items = [], options = {}) {
 /** 전략 자문(9개 항목) → P1 자문 신호 계약. */
 export function toP1Advisory(strategyAdvisory, dataIntegration = null) {
   const items = Array.isArray(strategyAdvisory?.items) ? strategyAdvisory.items : [];
+  /* 전략 `not_connected` 토큰을 P1 `NOT_CONNECTED` 로 바꿉니다 — 그대로 넘기면 화면이 "AI 해석 undefined"(곰뎅 결함 3). */
+  const aiAdvisor = strategyAdvisory?.aiAdvisor
+    ? { ...strategyAdvisory.aiAdvisor, status: mapLink(strategyAdvisory.aiAdvisor.status) }
+    : null;
   const order = { risk: 0, warn: 1, info: 2 };
   const signals = items
     .map(item => ({
@@ -254,7 +285,7 @@ export function toP1Advisory(strategyAdvisory, dataIntegration = null) {
     signals,
     topActions: signals.filter(item => item.severity !== "info").slice(0, 3),
     summary,
-    aiAdvisor: strategyAdvisory?.aiAdvisor ?? {
+    aiAdvisor: aiAdvisor ?? {
       status: P1_LINK.NOT_CONNECTED,
       reason: "유료 AI API 를 쓰지 않습니다. 자문 문장이 필요하면 연결된 AI 에 요청서를 넘깁니다."
     },
@@ -361,6 +392,9 @@ export function buildP1Bridge(strategyView, options = {}) {
       note: view.opportunities?.scoreBasis?.note ?? "비교용 점수입니다. 전략 모듈 기준(0.4/0.3/0.2/0.1)이며 수익 예측이 아닙니다."
     },
     separation: view.separation ?? null,
+    /* 값 자체는 전략이 이미 마스킹합니다 — P1 이 소유자/뷰어를 구분할 수 있게 표시만 옮깁니다(곰뎅 경미 3). */
+    privacy: view.freedom?.privacy
+      ?? (view.scope ? { amountsVisible: view.scope === "owner", scope: view.scope } : null),
     notes: [
       "화면 소유자는 P1 입니다. 이 브리지는 데이터 계약만 바꿉니다.",
       "제휴·협업은 P1 에 전용 분류가 없어 '신규 사업'으로 표시하고 원래 이름을 라벨로 남깁니다.",

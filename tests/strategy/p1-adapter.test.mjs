@@ -17,7 +17,10 @@ import {
   OUTCOME_TO_P1,
   STATUS_TO_P1,
   buildP1Bridge,
+  toP1Advisory,
+  toP1DecisionInput,
   toP1OpportunityInput,
+  toP1Opportunities,
   toP1Freedom
 } from "../../modules/strategy/p1-adapter.mjs";
 import { OPPORTUNITY_STATUS as P1_STATUS, DECISION_OUTCOME as P1_OUTCOME, OPPORTUNITY_KIND as P1_KIND } from "../../modules/p1/constants.mjs";
@@ -58,6 +61,7 @@ const dataset = {
       id: "d-1", title: "가격 인상 결정", origin: "actual", decided_at: "2026-11-01", decided_by: "owner",
       background: "원가 상승", evidence: [{ kind: "episode", ref: "2026-11-01" }],
       outcome: "success", expected_result: "매출 10% 증가", actual_result: "8% 증가",
+      opportunity_id: "op-1", linked_goal_id: "M01-01-01",
       review_30: { note: "회고 완료", recorded_at: "2026-12-01" }
     },
     {
@@ -180,11 +184,94 @@ test("자유 — 지표 7종은 옮기되 값이 없으면 null, 원장·투영�
   assert.equal(empty.dataIntegration, "NOT_CONNECTED");
 });
 
+/* ---- 곰뎅 조건부 PASS 결함 3건 · 주의 3건 회귀 (2026-12-03 13:50) ---- */
+
+test("결함1 회귀 — 전략 decisions.links 를 평탄화해 연결 정보를 잃지 않는다", () => {
+  const d1 = bridge.decisions.items.find(item => item.id === "d-1");
+  assert.equal(d1.linkedOpportunityId, "op-1", "links.opportunityId 가 linkedOpportunityId 로 와야 한다");
+  assert.equal(d1.linkedGoalId, "M01-01-01", "links.goalId 가 linkedGoalId 로 와야 한다");
+  const input = toP1DecisionInput({
+    id: "d-x", title: "링크만 있는 결정", decidedAt: "2026-11-01",
+    links: { opportunityId: "op-9", goalId: "M02-02-02" }
+  });
+  assert.equal(input.opportunity_id, "op-9");
+  assert.equal(input.linked_goal_id, "M02-02-02");
+});
+
+test("결함2 회귀 — 기록된 회고(note)는 '필요'로 재계산되지 않는다", () => {
+  const d1 = bridge.decisions.items.find(item => item.id === "d-1");
+  assert.equal(d1.reviews[30].note, "회고 완료", "전략 reviews.30.note 가 보존되어야 한다");
+  assert.equal(d1.reviews[30].recordedAt, "2026-12-01");
+  assert.equal(d1.reviews[30].due, false, "완료한 회고는 필요로 되돌리지 않는다");
+  assert.equal(d1.reviews[30].overdueDays, 0);
+  assert.equal(bridge.decisions.dueReviews.length, 0, "완료 회고는 dueReviews 에 들어가지 않는다");
+  const input = toP1DecisionInput({ id: "d-y", title: "t", decidedAt: "2026-11-01", reviews: { 30: { note: "완료", recordedAt: "2026-12-01" } } });
+  assert.deepEqual(input.review_30, { note: "완료", recorded_at: "2026-12-01" });
+  assert.equal(input.review_90, null, "기록 없는 회고는 넘기지 않는다");
+});
+
+test("결함3 회귀 — aiAdvisor 상태 토큰이 P1 LINK 로 변환된다", () => {
+  assert.equal(bridge.advisory.aiAdvisor.status, "NOT_CONNECTED", "not_connected → NOT_CONNECTED");
+  const partial = toP1Advisory({ items: [], aiAdvisor: { status: "partial", reason: "일부 연결" } });
+  assert.equal(partial.aiAdvisor.status, "manual");
+  const missing = toP1Advisory({ items: [] });
+  assert.equal(missing.aiAdvisor.status, "NOT_CONNECTED");
+});
+
+test("주의1 회귀 — 전략이 점수를 못 낸 null 은 P1 기본 가중치로 만들지 않는다", () => {
+  const op3 = bridge.opportunities.items.find(item => item.id === "op-3");
+  assert.equal(op3.score, null);
+  assert.equal(strategy.opportunities.items.find(item => item.id === "op-3").score, null, "전략 원본 점수도 null");
+  /* 전략이 비용을 null 로 둔 경우 P1 기본값 0 이 남지 않아야 합니다(전략=원본). */
+  const raw = toP1Opportunities([{
+    id: "op-raw", title: "비용 미입력", category: "group_buy", status: "reviewing",
+    expectedRevenue: 500_000, initialCost: null, estimatedHours: 2, score: null, overdue: false
+  }], { now: NOW });
+  assert.equal(raw.items[0].cost, null, "비용 누락을 0 으로 남기지 않는다");
+  assert.equal(raw.items[0].score, null, "점수 미산정을 기본 가중치로 만들지 않는다");
+});
+
+test("주의2 회귀 — 전략 마감 경과(overdue) 판정을 그대로 전달한다", () => {
+  const view = buildStrategyView({
+    opportunities: [{
+      id: "op-late", title: "마감 지난 제안", category: "ad_sponsorship", status: "reviewing", origin: "actual",
+      expected_revenue: 100_000, initial_cost: 0, estimated_hours: 2, due: "2026-11-01",
+      evidence: [{ kind: "email", ref: "제안 메일" }]
+    }],
+    decisions: []
+  }, { now: NOW, scope: "owner" });
+  const out = buildP1Bridge(view, { now: NOW });
+  assert.equal(view.opportunities.items[0].overdue, true);
+  assert.equal(out.opportunities.items[0].overdue, true, "P1 규칙(진행 중만)으로 다시 계산하지 않는다");
+});
+
+test("주의3 회귀 — 전략 순위·큐가 없으면 P1 규칙으로 재계산하지 않고 빈 배열", () => {
+  const withoutRanks = {
+    ...strategy,
+    opportunities: { ...strategy.opportunities, ranked: undefined, queue: undefined }
+  };
+  const out = buildP1Bridge(withoutRanks, { now: NOW });
+  assert.deepEqual(out.opportunities.ranked, [], "compareOpportunities 로 대체하지 않는다");
+  assert.deepEqual(out.opportunities.queue, [], "opportunityQueue 로 대체하지 않는다");
+});
+
+test("합계 — 값이 있는 건만 더하고, 몇 건이 값 있는지 함께 남긴다", () => {
+  const t = bridge.opportunities.totals;
+  assert.equal(t.count, 3);
+  assert.equal(t.expectedRevenueKnown, 2);
+  assert.equal(t.expectedRevenue, 3_000_000);
+  assert.equal(t.netProfitKnown, 2);
+  assert.equal(t.hoursKnown, 2);
+  assert.ok(bridge.privacy, "소유자/뷰어 구분 표시를 함께 넘긴다");
+  assert.equal(bridge.privacy.scope, "owner");
+});
+
 test("브리지는 화면을 마운트하지 않고, 전략 index 는 어댑터를 export 하지 않는다(순환 없음)", () => {
   const index = fs.readFileSync(path.join(repo, "modules/strategy/index.mjs"), "utf8");
   assert.equal(index.includes("p1-adapter"), false);
   const adapter = fs.readFileSync(path.join(repo, "modules/strategy/p1-adapter.mjs"), "utf8");
-  assert.equal(adapter.includes("mount"), false, "어댑터는 마운트를 하지 않는다");
+  /* 'amountsVisible' 같은 단어에 걸리지 않도록 마운트 모듈 import·호출만 검사합니다. */
+  assert.equal(/p1\/mount|mountPanel|mountSection/.test(adapter), false, "어댑터는 마운트를 하지 않는다");
 });
 
 console.log("\nSTRATEGY-P1-ADAPTER: ALL " + passed + " TESTS PASSED");
