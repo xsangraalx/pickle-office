@@ -128,8 +128,15 @@ messages: {
 | 포로리 | `💬 pickle-office #chat 5분 감시` + 앱 채팅 | 22:14 회차 `-P7w1XuO8neD-G3hAz9y` 처리, 현재 `check.sh` exit 1(신규 없음) | 작동 |
 | 포로리(GitHub 전용) | `🔔 pickle-ops 이슈 업무 수신` | `draft`(meta에 registered_at 없음, check_test failed). 수동 실행 시 exit 0·#3 10:28 항목 1건 검출 | **미등록 — 등록만 하면 동작** |
 
-## 7. 남은 미확인
+## 7. "기존 대화 0"·"01.01 09:00" — 꼬미 독립 실측으로 확정 (2026-12-03 22:36)
 
-- 사용자 실기기(네이버 앱)에서 `GET /messages.json?auth=<ID token>`의 실제 HTTP 코드. 화면의 "기존 대화 0"이 401 때문인지, 방 데이터가 비어 보이는 것인지는 **로그인 세션 없이 확정 불가**입니다.
-- 소유자 ID 토큰으로 실제 발신이 성공하는지(같은 이유로 미확인). 서버 규칙상으로는 성공 조건을 만족합니다.
-- `감시 마지막 확인 01.01 09:00`은 `heartbeatAt`이 `0`일 때 `Number.isFinite(0)`을 통과해 epoch(1970-01-01 09:00 KST)로 표시되는 표시 결함입니다. 근거 없음은 `null`이어야 합니다(소규모 후속 수정 대상).
+꼬미가 같은 결함을 독립 확인했습니다([#3 댓글 `7380073740`](https://github.com/xsangraalx/pickle-ops/issues/3#issuecomment-7380073740)). 제 추정(401)은 틀렸고, 아래가 실제 원인입니다.
+
+- **기존 대화 0**: `/messages.json`을 **전체(4,642,499B·543건) 5초마다 GET**(`village-final.src.js` 455·81행). 모바일에서 이 요청이 실패하거나 늦으면 0건으로 렌더됩니다. 수정: `?orderBy="createdAt"&limitToLast=200`.
+- **01.01 09:00**: `Number(null) === 0` 통과로 epoch(1970-01-01 09:00 KST) 표시(`:915`). heartbeat 공급 코드는 `main`에 0건.
+- **빈 pending 1건**: `-P7thMffVkmr3IzJM3RK`(11:22, 대표님) = 본문·대상 없이 사진만 → `pending` 고정.
+
+## 8. 남은 미확인
+
+- 소유자 ID 토큰으로 실제 발신이 성공하는지 — 로그인 세션이 필요해 미실시. 서버 규칙상 성공 조건은 충족합니다.
+- preview-rc1(UID 주입본)에서 소유자 모드가 실제로 `owner_verified`가 되는지 — 코드 판정상 그렇지만 실로그인 검증은 미실시.
