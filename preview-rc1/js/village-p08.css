@@ -1,0 +1,52 @@
+/* PICKLE AI VILLAGE — P08 화면 보정 (메시지 복사 버튼 · 토스트 · 모바일 터치 규칙)
+ * village-s0.html 이 js/village-final.css 뒤에 한 장 더 읽는다.
+ * 지시 엔진(포로리)의 CSS/번들은 건드리지 않고 위에 얹기만 한다. */
+
+/* ---------- 12. 메시지 전체 복사 ---------- */
+.vd-bubble { position: relative; }
+.vd-meta { flex-wrap: wrap; }
+.vd-meta { position: static; }
+/* 복사 아이콘은 메타 줄 위에 겹쳐 놓아 말풍선 높이를 키우지 않는다(오른쪽 여백만 예약) */
+.vd-copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: none;
+  place-items: center;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+  background: #fff;
+  color: var(--ink4);
+  cursor: pointer;
+  transition: color .12s ease, border-color .12s ease, background .12s ease;
+}
+.vd-copy svg { width: 11px; height: 11px; display: block; }
+.vd-bubble:hover .vd-copy,
+.vd-copy:focus-visible { display: inline-grid; }
+@media (hover: hover) {
+  .vd-bubble { padding-right: 24px; }
+}
+.vd-copy:hover { color: var(--sage); border-color: var(--sagem); background: var(--sagel); }
+.vd-copy.is-done { color: #3F7A46; border-color: #BBD8B7; background: #EAF4E7; }
+
+/* 길게 누르는 동안의 표시 — 스크롤로 취소되면 사라진다 */
+.vd-bubble.is-pressing { outline: 2px solid rgba(94, 124, 96, .38); outline-offset: 2px; }
+
+/* 터치 기기 — 호버가 없으므로 복사 아이콘은 숨기고, 길게 누르기가 그 자리를 대신한다.
+   길게 누를 때 브라우저가 텍스트 선택·콜아웃 메뉴를 띄우지 않게 한다. */
+@media (hover: none) {
+  .vd-copy { display: none !important; }
+  .vd-bubble {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+/* 토스트가 하단 독 위에서 읽히도록 (기존 .toast 규칙은 그대로 둔다) */
+#toast[hidden] { display: none; }

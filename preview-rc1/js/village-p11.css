@@ -1,0 +1,212 @@
+/* PICKLE AI VILLAGE — VILLAGE-V1.1-P 화면 (지시 대상·프로필 입력·응답 감시·SNS 현황·건물 KPI)
+ * village-s0.html 이 js/village-final.css · js/village-p08.css 뒤에 한 장 더 읽는다.
+ * 기존 컴포넌트 색·간격 토큰(--ink·--line·--sage …)만 쓴다. */
+
+/* ---------- 1. 지시 대상 칩 — 전체 · 직원 이름만 ---------- */
+.vd-targets { padding: 2px 12px 6px; border-top: 1px solid var(--line2); }
+.vd-target-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.vd-target-row + .vd-target-row { margin-top: 4px; }
+.vd-target-staff .vd-chip { font-size: 11px; padding: 4px 9px; }
+.vd-chip.is-off {
+  opacity: .52;
+  cursor: not-allowed;
+  border-style: dashed;
+  background: rgba(247, 241, 230, .6);
+}
+.vd-chip.is-off small {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 8.5px;
+  font-weight: 800;
+  color: var(--ink4);
+  letter-spacing: 0;
+}
+.vd-chip.is-off:hover { background: rgba(247, 241, 230, .6); }
+
+/* ---------- 2. 응답 감시 ---------- */
+.vd-watch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 13px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink4);
+  border-top: 1px solid var(--line2);
+}
+.vd-watch-dot { width: 6px; height: 6px; border-radius: 50%; background: #8FAE85; flex: none; }
+.vd-watch-dot.is-alert { background: #E0A044; box-shadow: 0 0 0 3px rgba(224, 160, 68, .18); }
+.vd-st.st-delayed {
+  background: #FFF3E2;
+  color: #9A5B12;
+  border: 1px solid #F0D2A8;
+}
+
+/* ---------- 3. 직원 프로필 — 직접 업무지시 ---------- */
+.pm-compose {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line2);
+  border-radius: 13px;
+  background: rgba(255, 253, 249, .92);
+}
+.pm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.pm-head b { font-size: 12px; color: var(--ink); }
+.pm-head span { font-size: 9.5px; color: var(--ink4); font-weight: 700; }
+.pm-compose textarea {
+  width: 100%;
+  min-height: 52px;
+  resize: vertical;
+  padding: 8px 9px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: #fff;
+}
+.pm-compose textarea:focus { outline: 2px solid #D7E3D2; outline-offset: 1px; }
+.pm-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.pm-note { flex: 1; min-width: 0; font-size: 10px; font-weight: 700; color: var(--ink4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-atts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.pm-att {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+.pm-att small { color: var(--ink4); font-weight: 700; }
+.pm-att button { border: 0; background: none; color: var(--ink4); font-size: 12px; cursor: pointer; padding: 0 1px; }
+.pm-off {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(247, 241, 230, .8);
+  border: 1px dashed var(--line3);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink3);
+}
+.pm-recent { margin-top: 10px; }
+.pm-recent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.pm-recent-head b { font-size: 11px; color: var(--ink2); }
+.pm-recent-list { display: flex; flex-direction: column; gap: 5px; }
+.pm-msg {
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(247, 241, 230, .66);
+  border: 1px solid var(--line2);
+}
+.pm-msg.is-mine { background: rgba(238, 243, 236, .8); border-color: #D7E3D2; }
+.pm-msg-meta { display: flex; justify-content: space-between; gap: 6px; font-size: 9px; font-weight: 800; color: var(--ink4); margin-bottom: 2px; }
+.pm-msg-text { font-size: 11px; line-height: 1.4; color: var(--ink2); overflow-wrap: anywhere; }
+
+/* ---------- 4. 직원 현황 — 중복 입력창 제거 후 안내 ---------- */
+.sb-direct-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 7px; }
+.sb-hint { font-size: 10px; font-weight: 700; color: var(--ink4); }
+
+/* ---------- 5. SNS 현황 ---------- */
+.sns-body { padding: 10px 13px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+.sns-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .sns-grid { grid-template-columns: 1fr; } }
+.sns-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 13px;
+  border: 1px solid var(--line2);
+  background: rgba(255, 253, 249, .94);
+  text-align: left;
+}
+.sns-card:hover { border-color: var(--sagem); }
+.sns-card h3 { margin: 0; font-size: 12.5px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.sns-card .sns-handle { font-size: 9.5px; font-weight: 700; color: var(--ink4); }
+.sns-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+.sns-metric { font-size: 10px; font-weight: 700; color: var(--ink4); }
+.sns-metric b { display: block; font-size: 13px; color: var(--ink); letter-spacing: -.2px; }
+.sns-metric b.none { color: var(--ink4); font-size: 11px; }
+.sns-flags { display: flex; flex-wrap: wrap; gap: 4px; }
+.sns-flag { font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: rgba(247, 241, 230, .9); color: var(--ink3); border: 1px solid var(--line2); }
+.sns-flag.warn { background: #FFF3E2; color: #9A5B12; border-color: #F0D2A8; }
+.sns-list { margin-top: 12px; }
+.sns-row {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line2);
+  font-size: 11px;
+}
+.sns-row .tag { font-size: 9px; font-weight: 800; color: var(--ink3); background: rgba(247, 241, 230, .9); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 5px; text-align: center; }
+.sns-row .t { min-width: 0; }
+.sns-row .t b { display: block; font-size: 11.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sns-row .t small { display: block; font-size: 9.5px; color: var(--ink4); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sns-row .d { font-size: 10px; font-weight: 800; color: var(--ink3); white-space: nowrap; }
+.sns-row.is-done { opacity: .55; }
+
+/* ---------- 6. 건물 핵심 KPI ---------- */
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.kpi-card { padding: 8px 9px; border-radius: 11px; border: 1px solid var(--line2); background: rgba(255, 253, 249, .9); }
+.kpi-card span { display: block; font-size: 9.5px; font-weight: 800; color: var(--ink4); }
+.kpi-card b { display: block; font-size: 13px; color: var(--ink); margin-top: 1px; letter-spacing: -.2px; }
+.kpi-card b.none { font-size: 11px; color: var(--ink4); font-weight: 700; }
+.kpi-bar { height: 5px; border-radius: 3px; background: rgba(226, 214, 196, .55); margin-top: 5px; overflow: hidden; }
+.kpi-bar i { display: block; height: 100%; background: var(--sage); border-radius: 3px; }
+.kpi-note { font-size: 9.5px; color: var(--ink4); font-weight: 700; margin-top: 4px; }
+.sys-details { margin-top: 6px; border-top: 1px solid var(--line2); padding-top: 5px; }
+.sys-details > summary { cursor: pointer; font-size: 10px; font-weight: 800; color: var(--ink3); list-style: none; }
+.sys-details > summary::-webkit-details-marker { display: none; }
+.sys-details > summary::before { content: '▸ '; color: var(--ink4); }
+.sys-details[open] > summary::before { content: '▾ '; }
+
+/* ---------- 7. 통합 일정 — 분류 라벨 · 왼쪽 정렬 ---------- */
+.ws-day { grid-template-columns: 64px 1fr; }
+.ws-day, .ws-day.is-today { padding: 7px 6px; }
+.ws-d { text-align: left; }
+.ws-ev { flex: 1; min-width: 0; }
+.ws-ev .chi { max-width: 100%; }
+.ws-ev .chi .cat {
+  display: inline-block;
+  margin-right: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--ink3);
+}
+@media (max-width: 540px) {
+  .ws-d { width: 52px; }
+  .ws-ev .chi { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+}
+
+/* ---------- VILLAGE-V1.2-P 1·2 — SNS 대시보드 · 수익 연/월 선택 ---------- */
+.sns-section { margin-top: 10px; }
+.sns-section:first-of-type { margin-top: 0; }
+.kw-row { display: grid; grid-template-columns: minmax(0,1.6fr) 70px 52px 46px 62px; gap: 6px; align-items: center;
+  padding: 5px 7px; border: 1px solid var(--line2); border-radius: 8px; background: #FFFDF8; margin-top: 4px; font-size: 10.5px; }
+.kw-row.is-warn { border-color: #E4C0B4; background: #FFF6F2; }
+.kw-name { font-weight: 800; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kw-name small { display: block; font-weight: 700; color: var(--ink4); font-size: 9px; }
+.kw-acct, .kw-date { font-weight: 700; color: var(--ink4); font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kw-rank { font-weight: 800; color: var(--ink); }
+.kw-delta .up { color: #3F7A46; font-weight: 800; }
+.kw-delta .down { color: #B4553F; font-weight: 800; }
+.kw-delta .flat { color: var(--ink4); font-weight: 800; }
+.sns-ranks { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.sns-ranks .sk { font-size: 9.5px; font-weight: 800; color: var(--ink4); }
+.kw-mini { font-size: 9px; font-weight: 700; color: var(--ink3); border: 1px solid var(--line2); border-radius: 6px; padding: 1px 4px; background: #FFFDF7; }
+.sns-row .src { font-size: 9px; font-weight: 800; color: var(--sage); text-decoration: none; border: 1px solid var(--line2); border-radius: 6px; padding: 1px 5px; }
+.rev-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 2px; }
+.rev-pick label { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; font-weight: 800; color: var(--ink4); }
+.rev-pick select { font: 700 10.5px/1.2 Pretendard, system-ui, sans-serif; color: var(--ink); background: #FFFDF8;
+  border: 1px solid var(--line2); border-radius: 7px; padding: 3px 6px; }
+.rev-basis { font-size: 9px; font-weight: 800; color: var(--ink4); border: 1px solid var(--line2); border-radius: 6px; padding: 1px 5px; }
+.kw-summary { margin-top: 6px; font-size: 10px; font-weight: 800; color: var(--ink3); background: #FFFDF8; border: 1px dashed var(--line2); border-radius: 8px; padding: 5px 7px; }
+.kw-summary b { color: var(--ink); }
