@@ -1123,6 +1123,9 @@ document.addEventListener('pav:office-data', () => {
    ------------------------------------------------------------ */
 const KST = 'Asia/Seoul';
 const GROUND_Y = 0.14;
+/* [V1.5 언덕 단차] 마을을 3단으로 나눈다 — 평지 0m · 중간 언덕 1.7m · 상단 언덕 3.6m.
+   지형 함수(TERRAIN-CORE)와 건물 배치(tier)가 이 값을 함께 쓴다. */
+const TIER_Y = [0, 1.9, 3.8];
 
 const ZONES = [
   { id: 'mgmt',   name: '경영 구역',      en: 'Management',           color: '#D9553F', hex: 0xD9553F },
@@ -1148,80 +1151,80 @@ function staffLinked(id) { return STAFF_LINK[id] === true; }
 
 const BUILDINGS = [
   {
-    id: 'hq', name: '본사 오피스', en: 'Headquarters', zone: 'mgmt', kind: 'hq',
-    x: -10.5, z: -22.5, w: 10.6, d: 8.6, H: 4.5, color: 0xE8DFD0, accent: 0xD9553F, roof: 'gable',
+    id: 'hq', name: '본사 오피스', en: 'Headquarters', zone: 'mgmt', kind: 'hq', tier: 0,
+    x: 0, z: -3.2, face: 0, w: 12.8, d: 9.6, H: 4.8, color: 0xE8DFD0, accent: 0xD9553F, roof: 'gable',
     desc: 'CEO실과 전략기획실, 사업관리실이 모인 마을의 중심 건물입니다. 2층 CEO실이 열린 단면으로 보입니다.',
     tags: ['CEO실', '전략기획실', '사업관리실'],
     rooms: [['gomdeng', 'CEO실'], ['chati', '전략기획실'], ['mungchi', '사업관리실']],
     next: ['승인 대기함', 'CEO 브리핑', '통합 검색']
   },
   {
-    id: 'meeting', name: '회의센터', en: 'Meeting Center', zone: 'mgmt', kind: 'meeting',
-    x: 9.8, z: -23, w: 9.4, d: 8.4, H: 3.1, color: 0xEAE2D4, accent: 0xD98C6A, roof: 'dome',
+    id: 'meeting', name: '회의센터', en: 'Meeting Center', zone: 'mgmt', kind: 'meeting', tier: 0,
+    x: -14.2, z: 4.6, face: 8, w: 9.4, d: 8.4, H: 3.1, color: 0xEAE2D4, accent: 0xD98C6A, roof: 'dome',
     desc: '전 직원이 모이는 공용 회의 공간입니다. 라운드 테이블과 대형 화면으로 전략 회의를 엽니다.',
     tags: ['대회의실', '전략 회의', '협업 기록'],
     rooms: [['gomdeng', '전략 회의 (연출)'], ['chati', '전략 회의 (연출)']],
     next: ['통합 일정', '회의 기록']
   },
   {
-    id: 'poniq', name: '포니크 사업관', en: 'PONIQ Business Center', zone: 'biz', kind: 'poniq',
-    x: 22.5, z: -10.5, w: 9.2, d: 7.8, H: 3.2, color: 0xF0E5D9, accent: 0xD6457F, roof: 'shed',
+    id: 'poniq', name: '포니크 사업관', en: 'PONIQ Business Center', zone: 'biz', kind: 'poniq', tier: 1,
+    x: -22.0, z: -10.6, face: 7, w: 9.2, d: 7.8, H: 3.2, color: 0xF0E5D9, accent: 0xD6457F, roof: 'shed',
     desc: '포니크 브랜드의 제품·물류·상세페이지·일정을 관리하는 사업관입니다. 제품 진열과 출고 테이블이 있습니다.',
     tags: ['제품 · 물류', '상세페이지', '일정 관리'],
     rooms: [['porori', '사업관리 데스크'], ['kkoomi', '채널 · 정산 (방문)']],
     next: ['포니크 할일', '출고 · 3PL 일정']
   },
   {
-    id: 'automation', name: '자동화 스튜디오', en: 'Automation Studio', zone: 'biz', kind: 'automation',
-    x: 25.5, z: 3.5, w: 8.6, d: 7.4, H: 3.2, color: 0xE7E3D9, accent: 0x128C7E, roof: 'sawtooth',
+    id: 'automation', name: '자동화 스튜디오', en: 'Automation Studio', zone: 'biz', kind: 'automation', tier: 1,
+    x: -14.8, z: -20.2, face: 7, w: 8.6, d: 7.4, H: 3.2, color: 0xE7E3D9, accent: 0x128C7E, roof: 'sawtooth',
     desc: '콘텐츠 제작과 시스템 관제가 함께 있는 스튜디오입니다. 서버 랙과 작업 데스크, 배포 콘솔이 보입니다.',
     tags: ['콘텐츠 자동화', '시스템 관제', '배포'],
     rooms: [['kkoomi', '콘텐츠 데스크'], ['chati', '대량 제작 (방문)']],
     next: ['루틴 신호등', '배포 상태']
   },
   {
-    id: 'revenue', name: '수익관리센터', en: 'Revenue Management Center', zone: 'biz', kind: 'revenue',
-    x: 21.5, z: 15.5, w: 8.4, d: 7.2, H: 3.3, color: 0xF0E6D5, accent: 0xE5A21C, roof: 'flat',
+    id: 'revenue', name: '수익관리센터', en: 'Revenue Management Center', zone: 'biz', kind: 'revenue', tier: 1,
+    x: 14.8, z: -20.2, face: -7, w: 8.4, d: 7.2, H: 3.3, color: 0xF0E6D5, accent: 0xE5A21C, roof: 'flat',
     desc: '수익 현황과 정산을 한눈에 보는 센터입니다. 채널별 집계는 원본 데이터 연동 후 표시됩니다.',
     tags: ['수익 현황', '정산', '채널별 집계'],
     rooms: [['mungchi', '정산 확인 (연출)']],
     next: ['수익 데이터 (읽기 전용)']
   },
   {
-    id: 'learning', name: '러닝센터', en: 'Learning Center', zone: 'growth', kind: 'learning',
-    x: -22.5, z: -10, w: 9.4, d: 7.8, H: 3.3, color: 0xEAE7DA, accent: 0x3F9C6B, roof: 'gable',
+    id: 'learning', name: '러닝센터', en: 'Learning Center', zone: 'growth', kind: 'learning', tier: 0,
+    x: 14.2, z: 4.6, face: -8, w: 9.4, d: 7.8, H: 3.3, color: 0xEAE7DA, accent: 0x3F9C6B, roof: 'gable',
     desc: 'AI 학습과 자기계발을 위한 자료 아카이브입니다. 긴 학습 테이블과 책장, 화이트보드가 있습니다.',
     tags: ['AI 학습', '자기계발', '자료 아카이브'],
     rooms: [['porori', '러닝 데스크']],
     next: ['AI Learning Hub', '학습 기록']
   },
   {
-    id: 'investment', name: '주식연구소', en: 'Investment Research Lab', zone: 'growth', kind: 'investment',
-    x: -24, z: 6, w: 8.4, d: 7.6, H: 3.2, color: 0xE9E6DE, accent: 0x3D6FD0, roof: 'flat',
+    id: 'investment', name: '주식연구소', en: 'Investment Research Lab', zone: 'growth', kind: 'investment', tier: 1,
+    x: 22.0, z: -10.6, face: -7, w: 8.4, d: 7.6, H: 3.2, color: 0xE9E6DE, accent: 0x3D6FD0, roof: 'flat',
     desc: '투자 리서치와 복기 기록을 다루는 연구소입니다. 매매 권한은 없고, 분석과 기록만 담당합니다.',
     tags: ['투자 리서치', '포트폴리오', '복기 기록'],
     rooms: [['buffett', '리서치 데스크'], ['porori', '기록 · 브리핑 (방문)']],
     next: ['관심종목 리서치', '복기 노트']
   },
   {
-    id: 'cafe', name: '카페 라운지', en: 'Cafe Lounge', zone: 'life', kind: 'cafe',
-    x: -12.5, z: 22.5, w: 9.2, d: 7.4, H: 2.9, color: 0xF2E8D9, accent: 0xE9735A, roof: 'pergola',
+    id: 'cafe', name: '카페 라운지', en: 'Cafe Lounge', zone: 'life', kind: 'cafe', tier: 2,
+    x: 10.8, z: -34.2, face: -4, w: 9.2, d: 7.4, H: 2.9, color: 0xF2E8D9, accent: 0xE9735A, roof: 'pergola',
     desc: '대기 중인 직원이 쉬어 가는 카페입니다. 바 카운터와 소파, 야외 테라스가 있습니다.',
     tags: ['휴식', '티타임', '비공식 대화'],
     rooms: [['porori', '테라스 (연출)'], ['kkoomi', '커피 브레이크 (연출)']],
     next: ['방문 기록 (연출)']
   },
   {
-    id: 'residence', name: '기숙사', en: 'Staff Residence', zone: 'life', kind: 'residence',
-    x: 0, z: 25.5, w: 8.6, d: 7.2, H: 3.0, color: 0xEDE7DE, accent: 0x7A6BD0, roof: 'gable',
+    id: 'residence', name: '기숙사', en: 'Staff Residence', zone: 'life', kind: 'residence', tier: 2,
+    x: -8.8, z: -34.4, face: 4, w: 8.6, d: 7.2, H: 3.0, color: 0xEDE7DE, accent: 0x7A6BD0, roof: 'gable',
     desc: '교대 근무와 비상 대기를 위한 휴게 공간입니다. 침상과 사물함, 작은 소파가 있습니다.',
     tags: ['휴게', '교대', '비상 대기'],
     rooms: [['mungchi', '대기 휴게 (연출)']],
     next: ['토큰 소진 시 대기']
   },
   {
-    id: 'life', name: 'Life House', en: 'Life House', zone: 'life', kind: 'lifehouse',
-    x: 12.5, z: 22.5, w: 8.2, d: 7.2, H: 3.1, color: 0xE8E7E0, accent: 0x2FA3A8, roof: 'butterfly',
+    id: 'life', name: 'Life House', en: 'Life House', zone: 'life', kind: 'lifehouse', tier: 2,
+    x: 1.0, z: -35.4, face: 0, w: 8.2, d: 7.2, H: 3.1, color: 0xE8E7E0, accent: 0x2FA3A8, roof: 'butterfly',
     desc: '대표님의 개인 기록을 위한 비공개 공간입니다. 이 페이지에는 어떤 개인 정보도 담지 않습니다.',
     tags: ['대표 전용', '개인 기록', '비공개'],
     rooms: [['buffett', '기록 정리 (연출)']],
@@ -1231,13 +1234,89 @@ const BUILDINGS = [
 const buildingById = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
 const accentOf = (b) => (b && b.accent != null ? b.accent : b.color);
 const accentHex = (b) => '#' + new THREE.Color(accentOf(b)).getHexString();
+/* [V1.4 디오라마] 건물은 중앙을 바라보지 않는다 — 데이터의 face(도)만큼만 틀어
+   **정면 사선 카메라(+z) 쪽으로** 열린 앞면을 향하게 한다(좌측 건물 +, 우측 건물 -). */
 BUILDINGS.forEach(b => {
-  const dx = 0 - b.x, dz = 0 - b.z;
-  b.ry = Math.atan2(dx, dz);           // 건물의 +z(열린 앞면)가 광장을 향하도록
+  b.ry = (b.face || 0) * Math.PI / 180;
   b.r = Math.hypot(b.x, b.z);
+  b.y = TIER_Y[b.tier || 0] || 0;              /* [V1.5] 언덕 단차 높이 */
   b.front = new THREE.Vector3(Math.sin(b.ry), 0, Math.cos(b.ry));
-  b.center = new THREE.Vector3(b.x, GROUND_Y, b.z);
+  b.center = new THREE.Vector3(b.x, GROUND_Y + b.y, b.z);
 });
+
+/* ============================================================
+   [V1.5 언덕 단차] 3단 테라스 지형 — 평지 0m · 중간 언덕 1.7m · 상단 언덕 3.6m
+   ------------------------------------------------------------
+   · 순수 계산 블록이다(three 무관). 테스트가 이 블록을 그대로 실행해
+     건물 발자국의 평탄함(공중 부양·땅속 파묻힘 0)과 경로 높이를 검사한다.
+   · 중간 언덕은 중앙 안뜰을 감싸는 ㄷ자다 — 좌우 날개는 z=-1.4 에서, 중앙
+     (본사 뒤)은 z=-14.4 에서 오르기 시작해 1.7m 에서 평평해진다.
+   · 상단 언덕은 z=-23.6 부터 오르기 시작해 3.6m 에서 평평하다.
+   · 건물마다 발자국 + 0.9m 를 정확히 그 높이로 만드는 패드를 둔다 → 지붕·기단이
+     땅에 파묻히거나 허공에 뜨지 않는다.
+   ============================================================ */
+/* TERRAIN-CORE:BEGIN */
+const HILL = {
+  L1: TIER_Y[1], L2: TIER_Y[2],
+  wingEdgeZ: -0.7, courtEdgeZ: -14.4,     /* 중간 언덕이 오르기 시작하는 z */
+  innerX: 4.2, outerX: 11.2,              /* 안뜰(|x|≤4.2) → 날개(|x|≥11.2) 전환 — 넓게 휘어진다 */
+  band1: 4.2,                             /* 0 → 1.7m 경사 폭 (기울기 23~26°) */
+  topEdgeZ: -24.9, band2: 4.0,            /* 1.7 → 3.6m 경사 폭 */
+  padMargin: 0.7,        /* 기단(벽에서 0.7m)까지 평평하게 덮는다 */
+  cutSlope: 1.2,         /* 패드 밖은 이 기울기(≈50°, 옹벽)로만 깎아 낸다 */
+  cutReach: 1.2,         /* 그 이상 떨어지면 깎지 않는다 — 뒤쪽 단을 끌어내리지 않게 */
+  landR0: 44, landR1: 60                  /* 마을 바깥에서 지형이 0m 로 잦아드는 구간 */
+};
+function smooth01(t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+/* 단차 경사는 **선형**으로 둔다 — smooth01 은 가운데 기울기가 1.5배(≈35°)까지 올라가
+   걸어 오르는 산책로가 너무 급해진다. 선형이면 1.7/3.4 = 27°, 1.9/4.0 = 25° 로 일정하다. */
+function ramp01(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
+/* 이 x 에서 중간 언덕이 시작하는 z */
+function hillEdgeZ(x) {
+  const ax = Math.abs(x);
+  return HILL.courtEdgeZ + (HILL.wingEdgeZ - HILL.courtEdgeZ) * smooth01((ax - HILL.innerX) / (HILL.outerX - HILL.innerX));
+}
+function padDistance(x, z, pad) {
+  const c = Math.cos(pad.ry), s = Math.sin(pad.ry);
+  const dx = x - pad.x, dz = z - pad.z;
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  const qx = Math.max(0, Math.abs(lx) - (pad.w / 2 + HILL.padMargin));
+  const qz = Math.max(0, Math.abs(lz) - (pad.d / 2 + HILL.padMargin));
+  return Math.hypot(qx, qz);
+}
+function terraceHeight(x, z) {
+  const t1 = ramp01((hillEdgeZ(x) - z) / HILL.band1);
+  const t2 = ramp01((HILL.topEdgeZ - z) / HILL.band2) * t1;
+  let h = HILL.L1 * t1 + (HILL.L2 - HILL.L1) * t2;
+  const r = Math.hypot(x, z);
+  return h * (1 - smooth01((r - HILL.landR0) / (HILL.landR1 - HILL.landR0)));
+}
+/* 패드가 필요한 건물만 — 발자국 네 모서리가 이미 단 위 평지면 패드를 두지 않는다.
+   (패드를 두면 그 가장자리가 옆 경사를 끌어내려 길이 급해진다) */
+const PADS = BUILDINGS.filter(b => {
+  const c = Math.cos(b.ry), s = Math.sin(b.ry);
+  return [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(cc => {
+    const lx = cc[0] * b.w / 2, lz = cc[1] * b.d / 2;
+    const x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c;
+    return Math.abs(terraceHeight(x, z) - b.y) > 0.02;
+  });
+}).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, ry: b.ry, y: b.y }));
+function terrainHeight(x, z) {
+  let h = terraceHeight(x, z);
+  /* 패드: 발자국은 정확히 건물 높이로, 바깥은 정해진 기울기(cutSlope)로만 깎는다.
+     (고정 거리 블렌드는 옆 경사를 끌어내려 산책로가 급해진다) */
+  for (let i = 0; i < PADS.length; i++) {
+    const p = PADS[i];
+    const d = padDistance(x, z, p);
+    if (d <= 0) return p.y;
+    if (d > HILL.cutReach) continue;
+    const cut = p.y + HILL.cutSlope * d;
+    if (h > cut) h = cut;
+  }
+  return h;
+}
+function groundY(x, z) { return GROUND_Y + terrainHeight(x, z); }
+/* TERRAIN-CORE:END */
 
 /* ------------------------------------------------------------
    1. 공통 유틸
@@ -1695,7 +1774,7 @@ scene.add(fill);
 const batchEnvironment = new Batch();
 const stoneMat = M(0xF4EAD7, { rough: 0.95 });
 const stoneMat2 = M(0xEBDCC2, { rough: 0.95 });
-const pathMat = M(0xEFDDBC, { rough: 0.98 });
+const pathMat = M(0xE2C8A0, { rough: 0.98 });   /* [V1.4] 눈 지면 위에서 읽히는 흙길 톤 */
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x8FD2D8, roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.93 });
 
 /* ============================================================
@@ -1709,9 +1788,9 @@ const waterMat = new THREE.MeshStandardMaterial({ color: 0x8FD2D8, roughness: 0.
 const LAND_R0 = 44;        // 마을 평지 반경
 const LAND_FAR = 1150;     // 지형 외곽 반경
 
-/* 지표면 높이 — M04는 전 구간이 평평하다 */
-function landHeight() { return 0; }
-function groundAt() { return GROUND_Y; }
+/* 지표면 높이 — [V1.5] 3단 테라스 지형(TERRAIN-CORE)이 실제 높이를 준다 */
+function landHeight(x, z) { return terrainHeight(x, z); }
+function groundAt(x, z) { return GROUND_Y + terrainHeight(x, z); }
 
 /* ---------- 계절 지면 — 색·거칠기·텍스처만 바꾼다 ----------
    봄/여름/가을/겨울을 지면 재질 교체로만 표현한다(조명·안개는 기존 시간 프리셋 담당).
@@ -1807,19 +1886,27 @@ function applySeasonGround(season) {
   GROUND_MAT.userData.envBase = cfg.env;
 }
 function buildVillageTerrain() {
-  /* 평지라 링을 성기게 둔다(삼각형 절감). 마을 안쪽만 촘촘하다. */
-  const RING = [6, 12, 19, 26, 33, 39, 44, 52, 62, 76, 94, 118, 150, 196, 260, 350, 470, 640, 860, LAND_FAR];
-  const SEG = 160;
+  /* [V1.5] 언덕 단차를 읽으려면 마을 안쪽이 촘촘해야 한다 — 1.5m 링.
+     바깥은 단(1.7/3.6m)이 잦아드는 구간까지만 촘촘하고 그 뒤는 성기게 둔다. */
+  const RING = [];
+  for (let r = 1.5; r <= 51; r += 1.5) RING.push(r);
+  [54, 58, 63, 69, 76, 84, 93, 104, 117, 132, 150, 172, 198, 230, 270, 320, 385, 465, 565, 690, 840, 1020, LAND_FAR].forEach(r => RING.push(r));
+  const SEG = 176;
   const count = 1 + RING.length * SEG;
   const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), uvs = new Float32Array(count * 2);
   let k = 0;
   const put = (x, z) => {
-    pos[k * 3] = x; pos[k * 3 + 1] = GROUND_Y; pos[k * 3 + 2] = z;
+    const h = terrainHeight(x, z);
+    pos[k * 3] = x; pos[k * 3 + 1] = GROUND_Y + h; pos[k * 3 + 2] = z;
     uvs[k * 2] = x / 16; uvs[k * 2 + 1] = z / 16;
     /* 정점 명암 — 지면이 한 장의 판처럼 보이지 않게 아주 옅은 큰 결만 준다 */
     const n = 0.5 + 0.5 * (Math.sin(x * 0.11 + z * 0.07) * 0.5 + Math.sin(x * 0.043 - z * 0.061 + 2.1) * 0.3 + Math.sin(x * 0.017 + z * 0.023 + 4.2) * 0.2);
-    const c = 0.955 + n * 0.045;
-    col[k * 3] = c * 0.975; col[k * 3 + 1] = c * 0.99; col[k * 3 + 2] = c;
+    /* [V1.5] 경사면은 조금 어둡고 푸르게 — 눈 둑·테라스 단차가 한눈에 읽힌다 */
+    const gx = (terrainHeight(x + 0.6, z) - terrainHeight(x - 0.6, z)) / 1.2;
+    const gz = (terrainHeight(x, z + 0.6) - terrainHeight(x, z - 0.6)) / 1.2;
+    const grade = Math.min(1, Math.hypot(gx, gz));
+    const c = (0.955 + n * 0.045) * (1 - grade * 0.42) * (1 - Math.min(1, h / HILL.L2) * 0.035);
+    col[k * 3] = c * (0.90 - grade * 0.05); col[k * 3 + 1] = c * (0.945 - grade * 0.02); col[k * 3 + 2] = c * (1.0 + grade * 0.06);
     k++;
   };
   put(0, 0);
@@ -1860,51 +1947,298 @@ world.add(TERRAIN.mesh);
 /* 현재 계절(한국 시간 기준)로 지면을 맞춘다 — 겨울이면 눈 지면 */
 applySeasonGround(seasonOf(kstParts().m));
 
-/* 중앙 광장 */
-batchEnvironment.add(new THREE.CylinderGeometry(9.2, 9.2, 0.22, 72), stoneMat, { y: GROUND_Y + 0.11 });
-batchEnvironment.add(new THREE.CylinderGeometry(7.4, 7.4, 0.24, 72), M(0xF8F0DF, { rough: 0.92 }), { y: GROUND_Y + 0.12 });
+/* ============================================================
+   중앙 광장 — 본사 앞(중앙 전면)의 둥근 마당 (V1.4 디오라마)
+   ============================================================ */
+/* PLAZA 는 광장 기하·산책로·캐릭터 동선·미니맵이 함께 쓰는 단일 기준점이다. */
+const PLAZA = { x: 0, z: 8.0, r: 4.9, walk: 6.3 };
+const PLAZA_TOP = GROUND_Y + 0.27;
+batchEnvironment.add(new THREE.CylinderGeometry(PLAZA.r + 0.55, PLAZA.r + 0.8, 0.26, 64), stoneMat, { x: PLAZA.x, y: GROUND_Y + 0.12, z: PLAZA.z });
+batchEnvironment.add(new THREE.CylinderGeometry(PLAZA.r, PLAZA.r, 0.28, 64), M(0xF8F0DF, { rough: 0.92 }), { x: PLAZA.x, y: GROUND_Y + 0.13, z: PLAZA.z });
 (function plazaRings() {
-  [8.55, 6.1].forEach((r) => {
-    batchEnvironment.add(new THREE.TorusGeometry(r, 0.09, 6, 90), M(0xE3D3B8, { rough: 0.9 }), { y: GROUND_Y + 0.235, rx: Math.PI / 2 });
+  [PLAZA.r - 0.4, 2.5].forEach((r) => {
+    batchEnvironment.add(new THREE.TorusGeometry(r, 0.08, 6, 72), M(0xE3D3B8, { rough: 0.9 }), { x: PLAZA.x, y: GROUND_Y + 0.29, z: PLAZA.z, rx: Math.PI / 2 });
   });
+  /* 광장 마당의 8갈래 포장 이음새 */
   for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    batchEnvironment.add(new THREE.BoxGeometry(0.14, 0.04, 2.9), M(0xEDE0C9, { rough: 0.95 }), { x: Math.sin(a) * 7.1, y: GROUND_Y + 0.235, z: Math.cos(a) * 7.1, ry: a });
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    batchEnvironment.add(new THREE.BoxGeometry(0.12, 0.03, PLAZA.r - 0.5), M(0xEDE0C9, { rough: 0.95 }),
+      { x: PLAZA.x + Math.sin(a) * (PLAZA.r - 0.5) / 2, y: GROUND_Y + 0.29, z: PLAZA.z + Math.cos(a) * (PLAZA.r - 0.5) / 2, ry: a });
   }
 })();
 
-/* 둘레 산책로 */
-batchEnvironment.add(new THREE.RingGeometry(13.4, 15.5, 96), pathMat, { y: GROUND_Y + 0.02, rx: -Math.PI / 2 });
-
-/* 방사형 산책로 — 직선 대신 완만한 S 곡선으로 잇는다 (짧은 조각 + 원형 디딤돌) */
-function pathTo(x, z, width, fromR = 8.9, y = GROUND_Y + 0.035) {
-  const outer = Math.hypot(x, z);
-  if (outer <= fromR + 0.4) return;
-  const ang = Math.atan2(x, z);
-  const bend = (Math.sin(ang * 3.1) >= 0 ? 1 : -1) * Math.min(1.45, (outer - fromR) * 0.075);
-  const seg = 9;
-  const pts = [];
-  for (let i = 0; i <= seg; i++) {
-    const t = i / seg;
-    const r = fromR + (outer - fromR) * t;
-    const off = Math.sin(t * Math.PI) * bend;
-    pts.push({ x: Math.sin(ang) * r + Math.cos(ang) * off, z: Math.cos(ang) * r - Math.sin(ang) * off });
+/* ============================================================
+   산책로 — 원형 둘레길 대신 **건물 사이를 잇는 마을길** (V1.4 디오라마)
+   ------------------------------------------------------------
+   · 길마다 제어점(월드 X,Z)을 따로 두고 Catmull-Rom 으로 부드럽게 잇는다.
+     닫힌 고리는 하나도 없다 — 입구 → 광장 → 좌우 큰길 → 건물 앞 → 뒷길.
+   · 길 폭은 2.0~3.2m 로 길마다 다르고, 끝은 둥근 캡으로 마감한다.
+   · 기존 pathMat/stoneMat2 재질 그대로 batchEnvironment 에 구워 draw call 증가 0.
+   · 건물·문·장식물과의 거리는 tests/integration/village-layout.test.mjs 가
+     아래 PATHS-CORE 블록을 그대로 실행해 검사한다.
+   ============================================================ */
+/* PATHS-CORE:BEGIN — 순수 계산(three 무관). 테스트가 이 블록을 그대로 실행해 검사한다. */
+const PATHS = [
+  { name: '입구길',        w: 2.8, pts: [[0, 20.6], [0, 17.4], [0, 13.4]] },
+  { name: '서측 진입로',   w: 2.4, cap: false, pts: [[-2.6, 12.9], [-8.4, 12.4], [-11.4, 11.4], [-13.4, 10.2]] },
+  { name: '동측 진입로',   w: 2.4, cap: false, pts: [[2.6, 12.9], [8.4, 12.4], [11.4, 11.4], [13.4, 10.2]] },
+  { name: '서측 큰길',     w: 2.2, pts: [[-7.0, 11.4], [-7.3, 6.0], [-7.8, 0.6], [-9.0, -3.2], [-9.4, -9.0], [-9.4, -14.0], [-8.6, -18.3]] },
+  { name: '동측 큰길',     w: 2.2, pts: [[7.0, 11.4], [7.3, 6.0], [7.8, 0.6], [9.0, -3.2], [9.4, -9.0], [9.4, -14.0], [8.6, -18.3]] },
+  /* [V1.5] 중간 언덕 위 건물 — 큰길이 이미 1.7m 단에 올라와 있어 앞길은 단 위 평지로만 난다 */
+  { name: '포니크 앞길',   w: 1.9, pts: [[-9.4, -9.0], [-13.2, -7.4], [-17.0, -6.2], [-19.6, -5.8]] },
+  { name: '주식연구소 앞길', w: 1.9, pts: [[9.4, -9.0], [13.2, -7.4], [17.0, -6.2], [19.6, -5.8]] },
+  { name: '자동화 앞길',   w: 1.9, pts: [[-9.4, -13.6], [-12.0, -12.4], [-14.2, -12.6]] },
+  { name: '수익관리 앞길', w: 1.9, pts: [[9.4, -13.6], [12.0, -12.4], [14.2, -12.6]] },
+  { name: '뒷길',          w: 2.2, pts: [[-8.6, -18.3], [-4.4, -18.7], [0, -18.8], [4.4, -18.7], [8.6, -18.3]] },
+  /* [V1.5] 상단 언덕(3.6m) 세 동 — 뒷길에서 단차를 올라 문 앞까지 계단형 경사로 */
+  { name: '기숙사 앞길',   w: 2.0, pts: [[-0.6, -18.7], [-4.2, -20.0], [-7.0, -22.9], [-8.2, -26.0], [-8.7, -29.0]] },
+  { name: 'Life House 앞길', w: 2.0, pts: [[0.2, -18.7], [0.8, -21.0], [1.0, -24.9], [1.0, -27.6], [1.0, -30.1]] },
+  { name: '카페 앞길',     w: 2.0, pts: [[4.8, -18.7], [7.8, -20.4], [9.6, -23.6], [10.4, -26.9], [10.7, -28.8]] }
+];
+/* 열린 Catmull-Rom — 제어점을 지나는 부드러운 곡선 점을 만든다 */
+function pathCurve(pts, perSeg = 8) {
+  const P = pts.map(p => [p[0], p[1]]);
+  const n = P.length;
+  if (n < 2) return P;
+  const get = (i) => P[Math.max(0, Math.min(n - 1, i))];
+  const out = [];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2);
+    for (let k = 0; k < perSeg; k++) {
+      const t = k / perSeg;
+      const f = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
   }
-  for (let i = 0; i < seg; i++) {
-    const a = pts[i], b2 = pts[i + 1];
-    const mx2 = (a.x + b2.x) / 2, mz2 = (a.z + b2.z) / 2;
-    const len = Math.hypot(b2.x - a.x, b2.z - a.z) + 0.05;
-    const ry = Math.atan2(b2.x - a.x, b2.z - a.z);
-    batchEnvironment.add(new THREE.BoxGeometry(width, 0.1, len), pathMat, { x: mx2, y, z: mz2, ry });
-    batchEnvironment.add(new THREE.CircleGeometry(width * 0.62, 12), pathMat, { x: b2.x, y: y + 0.002, z: b2.z, rx: -Math.PI / 2, sy: 0.72 });
-  }
-  batchEnvironment.add(new THREE.CircleGeometry(width / 2, 22), pathMat, { x: Math.sin(ang) * fromR, y, z: Math.cos(ang) * fromR, rx: -Math.PI / 2 });
+  out.push([P[n - 1][0], P[n - 1][1]]);
+  return out;
 }
-BUILDINGS.forEach(b => {
-  const fx = b.x + b.front.x * (Math.max(b.w, b.d) / 2 + 1.2);
-  const fz = b.z + b.front.z * (Math.max(b.w, b.d) / 2 + 1.2);
-  pathTo(fx, fz, 2.5);
-});
+/* 길 샘플 — 중심선·접선·법선·반폭 */
+function pathSamples(path, step = 0.45) {
+  const curve = pathCurve(path.pts, 10);
+  const out = [];
+  let carry = 0;
+  for (let i = 0; i < curve.length - 1; i++) {
+    const a = curve[i], b = curve[i + 1];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6;
+    const tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len;
+    let d = carry;
+    while (d < len) {
+      const t = d / len;
+      out.push({ x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, nx: tz, nz: -tx, tx, tz, hw: path.w / 2 });
+      d += step;
+    }
+    carry = d - len;
+  }
+  const last = curve[curve.length - 1];
+  const prev = curve[curve.length - 2] || last;
+  const lx = last[0] - prev[0], lz = last[1] - prev[1];
+  const ll = Math.hypot(lx, lz) || 1;
+  out.push({ x: last[0], z: last[1], nx: lz / ll, nz: -lx / ll, tx: lx / ll, tz: lz / ll, hw: path.w / 2 });
+  return out;
+}
+/* 어떤 점에서 가장 가까운 길 가장자리까지의 거리 — 길 위면 음수 */
+function pathClearance(x, z) {
+  let best = Infinity;
+  for (const p of PATHS) {
+    for (const s of p.samples) {
+      const d = Math.hypot(x - s.x, z - s.z) - s.hw;
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+/* 어떤 점에서 가장 가까운 길 중심선까지의 거리 */
+function pathDistance(x, z) {
+  let best = Infinity;
+  for (const p of PATHS) {
+    for (const s of p.samples) {
+      const d = Math.hypot(x - s.x, z - s.z);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+PATHS.forEach(p => { p.samples = pathSamples(p); });
+/* 캐릭터 이동용 길 그래프 — 건물을 뚫지 않고 산책로로만 걷게 한다 (V1.4) */
+const WALK_GRAPH = (function walkGraph() {
+  const nodes = [], adj = [];
+  const push = (x, z) => {
+    for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i].x - x, nodes[i].z - z) < 1.1) return i;
+    nodes.push({ x, z }); adj.push([]); return nodes.length - 1;
+  };
+  const link = (a, b) => {
+    if (a === b) return;
+    const d = Math.hypot(nodes[a].x - nodes[b].x, nodes[a].z - nodes[b].z);
+    adj[a].push([b, d]); adj[b].push([a, d]);
+  };
+  PATHS.forEach(p => {
+    let prev = -1;
+    p.samples.forEach((sm, i) => {
+      if (i % 3 !== 0 && i !== p.samples.length - 1) return;
+      const id = push(sm.x, sm.z);
+      if (prev >= 0) link(prev, id);
+      prev = id;
+    });
+  });
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      if (Math.hypot(nodes[i].x - nodes[j].x, nodes[i].z - nodes[j].z) < 1.7) link(i, j);
+    }
+  }
+  return { nodes, adj };
+})();
+function nearestWalkNode(x, z) {
+  let best = -1, bd = Infinity;
+  for (let i = 0; i < WALK_GRAPH.nodes.length; i++) {
+    const d = Math.hypot(WALK_GRAPH.nodes[i].x - x, WALK_GRAPH.nodes[i].z - z);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+/* from → to 최단 길 경로(노드 좌표 배열). 길이 없으면 [to] */
+function walkRoute(from, to) {
+  const a = nearestWalkNode(from.x, from.z), b = nearestWalkNode(to.x, to.z);
+  if (a < 0 || b < 0) return [to];
+  const N = WALK_GRAPH.nodes.length;
+  const dist = new Array(N).fill(Infinity), prev = new Array(N).fill(-1), done = new Array(N).fill(false);
+  dist[a] = 0;
+  for (let k = 0; k < N; k++) {
+    let u = -1, best = Infinity;
+    for (let i = 0; i < N; i++) if (!done[i] && dist[i] < best) { best = dist[i]; u = i; }
+    if (u < 0) break;
+    done[u] = true;
+    if (u === b) break;
+    for (const e of WALK_GRAPH.adj[u]) {
+      if (dist[u] + e[1] < dist[e[0]]) { dist[e[0]] = dist[u] + e[1]; prev[e[0]] = u; }
+    }
+  }
+  if (!isFinite(dist[b])) return [to];
+  const route = [];
+  for (let v = b; v !== -1; v = prev[v]) route.push({ x: WALK_GRAPH.nodes[v].x, z: WALK_GRAPH.nodes[v].z });
+  route.reverse();
+  return route.concat([to]);
+}
+/* PATHS-CORE:END */
+
+/* 길 메시 — 폭이 일정한 띠 + 흙 테두리 + 둥근 끝. 재질 2개로 합쳐 draw call 2 */
+(function buildPaths() {
+  const ribbon = (p, grow, mat, lift) => {
+    const ss = p.samples;
+    const pos = [], uv = [], idx = [];
+    ss.forEach((s, i) => {
+      /* [V1.5] 길은 지형 높이를 따라간다 — 양쪽 가장자리 높이를 따로 계산해 경사를 만든다 */
+      const ax = s.x + s.nx * (s.hw + grow), az = s.z + s.nz * (s.hw + grow);
+      const bx = s.x - s.nx * (s.hw + grow), bz = s.z - s.nz * (s.hw + grow);
+      pos.push(ax, GROUND_Y + terrainHeight(ax, az) + lift, az);
+      pos.push(bx, GROUND_Y + terrainHeight(bx, bz) + lift, bz);
+      uv.push(i / ss.length, 0, i / ss.length, 1);
+      if (i < ss.length - 1) {
+        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+        idx.push(a, b, c, b, d, c);   /* 위를 향하는 면(지면 띠) */
+      }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    batchEnvironment.add(geo, mat, {});
+    /* 둥근 끝 — 시작·끝이 뾰족하게 잘리지 않게 */
+    if (p.cap !== false) {
+      [ss[0], ss[ss.length - 1]].forEach((s) => {
+        /* 경사면에 놓인 원판은 땅에 파묻히거나 떠 보인다 — 평평한 곳에서만 덮는다 */
+        const gx = terrainHeight(s.x + 0.6, s.z) - terrainHeight(s.x - 0.6, s.z);
+        const gz = terrainHeight(s.x, s.z + 0.6) - terrainHeight(s.x, s.z - 0.6);
+        if (Math.hypot(gx, gz) > 0.12) return;
+        batchEnvironment.add(new THREE.CircleGeometry(s.hw * 0.92 + grow * 0.5, 12), mat,
+          { x: s.x, y: GROUND_Y + terrainHeight(s.x, s.z) + lift + 0.001, z: s.z, rx: -Math.PI / 2 });
+      });
+    }
+  };
+  PATHS.forEach((p) => {
+    ribbon(p, 0.17, stoneMat2, 0.035);
+    ribbon(p, 0, pathMat, 0.05);
+  });
+})();
+
+/* ============================================================
+   [V1.5] 언덕 단차 마감 — 단 아래 돌턱(옹벽) + 경사로 디딤돌
+   ------------------------------------------------------------
+   · 기존 stoneMat2 / 눈 재질만 재사용하고 batchEnvironment 에 구워 draw call 증가 0.
+   · 산책로가 단차를 오르는 구간에만 디딤돌을 놓는다(평지·건물 앞은 그대로).
+   ============================================================ */
+(function buildHillTrim() {
+  const rectGap = (x, z, b) => {
+    const dx = x - b.x, dz = z - b.z;
+    const lx = dx * Math.cos(b.ry) - dz * Math.sin(b.ry), lz = dx * Math.sin(b.ry) + dz * Math.cos(b.ry);
+    return Math.hypot(Math.max(0, Math.abs(lx) - b.w / 2), Math.max(0, Math.abs(lz) - b.d / 2));
+  };
+  const snowLip = M(0xF7FBFE, { rough: 0.82 });
+  /* 옹벽은 눈과 구분되는 돌색 — 눈밭 가운데서도 단차가 읽힌다 */
+  const wallMat = M(0xC9B79C, { rough: 0.95 });
+  const wallMatD = M(0xB6A387, { rough: 0.95 });
+  /* ① 중간 언덕 앞 가장자리 — 안뜰에서 날개로 휘어지는 곡선을 따라 낮은 돌턱 */
+  const wingRun = (side) => {
+    let i = 0;
+    for (let ax = 6.6; ax <= 22.6; ax += 1.6, i++) {
+      const x = ax * side, z = hillEdgeZ(x) + 0.22;
+      if (pathClearance(x, z) < 1.15) { continue; }
+      if (BUILDINGS.some(b => rectGap(x, z, b) < 0.0)) continue;
+      const x2 = (ax + 1.6) * side, z2 = hillEdgeZ(x2) + 0.22;
+      const ry = Math.atan2(x2 - x, z2 - z);
+      const gy = GROUND_Y + terrainHeight(x, z);
+      batchEnvironment.add(new THREE.BoxGeometry(0.62, 1.45, 1.84), wallMat, { x, y: gy + 0.5, z, ry });
+      batchEnvironment.add(new THREE.BoxGeometry(0.78, 0.14, 1.92), snowLip, { x, y: gy + 1.26, z, ry });
+      if (i % 2 === 0) batchEnvironment.add(new THREE.BoxGeometry(0.66, 0.62, 0.3), wallMatD, { x, y: gy + 0.34, z: z + 0.02, ry });
+    }
+  };
+  wingRun(-1); wingRun(1);
+  /* ② 상단 언덕 앞 가장자리 — 1.7m 단에서 3.6m 단으로 오르는 옹벽 */
+  for (let x = -24; x <= 24; x += 1.7) {
+    const z = HILL.topEdgeZ + 0.2;
+    if (pathClearance(x, z) < 1.15) continue;
+    if (BUILDINGS.some(b => rectGap(x, z, b) < 0.0)) continue;
+    const gy = GROUND_Y + terrainHeight(x, z);
+    batchEnvironment.add(new THREE.BoxGeometry(1.86, 1.9, 0.62), wallMat, { x, y: gy + 0.66, z });
+    batchEnvironment.add(new THREE.BoxGeometry(1.94, 0.14, 0.78), snowLip, { x, y: gy + 1.65, z });
+  }
+  /* ③ 단 위 모서리(마루)를 따라 낮은 눈 둑 — 단차선이 빛을 받아 또렷해진다 */
+  const driftMat = M(0xFDFEFF, { rough: 0.72 });
+  const driftRun = (side) => {
+    for (let ax = 6.6; ax <= 22.6; ax += 1.35) {
+      const x = ax * side, z = hillEdgeZ(x) - HILL.band1 + 0.28;
+      if (pathClearance(x, z) < 1.0) continue;
+      if (BUILDINGS.some(b => rectGap(x, z, b) < 0.4)) continue;
+      const gy = GROUND_Y + terrainHeight(x, z);
+      batchEnvironment.add(new THREE.SphereGeometry(0.72, 10, 7), driftMat,
+        { x, y: gy - 0.34, z, sx: 1.25, sy: 0.34, sz: 1.05 });
+    }
+  };
+  driftRun(-1); driftRun(1);
+  for (let x = -24; x <= 24; x += 1.35) {
+    const z = HILL.topEdgeZ - HILL.band2 + 0.3;
+    if (pathClearance(x, z) < 1.0) continue;
+    if (BUILDINGS.some(b => rectGap(x, z, b) < 0.4)) continue;
+    const gy = GROUND_Y + terrainHeight(x, z);
+    batchEnvironment.add(new THREE.SphereGeometry(0.72, 10, 7), driftMat,
+      { x, y: gy - 0.34, z, sx: 1.25, sy: 0.34, sz: 1.05 });
+  }
+  /* ④ 산책로가 단차를 오르는 구간의 디딤돌 */
+  PATHS.forEach(p => {
+    const ss = p.samples;
+    for (let i = 1; i < ss.length - 1; i += 2) {
+      const a = ss[i - 1], b2 = ss[i + 1];
+      const dist = Math.hypot(b2.x - a.x, b2.z - a.z) || 1e-6;
+      const dh = terrainHeight(b2.x, b2.z) - terrainHeight(a.x, a.z);
+      if (Math.abs(dh) / dist < 0.09) continue;
+      const sm = ss[i];
+      const ry = Math.atan2(b2.x - a.x, b2.z - a.z);
+      batchEnvironment.add(new THREE.BoxGeometry(sm.hw * 2, 0.15, 0.52), stoneMat2,
+        { x: sm.x, y: GROUND_Y + terrainHeight(sm.x, sm.z) + 0.075, z: sm.z, ry });
+    }
+  });
+})();
 
 /* 분수 — [VILLAGE-V1.2-P 5] 크리스마스 시즌(12월)에는 숨기고 시즌이 끝나면 다시 보여야 하므로
    공용 배치(batchEnvironment)에 굽지 않고 자체 그룹으로 만든다. 재질별로 합쳐 draw call 은 4개다. */
@@ -1924,6 +2258,7 @@ const FOUNTAIN = (function fountain() {
     geo.dispose();
   };
   add(new THREE.CylinderGeometry(2.75, 2.95, 0.55, 40), stoneMat2, { y: GROUND_Y + 0.28 });
+  /* 광장 중심(PLAZA)으로 옮긴다 — 아래 파트는 로컬 원점 기준 */
   add(new THREE.CylinderGeometry(2.45, 2.45, 0.5, 40), M(0xFBFAF4, { rough: 0.9 }), { y: GROUND_Y + 0.5 });
   add(new THREE.CircleGeometry(2.32, 40), waterMat, { y: GROUND_Y + 0.62, rx: -Math.PI / 2 });
   add(new THREE.CylinderGeometry(0.34, 0.46, 1.5, 16), stoneMat2, { y: GROUND_Y + 1.2 });
@@ -1948,6 +2283,7 @@ const FOUNTAIN = (function fountain() {
     group.add(mesh);
     list.length = 0;
   }
+  group.position.set(PLAZA.x, 0, PLAZA.z);   /* [V1.4] 광장 중심으로 이동 */
   world.add(group);
   return group;
 })();
@@ -1955,26 +2291,31 @@ const FOUNTAIN = (function fountain() {
 /* 벤치 */
 function bench(x, z, ry) {
   const B = batchEnvironment;
-  B.add(new THREE.BoxGeometry(2.5, 0.14, 0.62), WOOD(), { x, y: GROUND_Y + 0.55, z, ry });
-  B.add(new THREE.BoxGeometry(2.5, 0.55, 0.12), WOOD(), { x, y: GROUND_Y + 0.82, z: z - Math.cos(ry) * 0.26, ry, rx: -0.14 });
+  const gy = groundY(x, z);            /* [V1.5] 지형 높이 위에 놓는다 */
+  B.add(new THREE.BoxGeometry(2.5, 0.14, 0.62), WOOD(), { x, y: gy + 0.55, z, ry });
+  B.add(new THREE.BoxGeometry(2.5, 0.55, 0.12), WOOD(), { x, y: gy + 0.82, z: z - Math.cos(ry) * 0.26, ry, rx: -0.14 });
   [-0.95, 0.95].forEach(o => {
-    B.add(new THREE.BoxGeometry(0.12, 0.5, 0.5), DARK(), { x: x + Math.cos(ry) * o, y: GROUND_Y + 0.28, z: z - Math.sin(ry) * o, ry });
+    B.add(new THREE.BoxGeometry(0.12, 0.5, 0.5), DARK(), { x: x + Math.cos(ry) * o, y: gy + 0.28, z: z - Math.sin(ry) * o, ry });
   });
 }
-for (let i = 0; i < 4; i++) {
-  const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-  bench(Math.sin(a) * 7.9, Math.cos(a) * 7.9, a + Math.PI);
-}
+/* 광장 가장자리·큰길 옆 — 길 위에 걸치지 않는 자리(검사: village-layout.test.mjs) */
+[[-5.98, 0.26, 0.35], [5.98, 0.26, -0.35], [-4.4, 10.49, 0.55], [4.4, 10.49, -0.55]].forEach(([x, z, ry]) => bench(x, z, ry));
 
 /* 가로등 */
 const POOL_MAT = new THREE.MeshBasicMaterial({ color: 0xFFD79A, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-[[...Array(8)].map((_, i) => { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; return [Math.sin(a) * 16.9, Math.cos(a) * 16.9]; }),
- [...Array(4)].map((_, i) => { const a = (i / 4) * Math.PI * 2; return [Math.sin(a) * 10.2, Math.cos(a) * 10.2]; })].flat().forEach(([x, z]) => {
+/* [V1.4] 둘레 원형 배치 대신 **길을 따라** 세운다 — 길 가장자리에서 0.95m 밖, 건물과 겹치지 않는 자리 */
+const LAMP_SPOTS = [
+  [2.55, 17.4], [-2.55, 17.4], [-4.32, 10.1], [4.32, 10.1], [-9.12, 13.89], [9.12, 13.89],
+  [-5.31, 3.09], [5.31, 3.09], [-2.2, -16.55], [3.9, -16.75], [-7.15, -9.06], [7.15, -9.06],
+  [-7.16, -13.77], [7.16, -13.77], [-11.44, -5.95], [11.44, -5.95]
+];
+LAMP_SPOTS.forEach(([x, z]) => {
   const B = batchEnvironment;
-  B.add(new THREE.CylinderGeometry(0.09, 0.12, 2.1, 8), DARK(), { x, y: GROUND_Y + 1.05, z });
-  B.add(new THREE.SphereGeometry(0.19, 12, 10), LAMP(), { x, y: GROUND_Y + 2.16, z });
-  B.add(new THREE.CylinderGeometry(0.2, 0.14, 0.1, 10), DARK(), { x, y: GROUND_Y + 2.32, z });
-  B.add(new THREE.CircleGeometry(1.15, 24), POOL_MAT, { x, y: GROUND_Y + 0.036, z, rx: -Math.PI / 2 });
+  const gy = groundY(x, z);            /* [V1.5] 지형 높이 위에 놓는다 */
+  B.add(new THREE.CylinderGeometry(0.09, 0.12, 2.1, 8), DARK(), { x, y: gy + 1.05, z });
+  B.add(new THREE.SphereGeometry(0.19, 12, 10), LAMP(), { x, y: gy + 2.16, z });
+  B.add(new THREE.CylinderGeometry(0.2, 0.14, 0.1, 10), DARK(), { x, y: gy + 2.32, z });
+  B.add(new THREE.CircleGeometry(1.15, 24), POOL_MAT, { x, y: gy + 0.036, z, rx: -Math.PI / 2 });
 });
 
 
@@ -2001,16 +2342,16 @@ function makeSignTexture(title, sub, color, w = 512, h = 160) {
 (function villageSign() {
   const tex = makeSignTexture('PICKLE AI VILLAGE', '4 ZONES · 10 BUILDINGS', '#5E7C60', 900, 260);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.9), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  board.position.set(-6.2, GROUND_Y + 2.1, 17.0);
-  board.rotation.y = -0.2;
+  board.position.set(-5.6, GROUND_Y + 2.1, 19.0);
+  board.rotation.y = -0.22;
   world.add(board);
   const back = new THREE.Mesh(new THREE.BoxGeometry(6.9, 2.1, 0.16), IVORY());
-  back.position.set(-6.2, GROUND_Y + 2.1, 16.86);
-  back.rotation.y = -0.2;
+  back.position.set(-5.6, GROUND_Y + 2.1, 18.86);
+  back.rotation.y = -0.22;
   back.castShadow = true;
   world.add(back);
   [-2.8, 2.8].forEach(x => {
-    batchEnvironment.add(new THREE.BoxGeometry(0.24, 2.2, 0.24), WOODD(), { x: -6.2 + x * Math.cos(-0.2), y: GROUND_Y + 1.1, z: 16.86 - x * Math.sin(-0.2) });
+    batchEnvironment.add(new THREE.BoxGeometry(0.24, 2.2, 0.24), WOODD(), { x: -5.6 + x * Math.cos(-0.22), y: GROUND_Y + 1.1, z: 18.86 - x * Math.sin(-0.22) });
   });
 })();
 /* [FINAL-M04] 외곽 숲·정원·과수원·들꽃·개울·숲길·전망 데크·반딧불은 모두 제거했다.
@@ -2025,7 +2366,7 @@ batchEnvironment.build(world);
    · 기존 경량 오브젝트(Cone/Cylinder/Sphere/Box/Icosahedron/Torus)만 재사용한다(새 모델·텍스처·유료 에셋 0).
    · 재질 3개로 병합한다 → draw call 3, 그림자 없음, pointLight 0(밤은 emissive만 올린다).
    · raycast 대상이 아니다(raycast 무력화). 건물 클릭·지형 확대는 pickables/TERRAIN 만 본다.
-   · 동선: 광장을 가로지르는 캐릭터 경로(r≤9.8), 산책로(13.4~15.5), 건물 입구 앞을 비켜 배치했다.
+   · 동선: 광장을 가로지르는 캐릭터 경로(r≤9.8), 비정형 둘레길(가장자리 r 11.6~17.2), 건물 입구 앞을 비켜 배치했다.
    · 낮에는 눈 덮인 초록·파스텔, 밤에는 따뜻한 전구색(emissive)만 밝아진다.
    ============================================================ */
 const XMAS = {
@@ -2055,55 +2396,71 @@ function xmasMerge(list) {
   if (!list.length) return null;
   return mergeGeometries(list, false);
 }
-/* 작은 나무 1그루(높이 h) — 원뿔 2~3단 + 기둥 */
-function xmasTree(matte, bright, warm, x, z, h, big = false) {
-  const y0 = GROUND_Y;
-  const trunkH = h * 0.2;
-  let topY = y0 + trunkH;
-  xmasPush(matte, new THREE.CylinderGeometry(h * 0.055, h * 0.075, trunkH, 7), XMAS_COLOR.trunk, { x, y: y0 + trunkH / 2, z });
-  const tiers = big ? 4 : 2;
-  for (let i = 0; i < tiers; i++) {
-    const t = i / tiers;
-    const r = h * (big ? 0.29 : 0.27) * (1 - t * 0.62);
-    const ch = h * (big ? 0.34 : 0.5) * (1 - t * 0.18);
-    const cy = y0 + trunkH - h * 0.04 + i * h * (big ? 0.155 : 0.26) + ch / 2;
-    xmasPush(matte, new THREE.ConeGeometry(r, ch, big ? 12 : 9), i % 2 ? XMAS_COLOR.pine2 : XMAS_COLOR.pine, { x, y: cy, z });
-    topY = cy + ch / 2;
-    /* 가지 아래 둘레의 전구 줄 — 밤에 따뜻한 빈트로 보인다(emissive, 광원 추가 없음) */
-    const ringN = big ? (i === 0 ? 8 : i === 1 ? 7 : i === 2 ? 6 : 5) : 4;
-    for (let k = 0; k < ringN; k++) {
-      const a = (k / ringN) * Math.PI * 2 + i * 0.7;
-      xmasPush(warm, new THREE.SphereGeometry(h * (big ? 0.0125 : 0.022), 5, 4), 0xFFD79E, {
-        x: x + Math.sin(a) * r * 0.95, y: cy - ch * 0.4, z: z + Math.cos(a) * r * 0.95
+/* 작은 나무 1그루(높이 h) — 기둥 위에 **열린 원뿔 띠**를 겹쳐 수관을 만든다.
+   [2026-12-03 대표님 지적] 닫힌 원뿔을 층층이 쌓으면 밑면 원판이 '잘린 단면'처럼 보이고,
+   전구가 수관 밖에 떠 있었다. 여기서는
+     · 띠 = 뚜껑 없는 원뿔대(CylinderGeometry openEnded) → 절단면 자체가 없다
+     · 띠마다 밑지름이 아래 띠보다 살짝 넓어 가지층이 겹쳐 보이고 틈이 없다
+     · 전구·눈은 그 높이의 실제 수관 반지름 위에만 놓는다(떠 있는 장식 0)
+   baseY 는 광장 상판처럼 지면보다 높은 바닥에 세울 때 쓴다. */
+function xmasCone(h, big) {
+  return { R0: h * (big ? 0.30 : 0.28), bands: big ? 6 : 4, yBase: h * (big ? 0.20 : 0.18) * 0.72 };
+}
+function xmasProfile(h, big, y) {
+  const c = xmasCone(h, big);
+  const top = h * 0.99;
+  const t = Math.max(0, Math.min(1, (y - c.yBase) / (top - c.yBase)));
+  return Math.max(0.02, c.R0 * Math.pow(1 - t, 0.86));
+}
+function xmasTree(matte, bright, warm, x, z, h, big = false, baseY = GROUND_Y) {
+  const c = xmasCone(h, big);
+  const y0 = baseY;
+  const trunkH = h * (big ? 0.20 : 0.18);
+  const trunkR = h * (big ? 0.045 : 0.05);
+  /* 기둥 — 수관이 0.72 배 지점부터 덮으므로 접합부에 틈이 생기지 않는다 */
+  xmasPush(matte, new THREE.CylinderGeometry(trunkR * 0.78, trunkR * 1.12, trunkH * 1.35, 9), XMAS_COLOR.trunk,
+    { x, y: y0 + trunkH * 0.675, z });
+  const topY = y0 + h * 0.99;
+  const span = topY - (y0 + c.yBase);
+  const step = span / c.bands;
+  let prevR = Infinity;
+  for (let i = 0; i < c.bands; i++) {
+    const yb = y0 + c.yBase + step * i;
+    const yt = yb + step * 1.55;                 /* 55% 겹침 — 층 사이 틈 없음 */
+    const rb = i === 0 ? c.R0 : xmasProfile(h, big, yb) * 1.10;   /* 가지 끝이 살짝 내려온다 */
+    const rt = Math.max(c.R0 * 0.03, xmasProfile(h, big, Math.min(yt, topY - 0.001)) * 1.02);
+    xmasPush(matte, new THREE.CylinderGeometry(rt, rb, yt - yb, big ? 14 : 10, 1, true),
+      i % 2 ? XMAS_COLOR.pine2 : XMAS_COLOR.pine, { x, y: (yb + yt) / 2, z });
+    prevR = rb;
+    /* 가지 밑단의 눈 — 띠 아래 테두리에만 얹는다 */
+    const snowN = big ? 8 : 5;
+    for (let k = 0; k < snowN; k++) {
+      const a = (k / snowN) * Math.PI * 2 + i * 0.55;
+      xmasPush(matte, new THREE.SphereGeometry(h * (big ? 0.032 : 0.045), 5, 4), XMAS_COLOR.snow, {
+        x: x + Math.sin(a) * rb * 0.92, y: yb + h * 0.012, z: z + Math.cos(a) * rb * 0.92, sy: 0.5
       });
     }
-    /* 가지 끝의 눈 덩어리 — 겨울 설경 톤 */
-    if (i === 0) {
-      for (let k = 0; k < (big ? 6 : 3); k++) {
-        const a = (k / (big ? 6 : 3)) * Math.PI * 2 + 0.5;
-        xmasPush(matte, new THREE.SphereGeometry(h * 0.045, 5, 4), XMAS_COLOR.snow, {
-          x: x + Math.sin(a) * r * 0.82, y: cy - ch * 0.32, z: z + Math.cos(a) * r * 0.82, sy: 0.6
-        });
-      }
-    }
   }
-  /* 전구(작은 알) — 낮에도 색이 보이고 밤에는 발광 재질이 밝아진다 */
-  const bulbs = big ? 18 : 5;
+  /* 전구 — 수관 표면에만 (떠 있는 전구 금지) */
+  const bulbs = big ? 20 : 7;
   const palette = [XMAS_COLOR.red, XMAS_COLOR.gold, XMAS_COLOR.blue, XMAS_COLOR.pink, XMAS_COLOR.cream];
   for (let i = 0; i < bulbs; i++) {
-    const t = i / bulbs;
-    const a = t * Math.PI * 2 * (big ? 2.6 : 1.3) + (big ? 0.4 : 1.1);
-    const yy = y0 + trunkH + h * 0.12 + t * h * (big ? 0.72 : 0.5);
-    const rr = h * (big ? 0.29 : 0.26) * (1 - (yy - y0) / h * 0.85);
-    xmasPush(bright, new THREE.SphereGeometry(h * (big ? 0.028 : 0.038), 6, 4), palette[i % palette.length], {
-      x: x + Math.sin(a) * Math.max(0.12, rr), y: yy, z: z + Math.cos(a) * Math.max(0.12, rr)
+    const t = (i + 0.5) / bulbs;
+    const yy = y0 + c.yBase + span * (0.08 + t * 0.84);
+    const rr = xmasProfile(h, big, yy - y0) * 1.0;
+    const a = i * 2.399963 + (big ? 0.4 : 1.1);        /* 황금각 — 한 줄로 늘어서지 않는다 */
+    xmasPush(bright, new THREE.SphereGeometry(h * (big ? 0.024 : 0.036), 6, 4), palette[i % palette.length], {
+      x: x + Math.sin(a) * Math.max(0.06, rr), y: yy, z: z + Math.cos(a) * Math.max(0.06, rr)
     });
   }
+  /* 꼭대기 별빛 — 마지막 띠 위 */
+  xmasPush(warm, new THREE.IcosahedronGeometry(h * (big ? 0.045 : 0.05), 0), XMAS_COLOR.gold, { x, y: topY + h * 0.02, z });
   return topY;
 }
+
 /* 눈사람 — 모양별 귀·얼굴만 다르고 몸통·목도리는 공통 */
-function xmasSnowman(matte, bright, x, z, kind, scarf, face = 0, scale = 1.28) {
-  const y0 = GROUND_Y;
+function xmasSnowman(matte, bright, x, z, kind, scarf, face = 0, scale = 1.28, baseY = GROUND_Y) {
+  const y0 = baseY;
   const local = [];
   const P = (geo, color, p = {}) => xmasPush(local, geo, color, p);
   P(new THREE.SphereGeometry(0.58, 10, 8), XMAS_COLOR.snow, { x, y: y0 + 0.55, z, sy: 0.94 });
@@ -2136,9 +2493,9 @@ function xmasSnowman(matte, bright, x, z, kind, scarf, face = 0, scale = 1.28) {
   [-1, 1].forEach(s => P(new THREE.CylinderGeometry(0.022, 0.028, 0.52, 5), XMAS_COLOR.trunk, { x: x + s * 0.55, y: y0 + 1.05, z, rz: s * 1.15 }));
 
   /* 전체를 조금 키워 멀리서도 형태가 읽히게 한다(발밑 기준으로 확대) */
-  const m = new THREE.Matrix4().makeTranslation(x, GROUND_Y, z)
+  const m = new THREE.Matrix4().makeTranslation(x, y0, z)
     .multiply(new THREE.Matrix4().makeScale(scale, scale, scale))
-    .multiply(new THREE.Matrix4().makeTranslation(-x, -GROUND_Y, -z));
+    .multiply(new THREE.Matrix4().makeTranslation(-x, -y0, -z));
   local.forEach(g => { g.applyMatrix4(m); });
   for (const g of local) matte.push(g);
 }
@@ -2162,65 +2519,73 @@ function xmasEntrance(matte, bright, b) {
 function buildChristmas() {
   if (XMAS.group) return XMAS.group;
   const matteList = [], brightList = [], warmList = [];
-  /* 1. 중앙 광장 대형 트리 — [VILLAGE-V1.2-P 5] 분수대 자리(광장 정중앙 0,0) 유지.
-     [2026-12-03 대표님 실물 피드백] 2배로 키운 상태가 너무 커서 **높이·폭을 현재의 50%** 로 되돌린다
-     (xmasTree 는 반지름을 높이에 비례시켜 만들므로 H 만 1/2 이면 폭도 1/2 이고 중심은 그대로 0,0).
+  /* 1. 광장 대형 트리 — [V1.4] 본사 앞 **중앙 전면 광장** 한가운데.
+     [2026-12-03 대표님 지시] 기존(9.2m)의 **50%** 인 4.6m. 광장 상판 위(PLAZA_TOP)에 세우고
+     기둥·수관 접합부 절단/공극은 xmasTree 가 열린 원뿔 띠로 처리한다.
      분수대는 12월 동안만 숨긴다(xmasApply). */
-  const TREE_X = 0, TREE_Z = 0;
-  const TREE_BASE_H = 9.2;
+  const TREE_X = PLAZA.x, TREE_Z = PLAZA.z;
+  const TREE_BASE_H = 4.6;
   const TREE_SCALE = 1;
   const TREE_H = TREE_BASE_H * TREE_SCALE;
-  const treeTop = xmasTree(matteList, brightList, warmList, TREE_X, TREE_Z, TREE_H, true);
-  xmasPush(warmList, new THREE.IcosahedronGeometry(0.37 * TREE_SCALE, 0), XMAS_COLOR.gold, { x: TREE_X, y: treeTop + 0.24 * TREE_SCALE, z: TREE_Z });
-  /* 트리 하단 선물 상자 — 나무가 원래 크기로 돌아왔으므로 넓히고 키웠던 값(×1.6·×1.35)도 되돌린다. */
+  const treeTop = xmasTree(matteList, brightList, warmList, TREE_X, TREE_Z, TREE_H, true, PLAZA_TOP);
+  /* 트리 하단 선물 상자 — 광장 상판 위에 놓는다(바닥에 파묻히지 않게) */
   const gifts = [
-    [1.15, 1.05, 0.62, XMAS_COLOR.red, 0.4],
-    [-1.0, 0.95, 0.52, XMAS_COLOR.gold, -0.6],
-    [0.15, 1.65, 0.7, XMAS_COLOR.cream, 0.2],
-    [1.9, 0.5, 0.44, XMAS_COLOR.mint, 1.1],
-    [-1.75, 0.35, 0.5, XMAS_COLOR.pink, -0.3],
-    [-0.35, 2.05, 0.38, XMAS_COLOR.blue, 0.8],
-    [2.55, 1.75, 0.34, XMAS_COLOR.berry, -1.2],
-    [-2.45, 1.55, 0.3, XMAS_COLOR.gold, 0.9]
+    [1.30, 1.05, 0.62, XMAS_COLOR.red, 0.4],
+    [-1.15, 0.95, 0.52, XMAS_COLOR.gold, -0.6],
+    [0.15, 1.85, 0.70, XMAS_COLOR.cream, 0.2],
+    [1.95, 0.55, 0.44, XMAS_COLOR.mint, 1.1],
+    [-1.85, 0.35, 0.50, XMAS_COLOR.pink, -0.3],
+    [-0.45, 2.25, 0.38, XMAS_COLOR.blue, 0.8],
+    [2.55, 1.85, 0.34, XMAS_COLOR.berry, -1.2],
+    [-2.45, 1.60, 0.30, XMAS_COLOR.gold, 0.9]
   ];
   gifts.forEach(([dx, dz, s, color, ry]) => {
     const x = TREE_X + dx, z = TREE_Z + dz;
-    xmasPush(matteList, new THREE.BoxGeometry(s, s * 0.8, s), color, { x, y: GROUND_Y + s * 0.4, z, ry });
-    xmasPush(matteList, new THREE.BoxGeometry(s * 0.16, s * 0.82, s * 1.02), XMAS_COLOR.cream, { x, y: GROUND_Y + s * 0.4, z, ry });
-    xmasPush(matteList, new THREE.BoxGeometry(s * 1.02, s * 0.82, s * 0.16), XMAS_COLOR.cream, { x, y: GROUND_Y + s * 0.4, z, ry });
+    const gy = PLAZA_TOP + s * 0.4;
+    xmasPush(matteList, new THREE.BoxGeometry(s, s * 0.8, s), color, { x, y: gy, z, ry });
+    xmasPush(matteList, new THREE.BoxGeometry(s * 0.16, s * 0.82, s * 1.02), XMAS_COLOR.cream, { x, y: gy, z, ry });
+    xmasPush(matteList, new THREE.BoxGeometry(s * 1.02, s * 0.82, s * 0.16), XMAS_COLOR.cream, { x, y: gy, z, ry });
   });
-  /* 2. 건물 주변 작은 트리 4개 — 건물·산책로·출입 동선을 비킨 자리 */
-  [[4.2, 19.6, 2.9], [18.3, 8.1, 2.7], [-17.9, -1.9, 2.8], [14.7, -16.3, 2.6]].forEach(([x, z, h]) => {
-    xmasTree(matteList, brightList, warmList, x, z, h);
+  /* 2. 건물 주변 작은 트리 4개 — 입구 좌우와 좌우 큰길가(길·건물을 비킨 자리) */
+  [[-4.2, 17.4, 2.9], [4.2, 17.4, 2.7], [-13.3, -8.86, 2.8], [13.3, -8.86, 2.6],
+   [-9.6, 16.6, 2.5], [9.6, 16.6, 2.6], [-15.2, 15.0, 2.4], [15.2, 15.0, 2.35],
+   [-22.0, 6.5, 2.6], [22.0, 6.5, 2.5]].forEach(([x, z, h]) => {
+    xmasTree(matteList, brightList, warmList, x, z, h, false, groundY(x, z));
   });
-  /* 3. 눈사람 4종 — 광장과 산책로 사이 띠(r 11.6). 캐릭터 동선(r≤9.8) 밖 */
-  const snowmen = [[44, 'plain', XMAS_COLOR.red], [136, 'rabbit', XMAS_COLOR.pink], [226, 'shiba', XMAS_COLOR.mint], [307, 'bear', XMAS_COLOR.gold]];
-  snowmen.forEach(([deg, kind, scarf], i) => {
-    const a = deg * Math.PI / 180;
-    xmasSnowman(matteList, brightList, Math.sin(a) * 11.6, Math.cos(a) * 11.6, kind, scarf, i % 2 ? 1 : -1);
+  /* 3. 눈사람 4종 — 길에서 1.5m 물러선 잔디 자리(앞 좌우 · 뒤 좌우) */
+  const snowmen = [
+    [-9.24, 14.43, 'plain', XMAS_COLOR.red],
+    [9.24, 14.43, 'rabbit', XMAS_COLOR.pink],
+    [-6.6, -16.9, 'shiba', XMAS_COLOR.mint],
+    [7.6, -16.75, 'bear', XMAS_COLOR.gold]
+  ];
+  snowmen.forEach(([x, z, kind, scarf], i) => {
+    xmasSnowman(matteList, brightList, x, z, kind, scarf, i % 2 ? 1 : -1, 1.28, groundY(x, z));
   });
   /* 4. 건물 입구 리스·전구 */
   BUILDINGS.forEach(b => xmasEntrance(matteList, brightList, b));
-  /* 5. 산책로 주변 은은한 조명 — 길을 비키는 방위만 고른다 */
-  const doorBearings = BUILDINGS.map(b => { const d = doorWorld(b); return Math.atan2(d.x, d.z); });
-  function nearPath(x, z) {
-    for (const a of doorBearings) {
-      const ux = Math.sin(a), uz = Math.cos(a);
-      const t = Math.max(0, Math.min(1, (x * ux + z * uz - 8.9) / 26));
-      const r = 8.9 + t * 26;
-      const px = ux * r, pz = uz * r;
-      if (Math.hypot(x - px, z - pz) < 2.3) return true;
+  /* 5. 산책로 가장자리 은은한 조명 — 길 가장자리에서 0.95m 밖, 건물·길 위 회피 */
+  function rectDistance(x, z, b) {
+    const dx = x - b.x, dz = z - b.z;
+    const lx = dx * Math.cos(b.ry) - dz * Math.sin(b.ry);
+    const lz = dx * Math.sin(b.ry) + dz * Math.cos(b.ry);
+    const qx = Math.max(0, Math.abs(lx) - b.w / 2), qz = Math.max(0, Math.abs(lz) - b.d / 2);
+    return Math.hypot(qx, qz);
+  }
+  PATHS.forEach((p) => {
+    const ss = p.samples;
+    for (let i = 4; i < ss.length - 4; i += 10) {
+      const s0 = ss[i];
+      const side = (i / 10) % 2 ? 1 : -1;
+      const x = s0.x + s0.nx * side * (s0.hw + 0.95);
+      const z = s0.z + s0.nz * side * (s0.hw + 0.95);
+      if (pathClearance(x, z) < 0.6) continue;
+      if (BUILDINGS.some(b => rectDistance(x, z, b) < 1.2)) continue;
+      const gy = groundY(x, z);
+      xmasPush(matteList, new THREE.CylinderGeometry(0.045, 0.06, 0.6, 5), XMAS_COLOR.trunk, { x, y: gy + 0.3, z });
+      xmasPush(warmList, new THREE.SphereGeometry(0.11, 6, 5), 0xFFE3B4, { x, y: gy + 0.66, z });
     }
-    return false;
-  }
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2 + Math.PI / 24;
-    const x = Math.sin(a) * 16.1, z = Math.cos(a) * 16.1;
-    const d = Math.hypot(x, z);
-    if (nearPath(x, z) || Math.abs(d - 16.9) < 1.4) continue;
-    xmasPush(matteList, new THREE.CylinderGeometry(0.045, 0.06, 0.6, 5), XMAS_COLOR.trunk, { x, y: GROUND_Y + 0.3, z });
-    xmasPush(warmList, new THREE.SphereGeometry(0.11, 6, 5), 0xFFE3B4, { x, y: GROUND_Y + 0.66, z });
-  }
+  });
   const group = new THREE.Group();
   group.name = 'christmas-decor';
   const mkMesh = (list, material, name) => {
@@ -2588,7 +2953,7 @@ function buildDynamicWalls(ctx, opt = {}) {
 
 function makeCtx(def) {
   const g = new THREE.Group();
-  g.position.set(def.x, GROUND_Y, def.z);
+  g.position.set(def.x, GROUND_Y + (def.y || 0), def.z);
   g.rotation.y = def.ry;
   g.userData.building = def.id;
   g.userData.def = def;
@@ -2616,7 +2981,7 @@ function makeCtx(def) {
     rbox: (w, h, d, mat, p = {}, r = 0.028) => B.add(rboxGeo(w, h, d, r), mat, p),
     cs: (x, z, w, d, dy = 0, op = 1) => {
       const c = Math.cos(def.ry), s = Math.sin(def.ry);
-      csAddWorld(def.x + x * c + z * s, def.z - x * s + z * c, w, d, def.ry, GROUND_Y + B0 + (dy || 0) + 0.004);
+      csAddWorld(def.x + x * c + z * s, def.z - x * s + z * c, w, d, def.ry, GROUND_Y + (def.y || 0) + B0 + (dy || 0) + 0.004);
     }
   };
   return ctx;
@@ -2997,7 +3362,8 @@ function doorFrame(ctx, w = 2.0, h = 2.1) {
 const SIGN_QUEUE = [];
 function toWorld(def, lx, ly, lz) {
   const c = Math.cos(def.ry), s = Math.sin(def.ry);
-  return { x: def.x + lx * c + lz * s, y: GROUND_Y + ly, z: def.z - lx * s + lz * c };
+  /* [V1.5] 건물이 선 단(0/1.7/3.6m)의 높이를 더한다 */
+  return { x: def.x + lx * c + lz * s, y: GROUND_Y + (def.y || 0) + ly, z: def.z - lx * s + lz * c };
 }
 function buildingSign(ctx) {
   const b = ctx.b;
@@ -4360,7 +4726,7 @@ BUILDINGS.forEach(def => {
   );
   /* 히트박스는 건물 높이 + 여유 1 m. 예전 +3.4 m 는 지붕 위로 솟아, 확대 상태에서
      카메라가 지붕 높이에 있을 때 이웃 건물 클릭 광선을 가로막아 다른 건물이 선택되지 않았다(통합 QA). */
-  pick.position.set(def.x, GROUND_Y + (def.H + 1.0) / 2, def.z);
+  pick.position.set(def.x, GROUND_Y + (def.y || 0) + (def.H + 1.0) / 2, def.z);
   pick.rotation.y = def.ry;
   pick.userData.building = def.id;
   world.add(pick);
@@ -4409,7 +4775,7 @@ flushTags(world);
       const lx = side * 1.55, lz = b.d / 2 + 1.02;
       const c = Math.cos(b.ry), sn = Math.sin(b.ry);
       m4.makeRotationY(b.ry);
-      m4.setPosition(b.x + lx * c + lz * sn, GROUND_Y + 0.02, b.z - lx * sn + lz * c);
+      m4.setPosition(b.x + lx * c + lz * sn, GROUND_Y + (b.y || 0) + 0.02, b.z - lx * sn + lz * c);
       postInst.setMatrixAt(i, m4);
       headInst.setMatrixAt(i, m4);
       i++;
@@ -4493,7 +4859,7 @@ function focusPoint(b, close = 1) {
   const aspect = Math.max(0.2, camera.aspect);
   const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
   const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-  const tgt = new THREE.Vector3(b.x, GROUND_Y + b.H * 0.5, b.z);
+  const tgt = new THREE.Vector3(b.x, GROUND_Y + (b.y || 0) + b.H * 0.5, b.z);
   const dir = new THREE.Vector3(b.front.x * 0.9, 0.5, b.front.z * 0.9).normalize();
   const radius = Math.hypot(b.w / 2, b.d / 2, b.H / 2 + 1.2);
   const mobile = aspect < 0.9;
@@ -4512,16 +4878,90 @@ function focusBuilding(id, dur = 1.0, opts = {}) {
   camMode = 'BUILDING';
   flyTo(pose.pos, pose.tgt, dur);
 }
+/* ============================================================
+   기본 카메라 — **정면 사선에서 내려다보는 디오라마 구도** (V1.4)
+   ------------------------------------------------------------
+   · 방향은 항상 +z 쪽 정면 사선(좌우 회전 0). 건물의 열린 앞면과 출입구가
+     화면을 돌리지 않아도 보인다.
+   · 거리는 건물 10동의 실제 지붕 높이까지 화면에 들어오는 **최소 거리**를
+     계산해 정한다(건물이 작아 보이던 이전 조감 114m → 40m대).
+   · 세로 화면(휴대폰)은 같은 방식으로 폭에 맞춰 조금 더 물러선다.
+   ============================================================ */
+const OVERVIEW = { elevPC: 39, elevMobile: 42, marginX: 0.95, marginPC: 0.84, marginMobile: 0.80, target: [0, 1.4, -3.0] };
+function overviewCorners() {
+  const pts = [];
+  const box = new THREE.Box3();
+  BUILDINGS.forEach(b => {
+    /* 실제로 지어진 건물(지붕·돔 포함)의 경계 상자를 쓴다 — 추정 높이로 자르지 않는다 */
+    const g = S0_GROUPS[b.id];
+    let top = GROUND_Y + (b.y || 0) + b.H + 2.6;
+    if (g) {
+      box.setFromObject(g);
+      if (isFinite(box.max.y)) top = Math.max(top, box.max.y);
+    }
+    const c = Math.cos(b.ry), s = Math.sin(b.ry);
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
+      const lx = sx * b.w / 2, lz = sz * b.d / 2;
+      const x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c;
+      pts.push(new THREE.Vector3(x, GROUND_Y + (b.y || 0), z));
+      pts.push(new THREE.Vector3(x, top, z));
+    }));
+  });
+  /* 광장 앞 입구·표지판까지 포함 */
+  pts.push(new THREE.Vector3(0, GROUND_Y, 20.6), new THREE.Vector3(0, GROUND_Y + 2.4, 20.6));
+  pts.push(new THREE.Vector3(-5.6, GROUND_Y + 3.2, 19.0));
+  return pts;
+}
+function overviewAxes(dir) {
+  const fwd = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  return { fwd, right, up };
+}
+/* 화면 좌표(NDC) 경계 — 건물 전체를 담는 데 필요한 거리를 구한다 */
+function overviewBounds(tgt, dir, dist, aspect) {
+  const { fwd, right, up } = overviewAxes(dir);
+  const f = 1 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const cam = tgt.clone().addScaledVector(dir, dist);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of overviewCorners()) {
+    const v = p.clone().sub(cam);
+    const vz = v.dot(fwd);
+    if (vz <= 0.5) return null;
+    const x = v.dot(right) * f / aspect / vz, y = v.dot(up) * f / vz;
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  return { minX, maxX, minY, maxY };
+}
+function fitOverviewDistance(tgt, dir, aspect, margin) {
+  let lo = 6, hi = 320;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    const b = overviewBounds(tgt, dir, mid, aspect);
+    if (b && Math.abs(b.minX) <= OVERVIEW.marginX && Math.abs(b.maxX) <= OVERVIEW.marginX && Math.abs(b.minY) <= margin && Math.abs(b.maxY) <= margin) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
 function overviewPose() {
   const aspect = Math.max(0.2, camera.aspect);
-  const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
-  const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-  const portrait = aspect < 0.9;                 // 세로 화면 — 수평선을 함께 보여 준다
-  const radius = portrait ? 37 : 39;
-  const margin = portrait ? 1.02 : 1.05;
-  const dist = radius * margin / Math.sin(Math.min(vHalf, hHalf));
-  const dir = portrait ? new THREE.Vector3(0, 0.6, 1.0).normalize() : new THREE.Vector3(0, 0.92, 0.98).normalize();
-  const tgt = new THREE.Vector3(0, portrait ? 2.2 : 1.4, 0);
+  const portrait = aspect < 0.9;
+  const elev = THREE.MathUtils.degToRad(portrait ? OVERVIEW.elevMobile : OVERVIEW.elevPC);
+  const dir = new THREE.Vector3(0, Math.sin(elev), Math.cos(elev));
+  const margin = portrait ? OVERVIEW.marginMobile : OVERVIEW.marginPC;
+  const tgt = new THREE.Vector3(OVERVIEW.target[0], OVERVIEW.target[1], OVERVIEW.target[2]);
+  /* ① 거리 맞춤 → ② 화면 중심으로 이동 → ③ 다시 거리 맞춤 */
+  const { right, up } = overviewAxes(dir);
+  let dist = fitOverviewDistance(tgt, dir, aspect, margin);
+  for (let k = 0; k < 3; k++) {
+    const b = overviewBounds(tgt, dir, dist, aspect);
+    if (!b) break;
+    const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
+    const f = 1 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    tgt.addScaledVector(right, cx * dist * aspect / f).addScaledVector(up, cy * dist / f);
+    dist = fitOverviewDistance(tgt, dir, aspect, margin);
+  }
   return { pos: tgt.clone().addScaledVector(dir, dist), tgt };
 }
 function overview(dur = 1.15) {
@@ -4544,7 +4984,7 @@ function selectBuilding(id, opts = {}) {
   // 라벨
   Object.entries(labelEls).forEach(([k, n]) => n.classList.toggle('is-on', k === id));
   // 링
-  const baseR = Math.max(b.w, b.d) * 0.7;
+  const baseR = Math.max(b.w, b.d) * 0.54;   /* [V1.4] 건물 외곽을 크게 벗어나 광장까지 걸치던 선택 링을 건물 크기에 맞춤 */
   selRing.userData.base = baseR;
   selRing.scale.setScalar(baseR);
   selGlow.scale.setScalar(baseR);
@@ -4566,8 +5006,10 @@ function selectBuilding(id, opts = {}) {
     updateS0UI();
   }
   // 카메라 — 선택 건물로 이동·확대하고 회전 중심도 그 건물로 옮긴다
+  /* [V1.5] 선택 링도 건물이 선 단 높이로 옮긴다(언덕 위 건물에서 링이 바닥에 남지 않게) */
+  selRing.position.set(b.x, GROUND_Y + (b.y || 0) + 0.27, b.z);
+  selGlow.position.set(b.x, GROUND_Y + (b.y || 0) + 0.26, b.z);
   if (opts.fly !== false) focusBuilding(id, opts.dur ?? 0.95, opts);
-  else selRing.position.set(b.x, GROUND_Y + 0.27, b.z);
   // 건물을 고르면 우측 정보 패널을 함께 연다(데스크톱·모바일 공통)
   // [P08-02] 목록·미니맵에서 고를 때는 PC에서 탐색 패널을 닫지 않는다(연속 탐색).
   if (opts.fly !== false || opts.openPanel) openSheet('right', opts);
@@ -4585,7 +5027,7 @@ function updateLabels() {
   const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
   BUILDINGS.forEach(b => {
     const node = labelEls[b.id];
-    _v.set(b.x, GROUND_Y + b.H + 3.5, b.z);
+    _v.set(b.x, GROUND_Y + (b.y || 0) + b.H + 3.5, b.z);
     const d = camera.position.distanceTo(_v);
     const inFront = _v.clone().applyMatrix4(camera.matrixWorldInverse).z < -1.5;
     _v.project(camera);
@@ -4730,7 +5172,7 @@ function zoomToGround(point, factor) {
   const nowT = performance.now();
   if (nowT - lastGroundZoomAt < 450) return false;
   lastGroundZoomAt = nowT;
-  const tgt = new THREE.Vector3(point.x, GROUND_Y + 0.4, point.z);   // target.y >= 0
+  const tgt = new THREE.Vector3(point.x, GROUND_Y + terrainHeight(point.x, point.z) + 0.4, point.z);   // target.y >= 0
   const dir = camera.position.clone().sub(controls.target);
   if (dir.lengthSq() < 1e-4) dir.set(0.35, 0.8, 0.45);
   dir.normalize();
@@ -5155,21 +5597,19 @@ function renderMinimap() {
     (parent || svg).appendChild(n);
     return n;
   };
-  add('circle', { cx: 0, cy: 0, r: 35, fill: '#F4F8ED', stroke: '#DEE7D3', 'stroke-width': 0.5 });
-  add('circle', { cx: 0, cy: 0, r: 31, fill: 'none', stroke: '#ECEFE2', 'stroke-width': 0.4, 'stroke-dasharray': '1 2' });
+  add('circle', { cx: 0, cy: -4, r: 35, fill: '#F4F8ED', stroke: '#DEE7D3', 'stroke-width': 0.5 });
   ZONES.forEach(z => {
     const list = BUILDINGS.filter(b => b.zone === z.id);
     const cx = list.reduce((s, b) => s + b.x, 0) / list.length;
     const cz = list.reduce((s, b) => s + b.z, 0) / list.length;
     add('circle', { cx: cx.toFixed(1), cy: cz.toFixed(1), r: 11, fill: z.color, opacity: 0.07 });
   });
-  add('circle', { cx: 0, cy: 0, r: 15.4, fill: 'none', stroke: '#EFE2CB', 'stroke-width': 2.2 });
-  add('circle', { cx: 0, cy: 0, r: 9.2, fill: '#FBF4E4', stroke: '#EEE0C8', 'stroke-width': 0.6 });
-  BUILDINGS.forEach(b => {
-    const fx = b.x + b.front.x * (Math.max(b.w, b.d) / 2 + 1.2);
-    const fz = b.z + b.front.z * (Math.max(b.w, b.d) / 2 + 1.2);
-    add('line', { x1: 0, y1: 0, x2: fx.toFixed(1), y2: fz.toFixed(1), stroke: '#EEE1C8', 'stroke-width': 1.9, 'stroke-linecap': 'round' });
+  /* [V1.4] 원형 둘레길 대신 실제 산책로(건물 사이 마을길)를 그대로 그린다 */
+  PATHS.forEach(p => {
+    const d = p.pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+    add('path', { d, fill: 'none', stroke: '#EFE2CB', 'stroke-width': Math.max(1.6, p.w * 0.8), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
   });
+  add('circle', { cx: PLAZA.x, cy: PLAZA.z, r: PLAZA.r, fill: '#FBF4E4', stroke: '#EEE0C8', 'stroke-width': 0.6 });
   BUILDINGS.forEach(b => {
     const hex = accentHex(b);
     const g = add('g', { transform: `translate(${b.x} ${b.z}) rotate(${(-b.ry * 180 / Math.PI).toFixed(1)})` });
@@ -7564,7 +8004,7 @@ for (let i = 0; i < 3; i++) {
 function updateInteriorLights() {
   const b = buildingById[selectedId] || buildingById.hq;
   const fwd = b.front;
-  interior.group.position.set(b.x, GROUND_Y, b.z);
+  interior.group.position.set(b.x, GROUND_Y + (b.y || 0), b.z);
   interior.group.rotation.y = b.ry;
   const list = interior.lights;
   const spots = [
@@ -7772,7 +8212,7 @@ const COLLIDERS = BUILDINGS.map(b => ({
 
 const NAV = {
   nodes: [
-    { id: 'plaza', x: 0, z: 0 },
+    { id: 'plaza', x: PLAZA.x, z: PLAZA.z },
     { id: 'hq.door', x: -10.5 + Math.sin(buildingById.hq.ry) * 7.0, z: -22.5 + Math.cos(buildingById.hq.ry) * 7.0 },
     { id: 'hq.lobby', buildingId: 'hq', local: { x: -2.55, z: 1.2 } },
     { id: 'hq.stair.bottom', buildingId: 'hq', local: { x: -5.0, z: 2.5 } },
@@ -8389,20 +8829,21 @@ function anchorFloorY(anchor) {
 function anchorWorldPos(anchor) {
   const b = buildingById[anchor.buildingId];
   const l = anchor.localPosition;
-  return toWorld(b, l.x, 0, l.z);
+  return toWorld(b, l.x, 0, l.z);   /* toWorld 가 건물 단 높이(def.y)를 더한다 */
 }
 function doorWorld(b) {
   return toWorld(b, 0, 0, b.d / 2 + 1.55);
 }
+/* [V1.4] 광장은 본사 앞(PLAZA)으로 옮겼다. 캐릭터는 광장 가장자리(PLAZA.walk)를 돈다. */
 function plazaEdge(x, z) {
-  const bearing = Math.atan2(x, z);
-  return { x: Math.sin(bearing) * 9.8, z: Math.cos(bearing) * 9.8 };
+  const bearing = Math.atan2(x - PLAZA.x, z - PLAZA.z);
+  return { x: PLAZA.x + Math.sin(bearing) * PLAZA.walk, z: PLAZA.z + Math.cos(bearing) * PLAZA.walk };
 }
-/* [VILLAGE-V1.2-P 5] 광장 정중앙에 큰 트리가 서므로, 광장 가장자리에서 가장자리로 갈 때
-   두 점을 잇는 현(중심을 지난다) 대신 r=9.8 원호를 따라 돈다 — 캐릭터가 트리를 통과하지 않는다. */
-function plazaArc(from, to, radius = 9.8, stepDeg = 12) {
-  const a1 = Math.atan2(from.x, from.z);
-  const a2 = Math.atan2(to.x, to.z);
+/* 광장 한가운데에 큰 트리가 서므로, 광장 가장자리에서 가장자리로 갈 때
+   두 점을 잇는 현(중심을 지난다) 대신 가장자리 원호를 따라 돈다 — 캐릭터가 트리를 통과하지 않는다. */
+function plazaArc(from, to, radius = PLAZA.walk, stepDeg = 12) {
+  const a1 = Math.atan2(from.x - PLAZA.x, from.z - PLAZA.z);
+  const a2 = Math.atan2(to.x - PLAZA.x, to.z - PLAZA.z);
   let d = a2 - a1;
   while (d > Math.PI) d -= Math.PI * 2;
   while (d < -Math.PI) d += Math.PI * 2;
@@ -8410,7 +8851,7 @@ function plazaArc(from, to, radius = 9.8, stepDeg = 12) {
   const out = [];
   for (let i = 0; i <= steps; i++) {
     const a = a1 + d * (i / steps);
-    out.push({ x: Math.sin(a) * radius, z: Math.cos(a) * radius });
+    out.push({ x: PLAZA.x + Math.sin(a) * radius, z: PLAZA.z + Math.cos(a) * radius });
   }
   return out;
 }
@@ -8421,21 +8862,20 @@ function actorPath(actor, anchor) {
   const cur = actor.pos;
   if (actor.insideId) {
     const out = doorWorld(buildingById[actor.insideId]);
-    pts.push({ x: out.x, z: out.z, y: ACTOR_OUTSIDE_Y });
+    pts.push({ x: out.x, z: out.z, y: ACTOR_OUTSIDE_Y + terrainHeight(out.x, out.z) });
   }
   if (actor.insideId !== anchor.buildingId) {
     const door = doorWorld(b);
-    const p1 = plazaEdge(pts.length ? pts[0].x : cur.x, pts.length ? pts[0].z : cur.z);
-    const p2 = plazaEdge(door.x, door.z);
-    plazaArc(p1, p2).forEach(q => pts.push({ x: q.x, z: q.z, y: ACTOR_OUTSIDE_Y }));
-    pts.push({ x: door.x, z: door.z, y: ACTOR_OUTSIDE_Y });
+    /* [V1.4] 광장 원호 대신 **산책로를 따라** 걷는다 — 건물을 뚫고 지나가지 않는다 */
+    const start = pts.length ? pts[0] : { x: cur.x, z: cur.z };
+    walkRoute(start, door).forEach(q => pts.push({ x: q.x, z: q.z, y: ACTOR_OUTSIDE_Y + terrainHeight(q.x, q.z) }));
   }
   const target = anchorWorldPos(anchor);
   const fy = anchorFloorY(anchor);
   const approach = anchor.approachPosition ? toWorld(b, anchor.approachPosition.x, 0, anchor.approachPosition.z) : target;
-  pts.push({ x: approach.x, z: approach.z, y: ACTOR_INSIDE_Y + fy });
+  pts.push({ x: approach.x, z: approach.z, y: ACTOR_INSIDE_Y + (b.y || 0) + fy });
   if (Math.abs(approach.x - target.x) > 0.01 || Math.abs(approach.z - target.z) > 0.01) {
-    pts.push({ x: target.x, z: target.z, y: ACTOR_INSIDE_Y + fy });
+    pts.push({ x: target.x, z: target.z, y: ACTOR_INSIDE_Y + (b.y || 0) + fy });
   }
   return pts;
 }
@@ -8469,7 +8909,7 @@ function spawnActors() {
     const first = ACTOR_ROUTINE[staff.id] && anchorById(ACTOR_ROUTINE[staff.id][0].a);
     const home = buildingById[staff.home] || buildingById.hq;
     const start = first ? anchorWorldPos(first) : doorWorld(home);
-    const startY = ACTOR_INSIDE_Y + (first ? anchorFloorY(first) : 0);
+    const startY = ACTOR_INSIDE_Y + (first ? (buildingById[first.buildingId].y || 0) + anchorFloorY(first) : 0);
     group.position.set(start.x, startY, start.z);
     world.add(group);
     let labelEl = null;
@@ -8557,7 +8997,7 @@ function actorTickActors(dt, now) {
           a.insideId = anchor.buildingId;
           const b = buildingById[anchor.buildingId];
           a.targetDir = b.ry + ((anchor.localRotation && anchor.localRotation.y) || 0);
-          a.pos.y = ACTOR_INSIDE_Y + anchorFloorY(anchor);
+          a.pos.y = ACTOR_INSIDE_Y + (b.y || 0) + anchorFloorY(anchor);
         }
       }
     }
@@ -8671,8 +9111,8 @@ initS0();
 })();
 
 selectBuilding('hq', { fly: false, tab: 'brief', keepTab: true });
-selRing.position.set(buildingById.hq.x, GROUND_Y + 0.27, buildingById.hq.z);
-selGlow.position.set(buildingById.hq.x, GROUND_Y + 0.26, buildingById.hq.z);
+selRing.position.set(buildingById.hq.x, GROUND_Y + (buildingById.hq.y || 0) + 0.27, buildingById.hq.z);
+selGlow.position.set(buildingById.hq.x, GROUND_Y + (buildingById.hq.y || 0) + 0.26, buildingById.hq.z);
 
 /* 로딩 해제 — 최초 접속 화면은 마을 전체 전경(리조트 조감)이다.
    선택 상태(본사 · 브리핑)는 유지하고 카메라만 조감에 머문다. */
