@@ -6150,7 +6150,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       .catch(() => null);
   }
 
-  /* 메시지 창 하나를 읽습니다 — query 는 '?orderBy=...&limitToLast=...' 처벌. */
+  /* 메시지 창 하나를 읽습니다 — query 는 '?orderBy=...&limitToLast=...' 형태. */
   function readMessages(query) {
     return apiUrl(MSG_PATH + query)
       .then((url) => fetch(url, { cache: "no-store" }))
@@ -6175,7 +6175,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       .slice(-MAX_RENDER);
   }
 
-  /* 과거 대화 한 페이지를 더 읽습니다(더 보기) — 화면에 이미 있는 가장 오랜 ts 앞에서 endAt 으로 끊어 옴니다. */
+  /* 과거 대화 한 페이지를 더 읽습니다(더 보기) — 화면에 이미 있는 가장 오랜 ts 앞에서 endAt 으로 끊어 옵니다. */
   function loadOlder() {
     if (state.olderBusy || !state.hasOlder) return Promise.resolve(false);
     const oldest = state.messages.length ? state.messages[0].ts : 0;
