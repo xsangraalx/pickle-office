@@ -122,6 +122,23 @@ test('LD-05 실데이터 모양이 화면 뷰로 매핑된다', async () => {
   assert.equal(source.status(), 'live');
 });
 
+test('LD-05b 신선도는 실제 관측(업로드) 시각 기준 — 원본 최신 시각(generated_at)을 쓰지 않는다', async () => {
+  /* 실제 /officeData 모양: pushedAt(업로드 시각) + office.generated_at(원본 최신 시각).
+     generated_at 이 업로드 시각보다 앞서도 신선도는 pushedAt 으로만 계산해야 합니다(꼬미 13:2x 지적). */
+  const payload = {
+    ...rawLive,
+    pushedAt: '2026-12-02T08:30:00+09:00',
+    office: { ...rawLive.office, generated_at: '2026-12-02T08:56:00+09:00', observed_at: '2026-12-02T08:29:00+09:00' }
+  };
+  delete payload.generated_at;
+  const adapter = createRtdbOfficeAdapter({ win: fakeWin(payload), token: async () => 'id-token-abc' });
+  const source = createOfficeDataSource({ mode: DATA_MODE.LIVE, adapter, now: () => NOW });
+  const view = await source.refreshAsync();
+  assert.equal(view.freshness.at, '2026-12-02T08:30:00+09:00', 'pushedAt 을 관측 시각으로 쓴다');
+  assert.equal(view.freshness.hours, 0.5);
+  assert.equal(view.freshness.stale, false);
+});
+
 test('LD-06 응답 실패(401)에서는 값을 만들지 않는다', async () => {
   const win = fakeWin({ error: 'Permission denied' }, { status: 401 });
   const adapter = createRtdbOfficeAdapter({ win, token: async () => 'id-token-abc' });

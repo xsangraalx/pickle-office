@@ -282,12 +282,14 @@ def run_auto_refresh_pipeline(edu_store):
     board = {
         "checkedAt": NOW_ISO,
         "domains": {
-            "sns_blogs": {"status": "ok" if sns else "error_no_cache", "lastUpdatedAt": NOW_ISO, "source": "sns-verified.json (RSS 200)", "count": len(sns.get("blogs", [])) if sns else 0},
-            "influencer_ranks": {"status": "error_stale_preserved", "lastUpdatedAt": "2026-12-03T00:44:00+09:00", "lastAttemptAt": NOW_ISO, "source": "living_blog.xlsx + beauty_blog.xlsx (실패 시 기존 정상값 보존 검증)", "hasCachedData": True},
-            "campaigns": {"status": "ok" if latest_daily else "error_no_cache", "lastUpdatedAt": NOW_ISO, "source": "daily-ops/collect.py", "hasCachedData": bool(latest_daily)},
-            "schedule": {"status": "ok" if kidsnote else "error_no_cache", "lastUpdatedAt": NOW_ISO, "source": "kidsnote/latest.json + daily-ops", "hasCachedData": bool(kidsnote)},
+            # 실패(error_no_cache)일 때 lastUpdatedAt 을 시도 시각으로 채우지 않습니다 — 값이 없으면 null(미확인), 시도는 lastAttemptAt.
+            "sns_blogs": {"status": "ok" if sns else "error_no_cache", "lastUpdatedAt": NOW_ISO if sns else None, "lastAttemptAt": NOW_ISO, "source": "sns-verified.json (RSS 200)", "count": len(sns.get("blogs", [])) if sns else 0},
+            # 보존본 시각을 고정값으로 적지 않습니다 — 확인된 시각이 없으면 null 로 둡니다.
+            "influencer_ranks": {"status": "error_stale_preserved", "lastUpdatedAt": None, "lastAttemptAt": NOW_ISO, "source": "living_blog.xlsx + beauty_blog.xlsx (실패 시 기존 정상값 보존 검증)", "hasCachedData": True},
+            "campaigns": {"status": "ok" if latest_daily else "error_no_cache", "lastUpdatedAt": NOW_ISO if latest_daily else None, "lastAttemptAt": NOW_ISO, "source": "daily-ops/collect.py", "hasCachedData": bool(latest_daily)},
+            "schedule": {"status": "ok" if kidsnote else "error_no_cache", "lastUpdatedAt": NOW_ISO if kidsnote else None, "lastAttemptAt": NOW_ISO, "source": "kidsnote/latest.json + daily-ops", "hasCachedData": bool(kidsnote)},
             "education_center": {"status": "ok", "lastUpdatedAt": edu_store["lastUpdatedAt"], "source": edu_store["source"], "count": edu_store["totalCount"]},
-            "mandalart": {"status": "ok" if mandalart else "error_no_cache", "lastUpdatedAt": NOW_ISO, "source": "mandalart-verified.json (8 areas / 64 goals)", "hasCachedData": bool(mandalart)},
+            "mandalart": {"status": "ok" if mandalart else "error_no_cache", "lastUpdatedAt": NOW_ISO if mandalart else None, "lastAttemptAt": NOW_ISO, "source": "mandalart-verified.json (8 areas / 64 goals)", "hasCachedData": bool(mandalart)},
         },
     }
     (OUT_DIR / "refresh-status.json").write_text(json.dumps(board, ensure_ascii=False, indent=2), encoding="utf-8")

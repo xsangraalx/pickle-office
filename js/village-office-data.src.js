@@ -120,7 +120,15 @@ export function syntheticOfficeData(todayISO = kstToday()) {
 }
 
 function freshnessOf(raw, now) {
-  const at = (raw && (raw.generated_at || raw.generatedAt)) || null;
+  const office = (raw && raw.office) || {};
+  /* 신선도는 '실제 관측 시각'(업로드·빌드 시각) 기준입니다.
+     office.generated_at 은 원본 파일 중 최신 갱신 시각이라 업로드 시각보다 앞설 수 있어
+     신선도 근거로 쓰지 않습니다(꼬미 2026-12-03 확인). 없으면 null(확인 불가)로 둡니다. */
+  const at = (raw && (raw.pushedAt || raw.observedAt))
+    || (raw && (raw.generated_at || raw.generatedAt))
+    || office.observed_at
+    || office.generated_at
+    || null;
   const hours = hoursSince(at, now);
   return {
     at,

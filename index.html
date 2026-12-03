@@ -4492,7 +4492,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (live) live.innerHTML = (p.live || []).map((t) => "<li>" + esc(t) + "</li>").join("");
     if (sample) sample.textContent = p.sample || "";
     const src = (office.office && office.office.source) || {};
-    $("#updated-at").textContent = "데이터 생성 " + (office.generated_at || "").replace("T", " ").slice(0, 16) + " KST";
+    /* '데이터 생성'은 실제 빌드 관측 시각(observed_at)을 씁니다. 없으면 원본 최신 시각(generated_at)임을 밝힙니다. */
+    const observedAt = office.observed_at || null;
+    const shownAt = observedAt || office.generated_at || "";
+    if ($("#updated-at")) $("#updated-at").textContent = (observedAt ? "데이터 생성 " : "원본 최신 ") + shownAt.replace("T", " ").slice(0, 16) + " KST";
     const sync = $("#sync-text");
     if (sync) sync.textContent = src.repo ? src.repo.split("/")[1] + " 연동" : "동기화";
   }
