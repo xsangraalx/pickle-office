@@ -104,6 +104,18 @@ test('basis 만으로는 지금 소진을 만들지 않는다 — confirmed 가 
   assert.equal(availabilityOf({ ...records[0], confirmed: true }), AVAILABILITY.QUOTA_EXHAUSTED);
 });
 
+test('복귀 근거가 있는 직원도 새로 소진이 확인되면 소진으로 바뀐다', () => {
+  /* 곰뎅은 산출물 근거로 복귀 상태 — 새 확인은 그 근거를 덮는다(과거 복귀가 지금 상태를 가리지 않게). */
+  setExhausted('gomdeng', { name: '곰뎅', basis: '테스트 — 다시 소진 확인' });
+  const record = exhaustedHistory().find(item => item.staffId === 'gomdeng');
+  assert.equal(record.recoveredAt, null, '새 소진 확인은 이전 복귀 시각을 지운다');
+  assert.equal(availabilityOf(record), AVAILABILITY.QUOTA_EXHAUSTED);
+  assert.ok(exhaustedRecords().some(item => item.staffId === 'gomdeng'));
+  setExhausted('gomdeng', null);
+  resetExhausted();
+  assert.equal(availabilityOf(exhaustedHistory().find(item => item.staffId === 'gomdeng')), AVAILABILITY.AVAILABLE, '기본 이력은 다시 근거로 복귀');
+});
+
 test('세션 안에서 소진 표시를 해제할 수 있다', () => {
   setExhausted('kkomi', { name: '꼬미', since: '2026-12-03T09:00:00+09:00', basis: '테스트' });
   assert.ok(exhaustedRecords().some(record => record.staffId === 'kkomi'));

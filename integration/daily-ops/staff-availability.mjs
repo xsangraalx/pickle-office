@@ -83,7 +83,15 @@ export function exhaustedHistory() {
     for (const [staffId, record] of Object.entries(extra)) {
       const at = list.findIndex(item => item.staffId === staffId);
       if (record === null) { if (at >= 0) list.splice(at, 1); continue; }
-      if (at >= 0) list[at] = { ...list[at], ...record };
+      if (at >= 0) {
+        /* 새 확인이 기존 복귀 근거를 덮는다 — 명시적으로 다시 소진이면 recoveredAt 을 지운다. */
+        list[at] = {
+          ...list[at],
+          ...record,
+          recoveredAt: record.recoveredAt ?? null,
+          recoveryBasis: record.recoveryBasis ?? null
+        };
+      }
       else list.push({ staffId, name: record.name || staffId, since: record.since || null, basis: record.basis || null, confirmed: record.confirmed === true, autoRecover: record.autoRecover !== false });
     }
   }
