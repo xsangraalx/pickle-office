@@ -1912,7 +1912,7 @@ function buildVillageTerrain() {
     const gx = (terrainHeight(x + 0.6, z) - terrainHeight(x - 0.6, z)) / 1.2;
     const gz = (terrainHeight(x, z + 0.6) - terrainHeight(x, z - 0.6)) / 1.2;
     const grade = Math.min(1, Math.hypot(gx, gz));
-    const c = (0.955 + n * 0.045) * (1 - grade * 0.66) * (1 - Math.min(1, h / HILL.L2) * 0.06);
+    const c = (0.955 + n * 0.045) * (1 - grade * 0.52) * (1 - Math.min(1, h / HILL.L2) * 0.06);
     col[k * 3] = c * (1.0 - grade * 0.20); col[k * 3 + 1] = c * (0.98 - grade * 0.13); col[k * 3 + 2] = c * (0.97 + grade * 0.08);
     k++;
   };
@@ -2185,37 +2185,37 @@ function walkRoute(from, to) {
   /* 옹벽은 눈과 구분되는 돌색 — 눈밭 가운데서도 단차가 읽힌다 */
   const wallMat = M(0xAEA08A, { rough: 0.95 });
   const wallMatD = M(0x94876F, { rough: 0.95 });
-  /* ① 중간 언덕 앞 가장자리 — 안뜰에서 날개로 휘어지는 곡선을 따라 낮은 돌턱 */
-  const wingRun = (side) => {
-    let i = 0;
-    for (let ax = 6.6; ax <= 22.6; ax += 1.6, i++) {
-      const x = ax * side, z = hillEdgeZ(x) + 0.22;
-      if (pathClearance(x, z) < 1.15) { continue; }
-      if (BUILDINGS.some(b => rectGap(x, z, b) < 0.0)) continue;
-      const x2 = (ax + 1.6) * side, z2 = hillEdgeZ(x2) + 0.22;
-      const ry = Math.atan2(x2 - x, z2 - z);
+  /* [V1.6] 옹벽은 **경사면 끝(마루 바로 아래)** 에 세운다 — 단 위를 받치는 석축으로 읽히고,
+     경사면은 그 아래 눈 비탈로 남는다. 위에서 내려오는 길 자리는 비워 계단이 통하게 한다. */
+  const wallRun = (o) => {
+    const { x0, x1, step, crestZf } = o;
+    for (let x = x0; x <= x1; x += step) {
+      const cz = crestZf(x);                       /* 마루(단 위 평지가 시작하는 z) */
+      const z = cz + o.band - 0.28;                /* 경사면 발치 — 벽이 비탈을 받치고 선다 */
+      if (pathClearance(x, z) < 1.25) continue;
+      if (BUILDINGS.some(b => rectGap(x, z, b) < 0.15)) continue;
       const gy = GROUND_Y + terrainHeight(x, z);
-      /* [V1.6] 단이 3.0m로 높아진 만큼 옹벽도 높인다 — 2단 석축으로 읽히게 */
-      batchEnvironment.add(new THREE.BoxGeometry(0.66, 2.15, 1.86), wallMat, { x, y: gy + 0.92, z, ry });
-      batchEnvironment.add(new THREE.BoxGeometry(0.82, 0.16, 1.94), snowLip, { x, y: gy + 1.94, z, ry });
-      if (i % 2 === 0) batchEnvironment.add(new THREE.BoxGeometry(0.7, 1.02, 0.3), wallMatD, { x, y: gy + 0.0, z: z + 0.02, ry });
+      const top = GROUND_Y + o.topY - 0.22;        /* 벽 꼭대기는 단 바로 아래 */
+      const bot = gy - 0.45;                       /* 발치는 눈에 조금 묻힌다 */
+      if (top - bot < 0.6) continue;
+      batchEnvironment.add(new THREE.BoxGeometry(step * 0.94, top - bot, 0.66), wallMat, { x, y: (top + bot) / 2, z });
+      batchEnvironment.add(new THREE.BoxGeometry(step * 0.98, 0.16, 0.82), snowLip, { x, y: top + 0.02, z });
+      /* 1m 마다 조금 진한 돌을 끼워 석축 이음새를 만든다 */
+      if (Math.round((x - x0) / step) % 2 === 0) {
+        batchEnvironment.add(new THREE.BoxGeometry(step * 0.52, (top - bot) * 0.5, 0.12), wallMatD, { x, y: bot + (top - bot) * 0.32, z: z + 0.36 });
+      }
     }
   };
-  wingRun(-1); wingRun(1);
-  /* ② 상단 언덕 앞 가장자리 — 3.0m 단에서 5.8m 단으로 오르는 옹벽 */
-  for (let x = -24; x <= 24; x += 1.7) {
-    const z = HILL.topEdgeZ + 0.2;
-    if (pathClearance(x, z) < 1.15) continue;
-    if (BUILDINGS.some(b => rectGap(x, z, b) < 0.0)) continue;
-    const gy = GROUND_Y + terrainHeight(x, z);
-    batchEnvironment.add(new THREE.BoxGeometry(1.88, 2.35, 0.66), wallMat, { x, y: gy + 0.94, z });
-    batchEnvironment.add(new THREE.BoxGeometry(1.96, 0.16, 0.82), snowLip, { x, y: gy + 2.1, z });
-  }
+  /* ① 중간 언덕(3.0m) 앞 가장자리 — 안뜰에서 날개로 휘어지는 곡선을 따라 */
+  wallRun({ x0: -22.6, x1: -5.0, step: 1.5, crestZf: (x) => hillEdgeZ(x) - HILL.band1, topY: HILL.L1, band: HILL.band1 });
+  wallRun({ x0: 5.0, x1: 22.6, step: 1.5, crestZf: (x) => hillEdgeZ(x) - HILL.band1, topY: HILL.L1, band: HILL.band1 });
+  /* ② 상단 언덕(5.8m) 앞 가장자리 — 3.0m 단에서 5.8m 단으로 오르는 석축 */
+  wallRun({ x0: -24, x1: 24, step: 1.6, crestZf: () => HILL.topEdgeZ - HILL.band2, topY: HILL.L2, band: HILL.band2 });
   /* ③ 단 위 모서리(마루)를 따라 낮은 눈 둑 — 단차선이 빛을 받아 또렷해진다 */
   const driftMat = M(0xFDFEFF, { rough: 0.72 });
   const driftRun = (side) => {
-    for (let ax = 6.6; ax <= 22.6; ax += 1.35) {
-      const x = ax * side, z = hillEdgeZ(x) - HILL.band1 + 0.28;
+    for (let ax = 5.4; ax <= 23.0; ax += 1.35) {
+      const x = ax * side, z = hillEdgeZ(x) - HILL.band1 - 0.42;
       if (pathClearance(x, z) < 1.0) continue;
       if (BUILDINGS.some(b => rectGap(x, z, b) < 0.4)) continue;
       const gy = GROUND_Y + terrainHeight(x, z);
@@ -2225,7 +2225,7 @@ function walkRoute(from, to) {
   };
   driftRun(-1); driftRun(1);
   for (let x = -24; x <= 24; x += 1.35) {
-    const z = HILL.topEdgeZ - HILL.band2 + 0.3;
+    const z = HILL.topEdgeZ - HILL.band2 - 0.45;
     if (pathClearance(x, z) < 1.0) continue;
     if (BUILDINGS.some(b => rectGap(x, z, b) < 0.4)) continue;
     const gy = GROUND_Y + terrainHeight(x, z);
