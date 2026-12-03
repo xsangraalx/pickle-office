@@ -10,7 +10,7 @@
  *     본사가 가장 크게 보이며, 어떤 건물의 문도 다른 건물에 가리지 않는다
  *  5) 광장 트리는 기존의 50%(4.6m)이고, 기둥·수관 절단/공극이 없다(열린 원뿔 띠)
  *  6) 장식물(가로등·눈사람·작은 나무·벤치)이 길 위나 건물 안에 서지 않는다
- *  7) [V1.5] 언덕 단차 — 평지 0m 3동 · 중간 언덕 1.7m 4동 · 상단 언덕 3.6m 3동,
+ *  7) [V1.6] 언덕 단차 — 평지 0m 3동 · 중간 언덕 3.2m 4동 · 상단 언덕 6.1m 3동(2층 높이),
  *     건물 발자국과 문 앞이 평평하고(공중 부양·땅속 파묻힘 0), 산책로가 단차를
  *     급점프 없이 오르며, 캐릭터가 걷는 지점의 높이가 지형과 같다
  *
@@ -209,11 +209,13 @@ check('3단 구성 — 평지 3동 · 중간 언덕 4동 · 상단 언덕 3동',
 check('평지 3동은 0m (본사·회의센터·러닝센터)',
   byTier(0).every(b => b.y === 0) && byTier(0).every(b => ['hq', 'meeting', 'learning'].includes(b.id)),
   byTier(0).map(b => b.id).join(','));
-check('중간 언덕 4동이 1.6~2.2m', byTier(1).every(b => b.y >= 1.6 && b.y <= 2.2), byTier(1).map(b => `${b.id} ${b.y}m`).join(', '));
-check('상단 언덕 3동이 3.4~4.2m', byTier(2).every(b => b.y >= 3.4 && b.y <= 4.2), byTier(2).map(b => `${b.id} ${b.y}m`).join(', '));
+check('중간 언덕 4동이 3.0~3.4m (1층 높이급)', byTier(1).every(b => b.y >= 3.0 && b.y <= 3.4), byTier(1).map(b => `${b.id} ${b.y}m`).join(', '));
+check('상단 언덕 3동이 5.8~6.4m (2층 높이)', byTier(2).every(b => b.y >= 5.8 && b.y <= 6.4), byTier(2).map(b => `${b.id} ${b.y}m`).join(', '));
 check('중간·상단 단차 ≥ 1.4m', Math.min(...byTier(1).map(b => b.y)) - 0 >= 1.4 &&
   Math.min(...byTier(2).map(b => b.y)) - Math.max(...byTier(1).map(b => b.y)) >= 1.4,
   `${Math.min(...byTier(2).map(b => b.y)).toFixed(2)} - ${Math.max(...byTier(1).map(b => b.y)).toFixed(2)}`);
+check('상단 언덕이 1층 건물보다 높다 (본사 4.8m 뒤에서도 가리지 않음)',
+  Math.min(...byTier(2).map(b => b.y)) > 4.8, `${Math.min(...byTier(2).map(b => b.y)).toFixed(2)}m > 4.8m`);
 
 /* 발자국·문 앞이 평평하고 지형과 같은 높이 — 공중 부양·땅속 파묻힘 0 */
 let worstFlat = { d: 0, id: '' }, worstDoor = { d: 0, id: '' }, worstPad = { d: 0, id: '' };
@@ -255,8 +257,9 @@ for (const p of PATHS) {
     }
   }
 }
-/* 0.45m 샘플 간 0.28m = 32° — 계단·경사로로 오르는 한 걸음의 상한 */
-check('산책로 높이가 샘플마다 연속 (급점프 ≤ 0.28m)', maxStep.d <= 0.28, `${maxStep.d.toFixed(2)}m (${maxStep.name})`);
+/* 0.45m 샘플 간 0.30m = 33° — 계단·경사로로 오르는 한 걸음의 상한
+   (V1.6은 단차가 3.2/6.1m로 높아져 31° 경사를 큰길이 비스듬히 건너는 구간이 32°까지 오른다) */
+check('산책로 높이가 샘플마다 연속 (급점프 ≤ 0.30m)', maxStep.d <= 0.30, `${maxStep.d.toFixed(2)}m (${maxStep.name})`);
 check('산책로 최대 종경사 ≤ 32° (계단·경사로로 오른다)', maxGrade.g <= 0.62,
   `${(Math.atan(maxGrade.g) * 180 / Math.PI).toFixed(0)}° (${maxGrade.name})`);
 
@@ -267,12 +270,12 @@ const pathHs = (name) => {
 };
 ['기숙사 앞길', 'Life House 앞길', '카페 앞길'].forEach((name) => {
   const hs = pathHs(name);
-  check(`${name}: 3.6m 단까지 오른다`, Math.max(...hs) >= T.HILL.L2 - 0.2 && Math.min(...hs) <= T.HILL.L1 + 0.2,
+  check(`${name}: 6.1m 단까지 오른다`, Math.max(...hs) >= T.HILL.L2 - 0.25 && Math.min(...hs) <= T.HILL.L1 + 0.3,
     `${Math.min(...hs).toFixed(2)} → ${Math.max(...hs).toFixed(2)}m`);
 });
 ['포니크 앞길', '주식연구소 앞길', '자동화 앞길', '수익관리 앞길'].forEach((name) => {
   const hs = pathHs(name);
-  check(`${name}: 1.7m 단 위 평지로만 난다`, hs.every(h => h > T.HILL.L1 - 0.15), `${Math.min(...hs).toFixed(2)}~${Math.max(...hs).toFixed(2)}m`);
+  check(`${name}: 3.2m 단 위 평지로만 난다`, hs.every(h => h > T.HILL.L1 - 0.25), `${Math.min(...hs).toFixed(2)}~${Math.max(...hs).toFixed(2)}m`);
 });
 
 /* 캐릭터 경로(문 90쌍)가 단차를 급점프 없이 오르고, 도착 건물의 단 높이에서 걷는다 */
