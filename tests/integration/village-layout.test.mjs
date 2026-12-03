@@ -270,12 +270,12 @@ const pathHs = (name) => {
 };
 ['기숙사 앞길', 'Life House 앞길', '카페 앞길'].forEach((name) => {
   const hs = pathHs(name);
-  check(`${name}: 6.1m 단까지 오른다`, Math.max(...hs) >= T.HILL.L2 - 0.25 && Math.min(...hs) <= T.HILL.L1 + 0.3,
+  check(`${name}: 5.8m 단까지 오른다`, Math.max(...hs) >= T.HILL.L2 - 0.1 && Math.min(...hs) <= T.HILL.L1 + 0.3,
     `${Math.min(...hs).toFixed(2)} → ${Math.max(...hs).toFixed(2)}m`);
 });
 ['포니크 앞길', '주식연구소 앞길', '자동화 앞길', '수익관리 앞길'].forEach((name) => {
   const hs = pathHs(name);
-  check(`${name}: 3.2m 단 위 평지로만 난다`, hs.every(h => h > T.HILL.L1 - 0.25), `${Math.min(...hs).toFixed(2)}~${Math.max(...hs).toFixed(2)}m`);
+  check(`${name}: 3.0m 단 위 평지로만 난다`, hs.every(h => h > T.HILL.L1 - 0.1), `${Math.min(...hs).toFixed(2)}~${Math.max(...hs).toFixed(2)}m`);
 });
 
 /* 캐릭터 경로(문 90쌍)가 단차를 급점프 없이 오르고, 도착 건물의 단 높이에서 걷는다 */
