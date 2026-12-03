@@ -113,7 +113,9 @@ test('정상 로그인 표시는 유지된다', () => {
   assert.ok(src.includes('실시간 업무 지시 · 대표님(로그인 계정)으로 전송'));
   assert.equal(src.includes('allowlist_fallback'), false);
   assert.ok(src.includes("owner_unconfigured"));
-  assert.ok(src.includes('허용 계정 · 확인됨'));
+  /* 2026-12-04 설정 패널 — 이메일·소유자 인증·로그아웃·계정 전환. 계정 확인 표시는 유지된다. */
+  assert.ok(src.includes('data-vd="account-email"'), '로그인 계정(이메일) 표시');
+  assert.ok(src.includes('허용 계정</span>'), '허용 계정 확인 표시');
 });
 test('권한 검증은 완화하지 않는다 — 소유자 아님·미로그인은 그대로 막는다', () => {
   assert.ok(src.includes("snap.principal.ownerMode !== 'owner_verified'"));

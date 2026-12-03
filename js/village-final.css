@@ -105,6 +105,18 @@
   border-radius:7px;padding:4px 7px;text-decoration:none}
 .vd-danger{font-size:9.5px;font-weight:800;color:#A8433A;border:1px solid #EBCFC9;background:#fff;border-radius:7px;padding:4px 7px}
 .vd-danger[data-armed="1"]{background:#A8433A;border-color:#A8433A;color:#fff}
+/* ---------- 설정 · 계정 (2026-12-04) — 이메일·소유자 인증·로그아웃·계정 전환 ---------- */
+.vd-set-owner{font-weight:800}
+.vd-set-owner.is-ok{color:#3D5540}
+.vd-set-owner.is-warn{color:#8C3021}
+.vd-set-owner.is-unknown{color:#8C8073}
+.vd-set-detail{margin:3px 0 5px;font-size:9px;font-weight:700;color:var(--ink4);line-height:1.55}
+.vd-set-detail b{font-weight:800}
+.vd-set-btn{font-size:9.5px;font-weight:800;color:var(--sage);border:1px solid #D7E2D2;background:#fff;
+  border-radius:7px;padding:4px 7px}
+.vd-set-btn:hover{border-color:var(--sagem);background:#F7FBF5}
+.vd-set-btn.is-quiet{color:var(--ink3);border-color:var(--line)}
+.vd-set-notice{margin:5px 0 0;font-size:9px;font-weight:800;color:var(--sage);line-height:1.5}
 .vd-compose{display:flex;gap:5px;flex:none;align-items:flex-end;position:sticky;bottom:0;background:var(--glass2);z-index:1}
 .vd-compose textarea{flex:1;min-width:0;min-height:38px;max-height:110px;resize:none;padding:7px 9px;border-radius:10px;
   border:1px solid var(--line);background:#fff;font:600 11.5px/1.5 Pretendard,system-ui,sans-serif;color:var(--ink)}

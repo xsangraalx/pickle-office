@@ -1,24 +1,35 @@
 {
-  "_상태": "제안(PROPOSAL) — Firebase 콘솔에 반영하지 않았습니다. 반영은 대표님 승인 후 1회(포로리/승인 담당)만 합니다.",
-  "_무엇": "AI Village 소유자 판정용 노드 /ownerVerify 의 규칙 조각입니다. V1.2 후속 UI·개인 영역(/private) 규칙과 별개 파일입니다.",
-  "_왜": "공개 저장소에 소유자 UID를 두지 않기로 한 정책 때문에 배포본 config.mjs 의 OWNER_SCOPE.uid 는 null(자리표시자)이고, 그 상태에서는 소유자가 로그인해도 owner_unconfigured 로 막혀 대표 명의 발신·개인 영역이 모두 닫힙니다. 규칙이 소유자에게만 열어 주는 이 노드를 ID 토큰으로 한 번 읽어 소유자를 판정하면 저장소에 UID를 두지 않고도 같은 판정을 얻습니다.",
+  "_상태": "제안(PROPOSAL) v2 — 2026-12-04. Firebase 콘솔에 반영하지 않았습니다. 반영은 대표님 승인 후 1회만 합니다.",
+  "_무엇": "AI Village 소유자 판정용 노드 /ownerVerify 의 규칙 조각입니다(추가만 — 기존 노드는 건드리지 않음). 아래 `schema` 자식은 '규칙이 반영됐는지'를 비로그인으로도 확인하기 위한 공개 표지입니다(값 없음).",
+  "_왜": "공개 저장소에 소유자 UID를 두지 않기로 한 정책 때문에 배포본 `integration/access-control/config.mjs` 의 `OWNER_SCOPE.uid` 는 null 입니다. 그 상태에서 화면은 규칙이 소유자에게만 열어 주는 /ownerVerify 를 ID 토큰으로 한 번 읽어 소유자를 판정합니다. **규칙이 없으면 401 이므로 소유자도 '소유자 아님'으로 막힙니다**(2026-12-03~04 대표님 화면의 '이 계정은 대표님 이름으로 보낼 수 없습니다(소유자 전용)' 지속 원인 중 하나).",
   "_적용절차": [
     "1) 대표님 승인",
-    "2) Firebase 콘솔 → Realtime Database → 규칙에서 현재 JSON 전체를 복사해 보관(되돌리기용)",
-    "3) 현재 rules 객체 안에 아래 ownerVerify 노드만 **추가**(다른 키는 건드리지 않음) — 기존 messages/officeData/meta 등 유지",
-    "4) '<OWNER_UID>' 자리에 소유자 계정 UID를 콘솔에서만 입력(저장소·문서에는 남기지 않음: 커밋하지 말 것)",
-    "5) 저장 후 검증 — 소유자 계정 ID 토큰: GET /ownerVerify.json 200 · 다른 허용 계정: 401 · 비로그인: 401",
-    "6) 화면 확인 — 로그인 후 우하단 상태가 '실시간 업무 지시 · 대표님(로그인 계정)으로 전송'이면 정상, 실패하면 그대로 fail-closed(발신 권한 없음)",
-    "7) 문제 시 2)의 JSON 으로 복원"
+    "2) Firebase 콘솔 → Realtime Database → 규칙: 현재 JSON **전체를 복사해 보관**(되돌리기용, 이 파일을 커밋하지 않음)",
+    "3) 규칙 편집기에서 최상위 `rules` 객체 안, `meta` 노드 다음에 아래 `ownerVerify` 노드를 **추가**한다(다른 키는 그대로 둔다)",
+    "4) '<OWNER_UID>' 자리에 소유자 계정의 Firebase UID 를 콘솔에서만 입력한다 — Authentication → Users 에서 대표님 계정(xsangraalx)의 UID 열을 복사. **UID·이메일을 저장소·채팅·문서에 남기지 않는다**",
+    "5) 게시(Publish)",
+    "6) 확인 — ① 비로그인 GET /ownerVerify/schema.json → **200(null)** ② 비로그인 GET /ownerVerify.json → 401 ③ 소유자 계정 로그인 후 화면 설정 → '소유자 인증됨' ④ 다른 허용 계정 → '소유자 아님(읽기 전용)'",
+    "7) 문제 시 2)에서 보관한 JSON 으로 되돌린다(1분 내)"
   ],
   "_주의": [
-    "이 파일은 '전체 규칙'이 아니라 '추가할 조각'입니다. 통째로 붙여 넣으면 기존 운영 노드가 사라집니다.",
-    ".write 는 false 로 고정합니다 — 이 노드는 판정 근거일 뿐이며 브라우저가 쓰지 않습니다(값이 없어도 200/401 로 판정됩니다).",
-    "클라이언트 판정은 위조될 수 있습니다. 실제 접근 경계는 /private 등 데이터 규칙이며, 이 노드는 '화면이 스스로 소유자임을 아는가'만 다룹니다.",
-    "메시지 발신(/messages)은 이 노드와 무관합니다 — 라이브 규칙은 이미 허용 계정 3개에 대표 명의 발신을 허용하고, 막는 곳은 화면 게이트 한 곳뿐입니다."
+    "이 파일은 '전체 규칙'이 아니라 '추가할 조각'입니다. 통째로 붙여 넣으면 messages·meta·officeData·syncRequests·syncState·learningHub 가 사라집니다.",
+    ".write 는 false 로 고정합니다 — 이 노드는 판정 근거일 뿐 브라우저가 쓰지 않습니다(값이 없어도 200/401 로 판정됩니다).",
+    "`schema` 의 `.read: true` 는 **공개 표지**입니다(값을 두지 않아도 됨). 이 자식이 없으면 다른 계정의 401 을 '소유자 아님'과 '규칙 미반영'으로 가를 수 없어 화면이 '미확인'으로 남습니다.",
+    "클라이언트 판정은 위조될 수 있습니다. 실제 접근 경계는 /private 등 데이터 규칙이며, 이 노드는 '화면이 스스로 소유자를 아는가'만 다룹니다.",
+    "메시지 발신(/messages)은 이 노드와 무관합니다 — 라이브 규칙은 이미 허용 계정 3개에 읽기·쓰기를 허용하고(2026-11-29 확인), 발신자 위조를 막는 messages `.validate` 제안은 **아직 반영되지 않았습니다**(별도 승인 필요)."
   ],
+  "_확인된_현재_상태": {
+    "조사시각": "2026-12-04 00:xx KST",
+    "라이브_config": "https://xsangraalx.github.io/pickle-office/integration/access-control/config.mjs → OWNER_SCOPE = { uid: null } (주입값 없음)",
+    "라이브_rules_사본": "docs/rtdb-rules.json (2026-11-29 확인: ownerVerify 노드 없음, 루트 .read/.write = false, meta 만 공개 읽기)",
+    "증상": "허용 계정 로그인 시 화면 상태 '소유자 미설정 · 발신 불가' / 설정 패널 '발신자: 소유자 미설정 · 발신 불가'",
+    "추가_원인": "배포본 js/village-access-boot.js 가 access.status() 를 넘기면서 snapshot.uid 를 읽어 항상 null 로 조기 반환 → 규칙이 있어도 판정 자체가 실행되지 않았습니다. 2026-12-04 수정(resolveSessionUid)으로 함께 고쳤습니다."
+  },
   "ownerVerify": {
     ".read": "auth != null && auth.uid === '<OWNER_UID>'",
-    ".write": false
+    ".write": false,
+    "schema": {
+      ".read": true
+    }
   }
 }

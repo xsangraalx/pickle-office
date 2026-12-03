@@ -234,6 +234,20 @@ export function mentionOf(staffId) {
   return name ? '@' + name : null;
 }
 
+/**
+ * 대상 선택(칩·버튼) → 입력창 앞에 붙일 `@이름 ` 접두사.
+ * 직원 선택 버튼과 `@직원명` 직접 입력이 **같은 대상**을 가리키게 하는 한 곳입니다.
+ */
+export function mentionPrefixFor(spec = null) {
+  if (!spec) return '';
+  if (spec.type === 'all') return MENTION_ALL + ' ';
+  if (spec.type === 'staff') {
+    const names = (spec.ids || []).map(id => mentionOf(id)).filter(Boolean);
+    return names.length ? names.join(' ') + ' ' : '';
+  }
+  return '';
+}
+
 /** 본문에서 `@이름` 토큰을 뽑습니다. (긴 이름부터 매칭해 부분 일치를 막는다) */
 export function parseDirectiveText(text) {
   const source = String(text ?? '');
@@ -296,6 +310,35 @@ export function stripLeadingMentions(text) {
   return out.trim();
 }
 
+/** 로그인 계정의 이메일 — 설정 패널에서 **본인에게만** 보여 줍니다(저장소에 값 없음, 세션에서 읽음). */
+export function readSessionEmail(win) {
+  try {
+    const firebase = win && win.firebase;
+    const auth = firebase && typeof firebase.auth === 'function' ? firebase.auth() : null;
+    const user = auth && auth.currentUser;
+    const email = user && typeof user.email === 'string' ? user.email.trim() : '';
+    return email || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+/** 부트가 남긴 서버 판정 근거(`/ownerVerify` 읽기 결과) — 없으면 null(미확인). */
+export function readOwnerVerdict(win) {
+  try {
+    const verdict = win && win.PAV_OWNER_VERIFY;
+    if (!verdict || typeof verdict !== 'object' || typeof verdict.result !== 'string') return null;
+    return {
+      result: verdict.result,
+      detail: verdict.detail || null,
+      uid: typeof verdict.uid === 'string' ? verdict.uid : null,
+      checkedAt: Number(verdict.checkedAt) || null
+    };
+  } catch (error) {
+    return null;
+  }
+}
+
 /**
  * 로그인 세션에서만 발신자를 정합니다. 세션이 없으면 `ok:false` 입니다.
  * `ownerMode` — `owner_verified`(소유자 확인) · `not_owner`(허용 계정이지만 소유자 아님) ·
@@ -325,22 +368,134 @@ export function readPrincipal(win) {
       ownerVerified = false;
     }
   }
+  const isOwnerCandidate = signedIn && allowed;
+  const uid = isOwnerCandidate && typeof state?.uid === 'string' && state.uid.trim() !== '' ? state.uid.trim() : null;
   /* 배포본에 소유자 UID 주입값이 없을 때는 서버 규칙(/ownerVerify)이 판정한 결과를 쓴다.
-     부트가 200 을 받은 경우에만 true 로 올리며, 실패·미확인은 그대로 not_owner/unconfigured 다. */
-  if (signedIn && allowed && !ownerConfigured && win && win.PAV_OWNER_VERIFIED === true) {
-    ownerConfigured = true;
-    ownerVerified = true;
+     부트가 200 을 받은 경우에만 true 로 올리며, 실패·미확인은 그대로 not_owner/unconfigured 다.
+     계정을 바꾼 직후에는 **이전 계정의 판정이 남을 수 있으므로** 판정의 uid 가 지금 세션 uid 와
+     같을 때만 믿는다(다른 계정으로 잠깐 대표님 이름으로 보내지는 것을 막는다). */
+  if (isOwnerCandidate && !ownerConfigured && win && win.PAV_OWNER_VERIFIED === true) {
+    const verdict = win.PAV_OWNER_VERIFY;
+    const verdictUid = verdict && typeof verdict.uid === 'string' ? verdict.uid : null;
+    if (verdictUid === null || (uid !== null && verdictUid === uid)) {
+      ownerConfigured = true;
+      ownerVerified = true;
+    }
   }
   const isOwner = signedIn && allowed && ownerConfigured && ownerVerified;
-  const uid = signedIn && allowed && typeof state?.uid === 'string' && state.uid.trim() !== '' ? state.uid.trim() : null;
+  const verdict = allowed ? readOwnerVerdict(win) : null;
+  /* 규칙 반영 여부(공개 자식 `/ownerVerify/schema` 탐지)가 확인됐고 서버가 거부했다면
+     이 계정은 소유자가 아니라고 말할 수 있다 — 미반영이면 401 이어도 '미확인'으로 남긴다. */
+  let ownerMode = !allowed ? 'unauthenticated'
+    : (ownerConfigured ? (ownerVerified ? 'owner_verified' : 'not_owner') : 'owner_unconfigured');
+  if (ownerMode === 'owner_unconfigured' && verdict && verdict.result === 'not_owner'
+    && win && win.PAV_OWNER_RULES_DEPLOYED === true) {
+    ownerMode = 'not_owner';
+  }
   return {
     authenticated: allowed,
     isOwner,
-    ownerMode: !allowed ? 'unauthenticated' : (ownerConfigured ? (ownerVerified ? 'owner_verified' : 'not_owner') : 'owner_unconfigured'),
+    ownerMode,
     state: state?.state ?? 'signed_out',
     uid,
-    account: state?.account ?? null
+    account: state?.account ?? null,
+    email: allowed ? readSessionEmail(win) : null,
+    ownerVerify: verdict
   };
+}
+
+/**
+ * 설정 패널이 쓰는 소유자 인증 상태 — 세 가지로만 말합니다.
+ *  - `verified`   「소유자 인증됨」      : 대표님 이름으로 보낼 수 있음
+ *  - `not_owner`  「소유자 아님(읽기 전용)」: 허용 계정이지만 대표님 이름으로는 못 보냄
+ *  - `unknown`    「미확인」             : 로그인 전·판정 전·규칙 미반영·네트워크 실패
+ */
+export const OWNER_STATUS = Object.freeze({
+  VERIFIED: 'verified',
+  NOT_OWNER: 'not_owner',
+  UNKNOWN: 'unknown'
+});
+
+export function ownerStatusView(principal = null, verify = null) {
+  const authenticated = Boolean(principal && principal.authenticated === true);
+  const mode = principal ? principal.ownerMode : 'unauthenticated';
+  const verdict = verify || (principal ? principal.ownerVerify : null) || null;
+  if (authenticated && mode === 'owner_verified') {
+    return Object.freeze({
+      key: OWNER_STATUS.VERIFIED,
+      label: '소유자 인증됨',
+      tone: 'ok',
+      canSendAsOwner: true,
+      detail: verdict && verdict.detail === 'rule_allowed'
+        ? '서버 확인(/ownerVerify) 허용 — 대표님 이름으로 전송합니다.'
+        : '소유자 계정으로 확인되었습니다.'
+    });
+  }
+  if (authenticated && mode === 'not_owner') {
+    return Object.freeze({
+      key: OWNER_STATUS.NOT_OWNER,
+      label: '소유자 아님(읽기 전용)',
+      tone: 'warn',
+      canSendAsOwner: false,
+      detail: '허용 계정이지만 소유자 계정이 아닙니다 — 대화는 읽을 수 있고 대표님 이름으로 보낼 수는 없습니다.'
+    });
+  }
+  if (!authenticated) {
+    return Object.freeze({
+      key: OWNER_STATUS.UNKNOWN,
+      label: '미확인',
+      tone: 'unknown',
+      canSendAsOwner: false,
+      detail: '로그인 세션이 없습니다 — 승인된 Google 계정으로 로그인하면 확인됩니다.'
+    });
+  }
+  return Object.freeze({
+    key: OWNER_STATUS.UNKNOWN,
+    label: '미확인',
+    tone: 'unknown',
+    canSendAsOwner: false,
+    detail: verdict && verdict.result === 'not_owner'
+      ? '서버가 이 계정을 소유자로 확인하지 않았습니다 — 소유자 계정이 아니거나 /ownerVerify 규칙이 아직 반영되지 않았습니다.'
+      : (verdict && verdict.result === 'unknown'
+        ? '서버 판정을 받지 못했습니다(네트워크·규칙 확인 필요).'
+        : '아직 소유자 확인 전입니다 — 아래 「소유자 인증 다시 확인」을 눌러 주세요(규칙을 반영했다면 필요합니다).')
+  });
+}
+
+/**
+ * 설정 패널 HTML — 계정 기능 4종(2026-12-04 대표님 지시).
+ *  ① 현재 로그인 계정(이메일)  ② 소유자 인증 상태(소유자 인증됨 / 소유자 아님(읽기 전용) / 미확인)
+ *  ③ 로그아웃  ④ 계정 전환 및 재로그인
+ * 이메일은 **세션에서 읽은 본인 계정**을 그대로 보여 줍니다(저장소·코드에 값 없음).
+ */
+export function settingsPanelHtml(snap = {}, { notice = '' } = {}) {
+  const principal = (snap && snap.principal) || {};
+  const status = ownerStatusView(principal);
+  const signedIn = principal.authenticated === true;
+  const accountLabel = principal.email || (signedIn ? '이메일을 읽지 못했습니다(세션은 확인됨)' : '로그인 안 됨');
+  const hashPrefix = principal.account && principal.account.emailHashPrefix
+    ? ' · 해시 ' + esc(String(principal.account.emailHashPrefix).slice(0, 8)) + '…'
+    : '';
+  const verdictLine = principal.ownerVerify
+    ? '서버 판정: ' + esc(principal.ownerVerify.result) + (principal.ownerVerify.detail ? ' (' + esc(principal.ownerVerify.detail) + ')' : '')
+    : '서버 판정 기록 없음';
+  const counts = (snap && snap.counts) || {};
+  const messages = Array.isArray(snap && snap.messages) ? snap.messages.length : 0;
+  return `
+      <div class="vd-set-row"><span>로그인 계정</span><b data-vd="account-email" title="Firebase 로그인 세션의 계정입니다">${esc(accountLabel)}</b></div>
+      <div class="vd-set-row"><span>허용 계정</span><b>${signedIn ? '확인됨' : '—'}${hashPrefix}</b></div>
+      <div class="vd-set-row"><span>소유자 인증</span><b class="vd-set-owner is-${esc(status.tone)}" data-vd="owner-status">${esc(status.label)}</b></div>
+      <p class="vd-set-detail" data-vd="owner-detail">${esc(status.detail)}<br>${verdictLine}</p>
+      <div class="vd-set-row"><span>방</span><b>pickle-office · /messages</b></div>
+      <div class="vd-set-row"><span>대화</span><b>${messages}건 · 회신 대기 ${Number(counts.open) || 0}건</b></div>
+      <p class="vd-set-note">계정 정보는 Firebase 로그인 세션에서만 읽습니다(화면에 저장하지 않음). 발신자는 세션에서만 정해지며 '말하는 사람' 선택은 없습니다. 대화 전체 삭제는 보안 규칙(작성자 단위 권한)으로 막혀 있어 이 화면에서 지울 수 없고, 메시지는 그대로 보존됩니다.</p>
+      <div class="vd-set-actions">
+        ${signedIn ? '<button class="vd-set-btn" type="button" data-vd-switch>계정 전환</button>' : ''}
+        ${signedIn && status.key !== OWNER_STATUS.VERIFIED ? '<button class="vd-set-btn" type="button" data-vd-reverify>소유자 인증 다시 확인</button>' : ''}
+        ${signedIn ? '<button class="vd-set-btn is-quiet" type="button" data-vd-signout>로그아웃</button>' : ''}
+        <a class="vd-set-link" href="index.html">기존 대시보드에서 열기</a>
+      </div>
+      ${notice ? `<p class="vd-set-notice">${esc(notice)}</p>` : ''}`;
 }
 
 /**
@@ -1089,8 +1244,8 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
       if (snap.status === 'auth') parts.push('로그인 세션이 없습니다 — 지시는 저장되지 않습니다.');
       else if (snap.status === 'offline') parts.push('연결 실패 — 기존 대시보드와 같은 방에 연결하지 못했습니다. (' + esc(snap.error || '') + ')');
       if (!snap.principal.authenticated) parts.push('발신자는 로그인 계정에서만 정해집니다. 손님 이름으로는 보내지 않습니다.');
-      // 대표님 이름으로 보낼 수 있는 것은 확정 소유자 UID 하나뿐입니다(허용 계정 폴백 없음).
-      else if (snap.principal.ownerMode !== 'owner_verified') parts.push('이 계정은 대표님 이름으로 보낼 수 없습니다(소유자 전용).');
+      // 대표님 이름으로 보낼 수 있는 것은 확정 소유자 하나뿐입니다(허용 계정 폴백 없음).
+      else if (snap.principal.ownerMode !== 'owner_verified') parts.push('이 계정은 대표님 이름으로 보낼 수 없습니다(소유자 전용). 설정에서 계정·인증 상태를 확인하세요.');
       if (snap.mentions && snap.mentions.length) parts.push('대상 ' + snap.mentions.join(' '));
       else if (snap.blocked) parts.push('대상 미지정 — @이름을 쓰거나 입력창 위에서 고르면 전송됩니다.');
       const who = root.querySelector('[data-vd="who"]');
@@ -1114,24 +1269,80 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     if (!panel) return;
     if (!settingsOpen) { panel.hidden = true; panel.innerHTML = ''; return; }
     panel.hidden = false;
-    const account = snap.principal.account && snap.principal.account.emailHashPrefix
-      ? '허용 계정 · 확인됨 (해시 ' + esc(String(snap.principal.account.emailHashPrefix).slice(0, 8)) + '…)'
-      : (snap.principal.authenticated ? '허용 계정 · 확인됨' : '로그인 안 됨');
-    const mode = {
-      owner_verified: '소유자 계정 · 확인됨',
-      not_owner: '허용 계정 · 소유자 아님',
-      owner_unconfigured: '소유자 미설정 · 발신 불가',
-      unauthenticated: '로그인 안 됨'
-    }[snap.principal.ownerMode] || '—';
-    panel.innerHTML = `
-      <div class="vd-set-row"><span>로그인</span><b>${esc(account)}</b></div>
-      <div class="vd-set-row"><span>발신자</span><b>${esc(mode)}</b></div>
-      <div class="vd-set-row"><span>방</span><b>pickle-office · /messages</b></div>
-      <div class="vd-set-row"><span>대화</span><b>${snap.messages.length}건 · 회신 대기 ${snap.counts.open}건</b></div>
-      <p class="vd-set-note">계정 정보는 Firebase 로그인 세션에서만 읽고, 이메일 원문은 화면에 쓰지 않습니다. 발신자는 세션에서만 정해지며 '말하는 사람' 선택은 없습니다. 대화 전체 삭제는 보안 규칙(작성자 단위 권한)으로 막혀 있어 이 화면에서 지울 수 없고, 메시지는 그대로 보존됩니다.</p>
-      <div class="vd-set-actions">
-        <a class="vd-set-link" href="index.html">기존 대시보드에서 열기</a>
-      </div>`;
+    panel.innerHTML = settingsPanelHtml(snap, { notice });
+  }
+
+  /* ---------- 계정 기능 (2026-12-04 대표님 지시) ---------- *
+   * 기존 Firebase 인증을 그대로 씁니다 — 새 인증 시스템을 만들지 않습니다.
+   *  ① 계정 전환: 부트의 같은 로그인 함수(prompt:'select_account') → 팝업, 모바일은 리다이렉트 폴백
+   *  ② 로그아웃: 접근제어 세션 종료(내부에서 firebase.auth().signOut())
+   *  ③ 소유자 인증 다시 확인: 부트의 /ownerVerify 판정을 한 번 더 요청
+   */
+  function accessApi() {
+    return view && view.VillageAccess ? view.VillageAccess : null;
+  }
+
+  async function signOutAccount() {
+    try {
+      const access = accessApi();
+      if (access && typeof access.signOut === 'function') {
+        await access.signOut();
+      } else {
+        const firebase = view && view.firebase;
+        const auth = firebase && typeof firebase.auth === 'function' ? firebase.auth() : null;
+        if (!auth || typeof auth.signOut !== 'function') throw new Error('AUTH_REQUIRED');
+        await auth.signOut();
+      }
+      setNotice('로그아웃했습니다 — 같은 화면에서 승인된 계정으로 다시 로그인할 수 있습니다.');
+    } catch (error) {
+      setNotice('로그아웃하지 못했습니다 — 잠시 뒤 다시 시도해 주세요.');
+    }
+    render();
+  }
+
+  async function switchAccount() {
+    try {
+      if (view && typeof view.PAV_SIGN_IN === 'function') {
+        await view.PAV_SIGN_IN();
+      } else {
+        const firebase = view && view.firebase;
+        const auth = firebase && typeof firebase.auth === 'function' ? firebase.auth() : null;
+        const Provider = firebase && firebase.auth ? firebase.auth.GoogleAuthProvider : null;
+        if (!auth || !Provider) throw new Error('FIREBASE_SDK_REQUIRED');
+        const provider = new Provider();
+        if (typeof provider.setCustomParameters === 'function') provider.setCustomParameters({ prompt: 'select_account' });
+        try {
+          await auth.signInWithPopup(provider);
+        } catch (error) {
+          const code = (error && error.code) || '';
+          if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/unauthorized-domain') {
+            await auth.signInWithRedirect(provider);
+            return;
+          }
+          throw error;
+        }
+      }
+      setNotice('계정을 선택했습니다 — 위 로그인 계정·소유자 인증 상태를 확인하세요.');
+    } catch (error) {
+      const code = (error && error.code) || '';
+      setNotice(code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request'
+        ? '계정 선택을 취소했습니다 — 지금 계정 그대로입니다.'
+        : '계정 전환을 시작하지 못했습니다 — 잠시 뒤 다시 시도해 주세요.');
+    }
+    render();
+  }
+
+  async function recheckOwner() {
+    try {
+      if (!view || typeof view.PAV_OWNER_RECHECK !== 'function') throw new Error('RECHECK_UNAVAILABLE');
+      const verdict = await view.PAV_OWNER_RECHECK();
+      setNotice(verdict && verdict.result === 'verified'
+        ? '소유자 인증을 확인했습니다 — 대표님 이름으로 보낼 수 있습니다.'
+        : '아직 소유자로 확인되지 않았습니다 — 규칙 반영과 로그인 계정을 확인해 주세요.');
+    } catch (error) {
+      setNotice('인증 상태를 다시 확인하지 못했습니다 — 새로 고침 후 시도해 주세요.');
+    }
+    render();
   }
 
   async function addFiles(fileList) {
@@ -1181,11 +1392,7 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     const input = root.querySelector('[data-vd="input"]');
     if (!input) return;
     const value = stripLeadingMentions(input.value);
-    let prefix = '';
-    if (spec && spec.type === 'all') prefix = MENTION_ALL + ' ';
-    else if (spec && spec.type === 'staff') {
-      prefix = (spec.ids || []).map(id => mentionOf(id)).filter(Boolean).join(' ') + (spec.ids && spec.ids.length ? ' ' : '');
-    }
+    const prefix = mentionPrefixFor(spec);
     const next = (prefix + value).replace(/^\s+/, '');
     if (input.value !== next) {
       input.value = next;
@@ -1296,8 +1503,21 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
         render();
         return;
       }
+      if (event.target.closest('[data-vd-signout]')) {
+        await signOutAccount();
+        return;
+      }
+      if (event.target.closest('[data-vd-switch]')) {
+        await switchAccount();
+        return;
+      }
+      if (event.target.closest('[data-vd-reverify]')) {
+        await recheckOwner();
+        return;
+      }
       if (event.target.closest('[data-vd-gear]')) {
         settingsOpen = !settingsOpen;
+        notice = '';
         render();
         return;
       }
@@ -1403,6 +1623,13 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
 
   bind();
   doc.addEventListener('pav:chat-updated', () => render());
+  /* 계정 전환·로그아웃·소유자 판정이 끝났을 때 설정 패널의 계정·상태를 다시 그립니다. */
+  doc.addEventListener('pav:owner-checked', () => { if (settingsOpen) render(); });
+  if (view && view.VillageAccess && typeof view.VillageAccess.onAuthChange === 'function') {
+    try {
+      view.VillageAccess.onAuthChange(() => { if (settingsOpen) render(); });
+    } catch (error) { /* 구독 실패가 패널을 멈추지 않는다 */ }
+  }
   // 직원 관리 패널이 열릴 때 최신 대화부터 보입니다(카툭식). 채팅 탭이면 방을 시작합니다.
   doc.addEventListener('pav:staff-board', event => {
     if (!event || !event.detail || event.detail.open !== true) return;

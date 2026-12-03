@@ -280,10 +280,15 @@ test("CEO 브리핑 요약 — 3개 이하, 소유자 브리핑 표시", () => {
 test("화면 파일·운영 HTML 을 건드리지 않았다", () => {
   /* P1 단독 범위: 화면 HTML 에 P1 마크업·스크립트를 심지 않는다.
      VILLAGE-V1.2-P 통합(포로리)에서 화면에 붙는 것은 **스타일시트 링크 1줄**과
-     번들(`js/village-final.js` → `bootstrapP1`)뿐이다. 공식 `village.html` 은 그대로다. */
+     번들(`js/village-final.js` → `bootstrapP1`)뿐이다.
+     2026-12-03 P0 승격으로 공식 `village.html` 은 `village-s0.html` 사본이 되었으므로
+     (main d50ea27) 스타일 링크 1줄은 공식 화면에도 있다 — 마크업·직접 스크립트가 없으면 된다. */
   const official = fs.readFileSync(path.join(repo, "village.html"), "utf8");
-  assert.ok(!official.includes("modules/p1"), "village.html 에 P1 을 심지 않는다");
   assert.ok(!official.includes("p1-root"), "village.html 에 P1 마크업 없음");
+  assert.ok(!/<script[^>]*modules\/p1/.test(official), "village.html 이 P1 모듈을 직접 부르지 않는다");
+  assert.ok(!official.includes("bootstrapP1"), "village.html 연결은 번들이 한다");
+  const officialLinks = official.match(/<link[^>]*modules\/p1[^>]*>/g) || [];
+  assert.ok(officialLinks.length <= 1, "village.html 의 P1 참조는 스타일 링크뿐");
   const screen = fs.readFileSync(path.join(repo, "village-s0.html"), "utf8");
   assert.ok(!screen.includes("p1-root"), "village-s0.html 에 P1 마크업 없음");
   assert.ok(!/<script[^>]*modules\/p1/.test(screen), "village-s0.html 이 P1 모듈을 직접 부르지 않는다");
