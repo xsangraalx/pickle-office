@@ -5377,7 +5377,7 @@ function hqZones(roster) {
 
 /* 카메라 프레이밍 — 3D 본사가 HUD가 가리지 않는 가운데 영역을 채우는 거리/중심
    (THREE 없이 숫자만 돌려준다 — 테스트가 이 블록을 그대로 실행한다) */
-function hqFrame({ W, H, pads, fov, halfW, halfH, portrait }) {
+function hqFrame({ W, H, pads, fov, halfW, halfH, portrait, faceOffset = 0 }) {
   const aspect = W / H;
   const tanV = Math.tan(fov * Math.PI / 360);
   const tanH = tanV * aspect;
@@ -5386,9 +5386,14 @@ function hqFrame({ W, H, pads, fov, halfW, halfH, portrait }) {
   /* 건물 폭이 화면 몇 개를 덮는가 — 모바일은 2층 단면을 읽히게 중앙을 크게 크롭한다 */
   const fillW = portrait ? 2.35 : 0.90 * (aw / W);
   const fillH = portrait ? 0.68 : 0.76;
-  let dist = halfW / Math.max(0.12, tanH * fillW);
-  dist = Math.max(dist, halfH / Math.max(0.12, tanV * fillH), 9);
-  return { dist, aw, ah, tanH, tanV, fillW, dxNdc: ((pads.l + aw / 2) / W) * 2 - 1, dyNdc: ((pads.t + ah / 2) / H) * 2 - 1 };
+  /* 화면에 보이는 것은 앞면(통유리)이므로, 그 앞면까지의 거리로 크기를 맞추고
+     건물 중심까지는 그만큼 물러선다(원근으로 앞면이 커 보이는 것을 보정). */
+  const faceDist = halfW / Math.max(0.12, tanH * fillW);
+  const dist = Math.max(faceDist + faceOffset, halfH / Math.max(0.12, tanV * fillH), 9);
+  return {
+    dist, faceDist, aw, ah, tanH, tanV, fillW,
+    dxNdc: ((pads.l + aw / 2) / W) * 2 - 1, dyNdc: ((pads.t + ah / 2) / H) * 2 - 1
+  };
 }
 
 /* 이 건물의 현황 — 진행 업무 · 회의 · 휴식/대기 · 토큰 여유 */
@@ -5497,7 +5502,7 @@ function hqDetailPose() {
   const dir = new THREE.Vector3(Math.sin(az) * Math.cos(elv), Math.sin(elv), Math.cos(az) * Math.cos(elv)).normalize();
   const tgt = new THREE.Vector3(b.x - (portrait ? 0.7 : 0), GROUND_Y + (b.y || 0) + 2.55, b.z);
   const frame = hqFrame({
-    W, H, pads, fov: camera.fov, portrait,
+    W, H, pads, fov: camera.fov, portrait, faceOffset: b.d / 2,
     halfW: (b.w + 1.5) / 2, halfH: (B0 + b.H) / 2
   });
   const dist = frame.dist;

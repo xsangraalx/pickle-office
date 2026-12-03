@@ -120,26 +120,27 @@ check('데이터 없음 — 업무 상태 미연결', C.hqBuildingBrief(HQ, STAF
 const halfW = (HQ.w + 1.5) / 2;
 const halfH = (0.3 + HQ.H) / 2;
 const pcPads = { l: 296, r: 368, t: 94, b: 92 };
-const pc = C.hqFrame({ W: 1920, H: 993, pads: pcPads, fov: 42, halfW, halfH, portrait: false });
+const FACE = 9.6 / 2;   /* 본사 깊이의 절반 — 앞면 통유리까지의 거리 보정 */
+const pc = C.hqFrame({ W: 1920, H: 993, pads: pcPads, fov: 42, halfW, halfH, portrait: false, faceOffset: FACE });
 /* NDC 반폭 = 화면 폭 대비 건물 폭 비율 */
-const pcNdc = halfW / (pc.dist * pc.tanH);
+const pcNdc = halfW / (pc.faceDist * pc.tanH);
 const pcAreaShare = pcNdc / (pc.aw / 1920);
 const pcLeftPx = 960 - pcNdc * 960;
 const pcRightPx = 960 + pcNdc * 960;
 check('PC — 가운데 영역의 85~100%를 채운다', pcAreaShare >= 0.85 && pcAreaShare <= 1.0, `${(pcAreaShare * 100).toFixed(1)}% (화면의 ${(pcNdc * 100).toFixed(1)}%)`);
 check('PC — 좌우 패널을 침범하지 않는다', pcLeftPx >= pcPads.l - 6 && pcRightPx <= 1920 - pcPads.r + 6, `${pcLeftPx.toFixed(0)}~${pcRightPx.toFixed(0)}px`);
-check('PC — 세로로 HUD 사이에 들어온다', pcNdc > 0 && (halfH / (pc.dist * pc.tanV)) >= 0.3 && (halfH / (pc.dist * pc.tanV)) <= 0.6, `${(halfH / (pc.dist * pc.tanV) * 100).toFixed(1)}%`);
-check('PC — 카메라 거리 12~20m (본사 정면 줌인)', pc.dist >= 12 && pc.dist <= 20, `${pc.dist.toFixed(1)}m`);
+check('PC — 세로로 HUD 사이에 들어온다', pcNdc > 0 && (halfH / (pc.faceDist * pc.tanV)) >= 0.3 && (halfH / (pc.faceDist * pc.tanV)) <= 0.6, `${(halfH / (pc.faceDist * pc.tanV) * 100).toFixed(1)}%`);
+check('PC — 카메라 거리 18~26m (본사 정면 줌인)', pc.dist >= 18 && pc.dist <= 26, `${pc.dist.toFixed(1)}m`);
 check('PC — 가운데 영역 중심으로 이동', Math.abs(pc.dxNdc) < 0.2 && Math.abs(pc.dyNdc) < 0.2, `${pc.dxNdc.toFixed(2)}/${pc.dyNdc.toFixed(2)}`);
 
 const mobPads = { l: 10, r: 10, t: 150, b: 122 };
-const mob = C.hqFrame({ W: 390, H: 844, pads: mobPads, fov: 42, halfW, halfH, portrait: true });
-const mobWidthShare = halfW / (mob.dist * mob.tanH);          /* 화면 폭 대비 배율 */
-const mobHeightShare = halfH / (mob.dist * mob.tanV);
+const mob = C.hqFrame({ W: 390, H: 844, pads: mobPads, fov: 42, halfW, halfH, portrait: true, faceOffset: FACE });
+const mobWidthShare = halfW / (mob.faceDist * mob.tanH);      /* 화면 폭 대비 배율(앞면 기준) */
+const mobHeightShare = halfH / (mob.faceDist * mob.tanV);
 check('모바일 — 본사 폭이 화면을 넘는 의도된 크롭(2~2.8배)', mobWidthShare >= 2.0 && mobWidthShare <= 2.8, `${mobWidthShare.toFixed(2)}배`);
 check('모바일 — 2층 단면 높이가 화면의 30% 이상', mobHeightShare >= 0.3, `${(mobHeightShare * 100).toFixed(1)}%`);
 check('모바일 — 세로로 넘치지 않는다(상단 바·하단 탭 안)', mobHeightShare <= 0.55, `${(mobHeightShare * 100).toFixed(1)}%`);
-check('모바일 — 카메라 거리 10~25m', mob.dist >= 10 && mob.dist <= 25, `${mob.dist.toFixed(1)}m`);
+check('모바일 — 카메라 거리 18~28m', mob.dist >= 18 && mob.dist <= 28, `${mob.dist.toFixed(1)}m`);
 
 /* ---------- 7) 페이지 구조 — 3단 HUD ---------- */
 check('상세 뷰 컨테이너 #hqDetail (모달 아님)', /<section id="hqDetail" hidden aria-label="본사 오피스 상세 보기">/.test(html));
