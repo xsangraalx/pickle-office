@@ -4492,7 +4492,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (live) live.innerHTML = (p.live || []).map((t) => "<li>" + esc(t) + "</li>").join("");
     if (sample) sample.textContent = p.sample || "";
     const src = (office.office && office.office.source) || {};
-    $("#updated-at").textContent = "데이터 생성 " + (office.generated_at || "").replace("T", " ").slice(0, 16) + " KST";
+    /* '데이터 생성'은 실제 빌드 관측 시각(observed_at)을 씁니다. 없으면 원본 최신 시각(generated_at)임을 밝힙니다. */
+    const observedAt = office.observed_at || null;
+    const shownAt = observedAt || office.generated_at || "";
+    if ($("#updated-at")) $("#updated-at").textContent = (observedAt ? "데이터 생성 " : "원본 최신 ") + shownAt.replace("T", " ").slice(0, 16) + " KST";
     const sync = $("#sync-text");
     if (sync) sync.textContent = src.repo ? src.repo.split("/")[1] + " 연동" : "동기화";
   }
@@ -4747,6 +4750,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   let syncState = {};
   let syncBusy = null;
   let syncTimer = null;
+  let syncLastAt = 0;
   let syncPrev = {};
   let officeUserEmail = "";
   let syncInstalled = false;
@@ -4861,9 +4865,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   function refreshSyncState() {
     if (!officeLoaded) return;
+    syncLastAt = Date.now();
+    /* 2026-12-03 P0 — 요청 기능은 최근 48시간 요청만 본다(전체 /syncRequests 는 계속 커짐). */
+    const reqPath = "/syncRequests.json?orderBy=" + encodeURIComponent('"requestedAt"') + "&startAt=" + (Date.now() - 48 * 3600 * 1000);
     syncToken().then((token) => Promise.all([
       fetch(syncUrl("/syncState.json", token), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch(syncUrl("/syncRequests.json", token), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      fetch(syncUrl(reqPath, token), { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     ])).then(([state, reqs]) => {
       const next = {};
       Object.keys(state || {}).forEach((k) => { if (state[k] && typeof state[k] === "object") next[k] = state[k]; });
@@ -4970,10 +4977,18 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   function startSyncPoll() {
     if (syncTimer) clearInterval(syncTimer);
+    /* 2026-12-03 P0 — 예전에는 6초마다 syncState·syncRequests(약 21KB)를 읽었습니다(하루 최대 311MB).
+       진행 중(pending·running)일 때만 15초, 평소에는 60초에 한 번 확인합니다. */
     syncTimer = setInterval(() => {
       if (document.hidden || !officeLoaded) return;
+      const busy = !!syncBusy || Object.keys(syncState || {}).some((id) => {
+        const s = syncState[id];
+        return s && (s.status === "pending" || s.status === "running");
+      });
+      const wait = busy ? 15000 : 60000;
+      if (Date.now() - syncLastAt < wait) return;
       refreshSyncState();
-    }, 6000);
+    }, 5000);
   }
 
   bootChrome();
@@ -5054,11 +5069,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   const DB = FIREBASE_CONFIG.databaseURL || "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
   const MSG_PATH = "/messages.json";
   const META_PATH = "/meta.json";
-  /* 폴링 간격 — #chat 화면은 5초, #board 화면은 20초. 탭이 백그라운드(document.hidden)면 완전히 멈춥니다.
-     토큰·트래픽 절약: 예전에는 화면과 상관없이 4초마다 계속 읽었습니다. */
-  const POLL_MS_CHAT = 5000;
-  const POLL_MS_BOARD = 20000;
-  const MAX_RENDER = 300;      /* 서버에서 읽어 두는 최대 건수 */
+  const META_STAMP_PATH = "/meta/lastMessageAt.json";
+  /* 폴링 간격 — #chat 20초 · #board 60초. 바뀐 게 없으면 /meta/lastMessageAt(13B)만 읽습니다.
+     예전에는 #chat 화면이 5초마다 /messages.json 전체(4.6MB)를 받아 Firebase 무료 한도를 태웠습니다(2026-12-03 P0 장애). */
+  const POLL_MS_CHAT = 20000;
+  const POLL_MS_BOARD = 60000;
+  const MSG_WINDOW = 60;       /* 한 번에 받는 최근 건수 — 전체 노드 조회 금지 */
+  const MSG_OLDER = 40;        /* '더 보기'로 과거를 받을 때 한 번에 */
+  const MAX_RENDER = 300;      /* 화면에 쌓아 두는 최대 건수 */
   const CHAT_PAGE = 20;        /* 처음 보여 주는 최근 건수 · '더 보기' 한 번에 늘어나는 건수 */
   const SPEAKER_KEY = "pickle-office.chat.speaker";
 
@@ -5109,7 +5127,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     sending: false,
     editing: null,     /* 수정 중인 지시 { id, text, focus } — 폴링으로 다시 그려도 입력 내용을 잃지 않게 보존 */
     clearConfirm: false,  /* 대화 전체 삭제 — 1단계(버튼)로 확인 패널을 열고 2단계(모두 삭제)에서 지웁니다 */
-    clearing: false
+    clearing: false,
+    metaAt: null,        /* /meta/lastMessageAt 마지막 값 — 그대로면 대화를 다시 받지 않습니다 */
+    hasOlder: false,     /* 서버에 더 이른 대화가 남아 있는지('더 보기'로 endAt 조회) */
+    olderChecked: false, /* 첫 창을 받아 '더 이전이 있는지'를 판단했는지 */
+    olderBusy: false
   };
 
   const authCfg = { enabled: false, auth: null, user: null, ready: false };
@@ -5304,13 +5326,16 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       state.clearing = false;
       state.messages = [];
       state.sig = "";
+      state.metaAt = null;
+      state.hasOlder = false;
+      state.olderChecked = false;
       renderList();
       publishLive([]);
       state.unread = 0;
       paintUnread();
       return;
     }
-    refresh();
+    refresh({ force: true });
     startPoll();
   }
 
@@ -5683,8 +5708,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         setLive("live");
         note("재시도를 요청했어요");
         markMeta(Date.now(), "boss");
+        state.metaAt = null;   /* 재시도는 createdAt 이 그대로라 meta 를 모르는 상태로 다시 읽습니다 */
         state.sig = "";
-        refresh();
+        refresh({ force: true });
       })
       .catch(() => {
         if (btn) btn.disabled = false;
@@ -5805,7 +5831,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         state.sig = "";
         setLive("live");
         note("수정했어요");
-        refresh();
+        refresh({ force: true });
       })
       .catch(() => {
         if (btn) btn.disabled = false;
@@ -5828,7 +5854,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         state.sig = "";
         setLive("live");
         note("삭제했어요");
-        refresh();
+        refresh({ force: true });
       })
       .catch(() => {
         if (btn) btn.disabled = false;
@@ -5973,21 +5999,22 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   }
   function chatSignature(shown) {
     return state.messages.map((m) => m.id + ":" + m.status + ":" + (m.errorReason || "") + ":" + (m.retryCount || 0) + ":" + (m.editedAt || 0) + ":" + (m.text || "").length + ":" + ((m.attachments && m.attachments.length) || 0)).join("|") +
-      "#" + state.filter + "|" + state.scope + "|" + state.query + "|" + shown;
+      "#" + state.filter + "|" + state.scope + "|" + state.query + "|" + shown + "|" + (state.hasOlder ? 1 : 0);
   }
   function renderChatMeta(all, shown) {
     paintClear();
     const btn = $("#chat-more"), n = $("#chat-more-n"), count = $("#chat-count");
     const hidden = Math.max(0, all.length - shown);
+    const narrowed = state.filter !== "all" || state.scope !== "all" || !!String(state.query || "").trim();
+    /* 화면에 남은 과거 글이 없어도 서버에 더 있으면 '이전 대화 더 보기'를 남깁니다(endAt 페이지 조회). */
     if (btn) {
-      btn.hidden = hidden <= 0;
-      if (n) n.textContent = hidden > 0 ? "+" + Math.min(CHAT_PAGE, hidden) + "건" : "";
+      btn.hidden = !(hidden > 0 || (!narrowed && state.hasOlder));
+      if (n) n.textContent = hidden > 0 ? "+" + Math.min(CHAT_PAGE, hidden) + "건" : "+이전";
     }
     if (count) {
       if (!all.length) {
         count.textContent = state.messages.length ? "0 / " + state.messages.length + "건" : "";
       } else {
-        const narrowed = state.filter !== "all" || state.scope !== "all" || !!String(state.query || "").trim();
         count.textContent = "표시 " + shown + " / " + all.length + "건" + (narrowed ? " · 전체 " + state.messages.length + "건 중" : "");
       }
     }
@@ -6111,25 +6138,93 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   }
 
   /* ---------------- 읽기·쓰기 ---------------- */
-  function refresh() {
-    if (state.busy) return;
-    if (authCfg.enabled && !authCfg.user) return;
-    state.busy = true;
-    apiUrl(MSG_PATH)
+  /* 대화방의 마지막 메시지 시각(13B) — 이 값이 그대로면 대화를 다시 받지 않습니다. */
+  function readMetaStamp() {
+    return apiUrl(META_STAMP_PATH)
+      .then((url) => fetch(url, { cache: "no-store" }))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v) => {
+        const n = Number(v);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      })
+      .catch(() => null);
+  }
+
+  /* 메시지 창 하나를 읽습니다 — query 는 '?orderBy=...&limitToLast=...' 형태. */
+  function readMessages(query) {
+    return apiUrl(MSG_PATH + query)
       .then((url) => fetch(url, { cache: "no-store" }))
       .then((r) => {
         if (r.status === 401 || r.status === 403) { const e = new Error("denied"); e.denied = true; throw e; }
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       })
-      .then((data) => {
-        if (authCfg.enabled && !authCfg.user) return;
-        const list = normalize(data);
-        trackUnread(list);
-        state.messages = list;
+      .then((data) => ({
+        list: normalize(data),
+        count: data && typeof data === "object" ? Object.keys(data).length : 0
+      }));
+  }
+
+  /* 이미 들고 있는 대화에 이어 붙입니다(증분·과거 페이지 모두) — id 기준 중복 제거, MAX_RENDER 까지. */
+  function mergeMessages(list) {
+    const by = {};
+    state.messages.forEach((m) => { if (m && m.id) by[m.id] = m; });
+    (list || []).forEach((m) => { if (m && m.id) by[m.id] = m; });
+    state.messages = Object.keys(by).map((k) => by[k])
+      .sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1))
+      .slice(-MAX_RENDER);
+  }
+
+  /* 과거 대화 한 페이지를 더 읽습니다(더 보기) — 화면에 이미 있는 가장 오랜 ts 앞에서 endAt 으로 끊어 옵니다. */
+  function loadOlder() {
+    if (state.olderBusy || !state.hasOlder) return Promise.resolve(false);
+    const oldest = state.messages.length ? state.messages[0].ts : 0;
+    if (!oldest) { state.hasOlder = false; return Promise.resolve(false); }
+    state.olderBusy = true;
+    return readMessages("?orderBy=" + encodeURIComponent('"createdAt"') + "&endAt=" + (oldest - 1) + "&limitToLast=" + MSG_OLDER)
+      .then((res) => {
+        state.hasOlder = res.count >= MSG_OLDER;
+        mergeMessages(res.list);
+        /* 과거 글은 새 소식이 아니므로 안 읽음 배지에 세지 않습니다. */
+        res.list.forEach((m) => { state.known[m.id] = true; });
+        state.sig = "";
         renderList();
-        publishLive(list);
-        setLive("live");
+        return true;
+      })
+      .catch(() => false)
+      .then((ok) => { state.olderBusy = false; return ok; });
+  }
+
+  function applyMessages() {
+    const list = state.messages;
+    trackUnread(list);
+    renderList();
+    publishLive(list);
+    setLive("live");
+  }
+
+  /*
+   * 2026-12-03 P0 — Firebase 다운로드 한도 초과 대응:
+   *  ① /meta/lastMessageAt(13B)을 먼저 보고, 바뀌지 않았으면 메시지를 아예 받지 않습니다.
+   *  ② 바뀌었으면 최근 MSG_WINDOW 건(약 68KB)만 받아 이어 붙입니다(예전: 5초마다 4.6MB 전체).
+   *  ③ 과거 대화는 '더 보기'를 누를 때만 endAt 페이지로 한 번씩 받습니다.
+   *  force: 내가 보내기·수정·삭제·재시도한 직후처럼 서버 값이 반드시 달라졌을 때.
+   */
+  function refresh(opts) {
+    if (state.busy) return;
+    if (authCfg.enabled && !authCfg.user) return;
+    const force = !!(opts && opts.force);
+    state.busy = true;
+    return readMetaStamp()
+      .then((stamp) => {
+        if (!force && stamp !== null && stamp === state.metaAt && state.messages.length) return null;
+        if (stamp !== null) state.metaAt = stamp;
+        return readMessages("?orderBy=" + encodeURIComponent('"createdAt"') + "&limitToLast=" + MSG_WINDOW)
+          .then((res) => {
+            if (!state.olderChecked) { state.hasOlder = res.count >= MSG_WINDOW; state.olderChecked = true; }
+            mergeMessages(res.list);
+            applyMessages();
+          });
       })
       .catch((e) => {
         if (e && e.denied) setLive("locked");
@@ -6344,7 +6439,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         note("보냈어요");
         state.jump = true;   /* 내가 보낸 글은 바로 보이게 맨 아래로 */
         markMeta(now, "boss");
-        refresh();
+        refresh({ force: true });
       })
       .catch(() => { setLive("offline"); note("전송 실패 — 연결을 확인하고 다시 눌러 주세요"); })
       .then(() => { state.sending = false; if (btn) btn.disabled = false; input.focus(); });
@@ -6446,9 +6541,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const anchor = log ? { h: log.scrollHeight, t: log.scrollTop } : null;
       state.shown = state.shown + CHAT_PAGE;
       state.sig = "";
-      /* 이전 글을 더 보는 중에는 바닥 고정을 풉니다 — 5초 폴링이 새 글을 그려도 읽던 자리를 빼앗지 않게.
+      /* 이전 글을 더 보는 중에는 바닥 고정을 풉니다 — 폴링이 새 글을 그려도 읽던 자리를 빼앗지 않게.
          맨 아래로 다시 내리면 스크롤 이벤트에서 고정이 다시 걸립니다. */
       if (state.shown > CHAT_PAGE) state.pinned = false;
+      /* 화면에 있는 것보다 더 과거를 보려면 그때만 서버에서 한 페이지 더 받습니다(2026-12-03 P0). */
+      if (state.shown >= filteredMessages().length && state.hasOlder) {
+        loadOlder().then(() => { state.sig = ""; renderList(anchor); });
+        return;
+      }
       renderList(anchor);
     });
     const chatJump = $("#chat-jump");
@@ -6596,8 +6696,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) { stopPoll(); return; }
       if (authCfg.enabled && !authCfg.user) return;
-      refresh();          // 화면에 돌아오면 즉시 한 번 읽고
-      startPoll();        // 현재 화면 간격(#chat 5초 · #board 20초)으로 재개
+      refresh();          // 화면에 돌아오면 meta(13B)를 먼저 보고 바뀌었을 때만 대화를 다시 읽고
+      startPoll();        // 현재 화면 간격(#chat 20초 · #board 60초)으로 재개
     });
   }
 
@@ -6677,7 +6777,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   const DB = "https://gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app";
   const NODE = "/learningHub";
   const ITEMS = "/learningHub/items";
-  const POLL_MS = 15000;
+  const POLL_MS = 300000;
 
   const CATS = ["숏폼", "블로그", "자동화", "도구", "국가·국비", "지식채널"];
   /* 어떤 AI 인지 — 분야(주제)와 별개 축. 카드·상세·등록폼·필터에 함께 씁니다. */

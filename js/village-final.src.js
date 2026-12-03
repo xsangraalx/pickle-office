@@ -83,6 +83,10 @@ export const CHAT_POLL_MS = 5000;
    전체 노드를 5초마다 GET 하면 모바일에서 요청이 끝나지 않아 대화가 0건으로 보인다.
    `createdAt` 인덱스(.indexOn)가 이미 있어 정렬 쿼리를 쓸 수 있다. */
 export const CHAT_MESSAGES_LIMIT = 200;
+/* 2026-12-03 P0 Firebase 다운로드 한도 초과 대응 — 폴링·배지 갱신은 이 작은 창만 읽는다.
+   `/meta/lastMessageAt.json`(13B)을 먼저 보고 값이 바뀐 때만 최근 CHAT_FALLBACK_LIMIT 건(약 68KB)을 받는다.
+   전체 4.6MB·200건(594KB)은 첫 화면과 실시간 구독에만 쓰고, 20초·5초 주기로 반복하지 않는다. */
+export const CHAT_FALLBACK_LIMIT = 60;
 export const CHAT_SEEN_KEY = 'pickle.village.chat.seenAt';
 
 /** 기존 대시보드 `index.html` 첨부 계약과 같은 값 (새 제한을 만들지 않습니다). */
@@ -571,6 +575,7 @@ export function createRealtimeDirectiveRoom({
     seenAt: readSeen(),
     open: false,
     lastSent: null,            // { signature, at } — 중복 저장 방지
+    metaAt: null,              // /meta/lastMessageAt 마지막 확인값 — 바뀔 때만 대화를 다시 읽는다
     watchAlerted: []           // 이미 알린 지연 메시지 키(세션)
   };
   let timer = null;
@@ -616,9 +621,19 @@ export function createRealtimeDirectiveRoom({
       .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
   }
 
-  /* 읽은 값을 화면 상태로 반영하고 변경 이벤트를 한 번만 쏜다(REST 폴링·실시간 구독 공통 경로). */
-  function applyEntries(entries) {
-    state.messages = sorted(entries);
+  /* 읽은 값을 화면 상태로 반영하고 변경 이벤트를 한 번만 쏜다(REST 폴링·실시간 구독 공통 경로).
+     merge=true 는 증분 조회(최근 몇십 건)일 때 — 이미 들고 있던 이전 대화를 지우지 않고 덮어쓴다. */
+  function applyEntries(entries, { merge = false } = {}) {
+    if (merge && state.messages.length) {
+      const by = new Map();
+      state.messages.forEach((message) => { if (message && message.key) by.set(message.key, message); });
+      (entries || []).forEach((entry) => { if (entry && entry.key) by.set(entry.key, { key: entry.key, ...entry.message }); });
+      state.messages = [...by.values()]
+        .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))
+        .slice(-(CHAT_MESSAGES_LIMIT * 2));
+    } else {
+      state.messages = sorted(entries);
+    }
     state.status = 'live';
     state.error = null;
     state.lastReadAt = clock();
@@ -674,20 +689,43 @@ export function createRealtimeDirectiveRoom({
     if (timer) return;
     timer = win.setInterval(() => {
       if (doc && doc.visibilityState === 'hidden') return;
-      refresh();
+      refresh({ delta: true });
     }, pollMs);
   }
 
-  async function refresh() {
+  /* `/meta/lastMessageAt.json`(13B) — 이 값이 그대로면 대화를 다시 받지 않는다. */
+  async function metaStamp() {
+    try {
+      const value = Number(await request('GET', CHAT_META_PATH + '/lastMessageAt.json'));
+      return Number.isFinite(value) && value > 0 ? value : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  async function refresh(options = {}) {
+    const delta = options.delta === true;
     if (state.status === 'loading') return state;
     state.status = 'loading';
     try {
-      const raw = await request('GET', CHAT_MESSAGES_PATH + '.json?orderBy=' + encodeURIComponent('"createdAt"') + '&limitToLast=' + CHAT_MESSAGES_LIMIT);
+      /* 전체·증분 모두 meta(13B)를 먼저 본다 — 전체 조회 뒤에도 값을 기억해 두면 다음 폴링은 13B 만 쓴다. */
+      const stamp = await metaStamp();
+      if (delta) {
+        /* 2026-12-03 P0 — 새 글이 없으면 13B 만 쓰고 돌아간다(예전에는 5초·20초마다 594KB). */
+        if (stamp !== null && stamp === state.metaAt && state.messages.length) {
+          state.status = 'live';
+          return state;
+        }
+      }
+      const raw = delta
+        ? await request('GET', CHAT_MESSAGES_PATH + '.json?orderBy=' + encodeURIComponent('"createdAt"') + '&limitToLast=' + CHAT_FALLBACK_LIMIT)
+        : await request('GET', CHAT_MESSAGES_PATH + '.json?orderBy=' + encodeURIComponent('"createdAt"') + '&limitToLast=' + CHAT_MESSAGES_LIMIT);
       const entries = raw && typeof raw === 'object'
         ? Object.entries(raw).map(([key, message]) => ({ key, message }))
         : [];
+      if (stamp !== null) state.metaAt = stamp;
       state.transport = state.transport === 'realtime' ? 'realtime' : 'polling';
-      return applyEntries(entries);
+      return applyEntries(entries, { merge: delta });
     } catch (error) {
       const code = String(error && error.message || error);
       state.status = code === 'AUTH_REQUIRED' || code === 'HTTP_401' ? 'auth' : 'offline';
@@ -754,13 +792,14 @@ export function createRealtimeDirectiveRoom({
       state.lastSent = { signature, at: now };
       await request('PATCH', CHAT_META_PATH + '.json', { lastMessageAt: built.message.createdAt, lastSenderId: built.message.senderId })
         .catch(() => null);
+      state.metaAt = built.message.createdAt;
       state.sending = false;
       /* 보낸 뒤 대상 초기화 — 다음 지시는 다시 대상을 정해야 한다(VILLAGE-V1.1-P) */
       if (options.resetTarget !== false) {
         state.targetSpec = null;
         state.targetSource = null;
       }
-      await refresh();
+      await refresh({ delta: true });
       return { ok: true, message: built.message, target: resolution.mentions };
     } catch (error) {
       state.sending = false;
@@ -781,7 +820,12 @@ export function createRealtimeDirectiveRoom({
       await request('PATCH', `${CHAT_MESSAGES_PATH}/${encodeURIComponent(key)}.json`, {
         status: 'pending', retryCount: nextCount, retriedAt: clock(), errorReason: ''
       });
-      await refresh();
+      /* 2026-12-03 P0 — 재시도 사실을 /meta 에도 남겨, 5분 감시(꼬미)가 13B 선확인만으로 이 재시도를 알아채게 한다.
+         (상태만 바꾸면 createdAt 이 그대로라 '변경분 조회'에 잡히지 않는다.) */
+      await request('PATCH', CHAT_META_PATH + '.json', { lastMessageAt: clock(), lastSenderId: 'boss' })
+        .catch(() => null);
+      state.metaAt = null;
+      await refresh({ delta: true });
       return { ok: true };
     } catch (error) {
       return { ok: false, reason: String(error && error.message || error) };
@@ -812,8 +856,15 @@ export function createRealtimeDirectiveRoom({
   function start() {
     state.open = true;
     if (timer || state.unsubscribe) return;
-    /* 실시간 구독이 되면 폴링을 돌리지 않는다(5초 전체 조회 → 변경 시에만 수신). */
-    if (subscribe()) { refresh(); return; }
+    /* 실시간 구독이 되면 폴링을 돌리지 않는다(5초 전체 조회 → 변경 시에만 수신).
+       구독의 첫 스냅샷이 곧 데이터이므로 REST 로 같은 200건을 한 번 더 받지 않는다(2026-12-03 P0 — 페이지당 1.2MB → 594KB).
+       권한·네트워크로 스냅샷이 늦으면 4초 뒤 한 번 REST 로 채운다. */
+    if (subscribe()) {
+      if (typeof win.setTimeout === 'function') {
+        win.setTimeout(() => { if (state.status === 'idle') refresh(); }, 4000);
+      }
+      return;
+    }
     refresh();
     startPolling();
   }
@@ -2343,7 +2394,7 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
       const principal = readPrincipal(win);
       if (!principal.authenticated) return;
       if (room.state.status === 'loading') return;
-      room.refresh().then(paintChatBadge).catch(() => {});
+      room.refresh({ delta: true }).then(paintChatBadge).catch(() => {});
     }, 20000);
   }
 
