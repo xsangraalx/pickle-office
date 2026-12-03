@@ -1971,8 +1971,67 @@ function pathDistance(x, z) {
   }
   return best;
 }
-/* PATHS-CORE:END */
 PATHS.forEach(p => { p.samples = pathSamples(p); });
+/* 캐릭터 이동용 길 그래프 — 건물을 뚫지 않고 산책로로만 걷게 한다 (V1.4) */
+const WALK_GRAPH = (function walkGraph() {
+  const nodes = [], adj = [];
+  const push = (x, z) => {
+    for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i].x - x, nodes[i].z - z) < 1.1) return i;
+    nodes.push({ x, z }); adj.push([]); return nodes.length - 1;
+  };
+  const link = (a, b) => {
+    if (a === b) return;
+    const d = Math.hypot(nodes[a].x - nodes[b].x, nodes[a].z - nodes[b].z);
+    adj[a].push([b, d]); adj[b].push([a, d]);
+  };
+  PATHS.forEach(p => {
+    let prev = -1;
+    p.samples.forEach((sm, i) => {
+      if (i % 3 !== 0 && i !== p.samples.length - 1) return;
+      const id = push(sm.x, sm.z);
+      if (prev >= 0) link(prev, id);
+      prev = id;
+    });
+  });
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      if (Math.hypot(nodes[i].x - nodes[j].x, nodes[i].z - nodes[j].z) < 1.7) link(i, j);
+    }
+  }
+  return { nodes, adj };
+})();
+function nearestWalkNode(x, z) {
+  let best = -1, bd = Infinity;
+  for (let i = 0; i < WALK_GRAPH.nodes.length; i++) {
+    const d = Math.hypot(WALK_GRAPH.nodes[i].x - x, WALK_GRAPH.nodes[i].z - z);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+/* from → to 최단 길 경로(노드 좌표 배열). 길이 없으면 [to] */
+function walkRoute(from, to) {
+  const a = nearestWalkNode(from.x, from.z), b = nearestWalkNode(to.x, to.z);
+  if (a < 0 || b < 0) return [to];
+  const N = WALK_GRAPH.nodes.length;
+  const dist = new Array(N).fill(Infinity), prev = new Array(N).fill(-1), done = new Array(N).fill(false);
+  dist[a] = 0;
+  for (let k = 0; k < N; k++) {
+    let u = -1, best = Infinity;
+    for (let i = 0; i < N; i++) if (!done[i] && dist[i] < best) { best = dist[i]; u = i; }
+    if (u < 0) break;
+    done[u] = true;
+    if (u === b) break;
+    for (const e of WALK_GRAPH.adj[u]) {
+      if (dist[u] + e[1] < dist[e[0]]) { dist[e[0]] = dist[u] + e[1]; prev[e[0]] = u; }
+    }
+  }
+  if (!isFinite(dist[b])) return [to];
+  const route = [];
+  for (let v = b; v !== -1; v = prev[v]) route.push({ x: WALK_GRAPH.nodes[v].x, z: WALK_GRAPH.nodes[v].z });
+  route.reverse();
+  return route.concat([to]);
+}
+/* PATHS-CORE:END */
 
 /* 길 메시 — 폭이 일정한 띠 + 흙 테두리 + 둥근 끝. 재질 2개로 합쳐 draw call 2 */
 (function buildPaths() {
@@ -8628,10 +8687,9 @@ function actorPath(actor, anchor) {
   }
   if (actor.insideId !== anchor.buildingId) {
     const door = doorWorld(b);
-    const p1 = plazaEdge(pts.length ? pts[0].x : cur.x, pts.length ? pts[0].z : cur.z);
-    const p2 = plazaEdge(door.x, door.z);
-    plazaArc(p1, p2).forEach(q => pts.push({ x: q.x, z: q.z, y: ACTOR_OUTSIDE_Y }));
-    pts.push({ x: door.x, z: door.z, y: ACTOR_OUTSIDE_Y });
+    /* [V1.4] 광장 원호 대신 **산책로를 따라** 걷는다 — 건물을 뚫고 지나가지 않는다 */
+    const start = pts.length ? pts[0] : { x: cur.x, z: cur.z };
+    walkRoute(start, door).forEach(q => pts.push({ x: q.x, z: q.z, y: ACTOR_OUTSIDE_Y }));
   }
   const target = anchorWorldPos(anchor);
   const fy = anchorFloorY(anchor);

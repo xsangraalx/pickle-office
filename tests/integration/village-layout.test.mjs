@@ -34,7 +34,7 @@ const coreStart = html.indexOf('/* PATHS-CORE:BEGIN');
 const coreEnd = html.indexOf('/* PATHS-CORE:END */');
 check('PATHS-CORE 블록 존재', coreStart > 0 && coreEnd > coreStart);
 const coreSrc = html.slice(html.indexOf('\n', coreStart) + 1, coreEnd);
-const core = new Function(coreSrc + '\nreturn { PATHS, pathSamples, pathCurve, pathClearance, pathDistance };')();
+const core = new Function(coreSrc + '\nreturn { PATHS, pathSamples, pathCurve, pathClearance, pathDistance, walkRoute, WALK_GRAPH };')();
 const PATHS = core.PATHS;
 PATHS.forEach(p => { p.samples = core.pathSamples(p); });
 const pathPts = [];
@@ -156,6 +156,26 @@ for (const b of B) {
   if (best > farDoor.d) farDoor = { d: best, id: b.id };
 }
 check('모든 건물의 문이 산책로(또는 광장)와 이어진다 (≤ 2.8m)', farDoor.d <= 2.8, `최대 ${farDoor.d.toFixed(2)}m (${farDoor.id})`);
+
+/* 캐릭터 이동 — 문에서 문으로 걷는 길이 건물을 뚫지 않는지 */
+let walkHits = [];
+for (const a of B) {
+  for (const b of B) {
+    if (a.id === b.id) continue;
+    const from = door(a), to = door(b);
+    const route = [from, ...core.walkRoute({ x: from[0], z: from[1] }, { x: to[0], z: to[1] })];
+    for (let i = 0; i < route.length - 1; i++) {
+      const p1 = route[i], p2 = route[i + 1];
+      const steps = Math.max(2, Math.ceil(Math.hypot(p2.x - p1.x, p2.z - p1.z) / 0.4));
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+        const x = p1.x + (p2.x - p1.x) * t, z = p1.z + (p2.z - p1.z) * t;
+        for (const o of B) if (rectDist(x, z, o)[0] < 0.1) walkHits.push(`${a.id}→${b.id}@${o.id}`);
+      }
+    }
+  }
+}
+check('캐릭터가 건물을 뚫지 않고 산책로로만 걷는다 (문 90쌍)', walkHits.length === 0, walkHits.slice(0, 3).join(', '));
 
 let worstPlaza = Infinity, wpId = '';
 for (const b of B) {
