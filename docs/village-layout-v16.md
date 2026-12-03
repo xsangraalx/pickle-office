@@ -1,6 +1,6 @@
 # 마을 배치 V1.6 — 언덕 2층 상향 · 통유리·따뜻한 조명 (2026-12-04)
 
-> 브랜치 `design/village-layout-v13` · 페이지 커밋 **`9e3e034`** (V1.5 = `4f1eace` 위에 이어서)
+> 브랜치 `design/village-layout-v13` · 페이지 커밋 **`9e3e034`** · 문서 커밋 `b1a5b06` (V1.5 = `4f1eace` 위에 이어서)
 > `main`·공식 `village.html` **미반영** (대표님 확인용)
 > Issue: `xsangraalx/pickle-ops` #9
 > 참고 이미지: `attachments/2026-12-04/26069-e756bc3196304aeeb14ddc2cfe926abe.jpg`
@@ -83,7 +83,7 @@ node integration/scripts/run-tests.mjs --all        → 126파일 FAIL 0, exit 0
 
 | PC 1920×993 (낮) | 모바일 390×844 |
 | --- | --- |
-| ![PC](https://raw.githubusercontent.com/xsangraalx/pickle-office/9e3e034/docs/screenshots/village-v16-pc-1920x993.png) | ![모바일](https://raw.githubusercontent.com/xsangraalx/pickle-office/9e3e034/docs/screenshots/village-v16-mobile-390x844.png) |
+| ![PC](https://raw.githubusercontent.com/xsangraalx/pickle-office/b1a5b06/docs/screenshots/village-v16-pc-1920x993.png) | ![모바일](https://raw.githubusercontent.com/xsangraalx/pickle-office/b1a5b06/docs/screenshots/village-v16-mobile-390x844.png) |
 
 - 원본 파일: `attachments/2026-12-04/village-v16-pc-1920x993.png`, `.../village-v16-mobile-390x844.png`
 - 모바일 캡처는 촬영 시각(02:2x KST)에 앱이 **밤 프리셋**으로 뜬 화면입니다(같은 커밋·같은 구도).
