@@ -1873,8 +1873,121 @@ batchEnvironment.add(new THREE.CylinderGeometry(7.4, 7.4, 0.24, 72), M(0xF8F0DF,
   }
 })();
 
-/* 둘레 산책로 */
-batchEnvironment.add(new THREE.RingGeometry(13.4, 15.5, 96), pathMat, { y: GROUND_Y + 0.02, rx: -Math.PI / 2 });
+/* ============================================================
+   둘레 산책로 — 완전한 원(13.4~15.5m 트랙) 대신 **비정형 마을길** (V1.3)
+   ------------------------------------------------------------
+   · 각도·반지름 제어점 17개를 Catmull-Rom 으로 닫아 잇는다(반지름 12.8~15.4m).
+     같은 반지름이 반복되지 않아 위에서 봐도 '원'이 아니라 들쭉날쭉한 고리로 보인다.
+   · 폭도 구간별로 2.0~3.6m 로 변한다 — 동쪽(58~76°)은 길이 넓어지는 **작은 광장**,
+     남·서쪽은 좁은 오솔길이다. 넓은 곳과 좁은 곳이 번갈아 나와 획일적인 트랙 인상을 없앤다.
+   · 길은 기존 pathMat 그대로라 새 에셋·텍스처는 0이고, batchEnvironment 에 구워 draw call 도 늘지 않는다.
+   · 건물·광장·트리·동선과의 거리는 tests/integration/village-layout.test.mjs 가 같은 함수로 검사한다.
+   ============================================================ */
+/* WALKWAY-CORE:BEGIN — 순수 계산(three 무관). 테스트가 이 블록을 그대로 실행해 검사한다. */
+const WALKWAY_POINTS = [
+  [0, 13.2], [20, 14.6], [40, 15.2], [62, 15.4], [84, 14.6],
+  [104, 12.9], [124, 13.4], [146, 14.2], [168, 13.2], [190, 12.8],
+  [210, 13.6], [232, 14.8], [254, 13.4], [274, 12.9], [296, 13.8],
+  [318, 14.4], [338, 13.6]
+];
+/* 각도(deg)별 길 폭(m) — 넓은 곳(광장)과 좁은 오솔길을 번갈아 둔다 */
+const WALKWAY_WIDTH = [
+  [0, 2.2], [30, 2.5], [58, 3.6], [76, 2.9], [96, 2.2], [124, 2.0],
+  [150, 2.8], [180, 2.1], [212, 2.6], [250, 2.1], [280, 2.5], [310, 3.0],
+  [336, 2.3], [360, 2.2]
+];
+function walkwayWidthAt(deg) {
+  const d = ((deg % 360) + 360) % 360;
+  for (let i = 1; i < WALKWAY_WIDTH.length; i++) {
+    if (d <= WALKWAY_WIDTH[i][0]) {
+      const a0 = WALKWAY_WIDTH[i - 1][0], w0 = WALKWAY_WIDTH[i - 1][1];
+      const a1 = WALKWAY_WIDTH[i][0], w1 = WALKWAY_WIDTH[i][1];
+      const t = (d - a0) / (a1 - a0), s = t * t * (3 - 2 * t);   /* 부드러운 폭 변화 */
+      return w0 + (w1 - w0) * s;
+    }
+  }
+  return WALKWAY_WIDTH[0][1];
+}
+/* 닫힌 Catmull-Rom(균등) — 제어점 [각도, 반지름] 을 월드 좌표로 바꿔 잇는다 */
+function walkwaySamples(seg = 720) {
+  const RAD = Math.PI / 180;
+  const n = WALKWAY_POINTS.length;
+  const pts = WALKWAY_POINTS.map(p => [Math.sin(p[0] * RAD) * p[1], Math.cos(p[0] * RAD) * p[1]]);
+  const cr = (p0, p1, p2, p3, t) => {
+    const f = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+    return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
+  };
+  const steps = Math.ceil(seg / n);
+  const raw = [];
+  for (let s = 0; s < n; s++) {
+    const p0 = pts[(s - 1 + n) % n], p1 = pts[s], p2 = pts[(s + 1) % n], p3 = pts[(s + 2) % n];
+    for (let k = 0; k < steps; k++) raw.push(cr(p0, p1, p2, p3, k / steps));
+  }
+  const m = raw.length;
+  return raw.map((p, i) => {
+    const a = raw[(i - 1 + m) % m], b = raw[(i + 1) % m];
+    let tx = b[0] - a[0], tz = b[1] - a[1];
+    const len = Math.hypot(tx, tz) || 1;
+    tx /= len; tz /= len;
+    const nx = tz, nz = -tx;                       /* 진행 방향의 법선 */
+    const ang = (Math.atan2(p[0], p[1]) / RAD + 360) % 360;
+    const hw = walkwayWidthAt(ang) / 2;
+    return {
+      x: p[0], z: p[1], ang, hw, nx, nz,
+      e1: [p[0] + nx * hw, p[1] + nz * hw],
+      e2: [p[0] - nx * hw, p[1] - nz * hw],
+      r: Math.hypot(p[0], p[1])
+    };
+  });
+}
+/* WALKWAY-CORE:END */
+const WALKWAY = walkwaySamples(720);
+/* 방위별 길 가장자리 반지름 — 장식물(눈사람·조명)을 길 위에 놓지 않으려고 쓴다 */
+const WALKWAY_EDGE = (function walkwayEdgeTable() {
+  const table = new Array(360);
+  for (const s of WALKWAY) {
+    const d = Math.round(s.ang) % 360;
+    const r1 = Math.hypot(s.e1[0], s.e1[1]), r2 = Math.hypot(s.e2[0], s.e2[1]);
+    const inner = Math.min(r1, r2), outer = Math.max(r1, r2);
+    const cur = table[d];
+    if (!cur) table[d] = { inner, outer };
+    else { cur.inner = Math.min(cur.inner, inner); cur.outer = Math.max(cur.outer, outer); }
+  }
+  return table;
+})();
+function walkwayEdgeAt(deg) {
+  const d = ((Math.round(deg) % 360) + 360) % 360;
+  for (let k = 0; k < 360; k++) {
+    const e = WALKWAY_EDGE[(d + k) % 360] || WALKWAY_EDGE[(d - k + 720) % 360];
+    if (e) return e;
+  }
+  return { inner: 12.8, outer: 15.4 };
+}
+/* 길 메시 — 폭이 변하는 띠(양 끝 가장자리) + 살짝 넓은 흙 테두리. 재질 2개로 합쳐 draw call 2 */
+(function buildWalkway() {
+  const makeRibbon = (grow, mat, y) => {
+    const pos = [], uv = [], idx = [];
+    const total = WALKWAY.length;
+    WALKWAY.forEach((s, i) => {
+      const g = grow;
+      pos.push(s.e1[0] + s.nx * g, y, s.e1[1] + s.nz * g);
+      pos.push(s.e2[0] - s.nx * g, y, s.e2[1] - s.nz * g);
+      /* uv — 다른 길 지오메트리(Box/Circle)와 속성 집합을 맞춰야 mergeGeometries 가 성공한다 */
+      uv.push(i / total, 0, i / total, 1);
+      const j = (i + 1) % WALKWAY.length;
+      const a = i * 2, b = a + 1, c = j * 2, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    batchEnvironment.add(geo, mat, {});
+  };
+  makeRibbon(0.26, stoneMat2, GROUND_Y + 0.012);   /* 흙 테두리 */
+  makeRibbon(0, pathMat, GROUND_Y + 0.024);        /* 길 */
+})();
 
 /* 방사형 산책로 — 직선 대신 완만한 S 곡선으로 잇는다 (짧은 조각 + 원형 디딤돌) */
 function pathTo(x, z, width, fromR = 8.9, y = GROUND_Y + 0.035) {
@@ -2025,7 +2138,7 @@ batchEnvironment.build(world);
    · 기존 경량 오브젝트(Cone/Cylinder/Sphere/Box/Icosahedron/Torus)만 재사용한다(새 모델·텍스처·유료 에셋 0).
    · 재질 3개로 병합한다 → draw call 3, 그림자 없음, pointLight 0(밤은 emissive만 올린다).
    · raycast 대상이 아니다(raycast 무력화). 건물 클릭·지형 확대는 pickables/TERRAIN 만 본다.
-   · 동선: 광장을 가로지르는 캐릭터 경로(r≤9.8), 산책로(13.4~15.5), 건물 입구 앞을 비켜 배치했다.
+   · 동선: 광장을 가로지르는 캐릭터 경로(r≤9.8), 비정형 둘레길(가장자리 r 11.6~17.2), 건물 입구 앞을 비켜 배치했다.
    · 낮에는 눈 덮인 초록·파스텔, 밤에는 따뜻한 전구색(emissive)만 밝아진다.
    ============================================================ */
 const XMAS = {
@@ -2193,15 +2306,23 @@ function buildChristmas() {
   [[4.2, 19.6, 2.9], [18.3, 8.1, 2.7], [-17.9, -1.9, 2.8], [14.7, -16.3, 2.6]].forEach(([x, z, h]) => {
     xmasTree(matteList, brightList, warmList, x, z, h);
   });
-  /* 3. 눈사람 4종 — 광장과 산책로 사이 띠(r 11.6). 캐릭터 동선(r≤9.8) 밖 */
+  /* 3. 눈사람 4종 — 광장과 둘레길 사이 잔디 띠. 길 폭이 변하므로 방위별로 길 안쪽 가장자리에서 1.1m 밖에 둔다 */
   const snowmen = [[44, 'plain', XMAS_COLOR.red], [136, 'rabbit', XMAS_COLOR.pink], [226, 'shiba', XMAS_COLOR.mint], [307, 'bear', XMAS_COLOR.gold]];
   snowmen.forEach(([deg, kind, scarf], i) => {
     const a = deg * Math.PI / 180;
-    xmasSnowman(matteList, brightList, Math.sin(a) * 11.6, Math.cos(a) * 11.6, kind, scarf, i % 2 ? 1 : -1);
+    const r = Math.max(10.2, walkwayEdgeAt(deg).inner - 1.1);
+    xmasSnowman(matteList, brightList, Math.sin(a) * r, Math.cos(a) * r, kind, scarf, i % 2 ? 1 : -1);
   });
   /* 4. 건물 입구 리스·전구 */
   BUILDINGS.forEach(b => xmasEntrance(matteList, brightList, b));
-  /* 5. 산책로 주변 은은한 조명 — 길을 비키는 방위만 고른다 */
+  /* 5. 둘레길 가장자리 은은한 조명 — 길 바깥 0.7m, 출입 동선·건물을 비키는 방위만 고른다 */
+  function rectDistance(x, z, b) {
+    const dx = x - b.x, dz = z - b.z;
+    const lx = dx * Math.cos(b.ry) - dz * Math.sin(b.ry);
+    const lz = dx * Math.sin(b.ry) + dz * Math.cos(b.ry);
+    const qx = Math.max(0, Math.abs(lx) - b.w / 2), qz = Math.max(0, Math.abs(lz) - b.d / 2);
+    return Math.hypot(qx, qz);
+  }
   const doorBearings = BUILDINGS.map(b => { const d = doorWorld(b); return Math.atan2(d.x, d.z); });
   function nearPath(x, z) {
     for (const a of doorBearings) {
@@ -2214,10 +2335,12 @@ function buildChristmas() {
     return false;
   }
   for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2 + Math.PI / 24;
-    const x = Math.sin(a) * 16.1, z = Math.cos(a) * 16.1;
-    const d = Math.hypot(x, z);
-    if (nearPath(x, z) || Math.abs(d - 16.9) < 1.4) continue;
+    const deg = (i / 24) * 360 + 7.5;
+    const a = deg * Math.PI / 180;
+    const r = walkwayEdgeAt(deg).outer + 0.7;
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    if (nearPath(x, z)) continue;
+    if (BUILDINGS.some(b => rectDistance(x, z, b) < 1.0)) continue;
     xmasPush(matteList, new THREE.CylinderGeometry(0.045, 0.06, 0.6, 5), XMAS_COLOR.trunk, { x, y: GROUND_Y + 0.3, z });
     xmasPush(warmList, new THREE.SphereGeometry(0.11, 6, 5), 0xFFE3B4, { x, y: GROUND_Y + 0.66, z });
   }
