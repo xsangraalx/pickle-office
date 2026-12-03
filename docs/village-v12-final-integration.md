@@ -1,6 +1,6 @@
 # V1.2 최종 통합 — NIGHT-K · NIGHT-G · NIGHT-M + P0 보안 (2026-12-03)
 
-> 브랜치: `feature/village-final-integration` — 기준 `ceabad5`(P0+P1) → 아래 병합 순서로 통합
+> 브랜치: `feature/village-final-integration` — 기준 `ceabad5`(P0+P1) → 아래 병합 순서로 통합(푸시 시점 HEAD는 `git log` 기준)
 > 범위: 기존 건물 10개·하단 메뉴 4개·캐릭터 그대로. 새 건물·새 대시보드·유료 API 없음.
 
 ## 1. 통합한 직원 결과
