@@ -4670,14 +4670,15 @@ function fitOverviewDistance(tgt, dir, aspect, margin) {
   const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
   const f = 1 / Math.tan(vHalf);
   const up0 = new THREE.Vector3(0, 1, 0);
-  const right = new THREE.Vector3().crossVectors(dir, up0).normalize();
-  const up = new THREE.Vector3().crossVectors(right, dir).normalize();
+  const fwd = dir.clone().negate();                       /* 카메라가 보는 방향 */
+  const right = new THREE.Vector3().crossVectors(fwd, up0).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
   const measure = (dist) => {
     const cam = tgt.clone().addScaledVector(dir, dist);
     let m = 0;
     for (const p of pts) {
       const v = p.clone().sub(cam);
-      const vz = v.dot(dir);
+      const vz = v.dot(fwd);
       if (vz <= 0.5) return Infinity;
       m = Math.max(m, Math.abs(v.dot(right) * f / aspect / vz), Math.abs(v.dot(up) * f / vz));
     }
