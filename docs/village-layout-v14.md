@@ -1,6 +1,6 @@
 # 마을 배치 V1.4 — 디오라마형 마을 (2026-12-03)
 
-> 브랜치 `design/village-layout-v13` · 기준 `94dc165`(P0 모바일 대화) · `main` 미반영(대표님 확인용)
+> 브랜치 `design/village-layout-v13` · 커밋 `4b8a63e` · 기준 `94dc165`(P0 모바일 대화) · `main` 미반영(대표님 확인용)
 > Issue: `xsangraalx/pickle-ops` #9
 > **V1.3(비정형 원형) 시안은 대표님 반려** — 이 문서가 그 자리를 대신하는 재구현 결과입니다.
 
@@ -113,8 +113,8 @@ node integration/scripts/run-tests.mjs --all          → 126파일 FAIL 0, exit
 미리보기(브랜치 커밋 고정 · 인증/데이터 차단 래퍼):
 
 ```
-https://rawcdn.githack.com/xsangraalx/pickle-office/<SHA>/preview/design-v2.html?c=<SHA>&f=village-s0.html%3Fdev%3D1%26xmas%3D1
-모바일(390×844): 같은 SHA의 preview/frame.html?w=390&h=844&src=<위 design-v2 주소 URL 인코딩>
+https://rawcdn.githack.com/xsangraalx/pickle-office/4b8a63e/preview/design-v2.html?c=4b8a63e&f=village-s0.html%3Fdev%3D1%26xmas%3D1
+모바일(390×844): `https://rawcdn.githack.com/xsangraalx/pickle-office/4b8a63e/preview/frame.html?w=390&h=844&src=design-v2.html%3Fc%3D4b8a63e%26f%3Dvillage-s0.html%253Fdev%253D1%2526xmas%253D1`
 ```
 
 ## 3. 아직 검증하지 못한 것 (NOT_TESTED)
