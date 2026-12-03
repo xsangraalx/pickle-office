@@ -137,7 +137,7 @@ const mobPads = { l: 10, r: 10, t: 150, b: 122 };
 const mob = C.hqFrame({ W: 390, H: 844, pads: mobPads, fov: 42, halfW, halfH, portrait: true, faceOffset: FACE });
 const mobWidthShare = halfW / (mob.faceDist * mob.tanH);      /* 화면 폭 대비 배율(앞면 기준) */
 const mobHeightShare = halfH / (mob.faceDist * mob.tanV);
-check('모바일 — 본사 폭이 화면을 넘는 의도된 크롭(1.9~2.6배)', mobWidthShare >= 1.9 && mobWidthShare <= 2.6, `${mobWidthShare.toFixed(2)}배`);
+check('모바일 — 본사 폭이 화면을 넘는 의도된 크롭(1.8~2.4배)', mobWidthShare >= 1.8 && mobWidthShare <= 2.4, `${mobWidthShare.toFixed(2)}배`);
 check('모바일 — 2층 단면 높이가 화면의 30% 이상', mobHeightShare >= 0.3, `${(mobHeightShare * 100).toFixed(1)}%`);
 check('모바일 — 세로로 넘치지 않는다(상단 바·하단 탭 안)', mobHeightShare <= 0.55, `${(mobHeightShare * 100).toFixed(1)}%`);
 check('모바일 — 카메라 거리 18~28m', mob.dist >= 18 && mob.dist <= 28, `${mob.dist.toFixed(1)}m`);
