@@ -160,11 +160,37 @@ test('RC1-12 지시 집계 — 회신 대기(open)는 회신 전 단계', () => 
     { key: 'd', mentions: ['@꼬미'], status: 'answered', text: '@꼬미 d' },
     { key: 'e', mentions: ['@꼬미'], status: 'failed', text: '@꼬미 e' },
     { key: 'f', senderId: 'kkoomi', replyTo: 'd', status: 'sent', text: '완료했습니다' },
-    { key: 'g', senderId: 'gomdeng', mentions: [], status: 'sent', text: '안내' }
+    { key: 'g', senderId: 'gomdeng', mentions: [], status: 'sent', text: '안내' },
+    { key: 'h', senderId: 'gomdeng', mentions: ['@포로리'], status: 'sent', text: '보고입니다' }
   ];
   const counts = directiveCounts(messages);
-  assert.deepEqual(counts, { total: 5, saved: 1, received: 1, working: 1, answered: 1, error: 1, open: 3 });
+  assert.deepEqual(counts, { total: 5, saved: 1, received: 1, working: 1, answered: 1, error: 1, stale: 0, open: 3 });
   assert.equal(isDirective(messages[5]), false, '답장은 지시가 아니다');
+  assert.equal(isDirective(messages[7]), false, 'sent 본문(직원 보고)은 지시가 아니다 — 예전엔 저장으로 새었습니다');
+});
+
+test('RC1-12b 지시 집계 — 답장이 달린 지시는 상태가 pending 이어도 회신으로 센다', () => {
+  const messages = [
+    { key: 'a', mentions: ['@꼬미'], status: 'pending', text: '@꼬미 a', createdAt: 1000 },
+    { key: 'b', mentions: ['@곰뎅'], status: 'pending', text: '@곰뎅 b', createdAt: 1000 },
+    { key: 'r', senderId: 'kkoomi', replyTo: 'a', status: 'sent', text: '했습니다', createdAt: 2000 }
+  ];
+  const counts = directiveCounts(messages, { now: 3000 });
+  assert.equal(counts.answered, 1, '답장이 있으면 회신');
+  assert.equal(counts.saved, 1, '답장이 없는 지시만 저장');
+  assert.equal(counts.open, 1);
+});
+
+test('RC1-12c 지시 집계 — 24시간 넘게 미종료인 지시는 open 이 아니라 stale 로 센다', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const messages = [
+    { key: 'old', mentions: ['@꼬미'], status: 'pending', text: '@꼬미 old', createdAt: 1000 },
+    { key: 'new', mentions: ['@꼬미'], status: 'pending', text: '@꼬미 new', createdAt: 1000 + day }
+  ];
+  const counts = directiveCounts(messages, { now: 1000 + day + 1000 });
+  assert.equal(counts.stale, 1);
+  assert.equal(counts.open, 1);
+  assert.equal(counts.saved, 2, '단계 자체는 그대로 센다');
 });
 
 test('RC1-13 알림 배지 — 마지막으로 본 뒤 온 남의 메시지', () => {

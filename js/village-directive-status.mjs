@@ -65,10 +65,13 @@ export function directiveStatus(raw) {
   return TABLE[key] ?? null;
 }
 
-/** 지시 메시지인가 — 멘션이 있고 답장이 아닌 메시지(대시보드 상태 칩과 같은 기준). */
+/** 지시 메시지인가 — 멘션이 있고 답장이 아닌 메시지(대시보드 상태 칩과 같은 기준).
+ *  `sent` 는 답장·직원 보고 본문이라 지시가 아니다 — 예전에는 이 값이 '저장'으로 집계되어
+ *  처리 끝난 직원 간 지시가 '회신 대기'에 영원히 남았습니다(2026-12-03 카운터 대조). */
 export function isDirective(message) {
   if (!message || typeof message !== 'object') return false;
   if (message.replyTo) return false;
+  if (String(message.status ?? '').trim().toLowerCase() === 'sent') return false;
   return Array.isArray(message.mentions) && message.mentions.length > 0;
 }
 
@@ -77,15 +80,41 @@ export function statusOf(message) {
   return directiveStatus(message?.status) ?? SAVED;
 }
 
-/** 지시 단계별 집계 — 회신 대기(open) = 저장+수신+실행. */
-export function directiveCounts(messages = []) {
-  const out = { total: 0, saved: 0, received: 0, working: 0, answered: 0, error: 0, open: 0 };
-  (Array.isArray(messages) ? messages : []).forEach(message => {
+/**
+ * 지시 단계별 집계 — 회신 대기(open) = 저장+수신+실행.
+ *
+ * 2026-12-03 카운터 대조(저장3·수신0·실행0·회신216) 후 보완:
+ *  · 답장(`replyTo`)이 실제로 달린 지시는 status 가 `pending`/빈값이어도 **회신으로 센다**.
+ *    (직원이 답만 남기고 상태를 PATCH 하지 않은 경우가 있어 화면과 실제가 어긋났습니다.)
+ *    단, 직원이 남긴 `received`/`working` 상태가 있으면 그 상태를 우선합니다 — 답장 하나로 진행 중 업무를 닫지 않습니다.
+ *  · 24시간 넘게 상태가 바뀌지 않은 미종료 지시는 `stale` 로 따로 세고 `open` 에서 뺍니다.
+ *    (처리된 지시가 '회신 대기'에 계속 쌓이지 않게 — 상태는 지어내지 않고 '지연'으로만 표시)
+ *  · `sent` 본문은 지시가 아니므로 처음부터 세지 않습니다.
+ * 반환값은 항상 같은 키를 가집니다: total·saved·received·working·answered·error·stale·open.
+ */
+export const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+
+export function directiveCounts(messages = [], options = {}) {
+  const out = { total: 0, saved: 0, received: 0, working: 0, answered: 0, error: 0, stale: 0, open: 0 };
+  const list = Array.isArray(messages) ? messages : [];
+  const now = Number.isFinite(options.now) ? options.now : Date.now();
+  const staleMs = Number.isFinite(options.staleMs) ? options.staleMs : STALE_AFTER_MS;
+  /* 답장이 달린 지시 키 — 상태 필드가 아니라 실제 회신 증거로 대조한다. */
+  const repliedTo = new Set();
+  list.forEach(message => {
+    if (message && typeof message === 'object' && message.replyTo) repliedTo.add(String(message.replyTo));
+  });
+  list.forEach(message => {
     if (!isDirective(message)) return;
-    const status = statusOf(message);
+    let status = statusOf(message);
+    if (status.stage === 'saved' && repliedTo.has(String(message.key ?? ''))) status = ANSWERED;
     out.total += 1;
     out[status.stage] = (out[status.stage] || 0) + 1;
-    if (!status.terminal) out.open += 1;
+    const created = Number(message.createdAt);
+    const unknownAge = !Number.isFinite(created) || created <= 0;
+    const stale = !status.terminal && !unknownAge && (now - created) >= staleMs;
+    if (stale) out.stale += 1;
+    if (!status.terminal && !stale) out.open += 1;
   });
   return out;
 }

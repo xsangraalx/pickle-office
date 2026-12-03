@@ -60,6 +60,8 @@
 .vd-summary .vd-sum-main{color:var(--ink2)}
 .vd-summary .vd-sum-main b{color:var(--sage);font-size:11px}
 .vd-summary .vd-sum-err{color:#A8433A}
+.vd-summary .vd-sum-stale{color:#9A6B1F}
+.vd-summary .vd-sum-scope{color:var(--muted,#8A8F98);font-size:10px}
 .vd-filter{margin-left:auto;font-size:9px;font-weight:800;color:var(--ink3);border:1px solid var(--line2);background:#fff;border-radius:999px;padding:2px 7px}
 .vd-filter.is-on{background:var(--saged);border-color:var(--saged);color:#FFF8EC}
 .vd-retry{margin-top:3px;font-size:9px;font-weight:800;color:#A8433A;border:1px solid #EBCFC9;

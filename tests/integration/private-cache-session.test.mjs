@@ -234,4 +234,51 @@ await agroup('6. VillageAccess 가 늦게 생겨도 가드가 다시 붙는다',
   assert.equal(guard.isBound(), false);
 });
 
+/* --- 7. 같은 UID 재로그인 — generation --- */
+await agroup('7. 같은 UID 재로그인 — clear() 뒤 이전 캐시와 지연 응답을 쓰지 않는다', async () => {
+  const session = makeSession('UID-A');
+  const calls = [];
+  let version = 1;
+  let release = null;
+  const win = {
+    firebase: { auth: () => ({ currentUser: { getIdToken: async () => 'token-UID-A' } }) },
+    fetch: (url) => {
+      calls.push(url);
+      return new Promise((resolve) => {
+        release = (body) => resolve({ ok: true, status: 200, json: async () => body });
+      });
+    }
+  };
+  const reader = createPrivateDataReader({ win, principalOf: () => session });
+
+  const first = reader.mandalart();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  release({ secret: 'A-v1', servedFor: 'UID-A' });
+  assert.equal((await first).data.secret, 'A-v1');
+  assert.equal(calls.length, 1);
+
+  /* 로그아웃 → 같은 UID 로 재로그인. 화면 초기화(resetPrivateView)가 clear() 를 부른다. */
+  reader.clear();
+  version = 2;
+  const again = reader.mandalart();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  release({ secret: 'A-v2', servedFor: 'UID-A' });
+  const second = await again;
+  assert.equal(second.data.secret, 'A-v2', '같은 UID 라도 clear() 뒤에는 이전 캐시를 쓰지 않는다');
+  assert.equal(second.cached, false);
+  assert.equal(calls.length, 2, '재로그인 뒤에는 네크워크로 다시 읽는다');
+
+  /* 재로그인 직전에 떠 있던 요청은 늦게 와도 버린다. */
+  const pendingSame = reader.dailyOps();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  reader.clear();
+  release({ secret: 'A-late', servedFor: 'UID-A' });
+  const late = await pendingSame;
+  assert.equal(late.status, 'discarded');
+  assert.equal(late.code, 'SESSION_CHANGED');
+  assert.equal(late.data, undefined, '같은 UID 재로그인 뒤 늦은 응답은 화면에 나가지 않는다');
+  assert.equal(reader.cacheKeys().length, 0);
+  assert.equal(version, 2, '검사용 값은 바뀝지 않았다');
+});
+
 console.log(`PRIVATE-CACHE-SESSION: ALL ${groups} TEST GROUPS PASSED`);

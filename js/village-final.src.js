@@ -36,7 +36,7 @@ import { evaluateAgentWatch } from '../integration/daily-ops/watch-backup.mjs';
 import { buildSnsDashboardView } from '../integration/daily-ops/sns.mjs';
 import { normalizeRevenueCenterByPeriod } from '../integration/daily-ops/revenue.mjs';
 import { normalizePrivateMandalart } from '../integration/daily-ops/mandalart-support.mjs';
-import { exhaustedRecords, setExhausted, staffAvailability, availabilityLabel } from '../integration/daily-ops/staff-availability.mjs';
+import { AVAILABILITY, availabilityOf, exhaustedHistory, exhaustedRecords, setExhausted, staffAvailability, availabilityLabel } from '../integration/daily-ops/staff-availability.mjs';
 import { SCHEDULE_CATEGORY_META } from '../integration/daily-ops/schema.mjs';
 import { normalizeRevenueCenter } from '../integration/daily-ops/revenue.mjs';
 import { normalizeSnsAccountStatuses } from '../integration/daily-ops/sns.mjs';
@@ -166,7 +166,7 @@ export function resolveTarget(spec = null) {
         label: single ? `${single.name} · 대상 아님` : '대상 아님',
         reason: onlyExhausted ? 'QUOTA_EXHAUSTED' : 'NO_EXECUTION_PERMISSION',
         note: onlyExhausted
-          ? `${excluded.map(item => item.name).join(' · ')} 은(는) 토큰 소진 상태입니다 — 초기화가 확인되면 자동으로 복귀합니다.`
+          ? `${excluded.map(item => item.name).join(' · ')} 은(는) 토큰 소진이 확인된 상태입니다 — 복귀 근거가 확인되면 자동으로 복귀합니다.`
           : (requested.length === 1
             ? `${excluded[0]?.name || '선택한 직원'} 은(는) 업무 실행 권한이 없어 지시 대상이 아닙니다(조회·자문 전용).`
             : '선택한 직원 중 업무를 받을 수 있는 직원이 없습니다.')
@@ -459,11 +459,8 @@ export function createRealtimeDirectiveRoom({
       state.status = 'live';
       state.error = null;
       state.lastReadAt = clock();
-      /* VILLAGE-V1.2-P 6 — 소진 시각 이후 그 직원의 회신이 보이면 '초기화 확인'으로 보고 자동 복귀시킨다. */
-      const availability = staffAvailability({ messages: state.messages });
-      for (const [staffId, entry] of Object.entries(availability.byStaff)) {
-        if (entry.recovered) setExhausted(staffId, null);
-      }
+      /* VILLAGE-V1.2-P 6 — 메시지(회신)는 복귀 근거가 아니다(2026-12-03 지시).
+         복귀는 산출물 근거(recoveredAt/recoveryBasis)로만 판정하고, 근거가 없으면 '확인 안 됨'으로 둔다. */
     } catch (error) {
       const code = String(error && error.message || error);
       state.status = code === 'AUTH_REQUIRED' || code === 'HTTP_401' ? 'auth' : 'offline';
@@ -852,8 +849,10 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     /* 대상은 `전체` 와 직원 이름만 — 부서 버튼은 없앴다(VILLAGE-V1.1-P).
        실행 채널이 없는 직원은 이름은 보이되 누를 수 없게 구분한다. */
     const chip = (value, label, on, attr = 'data-vd-target', extra = '') => `<button class="vd-chip${on ? ' is-on' : ''}" type="button" ${attr}="${esc(value)}" aria-pressed="${on ? 'true' : 'false'}" ${extra}>${esc(label)}</button>`;
-    /* VILLAGE-V1.2-P 6 — 토큰 소진이 확인된 직원은 칩을 잠그고 '소진'으로 적는다(호출 금지). */
-    const exhaustedIds = exhaustedRecords().map(record => linkStaffId(record.staffId) || record.staffId);
+    /* VILLAGE-V1.2-P 6 — 지금 확인된 소진만 잠그고('소진'), 이력만 있는 직원은 '미확인'으로 표시한다. */
+    const records = exhaustedHistory();
+    const exhaustedIds = records.filter(record => availabilityOf(record) === AVAILABILITY.QUOTA_EXHAUSTED).map(record => linkStaffId(record.staffId) || record.staffId);
+    const unknownIds = records.filter(record => availabilityOf(record) === AVAILABILITY.UNKNOWN).map(record => linkStaffId(record.staffId) || record.staffId);
     const staffChips = DIRECTIVE_STAFF.map(entry => {
       const id = linkStaffId(entry.staffId) || entry.staffId;
       const on = selected.has(id) || selected.has(entry.staffId);
@@ -861,7 +860,10 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
         return `<button class="vd-chip is-off" type="button" data-vd-off="${esc(entry.staffId)}" aria-disabled="true" title="${esc(entry.note || '실행 채널 미연결')}">${esc(entry.name)}<small>미연결</small></button>`;
       }
       if (exhaustedIds.includes(id)) {
-        return `<button class="vd-chip is-off" type="button" data-vd-off="${esc(entry.staffId)}" aria-disabled="true" title="토큰 소진 — 초기화 확인 후 자동 복귀합니다">${esc(entry.name)}<small>소진</small></button>`;
+        return `<button class="vd-chip is-off" type="button" data-vd-off="${esc(entry.staffId)}" aria-disabled="true" title="토큰 소진이 확인된 상태입니다 — 복귀 근거가 확인되면 자동 복귀합니다">${esc(entry.name)}<small>소진</small></button>`;
+      }
+      if (unknownIds.includes(id)) {
+        return `<button class="vd-chip${on ? ' is-on' : ''}" type="button" data-vd-staff="${esc(entry.staffId)}" aria-pressed="${on ? 'true' : 'false'}" title="최근 토큰 상태가 확인되지 않았습니다 — 지시는 보낼 수 있습니다">${esc(entry.name)}<small>미확인</small></button>`;
       }
       return chip(entry.staffId, entry.name, on, 'data-vd-staff') ;
     }).join('');
@@ -932,7 +934,9 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     box.hidden = false;
     box.innerHTML = `
       <span class="vd-sum-main"><b>${counts.open}</b> 회신 대기</span>
-      <span>저장 ${counts.saved}</span><span>수신 ${counts.received}</span><span>실행 ${counts.working}</span><span>회신 ${counts.answered}</span>
+      <span title="방에 저장되어 아직 직원이 집어 가지 않은 지시 수">저장 ${counts.saved}</span><span title="직원이 수신 단계를 남긴 수 — 답장이 확인된 지시는 회신으로 셉니다">수신 ${counts.received}</span><span title="직원이 실행 단계를 남긴 수">실행 ${counts.working}</span><span title="답장이 확인된 지시 수">회신 ${counts.answered}</span>
+      ${counts.stale ? `<span class="vd-sum-stale" title="24시간 넘게 상태가 바뀌지 않은 지시입니다 — 회신 대기에서 빼고 지연으로 따로 셉니다">지연 ${counts.stale}</span>` : ''}
+      <span class="vd-sum-scope" title="이 방에 쌓인 전체 지시 누적입니다">누적 ${Number(counts.total) || 0}</span>
       ${counts.error ? `<span class="vd-sum-err">오류 ${counts.error}</span>` : ''}
       <button class="vd-filter${filterOpen ? ' is-on' : ''}" type="button" data-vd="filter" aria-pressed="${filterOpen ? 'true' : 'false'}">${filterOpen ? '전체 보기' : '회신 대기만'}</button>`;
   }
