@@ -1,0 +1,27 @@
+{
+  "_readme": [
+    "꼬미 V1.2 형식 예시입니다. 값은 전부 합성이며 실제 수익이 아닙니다.",
+    "이 모듈은 year2026·freedom2027Base 를 자동 인식해 정규화합니다.",
+    "year2026.actual 은 근로+금융+사업 총액이라 순이익으로 쓰지 않고 reference 로만 냅니다.",
+    "freedom2027Base.livingPlusFixed 만 생활비 충당률의 분모(가정값)로 매핑됩니다.",
+    "실제 파일은 저장소 밖(private-data/village-v1.2/revenue-freedom.json, gitignore)에 두세요."
+  ],
+  "year2026": {
+    "goal": 12000000,
+    "actual": 9000000,
+    "rate": 75,
+    "novActual": 1100000,
+    "decActual": 120000,
+    "earnedIncome": 5000000,
+    "investmentIncome": 1000000,
+    "expectedRevenue": null,
+    "confirmedRevenue": null,
+    "actualDeposit": null
+  },
+  "freedom2027Base": {
+    "baseBusinessNetGoal": 4000000,
+    "livingPlusFixed": 3000000,
+    "coverageRateExcludingBrand": 62.5,
+    "recent3mCoverageRate": 30.1
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "_readme": [
+    "VILLAGE-NIGHT-G 경제적 자유 시뮬레이터 입력 예시입니다. 값은 전부 합성이며 실제 수익이 아닙니다.",
+    "실제 파일은 저장소 밖(예: private-data/revenue-freedom.json, .gitignore 대상)에 두고 런타임에 넘깁니다.",
+    "모든 숫자는 actual·assumptions·scenarios 중 한 구역에만 둡니다. 최상위 맨 숫자는 검증에서 거부됩니다.",
+    "꼬미가 만든 revenue-freedom.json 이 있으면 같은 모양으로 넘기면 됩니다(이 모듈은 검증만 합니다)."
+  ],
+  "schemaVersion": "1.0.0",
+  "asOf": "2026-12-03",
+  "source": "합성 예시(실제 값 아님)",
+  "actual": {
+    "months": [
+      {
+        "period": "2026-09",
+        "state": "confirmed",
+        "revenue": 1000000,
+        "directCost": 200000,
+        "commonCost": 100000,
+        "employmentIncome": 0,
+        "recurringRevenue": 200000
+      },
+      {
+        "period": "2026-10",
+        "state": "confirmed",
+        "revenue": 1200000,
+        "directCost": 200000,
+        "commonCost": 100000,
+        "employmentIncome": 0,
+        "recurringRevenue": 250000
+      },
+      {
+        "period": "2026-11",
+        "state": "confirmed",
+        "revenue": 1500000,
+        "directCost": 250000,
+        "commonCost": 100000,
+        "employmentIncome": 0,
+        "recurringRevenue": 300000
+      }
+    ]
+  },
+  "assumptions": {
+    "livingExpenseMonthly": 2500000,
+    "targetSalaryMonthly": 4000000,
+    "hoursWorkedMonthly": 86.9,
+    "simulatedBusinessNet": null
+  },
+  "scenarios": {
+    "conservative": { "monthlyGrowthPct": 1, "monthlyCostIncrease": 0, "hoursChangePct": 0 },
+    "base": { "monthlyGrowthPct": 2.5, "monthlyCostIncrease": 0, "hoursChangePct": 0 },
+    "growth": { "monthlyGrowthPct": 4, "monthlyCostIncrease": 0, "hoursChangePct": -1 }
+  },
+  "targets": {
+    "year": 2031,
+    "monthlyNetProfit": 10000000,
+    "weeklyCoreHours": 20
+  }
+}
