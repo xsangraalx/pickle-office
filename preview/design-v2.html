@@ -35,8 +35,15 @@
   var badge = function () {
     try {
       var b = document.getElementById('pg');
-      if (b) { b.hidden = false; b.textContent = 'PREVIEW · 인증/데이터 차단 (' + blocked + ')' + (host ? ' · ' + host : ''); }
+      if (b) { b.hidden = false; b.textContent = 'PREVIEW · 인증/데이터 차단 (' + blocked + ')' + (host ? ' · ' + host : ''); fadeBadge(b); }
     } catch (e) { }
+  };
+  /* 배지는 8초 뒤 사라진다 (디자인 확인을 가리지 않도록). ?pg=1 이면 계속 표시 */
+  var fadeBadge = function (el) {
+    if (q.get('pg') === '1' || !el) return;
+    setTimeout(function () {
+      try { el.style.transition = 'opacity .6s'; el.style.opacity = '0'; } catch (e) { }
+    }, 8000);
   };
   var _fetch = window.fetch;
   window.fetch = function (u, o) {
@@ -101,6 +108,7 @@
           'pointer-events:none;opacity:.85';
         d.textContent = 'PREVIEW · 인증/데이터 차단 (' + blocked + ')' + (host ? ' · ' + host : '');
         document.body.appendChild(d);
+        fadeBadge(d);
       } catch (e) { }
     })
     .catch(function (e) {
