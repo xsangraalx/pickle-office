@@ -10,7 +10,7 @@
   - 미리보기: preview/design-v2-390.html?c=<커밋>&f=preview/chat-thread-check.html (390×844)
   - 결과는 화면 하단과 window.__result 에 남습니다(PASS/FAIL·JS 오류 수).
 -->
-<link rel="stylesheet" href="../js/village-final.css" />
+<link rel="stylesheet" href="../js/village-final.css" id="vdCss" />
 <style>
   html,body{margin:0;background:#F7F1E6;font-family:Pretendard,system-ui,sans-serif;color:#4A3120}
   #wrap{padding:8px}
@@ -36,7 +36,18 @@ window.addEventListener('error', (event) => { errors.push('error: ' + (event.mes
 window.addEventListener('unhandledrejection', (event) => { errors.push('reject: ' + String((event.reason && event.reason.message) || event.reason)); });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const IMG = new URL('../assets/office-diorama.webp', location.href).href;
+/* 미리보기(design-v2.html)는 <base> 를 CDN 저장소 루트로 바꿉니다 — base 가 있으면 그 기준, 없으면 이 페이지 기준 */
+function assetUrl(rel) {
+  return new URL(rel, document.baseURI).href;
+}
+async function loadModule(file) {
+  const tries = [assetUrl('js/' + file), new URL('../js/' + file, location.href).href];
+  let last = null;
+  for (const url of tries) {
+    try { return await import(url); } catch (error) { last = error; }
+  }
+  throw last;
+}
 const BROKEN = 'https://invalid.invalid/없는사진.png';
 
 /* ---- 가짜 RTDB (인증·Firebase 요청 없음) ---- */
@@ -123,8 +134,8 @@ async function waitFor(fn, ms = 4000) {
 
 async function run() {
   /* 1) 실제 출하 파일 — 번들과 답장 층 */
-  await import('../js/village-chat-thread.js');
-  const mod = await import('../js/village-final.js');
+  await loadModule('village-chat-thread.js');
+  const mod = await loadModule('village-final.js');
   const room = mod.createRealtimeDirectiveRoom({ win: window, doc: document, demo: false });
   mod.createChatPanel({ doc: document, room, staff: [] });
   await room.refresh();
@@ -201,6 +212,14 @@ async function run() {
   try { room.stop(); } catch (error) { /* 무시 */ }
   paint();
 }
+
+/* 스타일시트도 base 기준으로 한 번 더 걸어 둡니다(미리보기에서 ../js 가 CDN 루트로 풀리도록) */
+(function fixCss() {
+  try {
+    const link = document.getElementById('vdCss');
+    if (link) link.href = assetUrl('js/village-final.css');
+  } catch (error) { /* 무시 */ }
+})();
 
 run().catch((error) => {
   errors.push('run: ' + String((error && error.stack) || error));
