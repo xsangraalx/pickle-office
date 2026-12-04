@@ -1,0 +1,235 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>실시간 지시 — 사진 답변·답장 자체 점검</title>
+<!--
+  자체 점검 페이지 (개발용, 제품 화면 아님)
+  - 실제 출하 파일(js/village-final.js 번들 · js/village-chat-thread.js · village-final.css)을 그대로 불러와
+    가짜 RTDB(fetch 스텁)로 ① 사진 답변 표시·확대 ② 길게 누르기 → 답장 배너 → replyTo 전송 → 인용 박스 · 원문 이동
+    을 확인합니다.
+  - 미리보기: preview/design-v2-390.html?c=<커밋>&f=preview/chat-thread-check.html (390×844)
+  - 결과는 화면 하단과 window.__result 에 남습니다(PASS/FAIL·JS 오류 수).
+-->
+<link rel="stylesheet" href="../js/village-final.css" id="vdCss" />
+<link rel="stylesheet" href="../js/village-p08.css" id="vdCss8" />
+<link rel="stylesheet" href="../js/village-p11.css" id="vdCss11" />
+<style>
+  html,body{margin:0;background:#F7F1E6;font-family:Pretendard,system-ui,sans-serif;color:#4A3120}
+  #wrap{padding:8px}
+  #sbChat{height:430px;display:flex;flex-direction:column;background:#FBF7EE;border:1px solid #E4D8C6;border-radius:12px;padding:8px;overflow:hidden}
+  #staffBoard{display:none}
+  #report{margin:8px 0 12px;padding:8px 10px;border-radius:10px;border:1px solid #E4D8C6;background:#fff;font:700 10.5px/1.55 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;max-height:230px;overflow:auto}
+  #report .ok{color:#2F6B3A}
+  #report .bad{color:#A8433A}
+  #report b{font-size:11px}
+</style>
+</head><body>
+<div id="wrap">
+  <div id="sbChat" class="vd-chat"></div>
+  <div id="staffBoard" hidden></div>
+  <div id="report">준비 중…</div>
+</div>
+<script type="module">
+const errors = [];
+const result = { ready: false, checks: [], errors, passed: 0, failed: 0 };
+window.__result = result;
+
+window.addEventListener('error', (event) => { errors.push('error: ' + (event.message || event)); });
+window.addEventListener('unhandledrejection', (event) => { errors.push('reject: ' + String((event.reason && event.reason.message) || event.reason)); });
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/* 미리보기(design-v2.html)는 <base> 를 CDN 저장소 루트로 바꿉니다 — base 가 있으면 그 기준, 없으면 이 페이지 기준 */
+function assetUrl(rel) {
+  return new URL(rel, document.baseURI).href;
+}
+const IMG = assetUrl('assets/office-diorama.webp');
+const BROKEN = 'https://invalid.invalid/없는사진.png';
+async function loadModule(file) {
+  const tries = [assetUrl('js/' + file), new URL('../js/' + file, location.href).href];
+  let last = null;
+  for (const url of tries) {
+    try { return await import(url); } catch (error) { last = error; }
+  }
+  throw last;
+}
+/* ---- 가짜 RTDB (인증·Firebase 요청 없음) ---- */
+const T0 = Date.now();
+const store = new Map([
+  ['-m1', {
+    sender: '뭉치', senderId: 'mungchi', text: '현황판 캡처 보냅니다', createdAt: T0 - 600000, status: 'sent',
+    attachments: [{ name: '현황판.webp', type: 'image/webp', size: 120000, kind: 'image', url: IMG }]
+  }],
+  ['-m2', {
+    sender: '곰뎅', senderId: 'gomdeng', text: '스크린샷입니다\n![](' + IMG + ')', createdAt: T0 - 480000, status: 'sent'
+  }],
+  ['-m3', {
+    sender: '대표님', senderId: 'boss', text: '@뭉치 이 사진대로 진행해', mentions: ['@뭉치'], target: '@뭉치',
+    createdAt: T0 - 360000, status: 'answered', replyTo: '-m1', replyToSender: '뭉치',
+    replyToExcerpt: '현황판 캡처 보냅니다', replyToHasImage: true
+  }],
+  ['-m4', {
+    sender: '포로리', senderId: 'porori', text: '주소가 죽은 사진입니다\n' + BROKEN, createdAt: T0 - 240000, status: 'sent'
+  }]
+]);
+let lastPost = null;
+let postCount = 0;
+
+const jsonRes = (data, ok = true, status = 200) => ({
+  ok, status, json: async () => data, text: async () => JSON.stringify(data)
+});
+
+window.fetch = async (input, init) => {
+  const url = String((input && input.url) || input || '');
+  const method = String((init && init.method) || 'GET').toUpperCase();
+  if (url.indexOf('/meta/lastMessageAt.json') >= 0) return jsonRes(T0 + postCount);
+  if (url.indexOf('/messages.json') >= 0 && method === 'GET') {
+    const body = {};
+    [...store.entries()].forEach(([key, value]) => { body[key] = value; });
+    return jsonRes(body);
+  }
+  if (url.indexOf('/messages.json') >= 0 && method === 'POST') {
+    lastPost = JSON.parse(init.body);
+    const key = '-new' + postCount++;
+    store.set(key, Object.assign({ status: 'pending' }, lastPost));
+    return jsonRes({ name: key });
+  }
+  if (url.indexOf('/meta.json') >= 0 && method === 'PATCH') return jsonRes({ ok: true });
+  return jsonRes(null);
+};
+
+/* ---- 가짜 로그인 세션(소유자) ---- */
+window.firebase = {
+  apps: [{}],
+  initializeApp() {},
+  auth: () => ({ currentUser: { uid: 'u-test', email: 'test@example.test', getIdToken: async () => 'test-token' } })
+};
+window.VillageAccess = {
+  authState: () => ({ signedIn: true, uid: 'u-test', account: 'test@example.test', state: 'signed_in' }),
+  authorize: () => true,
+  status: () => ({ owner: { configured: true } }),
+  canAccess: () => ({ allowed: true }),
+  onAuthChange: () => {}
+};
+
+function record(name, pass, extra) {
+  result.checks.push({ name, pass: !!pass, extra: extra === undefined ? '' : String(extra) });
+  if (pass) result.passed += 1; else result.failed += 1;
+}
+
+function paint() {
+  const box = document.getElementById('report');
+  const lines = result.checks.map((c) => (c.pass ? '✔ ' : '✘ ') + c.name + (c.extra && !c.pass ? ' — ' + c.extra : ''));
+  box.innerHTML = '<b>' + (result.failed ? 'FAIL ' + result.failed + ' / ' + result.checks.length : 'PASS ' + result.passed + ' / ' + result.checks.length) + '</b>\n'
+    + lines.map((line) => '<span class="' + (line.startsWith('✔') ? 'ok' : 'bad') + '">' + line.replace(/[<>&]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[ch])) + '</span>').join('\n')
+    + (errors.length ? '\n<span class="bad">JS 오류 ' + errors.length + '건: ' + errors.join(' | ').slice(0, 400) + '</span>' : '\nJS 오류 0건');
+  result.ready = true;
+}
+
+async function waitFor(fn, ms = 4000) {
+  const started = Date.now();
+  while (Date.now() - started < ms) {
+    try { if (fn()) return true; } catch (error) { /* 계속 */ }
+    await sleep(60);
+  }
+  return false;
+}
+
+async function run() {
+  /* 1) 실제 출하 파일 — 번들과 답장 층 */
+  await loadModule('village-chat-thread.js');
+  const mod = await loadModule('village-final.js');
+  const room = mod.createRealtimeDirectiveRoom({ win: window, doc: document, demo: false });
+  mod.createChatPanel({ doc: document, room, staff: [] });
+  await room.refresh();
+
+  await waitFor(() => document.querySelectorAll('#sbChat .vd-msg[data-key]').length >= 4, 5000);
+
+  const messages = [...document.querySelectorAll('#sbChat .vd-msg[data-key]')];
+  record('메시지 4건 렌더', messages.length === 4, messages.length);
+
+  const imageButtons = [...document.querySelectorAll('#sbChat [data-vd-lightbox]')];
+  record('첨부 사진(공개 주소) 썸네일', imageButtons.some((b) => String(b.getAttribute('data-vd-lightbox')).indexOf('http') === 0), imageButtons.length);
+  record('본문 마크다운 사진을 말풍선 사진으로', !!document.querySelector('#sbChat .vd-text .vd-inline-img'));
+  record('죽은 사진 주소는 안내 링크로 남는다', await waitFor(() => !!document.querySelector('#sbChat .vd-inline-img-err'), 5000));
+
+  const quote = document.querySelector('#sbChat .vd-msg[data-key="-m3"] .vd-quote');
+  record('원문 인용 박스(카톡식)', !!quote && quote.textContent.indexOf('뭉치') >= 0, quote && quote.textContent);
+  record('답장 버튼이 모든 말풍선에', document.querySelectorAll('#sbChat .vd-reply-btn').length >= 4, document.querySelectorAll('#sbChat .vd-reply-btn').length);
+
+  /* 2) 길게 누르기 → 메뉴 → 답장 배너 */
+  const targetMsg = document.querySelector('#sbChat .vd-msg[data-key="-m1"]');
+  const rect = targetMsg.getBoundingClientRect();
+  targetMsg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch', clientX: rect.left + 20, clientY: rect.top + 12, button: 0 }));
+  await sleep(560);
+  const menu = document.querySelector('.vd-msg-menu');
+  record('길게 누르면 답장 메뉴가 열린다', !!menu);
+  if (menu) {
+    const replyItem = [...menu.querySelectorAll('button')].find((b) => b.textContent.indexOf('답장') >= 0);
+    if (replyItem) replyItem.click();
+  }
+  await sleep(80);
+  const bar = document.querySelector('#sbChat .vd-replybar');
+  record('입력창 위 "○○에게 답장" 배너', !!bar && bar.hidden === false && bar.textContent.indexOf('뭉치에게 답장') >= 0, bar && bar.textContent);
+  record('배너에 원문 미리보기', !!bar && bar.textContent.indexOf('현황판') >= 0);
+  const chip = document.querySelector('#sbChat [data-vd-staff="mungchi"]');
+  record('답장 상대가 대상 칩으로 선택됨', !!chip && chip.getAttribute('aria-pressed') === 'true');
+
+  /* 3) 전송 → replyTo 저장 */
+  const input = document.querySelector('#sbChat [data-vd="input"]');
+  input.value = '@뭉치 확인했습니다. 이어서 진행할게요';
+  document.querySelector('#sbChat [data-vd="send"]').click();
+  await waitFor(() => !!lastPost, 4000);
+  record('보낸 메시지에 replyTo(원문 키)', !!lastPost && lastPost.replyTo === '-m1', lastPost && lastPost.replyTo);
+  record('replyTo 스냅숏(작성자·사진 여부)', !!lastPost && lastPost.replyToSender === '뭉치' && lastPost.replyToHasImage === true,
+    lastPost && JSON.stringify({ sender: lastPost.replyToSender, image: lastPost.replyToHasImage }));
+
+  await sleep(500);
+  const sentMsg = document.querySelector('#sbChat .vd-msg[data-key="-new0"]') || [...document.querySelectorAll('#sbChat .vd-msg[data-key]')].pop();
+  const sentQuote = sentMsg && sentMsg.querySelector('.vd-quote');
+  record('내 답장 말풍선에 인용 박스', !!sentQuote, sentQuote && sentQuote.textContent);
+  record('전송 뒤 배너가 닫힌다', !!bar && bar.hidden === true);
+
+  if (sentQuote) {
+    sentQuote.click();
+    await sleep(120);
+    const original = document.querySelector('#sbChat .vd-msg[data-key="-m1"]');
+    record('인용 박스를 누르면 원문으로 이동·강조', !!original && original.classList.contains('is-jump'));
+  }
+
+  /* 4) 사진 크게 보기(라이트박스) — 공개 주소도 열려야 함. 다시 그려진 말풍선이라 지금 DOM 에서 찾습니다. */
+  const firstImage = [...document.querySelectorAll('#sbChat [data-vd-lightbox]')]
+    .find((b) => String(b.getAttribute('data-vd-lightbox')).indexOf('http') === 0);
+  if (firstImage) {
+    firstImage.click();
+    await sleep(120);
+    const box = document.querySelector('.vd-lightbox');
+    const img = box && box.querySelector('img');
+    record('사진을 누르면 크게 보기(공개 주소 포함)', !!img && String(img.src).indexOf('http') === 0, img && img.src);
+    if (box) box.click();
+  }
+
+  /* 5) 원래 기능 회귀 — 대상 칩·입력·상태 표시 */
+  record('대상 칩(전체·직원) 그대로', document.querySelectorAll('#sbChat [data-vd-target], #sbChat [data-vd-staff], #sbChat [data-vd-off]').length >= 3);
+  record('입력창 maxlength 5000 유지', !!input && input.getAttribute('maxlength') === '5000');
+
+  try { room.stop(); } catch (error) { /* 무시 */ }
+  paint();
+}
+
+/* 스타일시트도 base 기준으로 한 번 더 걸어 둡니다(미리보기에서 ../js 가 CDN 루트로 풀리도록) */
+(function fixCss() {
+  try {
+    ['vdCss:js/village-final.css', 'vdCss8:js/village-p08.css', 'vdCss11:js/village-p11.css'].forEach((pair) => {
+      const [id, file] = pair.split(':');
+      const link = document.getElementById(id);
+      if (link) link.href = assetUrl(file);
+    });
+  } catch (error) { /* 무시 */ }
+})();
+
+run().catch((error) => {
+  errors.push('run: ' + String((error && error.stack) || error));
+  paint();
+});
+</script>
+</body></html>
