@@ -19,7 +19,8 @@
   var q = new URLSearchParams(location.search);
   if (q.get('c')) u = 'design-v2.html?c=' + encodeURIComponent(q.get('c')) + '&f=' + encodeURIComponent(q.get('f') || 'village-s0.html');
   document.getElementById('go').href = u;
-  setTimeout(function () { location.replace(u); }, 400);
+  /* ts= 로 design-v2.html 자체의 600초 캐시를 피한다 (배지·문구 수정이 바로 보이도록) */
+  setTimeout(function () { location.replace(u + '&ts=' + Date.now()); }, 400);
 })();
 </script>
 </body></html>
