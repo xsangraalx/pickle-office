@@ -2954,6 +2954,278 @@ window.PAV_XMAS = {
   } catch (error) { /* 주소를 못 읽어도 기본 동작 */ }
 })();
 
+/* ============================================================
+   [PAL-01] AI 마을 친구들 — 피카츄 · 디그다 · 또가스 (2026-12-04 대표님 지시)
+   ------------------------------------------------------------
+   · "우리 AI마을에 피카츄, 디그다, 또가스 넣어줘. 개인 환경이라 저작권은
+     상관없는 방향으로 해줘." → 개인 감상용 마을이라 형태만 알아보게 만들고,
+     공식 이미지·모델 파일은 쓰지 않는다(새 에셋 0 — 기존 프리미티브만).
+   · 액터와 같은 방식: Sphere/Box/Cone/Cylinder/Torus 로 만들고 색을 정점 색에
+     구워(팔레트) 마리당 1메시로 합친다. 또가스 연기만 투명 메시 1개.
+     → draw call 4, 그림자 castShadow, raycast 무력화(건물 클릭 판정 방해 0).
+   · 자리: 광장 동쪽 잔디(입구길·동측 진입로·건물·장식물에서 비켜 선 곳).
+     tests/integration/village-layout.test.mjs 의 PAL 검사가 좌표를 그대로 읽어
+     길·건물·장식물과의 거리를 확인한다.
+   · 살아 보이게 하는 것은 아주 작은 대기 동작뿐이다(palTickPals) —
+     숨쉬기·두리번·고개 내밀기·떠다니기. 이동·상호작용·소리는 없다.
+     prefers-reduced-motion 이면 대기 동작을 멈춘다.
+   ============================================================ */
+const PAL_COLOR = {
+  fur: 0xF7D12E, furDark: 0xE2B321, earTip: 0x2C2620, cheek: 0xE4453C,
+  ink: 0x24201C, eyeGlint: 0xFFFDF6,
+  dirt: 0x7C5433, dirtLight: 0x9A6B44, dirtDark: 0x5E3E26, snow: 0xFAFCFE,
+  nose: 0xE7A0A4, mouth: 0x4A3223,
+  gas: 0x8C70B6, gasLight: 0xAC93CC, gasVent: 0x6A4C8C, gasInk: 0x352040,
+  bone: 0xF4EFE4, smoke: 0xE6DDF5
+};
+/* 서는 자리 — 광장 동쪽 잔디. ry 는 +z(기본 카메라) 기준 회전각 */
+const PAL_SPOTS = {
+  pikachu: { x: 5.95, z: 15.35, ry: -0.30 },
+  diglett: { x: 7.05, z: 14.95, ry: 0.10 },
+  koffing: { x: 7.55, z: 16.35, ry: -0.35 }
+};
+/* 액터와 같은 정점 색 재질 — 마리당 1 draw call */
+const PAL_MAT = new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.58, metalness: 0.03, envMapIntensity: 0.62
+});
+
+function palPart(list, geo, color, p = {}) {
+  const m = new THREE.Matrix4().compose(
+    new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx || 0, p.ry || 0, p.rz || 0)),
+    new THREE.Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1)
+  );
+  const g = geo.clone().applyMatrix4(m);
+  bakeVertexColor(g, new THREE.Color(color));
+  ensureIndexed(g);
+  list.push(g);
+  geo.dispose();
+}
+/* 파츠 목록 → 정점 색 1메시. 바닥(로컬 y=0)에서 서고 +z 를 바라본다. */
+function palMesh(list, name) {
+  const geo = mergeGeometries(list, false);
+  list.forEach(g => g.dispose());
+  list.length = 0;
+  const mesh = new THREE.Mesh(geo, PAL_MAT);
+  mesh.name = name;
+  mesh.castShadow = true;
+  mesh.receiveShadow = false;
+  mesh.raycast = function () { };        // 건물 클릭·지면 확대 판정을 가로막지 않는다
+  return mesh;
+}
+
+/* 피카츄 — 노란 몸 · 볼 빨강 · 귀 끝 검정 · 번개 꼬리 (높이 ≈ 1.0m) */
+function palBuildPikachu() {
+  const P = [];
+  const add = (geo, color, p) => palPart(P, geo, color, p);
+  /* 발 */
+  [-1, 1].forEach(s => add(new THREE.SphereGeometry(0.075, 12, 10), PAL_COLOR.furDark,
+    { x: s * 0.095, y: 0.055, z: 0.02, sy: 0.62, sz: 1.35 }));
+  /* 몸통 · 머리 */
+  add(new THREE.SphereGeometry(0.215, 20, 16), PAL_COLOR.fur, { y: 0.30, sy: 1.02, sz: 0.94 });
+  add(new THREE.SphereGeometry(0.195, 20, 16), PAL_COLOR.fur, { y: 0.575, z: 0.005, sx: 1.06 });
+  /* 볼 · 눈 · 코 · 입 */
+  [-1, 1].forEach(s => add(new THREE.SphereGeometry(0.062, 12, 10), PAL_COLOR.cheek,
+    { x: s * 0.158, y: 0.545, z: 0.098, sz: 0.45 }));
+  [-1, 1].forEach(s => {
+    add(new THREE.SphereGeometry(0.036, 12, 10), PAL_COLOR.ink, { x: s * 0.075, y: 0.628, z: 0.166, sy: 1.15, sz: 0.7 });
+    add(new THREE.SphereGeometry(0.012, 8, 6), PAL_COLOR.eyeGlint, { x: s * 0.086, y: 0.645, z: 0.19 });
+    add(new THREE.BoxGeometry(0.035, 0.009, 0.012), PAL_COLOR.ink, { x: s * 0.018, y: 0.546, z: 0.186, rz: s * 0.42 });
+  });
+  add(new THREE.SphereGeometry(0.013, 8, 6), PAL_COLOR.ink, { y: 0.588, z: 0.188 });
+  /* 귀 — 위로 길게, 끝만 검정 */
+  [-1, 1].forEach(s => {
+    const rz = -s * 0.30;
+    add(new THREE.CylinderGeometry(0.021, 0.05, 0.34, 10), PAL_COLOR.fur, { x: s * 0.105, y: 0.845, z: -0.01, rz });
+    add(new THREE.CylinderGeometry(0.017, 0.029, 0.10, 10), PAL_COLOR.earTip, { x: s * 0.148, y: 0.984, z: -0.01, rz });
+  });
+  /* 팔 */
+  [-1, 1].forEach(s => add(new THREE.SphereGeometry(0.062, 12, 10), PAL_COLOR.fur,
+    { x: s * 0.205, y: 0.335, z: 0.045, sy: 1.15, ry: 0, rz: -s * 0.25 }));
+  /* 번개 꼬리 — 밑동은 갈색, 세 마디가 지그재그 */
+  add(new THREE.BoxGeometry(0.05, 0.07, 0.045), PAL_COLOR.dirtLight, { x: 0.01, y: 0.305, z: -0.20, rz: 0.2 });
+  add(rboxGeo(0.055, 0.15, 0.03, 0.012), PAL_COLOR.fur, { x: 0.032, y: 0.385, z: -0.215, rz: 0.55 });
+  add(rboxGeo(0.06, 0.16, 0.03, 0.012), PAL_COLOR.fur, { x: 0.102, y: 0.472, z: -0.228, rz: -0.62 });
+  add(rboxGeo(0.058, 0.13, 0.03, 0.012), PAL_COLOR.fur, { x: 0.142, y: 0.565, z: -0.238, rz: 0.48 });
+  return palMesh(P, 'pal-pikachu');
+}
+
+/* 디그다 — 흙더미에서 나온 갈색 몸 · 분홍 코 · 검은 눈 (높이 ≈ 0.5m) */
+function palBuildDiglett() {
+  const P = [];
+  const add = (geo, color, p) => palPart(P, geo, color, p);
+  /* 흙더미 — 납작하게 퍼진 단일 흙봉우리(접시 같은 테두리 없음) */
+  add(new THREE.CylinderGeometry(0.215, 0.32, 0.12, 20), PAL_COLOR.dirt, { y: 0.06 });
+  add(new THREE.SphereGeometry(0.215, 18, 12), PAL_COLOR.dirtDark, { y: 0.118, sy: 0.32 });
+  /* 흙더미 둘레에 남은 눈 — 낱개로 얹는다 */
+  [[0.0, 0.28, 0.055], [0.24, 0.14, 0.045], [-0.22, 0.16, 0.05], [0.05, -0.29, 0.045], [-0.17, -0.23, 0.04]].forEach(([dx, dz, r]) => {
+    add(new THREE.SphereGeometry(r, 8, 6), PAL_COLOR.snow, { x: dx, y: 0.038, z: dz, sy: 0.42 });
+  });
+  /* 몸통(원통) — 흙더미에서 길게 올라온다 · 위는 둥글게 */
+  add(new THREE.CylinderGeometry(0.135, 0.16, 0.36, 22), PAL_COLOR.dirt, { y: 0.30 });
+  add(new THREE.SphereGeometry(0.135, 20, 14), PAL_COLOR.dirt, { y: 0.478, sy: 0.62 });
+  /* 분홍 코 · 눈 · 입 */
+  add(new THREE.SphereGeometry(0.084, 16, 12), PAL_COLOR.nose, { y: 0.325, z: 0.116, sy: 0.60, sz: 0.85 });
+  [-1, 1].forEach(s => add(new THREE.SphereGeometry(0.038, 14, 12), PAL_COLOR.ink,
+    { x: s * 0.070, y: 0.405, z: 0.102, sy: 1.10, sz: 0.55 }));
+  add(new THREE.BoxGeometry(0.072, 0.014, 0.016), PAL_COLOR.mouth, { y: 0.242, z: 0.126 });
+  return palMesh(P, 'pal-diglett');
+}
+
+/* 또가스 — 보라 구체 · 돌기 · 큰 입 · 해골 표식 · 연기 (지면에서 떠 있음) */
+function palBuildKoffing() {
+  const P = [];
+  const add = (geo, color, p) => palPart(P, geo, color, p);
+  const CY = 1.02;                       /* 몸통 중심 — 지면에서 0.7m 떠 있다 */
+  add(new THREE.SphereGeometry(0.29, 22, 18), PAL_COLOR.gas, { y: CY, sy: 0.97 });
+  /* 돌기 — 구체 표면에만 붙인다(떠 있는 돌기 0) */
+  [[0.55, 0.9, 0.3], [-0.6, 0.82, 0.35], [0.15, 0.95, -0.75], [-0.2, 0.35, -0.95],
+   [0.78, 0.1, -0.55], [-0.8, 0.05, -0.5], [0.05, 1.0, 0.05], [-0.35, -0.3, 0.85]].forEach(([dx, dy, dz]) => {
+    const v = new THREE.Vector3(dx, dy, dz).normalize().multiplyScalar(0.255);
+    add(new THREE.SphereGeometry(0.072, 12, 10), PAL_COLOR.gasLight, { x: v.x, y: CY + v.y, z: v.z });
+  });
+  /* 위쪽 분출구 */
+  [[0.06, 0.30, 0.02], [-0.17, 0.27, -0.10], [0.19, 0.24, -0.14]].forEach(([dx, dy, dz]) => {
+    add(new THREE.CylinderGeometry(0.033, 0.042, 0.06, 10), PAL_COLOR.gasVent, { x: dx, y: CY + dy, z: dz });
+  });
+  /* 눈 · 입 */
+  [-1, 1].forEach(s => {
+    add(new THREE.SphereGeometry(0.075, 14, 12), PAL_COLOR.eyeGlint, { x: s * 0.105, y: CY + 0.05, z: 0.235, sy: 1.15, sz: 0.5 });
+    add(new THREE.SphereGeometry(0.038, 12, 10), PAL_COLOR.gasInk, { x: s * 0.105, y: CY + 0.05, z: 0.268, sz: 0.5 });
+  });
+  add(new THREE.SphereGeometry(0.11, 18, 14), PAL_COLOR.gasInk, { y: CY - 0.065, z: 0.235, sx: 1.5, sy: 0.62, sz: 0.45 });
+  [-1, 1].forEach(s => add(new THREE.BoxGeometry(0.032, 0.028, 0.02), PAL_COLOR.bone,
+    { x: s * 0.075, y: CY - 0.038, z: 0.272 }));
+  /* 해골과 엇갈린 뼈 — 얼굴 아래 */
+  add(new THREE.SphereGeometry(0.05, 14, 12), PAL_COLOR.bone, { y: CY - 0.145, z: 0.243, sy: 0.9, sz: 0.35 });
+  [-1, 1].forEach(s => add(new THREE.SphereGeometry(0.014, 8, 6), PAL_COLOR.gasInk, { x: s * 0.018, y: CY - 0.14, z: 0.266, sz: 0.5 }));
+  [-1, 1].forEach(s => add(new THREE.BoxGeometry(0.085, 0.016, 0.012), PAL_COLOR.bone,
+    { y: CY - 0.205, z: 0.248, rz: s * 0.7 }));
+  return palMesh(P, 'pal-koffing');
+}
+/* 연기 — 투명 메시 1개(불투명 본체와 분리해야 반투명이 자연스럽다) */
+function palBuildKoffingSmoke() {
+  const P = [];
+  [[0.11, 1.38, -0.02, 0.095], [-0.19, 1.31, -0.08, 0.075], [0.22, 1.23, -0.16, 0.062]].forEach(([x, y, z, r]) => {
+    palPart(P, new THREE.SphereGeometry(r, 10, 8), PAL_COLOR.smoke, { x, y, z });
+  });
+  const geo = mergeGeometries(P, false);
+  P.forEach(g => g.dispose());
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xFFFFFF, vertexColors: true, roughness: 0.95, metalness: 0,
+    transparent: true, opacity: 0.26, depthWrite: false
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'pal-koffing-smoke';
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.renderOrder = 2;
+  mesh.raycast = function () { };
+  return mesh;
+}
+
+const PALS = { group: null, items: {}, builtAt: null, on: true, triangles: 0, meshes: 0 };
+function palPlace(mesh, spot, lift = 0) {
+  const g = new THREE.Group();
+  g.name = mesh.name + '-rig';
+  g.add(mesh);
+  g.position.set(spot.x, groundY(spot.x, spot.z) + lift, spot.z);
+  g.rotation.y = spot.ry || 0;
+  g.userData.baseY = g.position.y;
+  g.userData.baseRy = g.rotation.y;
+  return g;
+}
+function buildPals() {
+  if (PALS.group) return PALS.group;
+  const group = new THREE.Group();
+  group.name = 'pals';
+  const pikachu = palPlace(palBuildPikachu(), PAL_SPOTS.pikachu);
+  const diglett = palPlace(palBuildDiglett(), PAL_SPOTS.diglett);
+  const koffing = palPlace(palBuildKoffing(), PAL_SPOTS.koffing);
+  const smoke = palBuildKoffingSmoke();
+  koffing.add(smoke);
+  group.add(pikachu, diglett, koffing);
+  const box = new THREE.Box3().setFromObject(group);
+  PALS.items = { pikachu, diglett, koffing, smoke };
+  PALS.meshes = group.children.length + 1;                 /* 몸 3 + 연기 1 */
+  PALS.triangles = [pikachu, diglett, koffing, smoke].reduce((sum, rig) => {
+    const m = rig.isMesh ? rig : rig.children[0];
+    const g = m && m.geometry;
+    return sum + Math.round((g ? (g.index ? g.index.count : g.attributes.position.count) : 0) / 3);
+  }, 0);
+  PALS.height = +box.max.y.toFixed(2);
+  world.add(group);
+  PALS.group = group;
+  PALS.builtAt = Date.now();
+  return group;
+}
+/* 발밑 접촉 그림자 — CS_QUADS(공통 헬퍼)가 준비된 뒤 flush 직전에 넣는다(palAddContactShadows) */
+function palAddContactShadows() {
+  const shadow = (id, size) => {
+    const s = PAL_SPOTS[id];
+    csAddWorld(s.x, s.z, size, size, 0, groundY(s.x, s.z) + 0.008);
+  };
+  shadow('pikachu', 0.95);
+  shadow('diglett', 1.15);
+  shadow('koffing', 0.9);
+}
+/* 아주 작은 대기 동작만 — 숨쉬기 · 두리번 · 고개 내밀기 · 떠다니기 */
+function palTickPals(now) {
+  const group = PALS.group;
+  if (!group || !group.visible) return;
+  const calm = (typeof reduceMotion !== 'undefined' && reduceMotion);
+  const s = calm ? 0 : 1;
+  const t = now * 0.001;
+  const { pikachu, diglett, koffing, smoke } = PALS.items;
+  if (pikachu) {
+    pikachu.position.y = pikachu.userData.baseY + Math.sin(t * 2.0) * 0.014 * s;
+    pikachu.rotation.y = pikachu.userData.baseRy + Math.sin(t * 0.45) * 0.16 * s;
+  }
+  if (diglett) {
+    const peek = Math.max(0, Math.sin(t * 0.55));
+    diglett.position.y = diglett.userData.baseY + peek * 0.05 * s;
+  }
+  if (koffing) {
+    koffing.position.y = koffing.userData.baseY + Math.sin(t * 1.15) * 0.055 * s;
+    koffing.rotation.y = koffing.userData.baseRy + Math.sin(t * 0.30) * 0.12 * s;
+  }
+  if (smoke && smoke.material) {
+    smoke.rotation.y = t * 0.35 * s;
+    smoke.material.opacity = 0.20 + Math.sin(t * 1.6) * 0.05 * s;
+  }
+}
+buildPals();
+window.PAV_PALS = {
+  /* 검증·디버그용 — 좌표·화면 위치·구성 */
+  spots: () => JSON.parse(JSON.stringify(PAL_SPOTS)),
+  state: () => ({
+    on: PALS.on, built: !!PALS.group, visible: !!(PALS.group && PALS.group.visible),
+    meshes: PALS.meshes, triangles: PALS.triangles, height: PALS.height || null
+  }),
+  screen: () => {
+    const out = {};
+    const v = new THREE.Vector3();
+    for (const [id, spot] of Object.entries(PAL_SPOTS)) {
+      v.set(spot.x, groundY(spot.x, spot.z) + 0.5, spot.z).project(camera);
+      out[id] = { x: +((v.x + 1) / 2).toFixed(3), y: +((1 - v.y) / 2).toFixed(3), inFront: v.z < 1 };
+    }
+    return out;
+  },
+  setEnabled: (on) => {
+    PALS.on = !!on;
+    if (PALS.group) PALS.group.visible = PALS.on;
+    return PALS.on;
+  },
+  group: () => PALS.group
+};
+/* ?pals=0 — 확인용으로 잠깐 숨길 때(기본은 항상 켜짐) */
+(function palsUrlOverride() {
+  try {
+    const v = pageFlag('pals');
+    if (v === '0' || v === 'off') window.PAV_PALS.setEnabled(false);
+  } catch (error) { /* 주소를 못 읽어도 기본 동작 */ }
+})();
+
 /* ------------------------------------------------------------
    4. 건물 — 절차적 인형의 집(Dollhouse)
    ------------------------------------------------------------ */
@@ -5115,6 +5387,7 @@ flushTags(world);
 })();
 LOOSE_BATCH.build(world);
 flushStaticBatches(world);
+palAddContactShadows();
 flushContactShadows(world);
 
 /* 선택 링 */
@@ -10676,6 +10949,7 @@ function tick(now) {
 
   s0Tick(now);
   actorTickActors(dt, now);
+  palTickPals(now);
   /* 개인 커스텀 NPC — 등록한 브라우저에서만 도는 산책·휴식 연출(실패해도 마을 루프는 계속) */
   try { if (window.PAV_CUSTOM_NPC && window.PAV_CUSTOM_NPC.tick) window.PAV_CUSTOM_NPC.tick(dt, now); } catch (customNpcError) { }
   if (frame % 30 === 0) refreshActorPanel();
