@@ -1,0 +1,111 @@
+/*!
+ * PICKLE AI VILLAGE — 개인 커스텀 NPC 패널 · 말풍선 스타일
+ * 설정 드로어(⚙ 설정) 안에서만 쓰인다. 기존 마을 팔레트(--ink · --line2 · --sage)를 따른다.
+ */
+
+.cnpc {
+  border: 1px solid var(--line2, #E7DCCB);
+  border-radius: 12px;
+  background: #FFFDF8;
+  padding: 12px 12px 10px;
+  margin: 0 0 12px;
+  box-shadow: 0 8px 20px -18px rgba(60, 45, 25, .8);
+}
+.cnpc-head { display: flex; align-items: center; gap: 7px; }
+.cnpc-head b { font-size: 12.5px; font-weight: 800; letter-spacing: -.2px; color: var(--ink, #2B2A26); }
+.cnpc-badge {
+  font-size: 9px; font-weight: 800; color: #5E7C60;
+  border: 1px solid #CBDCC9; background: #F1F7EF; border-radius: 999px; padding: 1px 7px;
+}
+.cnpc-desc { margin: 6px 0 10px; font-size: 10px; line-height: 1.55; color: var(--ink3, #6E675C); }
+
+.cnpc-form { display: flex; flex-direction: column; gap: 8px; }
+.cnpc-file { position: relative; display: block; }
+.cnpc-file input[type="file"] {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+}
+.cnpc-file > span {
+  display: block; text-align: center; font-size: 10.5px; font-weight: 800; color: var(--ink, #2B2A26);
+  border: 1px dashed #CDBFA8; border-radius: 9px; padding: 9px 8px; background: #FFF9EE;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cnpc-file:hover > span { border-color: var(--sage, #5E7C60); background: #F5FAF2; }
+.cnpc-file:focus-within > span { outline: 2px solid #B9CFB4; outline-offset: 1px; }
+
+.cnpc-preview { display: grid; place-items: center; border: 1px solid var(--line2, #E7DCCB); border-radius: 9px; background: repeating-conic-gradient(#F4EEE3 0% 25%, #FFFDF8 0% 50%) 50% / 14px 14px; padding: 6px; }
+.cnpc-preview img { max-height: 92px; max-width: 100%; object-fit: contain; display: block; }
+
+.cnpc-field { display: flex; flex-direction: column; gap: 4px; }
+.cnpc-field > span { font-size: 10px; font-weight: 800; color: var(--ink3, #6E675C); display: flex; justify-content: space-between; }
+.cnpc-field > span b { color: #5E7C60; }
+.cnpc-field input[type="text"] {
+  width: 100%; border: 1px solid var(--line2, #E7DCCB); border-radius: 8px; background: #fff;
+  font-size: 11.5px; font-weight: 700; color: var(--ink, #2B2A26); padding: 7px 8px;
+}
+.cnpc-field input[type="range"] { width: 100%; accent-color: #5E7C60; }
+
+.cnpc-seg { display: flex; border: 1px solid var(--line2, #E7DCCB); border-radius: 8px; overflow: hidden; }
+.cnpc-seg button {
+  flex: 1; border: 0; background: #fff; font-size: 10.5px; font-weight: 800; color: var(--ink3, #6E675C);
+  padding: 7px 4px; cursor: pointer;
+}
+.cnpc-seg button + button { border-left: 1px solid var(--line2, #E7DCCB); }
+.cnpc-seg button.is-on { background: #EDF4EA; color: #45603F; }
+
+.cnpc-actions { display: flex; gap: 6px; }
+.cnpc-actions button { flex: 1; border-radius: 8px; font-size: 11px; font-weight: 800; padding: 8px 6px; cursor: pointer; }
+.cnpc-save { border: 1px solid #5E7C60; background: #5E7C60; color: #fff; }
+.cnpc-save:disabled { opacity: .5; cursor: default; }
+.cnpc-cancel { border: 1px solid var(--line2, #E7DCCB); background: #fff; color: var(--ink3, #6E675C); }
+
+.cnpc-status { margin: 0; min-height: 13px; font-size: 10px; line-height: 1.4; color: var(--ink3, #6E675C); }
+.cnpc-status[data-tone="ok"] { color: #45603F; }
+.cnpc-status[data-tone="warn"] { color: #8C3021; }
+
+.cnpc-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cnpc-item {
+  display: flex; align-items: center; gap: 8px; padding: 6px; border: 1px solid var(--line2, #E7DCCB);
+  border-radius: 9px; background: rgba(255, 255, 255, .7);
+}
+.cnpc-item.is-editing { border-color: #B9CFB4; background: #F6FBF3; }
+.cnpc-thumb {
+  flex: none; width: 34px; height: 34px; border-radius: 7px; border: 1px solid var(--line2, #E7DCCB);
+  background: #F4EEE3; display: grid; place-items: center; overflow: hidden;
+  font-size: 9px; font-weight: 800; color: var(--ink3, #6E675C);
+}
+.cnpc-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.cnpc-meta { flex: 1; min-width: 0; }
+.cnpc-meta b { display: block; font-size: 11px; font-weight: 800; color: var(--ink, #2B2A26); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cnpc-meta small { display: block; font-size: 9px; font-weight: 700; color: var(--ink4, #928A7C); margin-top: 1px; }
+.cnpc-item-actions { flex: none; display: flex; gap: 4px; }
+.cnpc-mini {
+  border: 1px solid var(--line2, #E7DCCB); background: #fff; color: var(--ink3, #6E675C);
+  border-radius: 6px; font-size: 9px; font-weight: 800; padding: 4px 6px; cursor: pointer;
+}
+.cnpc-mini.is-danger { color: #8C3021; border-color: #E7C4BA; }
+.cnpc-mini[data-confirm="1"] { background: #8C3021; color: #fff; border-color: #8C3021; }
+.cnpc-empty { margin: 8px 0 0; font-size: 10px; font-weight: 700; color: var(--ink4, #928A7C); text-align: center; }
+.cnpc-foot { margin: 9px 0 0; font-size: 9px; line-height: 1.4; color: var(--ink4, #928A7C); }
+
+/* 마을 위 말풍선 — 클릭한 NPC 옆에 이름·행동만 보여 준다 */
+.cnpc-bubble {
+  position: fixed; z-index: 60; transform: translate(-50%, -100%);
+  display: flex; flex-direction: column; gap: 1px; align-items: center;
+  background: rgba(255, 253, 248, .97); border: 1px solid #E3D6C2; border-radius: 9px;
+  padding: 5px 9px; box-shadow: 0 8px 18px -12px rgba(60, 45, 25, .9);
+  pointer-events: none; white-space: nowrap;
+  font-family: Pretendard, system-ui, sans-serif;
+}
+.cnpc-bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px;
+  transform: translateX(-50%) rotate(45deg); background: inherit; border-right: 1px solid #E3D6C2; border-bottom: 1px solid #E3D6C2;
+}
+.cnpc-bubble b { font-size: 10.5px; font-weight: 800; color: #2B2A26; }
+.cnpc-bubble span { font-size: 9px; font-weight: 800; color: #A5743F; }
+
+@media (max-width: 900px) {
+  .cnpc { padding: 10px; }
+  .cnpc-preview img { max-height: 72px; }
+  .cnpc-bubble b { font-size: 12px; }
+  .cnpc-bubble span { font-size: 10px; }
+}
