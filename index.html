@@ -1181,6 +1181,36 @@ table.ms-table tr[hidden]{display:none!important}
 .chat-lightbox[hidden]{display:none!important}
 .chat-lightbox img{max-width:100%;max-height:86vh;border-radius:10px;background:#fff;box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}
 .chat-lightbox button{position:absolute;top:14px;right:14px;width:36px;height:36px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:var(--ink);font:inherit;font-size:16px;font-weight:800;line-height:1;cursor:pointer;box-shadow:0 8px 20px -12px rgba(0,0,0,.6)}
+.chat-lightbox figcaption{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:11px;font-weight:700;color:rgba(255,255,255,.86);padding:0 20px;overflow-wrap:anywhere}
+/* 실시간 지시 — 답장(카톡식 인용) · 사진 답변 · 길게 누르기 메뉴 (2026-12-04) */
+.chat-reply{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:7px 9px;border-radius:12px;border:1px solid #DCCDB6;background:linear-gradient(180deg,#FBF4E7,#F6EBD8)}
+.chat-reply[hidden]{display:none!important}
+.cr-ico{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--sage-l);color:var(--sage-d);font-size:12px;font-weight:800}
+.cr-body{min-width:0;display:flex;flex-direction:column;gap:1px}
+.cr-to{font-size:11px;font-weight:800;color:#8A6A44}
+.cr-prev{font-size:11px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(58vw,420px)}
+.cr-thumb{flex:none;width:38px;height:38px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff}
+.cr-thumb[hidden]{display:none!important}
+.cr-x{flex:none;margin-left:auto;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink-2);font:inherit;font-size:12px;font-weight:800;line-height:1;display:grid;place-items:center;cursor:pointer}
+.cr-x:hover{background:var(--red-l);border-color:#E7B8B3;color:var(--red)}
+.msg-quote{display:flex;flex-direction:column;gap:1px;width:100%;margin:2px 0;padding:5px 8px;border-radius:9px;border:1px solid rgba(0,0,0,.07);border-left:3px solid #C9A876;background:rgba(255,255,255,.62);font:inherit;text-align:left;color:var(--ink-2);cursor:pointer}
+.msg.me .msg-quote{background:rgba(255,255,255,.52);border-left-color:#B58C5A}
+.msg-quote:hover{background:rgba(255,255,255,.88)}
+.msg-quote:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(94,124,96,.18)}
+.msg-quote b{font-size:10px;font-weight:800;color:#8A6A44}
+.msg-quote span{font-size:10.5px;font-weight:600;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(60vw,380px)}
+.msg-quote .mq-img{font-size:10px;font-weight:800;color:var(--sage-d)}
+.msg-quote .mq-miss{color:var(--ink-3);font-weight:600}
+.msg-menu{position:fixed;z-index:210;display:flex;flex-direction:column;gap:2px;min-width:136px;padding:5px;border-radius:12px;border:1px solid var(--line);background:#FFFDF8;box-shadow:0 18px 40px -22px rgba(74,49,32,.95)}
+.msg-menu button{font:inherit;font-size:11.5px;font-weight:800;text-align:left;padding:7px 10px;border-radius:8px;border:0;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.msg-menu button:hover{background:var(--sage-l);color:var(--sage-d)}
+.msg-menu button[data-mm="cancel"]{color:var(--ink-3);font-weight:700}
+.msg .bubble{transition:transform .12s ease,filter .12s ease}
+.msg.is-pressing .bubble{transform:scale(.985);filter:brightness(.98)}
+.msg-act.reply{margin-left:2px}
+.msg-act.reply:hover{background:var(--sage-l);border-color:var(--sage-m);color:var(--sage-d)}
+.att-img-err{display:flex;align-items:center;gap:7px;max-width:100%;padding:9px 11px;border-radius:10px;border:1px dashed #D9C7AC;background:#FBF6EC;font-size:10.5px;font-weight:700;color:var(--ink-2);text-decoration:none;line-height:1.45;overflow-wrap:anywhere}
+.att-img-err:hover{border-color:#C9B79B;color:var(--ink)}
 @media (max-width:680px){
   .chat-attach{width:38px;height:38px;font-size:15px;margin-bottom:15px}
   .att-img{max-height:200px}
@@ -1975,6 +2005,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       <button type="button" data-mention="@뭉치">@뭉치</button>
       <button type="button" data-mention="@채티">@채티</button>
       <button type="button" data-mention="@전체">@전체</button>
+    </div>
+    <div class="chat-reply" id="chat-reply" hidden aria-live="polite">
+      <span class="cr-ico" aria-hidden="true">↩</span>
+      <div class="cr-body">
+        <b class="cr-to" id="chat-reply-to"></b>
+        <span class="cr-prev" id="chat-reply-prev"></span>
+      </div>
+      <img class="cr-thumb" id="chat-reply-thumb" alt="" hidden />
+      <button type="button" class="cr-x" id="chat-reply-cancel" aria-label="답장 취소">✕</button>
     </div>
     <div class="chat-atts" id="chat-atts" hidden aria-live="polite" aria-label="첨부 미리보기"></div>
     <form class="chat-form" id="chat-form" autocomplete="off">
@@ -5126,6 +5165,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     atts: [],          /* 전송 전에 붙여 둔 파일·사진 */
     sending: false,
     editing: null,     /* 수정 중인 지시 { id, text, focus } — 폴링으로 다시 그려도 입력 내용을 잃지 않게 보존 */
+    reply: null,       /* 답장 준비 { id, sender, senderId, excerpt, hasImage, imageSrc } — 보내면 replyTo 로 저장 */
     clearConfirm: false,  /* 대화 전체 삭제 — 1단계(버튼)로 확인 패널을 열고 2단계(모두 삭제)에서 지웁니다 */
     clearing: false,
     metaAt: null,        /* /meta/lastMessageAt 마지막 값 — 그대로면 대화를 다시 받지 않습니다 */
@@ -5383,28 +5423,122 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     return MENTIONS.filter((m) => text.indexOf(m) >= 0);
   }
 
+  /* ---------------- 사진 답변 (피클이 사진을 보낸 경우) ----------------
+     피클의 사진 답변은 화면에서 base64(dataUrl)로 올 수도 있고, 공개 주소(url·src)나
+     본문 속 마크다운(![](주소))으로 올 수도 있습니다. 어느 쪽이든 말풍선 안에 썸네일로 그리고
+     누르면 크게 보이게 합니다. 주소는 http(s)·data:image(래스터)만 받습니다(svg·javascript: 제외). */
+  function safeMediaSrc(v) {
+    const s = String(v == null ? "" : v).trim();
+    if (!s) return "";
+    if (/^data:image\/(png|jpe?g|webp|gif|avif|bmp);base64,/i.test(s)) return s;
+    if (/^https?:\/\/[^\s"'<>]+$/i.test(s)) return s;
+    return "";
+  }
+  function looksImageUrl(src) {
+    return /^https?:\/\//i.test(src) && /\.(png|jpe?g|webp|gif|avif|bmp)(\?[^\s"'<>]*)?(#.*)?$/i.test(src);
+  }
+  const IMG_MARK_RE = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
+  const IMG_LINE_RE = /^(https?:\/\/[^\s"'<>]+\.(?:png|jpe?g|webp|gif|avif|bmp)(?:\?[^\s"'<>]*)?)$/i;
+
+  /* 본문에 섞여 온 사진 — 마크다운 ![](주소) 와 '사진 주소만 있는 줄'을 찾아 본문에서 덜어냅니다.
+     (사진만 있던 줄은 통째로 빼고, 글 안에 섞인 사진은 그 자리만 비웁니다. 남은 글은 그대로) */
+  const IMG_ONLY_LINE_RE = /^!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)$/;
+  function splitTextMedia(text) {
+    const body = String(text == null ? "" : text);
+    const media = [];
+    if (!body) return { text: body, media: media };
+    const keep = [];
+    body.split("\n").forEach((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) { keep.push(line); return; }
+      const only = trimmed.match(IMG_ONLY_LINE_RE);
+      if (only) {
+        const safe = safeMediaSrc(only[2]);
+        if (safe) { media.push({ src: safe, name: String(only[1] || "사진").slice(0, 80) || "사진" }); return; }
+      }
+      if (IMG_LINE_RE.test(trimmed)) {
+        const safe = safeMediaSrc(trimmed);
+        if (safe) { media.push({ src: safe, name: "사진" }); return; }
+      }
+      keep.push(line.replace(IMG_MARK_RE, (whole, alt, src) => {
+        const safe = safeMediaSrc(src);
+        if (!safe) return whole;
+        media.push({ src: safe, name: String(alt || "사진").slice(0, 80) || "사진" });
+        return "";
+      }).replace(/[ \t]+$/, ""));
+    });
+    let out = keep.join("\n");
+    if (media.length) out = out.replace(/\n{3,}/g, "\n\n").replace(/^\s*\n+|\n+\s*$/g, "");
+    return { text: out, media: media };
+  }
+
+  /* 메시지 단위 사진 필드(image·imageUrl·photos …) — 피클이 첨부 배열 대신 한 줄로 보내도 받습니다. */
+  const MEDIA_FIELDS = ["image", "imageUrl", "imageURL", "photo", "photoUrl", "img", "imgUrl"];
+  const MEDIA_LIST_FIELDS = ["images", "photos", "imageUrls", "imageURLs"];
+  function mediaFieldsOf(m) {
+    const out = [];
+    MEDIA_FIELDS.forEach((k) => {
+      const v = m[k];
+      if (typeof v === "string" && safeMediaSrc(v)) out.push({ url: v, name: "사진" });
+    });
+    MEDIA_LIST_FIELDS.forEach((k) => {
+      const v = m[k];
+      if (!v) return;
+      const arr = Array.isArray(v) ? v : (typeof v === "object" ? Object.keys(v).sort().map((x) => v[x]) : [v]);
+      arr.forEach((x) => {
+        if (typeof x === "string" && safeMediaSrc(x)) out.push({ url: x, name: "사진" });
+        else if (x && typeof x === "object") out.push(x);
+      });
+    });
+    return out;
+  }
+
   function normalizeAttachments(raw) {
     const out = [];
     let list = raw;
     if (list && !Array.isArray(list) && typeof list === "object") {
       list = Object.keys(list).sort().map((k) => list[k]);
     }
+    if (typeof list === "string") list = [list];
     if (!Array.isArray(list)) return out;
     list.forEach((a) => {
-      if (!a || typeof a !== "object") return;
-      const dataUrl = (typeof a.dataUrl === "string" && a.dataUrl.indexOf("data:") === 0) ? a.dataUrl : "";
-      if (!dataUrl) return;
-      const isImage = dataUrl.indexOf("data:image/") === 0 && dataUrl.indexOf("data:image/svg") !== 0;
-      const size = Number(a.size);
+      const item = (typeof a === "string") ? { url: a } : a;
+      if (!item || typeof item !== "object") return;
+      /* dataUrl(업로드) · url/src(공개 주소) 어느 쪽이든 같은 사진으로 그립니다. */
+      const src = safeMediaSrc(item.dataUrl) || safeMediaSrc(item.url) || safeMediaSrc(item.src)
+        || safeMediaSrc(item.href) || safeMediaSrc(item.link) || safeMediaSrc(item.image) || safeMediaSrc(item.imageUrl);
+      if (!src) return;
+      const declared = String(item.kind || "").toLowerCase();
+      const type = typeof item.type === "string" ? item.type : "";
+      const remote = src.indexOf("data:") !== 0;
+      const isImage = declared === "image" || /^image\//i.test(type) || src.indexOf("data:image/") === 0 || looksImageUrl(src);
+      const size = Number(item.size);
+      const name = (typeof item.name === "string" && item.name) ? item.name
+        : (isImage ? "사진" : (remote ? (src.split("/").pop() || "파일").split("?")[0] : "파일"));
       out.push({
-        name: (typeof a.name === "string" && a.name) ? a.name : (isImage ? "사진" : "파일"),
-        type: typeof a.type === "string" ? a.type : "",
-        size: Number.isFinite(size) && size >= 0 ? Math.floor(size) : dataUrlBytes(dataUrl),
+        name: name || (isImage ? "사진" : "파일"),
+        type: type || (isImage ? "image/*" : ""),
+        size: Number.isFinite(size) && size >= 0 ? Math.floor(size) : (remote ? 0 : dataUrlBytes(src)),
         kind: isImage ? "image" : "file",
-        dataUrl: dataUrl
+        src: src,
+        dataUrl: remote ? "" : src,
+        remote: remote
       });
     });
     return out;
+  }
+
+  /* 첨부·사진 필드를 한 줄로 합칩니다(같은 주소는 한 번만). */
+  function collectAttachments(m) {
+    const list = normalizeAttachments(m.attachments)
+      .concat(normalizeAttachments(mediaFieldsOf(m)))
+      .concat(normalizeAttachments(splitTextMedia(m.text).media));
+    const seen = {};
+    return list.filter((a) => {
+      if (!a || !a.src || seen[a.src]) return false;
+      seen[a.src] = true;
+      return true;
+    });
   }
 
   function normalize(data) {
@@ -5413,9 +5547,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     Object.keys(data).forEach((key) => {
       const m = data[key];
       if (!m || typeof m !== "object") return;
-      /* 본문 없이 첨부만 있는 메시지도 그립니다. */
-      const text = typeof m.text === "string" ? m.text : "";
-      const attachments = normalizeAttachments(m.attachments);
+      /* 본문 없이 첨부·사진만 있는 메시지도 그립니다. */
+      const rawText = typeof m.text === "string" ? m.text : "";
+      const split = splitTextMedia(rawText);
+      const text = split.text;
+      const attachments = collectAttachments({ attachments: m.attachments, text: rawText, image: m.image, imageUrl: m.imageUrl, imageURL: m.imageURL, photo: m.photo, photoUrl: m.photoUrl, img: m.img, imgUrl: m.imgUrl, images: m.images, photos: m.photos, imageUrls: m.imageUrls, imageURLs: m.imageURLs });
       if (!text && !attachments.length) return;
       let ts = NaN;
       if (typeof m.createdAt === "number") ts = m.createdAt;
@@ -5435,6 +5571,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         target: typeof m.target === "string" ? m.target : "",
         status: typeof m.status === "string" ? m.status : "",
         replyTo: typeof m.replyTo === "string" ? m.replyTo : "",
+        replyToSender: typeof m.replyToSender === "string" ? m.replyToSender : "",
+        replyToExcerpt: typeof m.replyToExcerpt === "string" ? m.replyToExcerpt : "",
+        replyToHasImage: m.replyToHasImage === true,
         errorReason: typeof m.errorReason === "string" ? m.errorReason : "",
         retryCount: Number.isFinite(Number(m.retryCount)) && Number(m.retryCount) > 0 ? Math.floor(Number(m.retryCount)) : 0,
         editedAt: Number.isFinite(Number(m.editedAt)) && Number(m.editedAt) > 0 ? Number(m.editedAt) : 0,
@@ -5477,24 +5616,38 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     return { cls: "pending", text: "· 전달 대기" };
   }
 
-  /* 첨부 그리기 — 사진은 썸네일(클릭하면 라이트박스로 크게), 일반 파일은 이름·용량·내려받기 링크 */
+  /* 첨부 그리기 — 사진은 썸네일(클릭하면 라이트박스로 크게), 일반 파일은 이름·용량·내려받기 링크
+     사진 주소가 죽었을 때는 말풍선에서 사라지지 않고 '새 창에서 열기' 링크로 남깁니다. */
   function buildAttachment(a) {
+    const src = a.src || a.dataUrl || "";
     if (a.kind === "image") {
       const img = document.createElement("img");
       img.className = "att-img";
-      img.src = a.dataUrl;
+      img.src = src;
       img.alt = a.name || "첨부 사진";
       img.loading = "lazy";
-      img.addEventListener("click", () => openLightbox(a.dataUrl, a.name));
+      img.decoding = "async";
+      if (a.remote) img.referrerPolicy = "no-referrer";
+      img.addEventListener("click", () => openLightbox(src, a.name));
       /* 사진이 늦게 디코딩돼 말풍선 높이가 커지면, 바닥 고정 상태에서 다시 최신 글로 내려갑니다. */
       img.addEventListener("load", () => { if (state.pinned) pinChatBottom(); }, { once: true });
+      img.addEventListener("error", () => {
+        const fb = document.createElement("a");
+        fb.className = "att-img-err";
+        fb.href = src;
+        fb.target = "_blank";
+        fb.rel = "noopener noreferrer";
+        fb.textContent = "🖼 사진을 불러오지 못했습니다 · 새 창에서 열기";
+        if (img.parentNode) img.parentNode.replaceChild(fb, img);
+      }, { once: true });
       return img;
     }
     const link = document.createElement("a");
     link.className = "att-file";
-    link.href = a.dataUrl;
-    link.download = a.name || "첨부파일";
-    link.title = (a.name || "첨부파일") + " 내려받기";
+    link.href = src;
+    if (a.remote) { link.target = "_blank"; link.rel = "noopener noreferrer"; }
+    else link.download = a.name || "첨부파일";
+    link.title = (a.name || "첨부파일") + (a.remote ? " 새 창에서 열기" : " 내려받기");
     const ico = document.createElement("span");
     ico.className = "att-ico";
     ico.textContent = attLabel(a.name, a.type);
@@ -5505,7 +5658,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     nm.textContent = a.name || "첨부파일";
     const sz = document.createElement("span");
     sz.className = "att-size";
-    sz.textContent = fmtBytes(a.size) + " · 내려받기";
+    sz.textContent = (a.size > 0 ? fmtBytes(a.size) + " · " : "") + (a.remote ? "새 창에서 열기" : "내려받기");
     txt.appendChild(nm);
     txt.appendChild(sz);
     link.appendChild(ico);
@@ -5519,6 +5672,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     box.hidden = true;
     const img = $("#chat-lightbox-img");
     if (img) img.removeAttribute("src");
+    const cap = $("#chat-lightbox-cap");
+    if (cap) cap.textContent = "";
   }
   function openLightbox(src, name) {
     let box = $("#chat-lightbox");
@@ -5533,12 +5688,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const img = document.createElement("img");
       img.id = "chat-lightbox-img";
       img.alt = "";
+      const cap = document.createElement("figcaption");
+      cap.id = "chat-lightbox-cap";
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = "✕";
       btn.setAttribute("aria-label", "닫기");
       btn.addEventListener("click", closeLightbox);
       box.appendChild(img);
+      box.appendChild(cap);
       box.appendChild(btn);
       box.addEventListener("click", (e) => { if (e.target === box) closeLightbox(); });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
@@ -5549,6 +5707,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       img.src = src;
       img.alt = name || "첨부 사진";
     }
+    const cap = $("#chat-lightbox-cap");
+    if (cap) cap.textContent = name || "";
     box.hidden = false;
   }
 
@@ -5556,8 +5716,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const sp = SPEAKERS[m.senderId] || SPEAKERS.guest;
     const mine = m.senderId === "boss";
     /* 상태 칩·재시도는 '답장이 아닌 지시 메시지'면 senderId와 상관없이 붙입니다.
-       말하는 사람을 꼬미·포로리로 잘못 골라 보내면 senderId가 boss가 아니게 되기 때문입니다. */
-    const directive = m.mentions.length > 0 && !m.replyTo && m.status !== "sent";
+       말하는 사람을 꼬미·포로리로 잘못 골라 보내면 senderId가 boss가 아니게 되기 때문입니다.
+       2026-12-04 — 대표님이 원문을 인용해 답장(replyTo)하며 @피클을 부른 경우도 지시로 보아
+       진행 상태를 보여 줍니다(감시는 replyTo 가 있어도 멘션 지시를 집어 갑니다). */
+    const directive = m.mentions.length > 0 && m.status !== "sent" && (!m.replyTo || m.senderId === "boss");
     /* 수정·삭제는 "아직 피클이 처리하지 않은 지시"에만 붙입니다.
        답장(replyTo·sent)은 실행 기록이라 건드리지 않고, 작업 중(working)·완료(answered)는
        진행 중인 일과 어긋나지 않게 버튼을 숨깁니다. */
@@ -5583,12 +5745,22 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     const bubble = document.createElement("div");
     bubble.className = "bubble";
+    /* 카톡처럼 — 답장이면 말풍선 위에 원문 작성자·요약 인용 박스를 먼저 그립니다. */
+    const quote = m.replyTo ? buildQuote(m) : null;
+    if (quote) bubble.appendChild(quote);
     if (m.attachments && m.attachments.length) {
-      bubble.className = "bubble atts";
+      bubble.className = quote ? "bubble atts has-quote" : "bubble atts";
       const box = document.createElement("div");
       box.className = "msg-atts";
       m.attachments.forEach((a) => box.appendChild(buildAttachment(a)));
       bubble.appendChild(box);
+      if (String(m.text || "").trim()) {
+        const tx = document.createElement("div");
+        tx.className = "bubble-text";
+        tx.textContent = m.text;
+        bubble.appendChild(tx);
+      }
+    } else if (quote) {
       if (String(m.text || "").trim()) {
         const tx = document.createElement("div");
         tx.className = "bubble-text";
@@ -5602,7 +5774,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if (canEdit && state.editing && state.editing.id === m.id) {
       const old = bubble.querySelector(".bubble-text");
       if (old) old.remove();
-      else if (!m.attachments || !m.attachments.length) bubble.textContent = "";
+      else if (!bubble.children.length) bubble.textContent = "";
       bubble.classList.add("editing");
       bubble.appendChild(buildEditor(m));
     }
@@ -5669,8 +5841,23 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       meta.appendChild(acts);
     }
 
+    /* 모든 메시지 — 원문을 인용해 답장(카톡식). 모바일은 말풍선을 길게 눌러도 같은 메뉴가 열립니다. */
+    if (!(state.editing && state.editing.id === m.id)) {
+      const rb = document.createElement("button");
+      rb.type = "button";
+      rb.className = "msg-act reply";
+      rb.textContent = "↩ 답장";
+      rb.title = "이 메시지에 답장 — 원문을 인용해 이어서 이야기합니다";
+      rb.setAttribute("aria-label", (m.sender || "메시지") + "에 답장");
+      rb.addEventListener("click", () => startReply(m));
+      meta.appendChild(rb);
+    }
+
     body.appendChild(who);
     body.appendChild(bubble);
+
+    /* 길게 누르기(터치) · 우클릭(PC) — 답장 메뉴 */
+    bindLongPress(wrap, m);
 
     if (m.errorReason) {
       const err = document.createElement("div");
@@ -5686,6 +5873,222 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     wrap.appendChild(av);
     wrap.appendChild(body);
     return wrap;
+  }
+
+  /* ---------------- 답장(인용) — 카톡처럼 원문을 달고 이어 말하기 ---------------- */
+  function oneLine(text, max) {
+    const s = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    return s.length > max ? s.slice(0, max) + "…" : s;
+  }
+  /* 인용에 보여 줄 원문 — 지금 들고 있는 대화에서 먼저 찾고, 없으면 메시지에 같이 저장된 스냅숏을 씁니다. */
+  function quoteSource(m) {
+    const orig = (state.messages || []).find((x) => x.id && x.id === m.replyTo) || null;
+    let sender = "";
+    let text = "";
+    let hasImage = false;
+    if (orig) {
+      sender = orig.sender || "";
+      text = oneLine(orig.text, 1000);
+      hasImage = !!(orig.attachments && orig.attachments.some((a) => a.kind === "image"));
+    } else {
+      sender = m.replyToSender || "";
+      text = oneLine(m.replyToExcerpt, 1000);
+      hasImage = !!m.replyToHasImage;
+    }
+    return { orig: orig, sender: sender, text: text, hasImage: hasImage };
+  }
+  function buildQuote(m) {
+    const q = quoteSource(m);
+    const box = document.createElement("button");
+    box.type = "button";
+    box.className = "msg-quote";
+    box.setAttribute("data-quote", m.replyTo);
+    box.title = "원문으로 이동";
+    const who = document.createElement("b");
+    who.textContent = q.sender || "원문";
+    box.appendChild(who);
+    const line = document.createElement("span");
+    if (q.text) {
+      line.textContent = q.text.length > 120 ? q.text.slice(0, 120) + "…" : q.text;
+      if (q.hasImage) { line.textContent = "🖼 " + line.textContent; line.className = "mq-img"; }
+    } else if (q.hasImage) {
+      line.className = "mq-img";
+      line.textContent = "🖼 사진";
+    } else {
+      line.className = "mq-miss";
+      line.textContent = q.orig ? "(본문 없음)" : "원문을 찾을 수 없습니다";
+    }
+    box.appendChild(line);
+    box.addEventListener("click", (e) => { e.stopPropagation(); jumpToMessage(m.replyTo); });
+    return box;
+  }
+
+  function replyDraft(m) {
+    const img = (m.attachments || []).find((a) => a.kind === "image");
+    return {
+      id: m.id,
+      sender: m.sender || "원문",
+      senderId: m.senderId || "",
+      excerpt: oneLine(m.text, 120),
+      hasImage: !!img,
+      imageSrc: img ? (img.src || img.dataUrl || "") : ""
+    };
+  }
+  function startReply(m) {
+    if (!m || !m.id) return;
+    if (authCfg.enabled && !authCfg.user) { gateNote("로그인 후에 답장할 수 있습니다."); return; }
+    state.reply = replyDraft(m);
+    paintReply();
+    const input = $("#chat-input");
+    if (input) {
+      input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) { /* 무시 */ }
+    }
+  }
+  function cancelReply() {
+    state.reply = null;
+    paintReply();
+  }
+  function paintReply() {
+    const box = $("#chat-reply"), to = $("#chat-reply-to"), prev = $("#chat-reply-prev"), thumb = $("#chat-reply-thumb");
+    if (!box) return;
+    const r = state.reply;
+    if (!r) {
+      box.hidden = true;
+      if (thumb) { thumb.hidden = true; thumb.removeAttribute("src"); }
+      return;
+    }
+    box.hidden = false;
+    if (to) to.textContent = (r.sender || "원문") + "에게 답장";
+    if (prev) prev.textContent = r.excerpt || (r.hasImage ? "🖼 사진" : "(본문 없음)");
+    if (thumb) {
+      if (r.imageSrc) { thumb.src = r.imageSrc; thumb.hidden = false; }
+      else { thumb.hidden = true; thumb.removeAttribute("src"); }
+    }
+  }
+
+  /* 길게 누르기 — 터치(삼성 브라우저 포함) 450ms, 마우스도 같은 타이머를 씁니다. */
+  let pressTimer = null;
+  let pressStart = null;
+  let pressEl = null;
+  function cancelPress() {
+    if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    if (pressEl) { pressEl.classList.remove("is-pressing"); pressEl = null; }
+    pressStart = null;
+  }
+  function bindLongPress(el, m) {
+    el.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      cancelPress();
+      pressStart = { x: Number(e.clientX) || 0, y: Number(e.clientY) || 0 };
+      pressEl = el;
+      el.classList.add("is-pressing");
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        if (pressEl) pressEl.classList.remove("is-pressing");
+        pressEl = null;
+        try { el.dataset.pressed = "1"; setTimeout(() => { delete el.dataset.pressed; }, 800); } catch (err) { /* 무시 */ }
+        openMessageMenu(m, el);
+      }, 450);
+    });
+    const stop = (e) => {
+      if (pressStart && e && e.type === "pointermove") {
+        const dx = Math.abs((Number(e.clientX) || 0) - pressStart.x);
+        const dy = Math.abs((Number(e.clientY) || 0) - pressStart.y);
+        if (dx < 10 && dy < 10) return;
+      }
+      cancelPress();
+    };
+    ["pointerup", "pointercancel", "pointerleave", "pointermove"].forEach((t) => el.addEventListener(t, stop, { passive: true }));
+    /* 길게 누른 뒤 따라오는 클릭(사진 확대 등)은 막습니다. */
+    el.addEventListener("click", (e) => {
+      if (el.dataset.pressed === "1") { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    el.addEventListener("contextmenu", (e) => { e.preventDefault(); cancelPress(); openMessageMenu(m, el); });
+  }
+
+  let msgMenu = null;
+  function closeMessageMenu() {
+    if (msgMenu && msgMenu.parentNode) msgMenu.parentNode.removeChild(msgMenu);
+    msgMenu = null;
+    document.removeEventListener("pointerdown", menuOutside, true);
+    document.removeEventListener("keydown", menuKey, true);
+  }
+  function menuOutside(e) { if (msgMenu && !msgMenu.contains(e.target)) closeMessageMenu(); }
+  function menuKey(e) { if (e.key === "Escape") closeMessageMenu(); }
+  function openMessageMenu(m, el) {
+    closeMessageMenu();
+    const box = document.createElement("div");
+    box.className = "msg-menu";
+    box.setAttribute("role", "menu");
+    const add = (label, fn, key) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "menuitem");
+      if (key) b.setAttribute("data-mm", key);
+      b.textContent = label;
+      b.addEventListener("click", () => { closeMessageMenu(); fn(); });
+      box.appendChild(b);
+    };
+    add("↩ 답장", () => startReply(m));
+    add("✕ 닫기", () => { /* 닫기만 */ }, "cancel");
+    document.body.appendChild(box);
+    const r = el.getBoundingClientRect();
+    const bw = box.offsetWidth || 140;
+    const bh = box.offsetHeight || 84;
+    const left = Math.min(Math.max(8, r.left + Math.min(r.width * 0.5, 40)), Math.max(8, window.innerWidth - bw - 8));
+    const top = Math.min(Math.max(8, r.top + 6), Math.max(8, window.innerHeight - bh - 8));
+    box.style.left = Math.round(left) + "px";
+    box.style.top = Math.round(top) + "px";
+    msgMenu = box;
+    setTimeout(() => {
+      document.addEventListener("pointerdown", menuOutside, true);
+      document.addEventListener("keydown", menuKey, true);
+      const first = box.querySelector("button");
+      if (first) { try { first.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }
+    }, 0);
+  }
+
+  /* 인용 박스를 눌렀을 때 — 원문이 보이게 필터를 풀고 그 자리로 이동·반짝임 */
+  function jumpToMessage(id) {
+    if (!id) return false;
+    const all = state.messages || [];
+    const idx = all.map((x) => x.id).indexOf(id);
+    if (idx < 0) {
+      note("원문이 지금 읽어 둔 목록에 없습니다 — '↑ 이전 대화 더 보기'로 확인해 주세요");
+      return false;
+    }
+    state.filter = "all";
+    state.scope = "all";
+    state.query = "";
+    $$("[data-cfilter]").forEach((x) => {
+      const on = x.getAttribute("data-cfilter") === "all";
+      x.classList.toggle("on", on);
+      x.setAttribute("aria-pressed", String(on));
+    });
+    $$("[data-cscope]").forEach((x) => {
+      const on = x.getAttribute("data-cscope") === "all";
+      x.classList.toggle("on", on);
+      x.setAttribute("aria-pressed", String(on));
+    });
+    const search = $("#chat-search");
+    if (search) search.value = "";
+    const need = all.length - idx;
+    state.shown = Math.min(all.length, Math.max(need, CHAT_PAGE));
+    state.pinned = false;
+    state.sig = "";
+    renderList();
+    const safe = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
+    const go = () => {
+      const el = document.querySelector('#chat-log .msg[data-id="' + safe + '"]');
+      if (!el) return;
+      try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* 무시 */ }
+      el.classList.add("is-jump-flash");
+      setTimeout(() => el.classList.remove("is-jump-flash"), 2400);
+    };
+    setTimeout(go, 120);
+    setTimeout(go, 520);
+    return true;
   }
 
   /* 실패한 지시를 pending으로 되돌려 감시 스크립트가 다시 집어 가게 합니다. */
@@ -5998,7 +6401,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
   }
   function chatSignature(shown) {
-    return state.messages.map((m) => m.id + ":" + m.status + ":" + (m.errorReason || "") + ":" + (m.retryCount || 0) + ":" + (m.editedAt || 0) + ":" + (m.text || "").length + ":" + ((m.attachments && m.attachments.length) || 0)).join("|") +
+    return state.messages.map((m) => m.id + ":" + m.status + ":" + (m.errorReason || "") + ":" + (m.retryCount || 0) + ":" + (m.editedAt || 0) + ":" + (m.text || "").length + ":" + ((m.attachments && m.attachments.length) || 0) + ":" + (m.replyTo || "") + ":" + (m.replyToExcerpt || "").length).join("|") +
       "#" + state.filter + "|" + state.scope + "|" + state.query + "|" + shown + "|" + (state.hasOlder ? 1 : 0);
   }
   function renderChatMeta(all, shown) {
@@ -6409,6 +6812,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       room: "pickle-office",
       v: 1
     };
+    /* 답장이면 원문 키(replyTo)와 화면용 스냅숏을 함께 저장합니다.
+       원문이 오래되어 화면 목록에 없거나 지워졌어도 인용 박스가 비지 않게 하는 호환 필드입니다. */
+    if (state.reply && state.reply.id) {
+      payload.replyTo = state.reply.id;
+      payload.replyToSender = state.reply.sender || "";
+      payload.replyToSenderId = state.reply.senderId || "";
+      payload.replyToExcerpt = state.reply.excerpt || "";
+      payload.replyToHasImage = !!state.reply.hasImage;
+    }
     /* 첨부는 인증된 RTDB 메시지 노드 안에만 넣습니다(공개 저장소·Firebase Storage 없음). */
     if (state.atts.length) {
       payload.attachments = state.atts.map((a) => ({
@@ -6435,6 +6847,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         autoGrow(input);
         paintLen();
         clearAtts();
+        cancelReply();
         setLive("live");
         note("보냈어요");
         state.jump = true;   /* 내가 보낸 글은 바로 보이게 맨 아래로 */
@@ -6553,6 +6966,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     });
     const chatJump = $("#chat-jump");
     if (chatJump) chatJump.addEventListener("click", () => { state.jump = true; state.sig = ""; renderList(); });
+    /* 답장 배너 — 취소(✕) · 길게 누르기 메뉴 닫기 */
+    const replyCancel = $("#chat-reply-cancel");
+    if (replyCancel) replyCancel.addEventListener("click", () => {
+      cancelReply();
+      const i = $("#chat-input");
+      if (i) i.focus();
+    });
     /* 대화 전체 삭제 — 1단계 버튼 → 2단계 '모두 삭제'. Esc·취소로 닫힙니다. */
     const chatClear = $("#chat-clear");
     if (chatClear) chatClear.addEventListener("click", openClearConfirm);
@@ -6569,6 +6989,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       /* 사용자가 직접 움직였을 때만 고정을 풉니다(맨 아래로 내리면 다시 고정). */
       state.pinned = chatAtBottom(chatLog);
       syncJump();
+      cancelPress();
     }, { passive: true });
 
     /* ---- 파일·사진 첨부: 📎 선택 버튼 · 드래그 앤 드롭 · 클립보드 붙여넣기 ---- */
