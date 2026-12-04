@@ -204,10 +204,11 @@ function decorate(messageEl) {
     meta.appendChild(button);
   }
 
-  /* 본문에 섞여 온 사진(마크다운·사진 주소만 있는 줄) */
+  /* 본문에 섞여 온 사진(마크다운·사진 주소만 있는 줄)
+     번들은 줄바꿈을 <br> 로 그리기 때문에 textContent 만 보면 줄이 붙어 버립니다 — <br> 을 개행으로 읽습니다. */
   const textEl = bubble && bubble.querySelector('.vd-text');
   if (textEl) {
-    const parsed = splitTextMedia(textEl.textContent || '');
+    const parsed = splitTextMedia(readRichText(textEl));
     if (parsed.media.length) {
       textEl.textContent = '';
       parsed.text.split('\n').forEach((line, index) => {
@@ -219,6 +220,24 @@ function decorate(messageEl) {
   }
 
   bindPress(messageEl, message);
+}
+
+/* DOM 의 글로 된 본문을 줄바꿈까지 살려 읽습니다(우리가 넣은 사진 버튼은 제외). */
+function readRichText(el) {
+  const parts = [];
+  const walk = (node) => {
+    Array.from(node.childNodes || []).forEach(child => {
+      if (child.nodeType === 3) { parts.push(child.nodeValue || ''); return; }
+      if (child.nodeType !== 1) return;
+      const tag = child.tagName;
+      if (tag === 'BR') { parts.push('\n'); return; }
+      if (child.getAttribute && child.getAttribute('data-vd-lightbox')) return;
+      if (child.classList && child.classList.contains('vd-inline-img-err')) return;
+      walk(child);
+    });
+  };
+  walk(el);
+  return parts.join('');
 }
 
 function imageButton(item) {

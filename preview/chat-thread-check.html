@@ -194,8 +194,9 @@ async function run() {
     record('인용 박스를 누르면 원문으로 이동·강조', !!original && original.classList.contains('is-jump'));
   }
 
-  /* 4) 사진 크게 보기(라이트박스) — 공개 주소도 열려야 함 */
-  const firstImage = imageButtons.find((b) => String(b.getAttribute('data-vd-lightbox')).indexOf('http') === 0);
+  /* 4) 사진 크게 보기(라이트박스) — 공개 주소도 열려야 함. 다시 그려진 말풍선이라 지금 DOM 에서 찾습니다. */
+  const firstImage = [...document.querySelectorAll('#sbChat [data-vd-lightbox]')]
+    .find((b) => String(b.getAttribute('data-vd-lightbox')).indexOf('http') === 0);
   if (firstImage) {
     firstImage.click();
     await sleep(120);
