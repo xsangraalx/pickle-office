@@ -213,6 +213,22 @@ export function createSessionWatcher({
     return snapshot;
   }
 
+  async function refreshNow() {
+    if (stopped || snapshot.state !== ACCESS_STATE.SIGNED_IN) return snapshot;
+    const user = typeof auth.currentUser !== 'undefined' ? auth.currentUser : null;
+    if (!user) return closed(ACCESS_STATE.SIGNED_OUT, null, CLEAR_REASON.SIGN_OUT);
+    const mine = generation;
+    const stillCurrent = () => !stopped && generation === mine && auth.currentUser === user;
+    try {
+      if (typeof user.getIdToken === 'function') await withTimeout(user.getIdToken(true), tokenTimeoutMs, 'TOKEN_TIMEOUT');
+    } catch {
+      return stillCurrent()
+        ? closed(ACCESS_STATE.EXPIRED, 'TOKEN_EXPIRED', CLEAR_REASON.TOKEN_EXPIRED)
+        : snapshot;
+    }
+    return stillCurrent() ? handle(user) : snapshot;
+  }
+
   return Object.freeze({
     state() {
       return snapshot;
@@ -240,17 +256,7 @@ export function createSessionWatcher({
       return snapshot;
     },
     /** 지금 갱신을 시도한다(탭이 다시 보일 때). 실패하면 닫는다. */
-    async refreshNow() {
-      if (stopped || snapshot.state !== ACCESS_STATE.SIGNED_IN) return snapshot;
-      const user = typeof auth.currentUser !== 'undefined' ? auth.currentUser : null;
-      if (!user) return closed(ACCESS_STATE.SIGNED_OUT, null, CLEAR_REASON.SIGN_OUT);
-      try {
-        if (typeof user.getIdToken === 'function') await withTimeout(user.getIdToken(true), tokenTimeoutMs, 'TOKEN_TIMEOUT');
-      } catch {
-        return closed(ACCESS_STATE.EXPIRED, 'TOKEN_EXPIRED', CLEAR_REASON.TOKEN_EXPIRED);
-      }
-      return handle(user);
-    },
+    refreshNow,
     /** 로그아웃 — 세션을 닫고 Firebase 로그아웃까지 수행. */
     async signOutNow() {
       try { await signOut(auth); } catch { /* 무시 */ }

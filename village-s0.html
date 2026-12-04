@@ -9142,9 +9142,9 @@ function openStaffBoard(opts = {}) {
   scrimOn('staff');
   if (opts.focus) setTimeout(() => { const i = el('sbChat') && el('sbChat').querySelector('[data-vd="input"]'); if (i) { i.focus(); i.select(); } }, 90);
   hideHint();
-  // VILLAGE-FINAL-INTEGRATION — 대상이 **명시적으로 주어졌을 때만** 실시간 지시 대상을 맞춘다.
-  // VILLAGE-V1.1-P — 그냥 여는 경우 대상은 비어 있어야 한다(기본 대상 선택 없음).
-  if (opts.target) {
+  // 채팅 탭에서 처음 열릴 때도 초기화하되, 명시하지 않은 전송 대상은 바꾸지 않는다.
+  const chatPane = el('sbChat');
+  if (opts.target || (chatPane && !chatPane.hidden)) {
     try { document.dispatchEvent(new CustomEvent('pav:staff-board', { detail: { open: true, target: opts.target } })); } catch (e) { }
   }
 }
