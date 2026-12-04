@@ -21,7 +21,8 @@
   frame.style.height = h + 'px'; ifr.style.height = h + 'px';
   var v = q.get('v') || 'EXTERIOR';
   if (!/^[0-9a-f]{7,40}$/i.test(sha)) { document.getElementById('cap').textContent = '커밋 SHA(?c=)가 필요합니다.'; return; }
-  var src = 'design-v2.html?c=' + sha + (q.get('f') ? '&f=' + encodeURIComponent(q.get('f')) : '');
+  /* ts= 로 iframe 캐시를 매번 갱신한다 (design-v2.html 은 GitHub Pages 캐시 600초) */
+  var src = 'design-v2.html?c=' + sha + (q.get('f') ? '&f=' + encodeURIComponent(q.get('f')) : '') + '&ts=' + Date.now();
   document.getElementById('f').src = src;
   document.getElementById('cap').textContent = 'village-s0.html · 390 × ' + h + ' · ' + sha.slice(0, 7) + ' · ' + v + ' / ' + t;
   /* 프레임 로드 후 표시 상태를 맞춘다 (검증용) */
