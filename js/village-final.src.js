@@ -575,6 +575,9 @@ export function createRealtimeDirectiveRoom({
     seenAt: readSeen(),
     open: false,
     lastSent: null,            // { signature, at } — 중복 저장 방지
+    readUid: null,
+    readRetryAt: 0,
+    fallbackAt: 0,
     metaAt: null,              // /meta/lastMessageAt 마지막 확인값 — 바뀔 때만 대화를 다시 읽는다
     watchAlerted: []           // 이미 알린 지연 메시지 키(세션)
   };
@@ -602,7 +605,7 @@ export function createRealtimeDirectiveRoom({
       const t = await token();
       /* 경로에 쿼리(orderBy/limitToLast)가 이미 있으면 & 로 잇는다. */
       full = url + (url.indexOf('?') === -1 ? '?' : '&') + 'auth=' + encodeURIComponent(t);
-      headers['Content-Type'] = 'application/json';
+      if (body != null) headers['Content-Type'] = 'application/json';
     }
     const res = await win.fetch(full, {
       method,
@@ -699,27 +702,48 @@ export function createRealtimeDirectiveRoom({
       const value = Number(await request('GET', CHAT_META_PATH + '/lastMessageAt.json'));
       return Number.isFinite(value) && value > 0 ? value : null;
     } catch (error) {
+      if (isReadBlocked(error)) throw error;
       return null;
     }
   }
 
+  function isReadBlocked(error) {
+    return /^(AUTH_REQUIRED|HTTP_(401|402|403|429))$/.test(String(error?.message || error));
+  }
+
   async function refresh(options = {}) {
     const delta = options.delta === true;
-    if (state.status === 'loading') return state;
+    const uidNow = () => win.firebase?.auth?.()?.currentUser?.uid ?? null;
+    const uid = uidNow();
+    if (state.status === 'loading' || doc?.visibilityState === 'hidden') return state;
+    if (state.readUid !== uid) {
+      state.readUid = uid;
+      state.readRetryAt = 0;
+      state.fallbackAt = 0;
+      state.metaAt = null;
+    }
+    if (clock() < state.readRetryAt) return state;
+    const previousStatus = state.status;
     state.status = 'loading';
     try {
       /* 전체·증분 모두 meta(13B)를 먼저 본다 — 전체 조회 뒤에도 값을 기억해 두면 다음 폴링은 13B 만 쓴다. */
       const stamp = await metaStamp();
       if (delta) {
         /* 2026-12-03 P0 — 새 글이 없으면 13B 만 쓰고 돌아간다(예전에는 5초·20초마다 594KB). */
-        if (stamp !== null && stamp === state.metaAt && state.messages.length) {
+        if (stamp !== null && stamp === state.metaAt && state.lastReadAt != null) {
           state.status = 'live';
           return state;
         }
       }
+      if (uidNow() !== uid || doc?.visibilityState === 'hidden' || (stamp === null && clock() < state.fallbackAt)) {
+        state.status = previousStatus;
+        return state;
+      }
+      if (stamp === null) state.fallbackAt = clock() + 300000;
       const raw = delta
         ? await request('GET', CHAT_MESSAGES_PATH + '.json?orderBy=' + encodeURIComponent('"createdAt"') + '&limitToLast=' + CHAT_FALLBACK_LIMIT)
         : await request('GET', CHAT_MESSAGES_PATH + '.json?orderBy=' + encodeURIComponent('"createdAt"') + '&limitToLast=' + CHAT_MESSAGES_LIMIT);
+      if (uidNow() !== uid) { state.status = previousStatus; return state; }
       const entries = raw && typeof raw === 'object'
         ? Object.entries(raw).map(([key, message]) => ({ key, message }))
         : [];
@@ -728,7 +752,9 @@ export function createRealtimeDirectiveRoom({
       return applyEntries(entries, { merge: delta });
     } catch (error) {
       const code = String(error && error.message || error);
-      state.status = code === 'AUTH_REQUIRED' || code === 'HTTP_401' ? 'auth' : 'offline';
+      if (uidNow() !== uid) { state.status = previousStatus; return state; }
+      state.readRetryAt = clock() + (isReadBlocked(error) ? 900000 : 300000);
+      state.status = code === 'AUTH_REQUIRED' || code === 'HTTP_401' || code === 'HTTP_403' ? 'auth' : 'offline';
       state.error = code;
       if (doc && typeof doc.dispatchEvent === 'function' && typeof win.CustomEvent === 'function') {
         doc.dispatchEvent(new win.CustomEvent('pav:chat-updated', { detail: snapshot() }));

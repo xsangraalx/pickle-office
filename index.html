@@ -5113,6 +5113,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
      예전에는 #chat 화면이 5초마다 /messages.json 전체(4.6MB)를 받아 Firebase 무료 한도를 태웠습니다(2026-12-03 P0 장애). */
   const POLL_MS_CHAT = 20000;
   const POLL_MS_BOARD = 60000;
+  const META_FALLBACK_MS = 5 * 60000;    // Older writers may not maintain the stamp.
+  const QUOTA_BACKOFF_MS = 15 * 60000;
   const MSG_WINDOW = 60;       /* 한 번에 받는 최근 건수 — 전체 노드 조회 금지 */
   const MSG_OLDER = 40;        /* '더 보기'로 과거를 받을 때 한 번에 */
   const MAX_RENDER = 300;      /* 화면에 쌓아 두는 최대 건수 */
@@ -5168,6 +5170,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     reply: null,       /* 답장 준비 { id, sender, senderId, excerpt, hasImage, imageSrc } — 보내면 replyTo 로 저장 */
     clearConfirm: false,  /* 대화 전체 삭제 — 1단계(버튼)로 확인 패널을 열고 2단계(모두 삭제)에서 지웁니다 */
     clearing: false,
+    readUid: null,
+    readRetryAt: 0,
+    metaFallbackAt: 0,
     metaAt: null,        /* /meta/lastMessageAt 마지막 값 — 그대로면 대화를 다시 받지 않습니다 */
     hasOlder: false,     /* 서버에 더 이른 대화가 남아 있는지('더 보기'로 endAt 조회) */
     olderChecked: false, /* 첫 창을 받아 '더 이전이 있는지'를 판단했는지 */
@@ -6542,26 +6547,29 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   /* ---------------- 읽기·쓰기 ---------------- */
   /* 대화방의 마지막 메시지 시각(13B) — 이 값이 그대로면 대화를 다시 받지 않습니다. */
+  function chatReadResponse(res) {
+    if (res.ok) return res.json();
+    const error = new Error("HTTP " + res.status);
+    error.status = res.status;
+    error.denied = res.status === 401 || res.status === 403;
+    throw error;
+  }
+
   function readMetaStamp() {
     return apiUrl(META_STAMP_PATH)
       .then((url) => fetch(url, { cache: "no-store" }))
-      .then((r) => (r.ok ? r.json() : null))
+      .then(chatReadResponse)
       .then((v) => {
         const n = Number(v);
         return Number.isFinite(n) && n > 0 ? n : null;
-      })
-      .catch(() => null);
+      });
   }
 
-  /* 메시지 창 하나를 읽습니다 — query 는 '?orderBy=...&limitToLast=...' 형태. */
+  /* Always query a bounded window. Never read /messages as a whole. */
   function readMessages(query) {
     return apiUrl(MSG_PATH + query)
       .then((url) => fetch(url, { cache: "no-store" }))
-      .then((r) => {
-        if (r.status === 401 || r.status === 403) { const e = new Error("denied"); e.denied = true; throw e; }
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
+      .then(chatReadResponse)
       .then((data) => ({
         list: normalize(data),
         count: data && typeof data === "object" ? Object.keys(data).length : 0
@@ -6580,7 +6588,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   /* 과거 대화 한 페이지를 더 읽습니다(더 보기) — 화면에 이미 있는 가장 오랜 ts 앞에서 endAt 으로 끊어 옵니다. */
   function loadOlder() {
-    if (state.olderBusy || !state.hasOlder) return Promise.resolve(false);
+    if (state.olderBusy || !state.hasOlder || Date.now() < state.readRetryAt) return Promise.resolve(false);
     const oldest = state.messages.length ? state.messages[0].ts : 0;
     if (!oldest) { state.hasOlder = false; return Promise.resolve(false); }
     state.olderBusy = true;
@@ -6614,22 +6622,47 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
    *  force: 내가 보내기·수정·삭제·재시도한 직후처럼 서버 값이 반드시 달라졌을 때.
    */
   function refresh(opts) {
-    if (state.busy) return;
-    if (authCfg.enabled && !authCfg.user) return;
+    if (state.busy || document.hidden || (authCfg.enabled && !authCfg.user)) return;
+    const uid = authCfg.user ? authCfg.user.uid : null;
+    const current = () => (authCfg.user ? authCfg.user.uid : null) === uid
+      && (!authCfg.enabled || !!authCfg.user);
+    if (state.readUid !== uid) {
+      state.readUid = uid;
+      state.readRetryAt = 0;
+      state.metaFallbackAt = 0;
+      state.metaAt = null;
+      state.messages = [];
+      state.sig = "";
+      state.olderChecked = false;
+      state.hasOlder = false;
+      state.known = {};
+      state.unread = 0;
+    }
+    const hardStop = e => [401,402,403,429].includes(e && e.status);
     const force = !!(opts && opts.force);
+    if (Date.now() < state.readRetryAt) return;
     state.busy = true;
     return readMetaStamp()
+      .catch(e => { if (hardStop(e)) throw e; return null; })
       .then((stamp) => {
-        if (!force && stamp !== null && stamp === state.metaAt && state.messages.length) return null;
-        if (stamp !== null) state.metaAt = stamp;
+        if (!current() || document.hidden) return null;
+        if (!force && stamp !== null && stamp === state.metaAt && state.olderChecked) return null;
+        if (stamp === null) {
+          if (!force && Date.now() < state.metaFallbackAt) return null;
+          state.metaFallbackAt = Date.now() + META_FALLBACK_MS;
+        }
         return readMessages("?orderBy=" + encodeURIComponent('"createdAt"') + "&limitToLast=" + MSG_WINDOW)
           .then((res) => {
+            if (!current()) return;
+            if (stamp !== null) state.metaAt = stamp; // Failed downloads do not consume the stamp.
             if (!state.olderChecked) { state.hasOlder = res.count >= MSG_WINDOW; state.olderChecked = true; }
             mergeMessages(res.list);
             applyMessages();
           });
       })
       .catch((e) => {
+        if (!current()) return;
+        state.readRetryAt = Date.now() + (hardStop(e) ? QUOTA_BACKOFF_MS : META_FALLBACK_MS);
         if (e && e.denied) setLive("locked");
         else setLive("offline");
       })

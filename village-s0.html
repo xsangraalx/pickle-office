@@ -11071,7 +11071,7 @@ window.PICKLE_VILLAGE = {
   (function bootFinal() {
     const demo = new URLSearchParams(location.search).get('demo') === '1';
     const start = () => {
-      import('./js/village-final.js?v=20261204c')
+      import('./js/village-final.js?v=20261205-rtquota1')
         .then(mod => { try { mod.mountVillageFinal({ demo }); } catch (e) { window.__pavErrors.push('final: ' + (e && e.message ? e.message : e)); } })
         .catch(e => { window.__pavErrors.push('final-load: ' + (e && e.message ? e.message : e)); });
     };
