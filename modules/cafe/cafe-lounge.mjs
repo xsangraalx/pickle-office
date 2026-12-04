@@ -821,11 +821,10 @@ function renderBar() {
   const counts = countByState(UI.list);
   const countEl = $(UI.root, '[data-cl="count"]');
   const label = { all: '전체', saved: '내 저장', ai: 'AI 추천', want: '가고 싶은 곳', visited: '다녀온 곳', revisit: '다시 갈래요' }[UI.tab];
-  countEl.textContent = label
-    ? (UI.tab === 'all'
-      ? `전체 ${counts.total}곳 · 저장 ${counts.saved}`
-      : `${label} ${UI.filtered.length}곳 · 전체 ${counts.total}`)
-    : `전체 ${UI.filtered.length}곳 · 저장 ${counts.saved}`;
+  const scoped = UI.province !== REGION_ALL || UI.cats.size > 0 || UI.tags.size > 0 || Boolean(UI.query);
+  countEl.textContent = (UI.tab === 'all' && !scoped)
+    ? `전체 ${counts.total}곳 · 저장 ${counts.saved}`
+    : `${UI.tab === 'all' ? '전체' : label} ${UI.filtered.length}곳 · 전체 ${counts.total}`;
   $(UI.root, '[data-cl="mode"]').textContent = modeText();
   $(UI.root, '[data-cl="mode"]').dataset.mode = UI.mode;
   $(UI.root, '[data-cl="sync"]').textContent = '마지막 갱신 ' + lastSyncedLabel(UI.data.lastSyncedAt);
