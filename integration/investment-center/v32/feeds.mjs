@@ -234,7 +234,11 @@ export function describeQuote(quote) {
   if (!quote || !Number.isFinite(quote.price)) return null;
   const price = new Intl.NumberFormat('ko-KR').format(quote.price);
   const rate = Number.isFinite(quote.changeRate) ? ` (${quote.changeRate > 0 ? '+' : ''}${quote.changeRate}%)` : '';
-  const when = quote.asOf ? quote.asOf.slice(0, 16).replace('T', ' ') : '기준시각 미확인';
+  const stamp = quote.asOf ? Date.parse(quote.asOf) : NaN;
+  // 화면은 한국 시간으로 보여 줍니다(저장 값은 ISO/UTC 그대로).
+  const when = Number.isFinite(stamp)
+    ? `${new Date(stamp + 9 * 3600000).toISOString().slice(0, 16).replace('T', ' ')} KST`
+    : '기준시각 미확인';
   return {
     text: `${price}원${rate}`,
     asOf: when,

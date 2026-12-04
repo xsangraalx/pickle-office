@@ -137,7 +137,7 @@ test('시세 한 줄 표시 — 출처·기준시각·지연 문구', () => {
   const { quotes } = parseNaverQuotes(NAVER);
   const line = describeQuote(quotes[0]);
   assert.equal(line.text, '12,000원 (-4%)');
-  assert.equal(line.asOf, '2026-12-04 08:42');
+  assert.equal(line.asOf, '2026-12-04 17:42 KST');
   assert.match(line.note, /매매 신호로 쓰지 않음|거래소 기준가/);
 });
 
