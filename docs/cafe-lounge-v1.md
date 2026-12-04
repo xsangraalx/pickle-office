@@ -1,6 +1,6 @@
 # ☕ 카페 라운지 v1 — 가족 나들이 장소 큐레이션 (2026-12-04)
 
-> 브랜치 `design/village-layout-v13` · 페이지 커밋 **`4c78993`** · 문서 커밋 `(이 커밋)`
+> 브랜치 `design/village-layout-v13` · 페이지 커밋 **`7410c0a`** · 문서 커밋 `3386eaf`
 > `main`·공식 `village.html` **미반영** (정식 승격은 대표님 확인 후)
 > Issue: `xsangraalx/pickle-ops` **#10** (카페 라운지 v1.0 기획)
 > 승인: 대표님 승인 `[#27503]` (초경량·0원 구현)
@@ -99,13 +99,13 @@ Firebase RTDB `/private/cafeLounge`(소유자 전용)에만 기록합니다.
 - `node tests/cafe/cafe-lounge.test.mjs` — **ALL 18 TEST GROUPS PASSED**
   (데이터 형식·지역/분류/좌표·병합·tombstone·필터·코스·CSV·가져오기·링크·지연 로딩·KPI 제거)
 - `node integration/scripts/run-tests.mjs --all` — **128파일 FAIL 0**
-- 미리보기(실제 렌더, Firebase 차단 상태 = 비로그인과 동일)
-  - PC 1920×993: `.../preview/design-v2.html?c=4c78993&f=village-s0.html`
-  - 모바일 390×844: `.../preview/frame.html?w=390&h=844&src=design-v2.html%3Fc%3D4c78993%26f%3Dvillage-s0.html`
+- 미리보기(실제 렌더, Firebase 차단 상태 = 비로그인과 동일) — 화면 스크린샷은 `4c78993`에서 촬영(현재 페이지 커밋 `7410c0a`와 화면 동일, 소유자 재확인 로직만 추가)
+  - PC 1920×993: `.../preview/design-v2.html?c=7410c0a&f=village-s0.html`
+  - 모바일 390×844: `.../preview/frame.html?w=390&h=844&src=design-v2.html%3Fc%3D7410c0a%26f%3Dvillage-s0.html`
   - 카페 건물 클릭 → 라운지 오픈 → 지역(인천 8곳)·분류·탭(나들이 코스 3개)·지도(8핀/20핀) 실제 클릭 확인
 - 스크린샷: `attachments/2026-12-04/cafe-lounge-pc.png`, `cafe-lounge-mobile.png`
 
 ## 6. 롤백
 
-`git revert 4c78993` 이후 `1db9241`(기능 커밋)까지 함께 되돌리면 원래 카페 라운지로 복귀합니다.
+`git revert 7410c0a`(마지막 커밋)부터 `1db9241`(기능 커밋)까지 함께 되돌리면 원래 카페 라운지로 복귀합니다.
 `main` 은 건드리지 않았으므로 현재 서비스 화면에는 영향이 없습니다.
