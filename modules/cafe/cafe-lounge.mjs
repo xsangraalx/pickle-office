@@ -1063,33 +1063,40 @@ function exportCsv() {
 }
 
 /* ---------- 이벤트 ---------- */
+/* 필터가 바뀌면 목록을 다시 계산한다. (계산 없이 그리기만 하면 이전 목록이 남는다) */
+function applyFilters() {
+  recompute();
+  renderBar();
+  renderList();
+  if (UI.tab === 'map') renderMap();
+  if (UI.tab === 'course') renderCourse();
+}
+
 function bindEvents(root) {
   root.addEventListener('click', event => {
     const target = event.target.closest('[data-cl-act], [data-cl-region], [data-cl-cat], [data-cl-tag], [data-cl-tab]');
     if (!target) return;
     if (target.dataset.clRegion) {
       UI.region = target.dataset.clRegion;
-      renderFilters(); renderBar(); renderList();
-      if (UI.tab === 'map') renderMap();
+      renderFilters(); applyFilters();
       return;
     }
     if (target.dataset.clCat) {
       const cat = target.dataset.clCat;
       if (UI.cats.has(cat)) UI.cats.delete(cat); else UI.cats.add(cat);
-      renderFilters(); renderBar(); renderList();
-      if (UI.tab === 'map') renderMap();
+      renderFilters(); applyFilters();
       return;
     }
     if (target.dataset.clTag) {
       const tag = target.dataset.clTag;
       if (UI.tags.has(tag)) UI.tags.delete(tag); else UI.tags.add(tag);
-      renderFilters(); renderBar(); renderList();
+      renderFilters(); applyFilters();
       return;
     }
     if (target.dataset.clTab) {
       UI.tab = target.dataset.clTab;
       if (UI.tab === 'trash') UI.selected.clear();
-      renderFilters(); renderBar(); renderList();
+      renderFilters(); applyFilters();
       if (UI.tab === 'course') renderCourse();
       if (UI.tab === 'trash') renderTrash();
       if (UI.tab === 'map') renderMap();
@@ -1114,9 +1121,9 @@ function bindEvents(root) {
     if (act === 'restore') { restorePlace(sid); return; }
     if (act === 'import') { openImport(); return; }
     if (act === 'manual') { openManual(); return; }
-    if (act === 'course') { UI.tab = 'course'; renderFilters(); renderBar(); renderList(); renderCourse(); return; }
+    if (act === 'course') { UI.tab = 'course'; renderFilters(); applyFilters(); renderCourse(); return; }
     if (act === 'csv') { exportCsv(); return; }
-    if (act === 'trash') { UI.tab = 'trash'; renderFilters(); renderBar(); renderList(); renderTrash(); return; }
+    if (act === 'trash') { UI.tab = 'trash'; renderFilters(); applyFilters(); renderTrash(); return; }
     if (act === 'sheet-close') { closeSheet(); return; }
     if (act === 'import-apply') { applyImport(); return; }
     if (act === 'import-url') { importFromUrl(); return; }
@@ -1152,7 +1159,7 @@ function bindEvents(root) {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
         UI.query = target.value;
-        renderBar(); renderList();
+        applyFilters();
       }, 140);
       return;
     }
