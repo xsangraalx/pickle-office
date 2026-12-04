@@ -7148,7 +7148,8 @@ function renderBrief() {
     const parts = [];
     if (board && board.length) {
       const working = board.filter(x => x.state === 'working' || x.state === 'meeting').length;
-      parts.push(`직원 ${board.length}명 중 ${working}명 업무중`);
+      const unknown = board.filter(x => !x.state || x.state === 'unknown').length;
+      parts.push(`업무중 ${working}/${board.length}명${unknown ? ` (${unknown}명 미확인)` : ''}`);
     }
     if (b) {
       parts.push(`오늘 일정 ${line('todayEvents')}`);
