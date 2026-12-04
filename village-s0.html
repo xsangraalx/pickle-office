@@ -8698,6 +8698,10 @@ function renderStaffBoard() {
   const bnItems = bn && bn.items.length
     ? bn.items.filter(i => sel === 'all' || scoped.some(s => s.id === i.staffId)).slice(0, 4).map(i => `<div class="bn"><b>${i.name} · ${i.cause}</b>${i.detail || ''}${i.suggestion ? `<span class="act">${i.suggestion}</span>` : ''}</div>`).join('')
     : '';
+  const hasReportData = Boolean(board) && scoped.some(s => {
+    const st = stateOf(s.id);
+    return Boolean(st && (st.activeTask || (st.lastReportHours !== null && st.lastReportHours !== undefined)));
+  });
   const cycles = bn && bn.cycles && bn.cycles.length ? bn.cycles.map(c => `<div class="bn"><b>순환 대기</b>${c.label} — 서로 산출물을 기다리고 있습니다.</div>`).join('') : '';
   /* [V1.8] 토큰 사용량 행·안내문은 뺀다 — 실제 승인 대기·병목 알림만 남기고, 없으면 섹션도 숨긴다. */
   const bnSection = (bnItems || cycles)
@@ -8709,9 +8713,10 @@ function renderStaffBoard() {
     const snap = sys ? sys.officeSnapshot() : null;
     const demo = Boolean(snap && snap.status === 'demo');
     if (demo && snap.activity && snap.activity.length) {
-      return snap.activity.slice(0, 8).map(a => `<div class="note-item"><span class="ni">·</span><div class="nt"><b>${plX(a.label)} <span class="mini">${a.staffId ? plX(contractStaffName(a.staffId)) : '시스템'}</span></b><p>${plX(a.occurredAt)} · 합성 데모</p></div></div>`).join('');
+      return snap.activity.slice(0, 5).map(a => `<div class="note-item"><span class="ni">·</span><div class="nt"><b>${plX(a.label)} <span class="mini">${a.staffId ? plX(contractStaffName(a.staffId)) : '시스템'}</span></b><p>${plX(a.occurredAt)} · 합성 데모</p></div></div>`).join('');
     }
-    return '<p class="sysline">활동 기록은 Office 인증 후에만 표시됩니다. 확인할 수 없는 기록을 만들지 않습니다.</p>';
+    /* [2026-12-04 정리] 기록이 없을 때 안내문만 있는 빈 섹션을 두지 않는다 — 섹션 자체를 숨긴다. */
+    return '';
   })();
   /* VILLAGE-V1.1-P — 직원 현황에는 입력창을 두지 않는다(중복 입력창 제거).
      부서·직원 선택은 이 탭 안에서만 목록을 좁히고, 탭을 바꾸지 않는다.
@@ -8729,8 +8734,7 @@ function renderStaffBoard() {
     <div class="sec-h">직원별 업무 현황 <span class="num">${scoped.length}명</span></div>
     ${staffRows || '<p class="sysline">해당 대상이 없습니다.</p>'}
 
-    <div class="sec-h">직원별 업무 보고 · 결과</div>
-    ${board ? reportRows : '<p class="sysline">직원 보고는 Office 인증 후에만 표시됩니다.</p>'}
+    ${hasReportData ? `<div class="sec-h">직원별 업무 보고 · 결과</div>${reportRows}` : ''}
 
     ${bnSection}
 
@@ -8739,8 +8743,7 @@ function renderStaffBoard() {
     <div class="pl-links" style="margin-top:6px"><button class="btn" type="button" data-sb-go="approve">알림센터 승인 탭</button><button class="btn" type="button" data-sb-go="schedule">통합 일정</button></div>
     <p class="sysline">인계는 제안만 하며 실행은 대표님 승인 후에 진행됩니다.</p>
 
-    <div class="sec-h">활동 기록</div>
-    ${activity}
+    ${activity ? `<div class="sec-h">활동 기록</div>${activity}` : ''}
   `;
   root.querySelectorAll('[data-sbtarget]').forEach(b => b.addEventListener('click', () => {
     /* 탭 유지 — 목록만 좁힌다(강제 탭 이동 금지). */
@@ -10335,7 +10338,7 @@ window.PICKLE_VILLAGE = {
   (function bootFinal() {
     const demo = new URLSearchParams(location.search).get('demo') === '1';
     const start = () => {
-      import('./js/village-final.js?v=20261204a')
+      import('./js/village-final.js?v=20261204b')
         .then(mod => { try { mod.mountVillageFinal({ demo }); } catch (e) { window.__pavErrors.push('final: ' + (e && e.message ? e.message : e)); } })
         .catch(e => { window.__pavErrors.push('final-load: ' + (e && e.message ? e.message : e)); });
     };

@@ -2179,6 +2179,10 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
         }
       }
       if (!p1.session) p1.session = createP1Session();
+      /* 재초기화(로그인 지연 재시도)에서 이전 루트를 남기면 같은 화면에 P1 패널이 겹쳐 쌓인다 —
+         새 어댑터를 만들기 전에 이전 루트를 걷어내고, 표면도 다시 정하도록 초기화한다. */
+      if (p1.adapter && p1.adapter.root && p1.adapter.root.parentNode) p1.adapter.root.parentNode.removeChild(p1.adapter.root);
+      p1.surface = null;
       const boot = await bootstrapP1({
         document: doc,
         window: win,
@@ -2234,8 +2238,9 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
        (CEO 브리핑의 오늘의 운세처럼 바닥 메뉴에만 붙는 섹션이 가려지지 않게) */
     const brief = doc.getElementById('tab-brief');
     if (brief && brief.hidden !== true) push('dock', 'brief', brief);
-    const staffBody = doc.getElementById('staffBody');
-    if (staffBody && staffBody.hidden !== true) push('dock', 'staff', staffBody);
+    /* [2026-12-04 정리] 직원 현황(#staffBody)에는 P1 섹션을 붙이지 않는다 — '학습 → 업무지시'는
+       데이터가 없어 늘 '미연동 · 적용 완료 영상이 없습니다'만 띄우며 큰 주황 탭으로 화면만 차지했다.
+       섹션 정의(dock.staff)도 함께 비웠다(번들 반영). */
     const snsBoard = doc.getElementById('snsBoard');
     const snsBody = doc.getElementById('snsBody');
     if (snsBody && (!snsBoard || snsBoard.hidden !== true)) push('dock', 'sns', snsBody);
