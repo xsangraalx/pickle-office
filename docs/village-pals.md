@@ -3,7 +3,7 @@
 > 대표님 지시(2026-12-04, `#chat` `-P7zUVuKtlZGQJwb3clz`): "우리 AI마을에 피카츄, 디그다,
 > 또가스 넣어줘. 개인 환경이라 저작권은 상관없는 방향으로 해줘."
 > 브랜치 `feature/village-pals` (기준 `design/village-layout-v13` `df1854e`)
-> **main·공식 `village.html` 미반영** — 정식 승격은 대표님 확인 후.
+> 상태: **main 반영·배포 완료** — 2026-12-04 대표님 승인(`-P80G6ta9b1AX9ZHcfJE`) 후 `[PAL-01]` 블록만 이식(`7d4fac9`). 승격 기록은 [완료 3건 main 승격](promote-2026-12-04-alert-chat-pals.md).
 
 ## 범위
 
@@ -58,9 +58,9 @@ node integration/scripts/run-tests.mjs           # 전체 (95파일)
 - 브라우저(로컬 서빙·접근 게이트 스텁·Firebase 차단) 확인: 콘솔 오류 0, 페이지 오류 0,
   PC 1600×900·모바일 390×844 에서 세 마리가 화면 안(전경 y 0.80~0.83 / 모바일 0.66)에 들어온다.
 
-## 승격할 때
+## 승격 기록 (2026-12-04)
 
-`main` 의 공식 `village.html`·`village-s0.html` 에는 **아직 없다.** 승격은 승인 후
-`village-s0.html` 내용을 `main` 의 두 파일에 그대로 복사하는 기존 절차를 따른다.
-이 블록은 `[PAL-01]` 한 덩어리라 다른 브랜치(카페 라운지·V1.8 UI)와 겹치는 곳이
-`flushContactShadows` 한 줄과 `tick()` 한 줄뿐이다.
+`main`(`3d98a60`)에 `[PAL-01]` 블록만 이식했다(`7d4fac9`) — 계보가 다른 브랜치라 전체 병합 대신 블록 이식.
+블록은 한 덩어리이고 다른 브랜치와 겹치는 곳이 `palAddContactShadows()` 1줄(`flushContactShadows(world)` 앞)과
+`actorTickActors(dt, now)` 다음 `palTickPals(now)` 1줄뿐이라, 이후 `village.html`·`village-s0.html` 수정 때도 그대로 따라간다.
+두 파일은 여전히 **바이트 동일**이다.

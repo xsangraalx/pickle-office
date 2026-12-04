@@ -102,4 +102,4 @@
 
 1. Firebase 콘솔에 위 규칙 한 줄 추가(기기 간 유지) — 그 전에는 이 기기 저장.
 2. `push_rtdb.py` 보존 단계를 **운영 업로더**에도 반영(매일 PUT 에 상태가 지워지지 않게).
-3. `feature/notification-center-v2` → `main` 승격(공식 배포).
+3. ~~`feature/notification-center-v2` → `main` 승격(공식 배포)~~ — 2026-12-04 대표님 승인 후 병합 `e841dac`·배포 완료([승격 기록](promote-2026-12-04-alert-chat-pals.md)).
