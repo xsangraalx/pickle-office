@@ -13,9 +13,8 @@ html.cl-lock { overflow: hidden; }
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: rgba(44, 35, 24, 0.34);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(44, 35, 24, 0.42);
+  /* backdrop-filter 는 일부 렌더러에서 레이어가 화면과 어긋나 보여(반투명으로 보임) 쓰지 않습니다. */
   font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   color: #2C2318;
   --cl-paper: #FFFDF9;
