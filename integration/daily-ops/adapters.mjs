@@ -94,6 +94,189 @@ export function normalizeCampaignItems(items = []) {
   });
 }
 
+/* ------------------------------------------------------------------
+ * FINAL-K06 | 체험단 공용 스키마(2026-12-04 조율안 v1.0) → daily-ops 어댑터
+ *
+ * `campaigns/latest.json`(꼬미)·`campaigns/beauty-status.json`(곰뎅)은 snake_case 파일이고,
+ * 이 모듈은 지금까지 camelCase(`dueDate`·`visitDate`) 객체만 받았습니다. 그 사이를 잇는
+ * 변환은 여기 한 곳에서만 합니다(경계에서 한 번).
+ *
+ *  - 마감 3필드 의미는 2026-12-03 확정 그대로입니다.
+ *      `deadline` = 모집(신청) 마감 · `apply_deadline`/`applyDeadline` = 모집 마감 별칭
+ *      `submit_deadline`/`submitDeadline` = 콘텐츠 등록(제출) 마감
+ *  - `deadline` 은 전략 모듈(`source-map.mjs`)이 기회 마감으로 읽으므로 의미를 바꾸지 않고,
+ *    여기서도 모집 마감으로만 읽습니다.
+ *  - 표기가 섞여 들어와도 같은 값으로 읽습니다(마이그레이션 기간 별칭 허용):
+ *      모집: apply_deadline | applyDeadline | applyDue | applyDate | deadline
+ *      등록: submit_deadline | submitDeadline | register_deadline | registerDeadline | submitDue | submitDate
+ *  - 등록 마감이 없으면 모집 마감을 `dueDate` 로 올리고 `dueKind:"apply"` 로 표시합니다(조율안 §7).
+ *    두 마감이 같은 날이어도 필드를 합치지 않습니다.
+ *  - 유형·채널·계정은 원본 표기에서 확인되는 것만 바꾸고, 모르면 OTHER_CRM/unconfirmed 로 둡니다
+ *    (임의 추정 금지 원칙 — 분류기가 태그를 붙이지 않습니다).
+ * ------------------------------------------------------------------ */
+
+/** 체험단 유형 표기(시트·캠페인 피드) → daily-ops 7분류 */
+export const CAMPAIGN_TYPE_MAP = Object.freeze({
+  배송형: CAMPAIGN_TYPES.PRODUCT,
+  회수형: CAMPAIGN_TYPES.PRODUCT,
+  기자단: CAMPAIGN_TYPES.REPORTER,
+  공동구매: CAMPAIGN_TYPES.GROUP_BUY,
+  방문형: CAMPAIGN_TYPES.VISIT,
+  브랜드커넥트: CAMPAIGN_TYPES.BRAND_CONNECT,
+  대행: CAMPAIGN_TYPES.OTHER_CRM,
+});
+
+/** 플랫폼 표시명 → platform_key(조율안 §4-2 등록표). 표시명은 그대로 두고 키만 분리합니다. */
+export const PLATFORM_KEY_MAP = Object.freeze({
+  레뷰: 'revu',
+  리뷰플레이스: 'reviewplace',
+  서울오빠: 'seouloppa',
+  디너의여왕: 'dinnerqueen',
+  브랜드커넥트: 'brandconnect',
+  '브랜드커넥트 공구': 'brandconnect',
+});
+
+const APPLY_DEADLINE_KEYS = ['apply_deadline', 'applyDeadline', 'applyDue', 'applyDate', 'deadline'];
+const SUBMIT_DEADLINE_KEYS = ['submit_deadline', 'submitDeadline', 'register_deadline', 'registerDeadline', 'submitDue', 'submitDate'];
+
+/* category(뷰티/리빙/생활건강) → daily-ops channel — classifyScheduleCategory 가 읽는 표기 그대로 */
+const CHANNEL_BY_CATEGORY = Object.freeze({ 뷰티: '뷰티', 리빙: '리빙', 생활건강: '생활건강' });
+const ACCOUNT_IDS = new Set(['xsangraalx', 'mirca1004']);
+const FINISHED_SUBMIT_STATUSES = new Set(['등록완료', '회신완료']);
+
+function firstDate(item, keys) {
+  for (const key of keys) {
+    const value = normalizeDate(item[key]);
+    if (value) return value;
+  }
+  return null;
+}
+
+function normalizeDueKind(value) {
+  const key = String(value ?? '').trim().toLowerCase();
+  return key === 'submit' || key === 'apply' ? key : null;
+}
+
+function detectPlatformKey(item) {
+  const explicit = String(item.platform_key ?? item.platformKey ?? '').trim();
+  if (explicit) return explicit;
+  const name = String(item.platform ?? '').trim();
+  return PLATFORM_KEY_MAP[name] || null;
+}
+
+function detectCampaignId(item) {
+  const explicit = String(item.campaign_id ?? item.campaignId ?? '').trim();
+  if (explicit) return explicit;
+  /* 기존 id 규칙 `{platform_key}-{campaign_id}` 에서 되살립니다(하위 호환). */
+  const m = String(item.id ?? '').match(/^([a-z][a-z0-9_]*)-(.+)$/);
+  return m ? m[2] : null;
+}
+
+function detectUid(item, platformKey, campaignId) {
+  const explicit = String(item.uid ?? '').trim();
+  if (explicit) return explicit;
+  if (platformKey && campaignId) return `${platformKey}:${campaignId}`;
+  const m = String(item.id ?? '').match(/^([a-z][a-z0-9_]*)-(.+)$/);
+  return m ? `${m[1]}:${m[2]}` : null;
+}
+
+/**
+ * 체험단 레코드 1건(`campaigns/*.json` 항목, parts `deadlines[]` 항목)을
+ * daily-ops 캠페인 항목으로 바꿉니다. 제목이 없으면 null(집계 제외).
+ *
+ * 반환값은 `normalizeCampaignItems()` 결과와 같은 모양에 다음 필드를 더합니다:
+ * `uid` `platformKey` `campaignId` `accountId` `dueKind` `applyDate` `submitDate`
+ * `typeRaw` `applyStatus` `submitStatus` — 화면이 마감 종류를 라벨로 구분할 때 씁니다.
+ */
+export function campaignToDailyOps(item = {}) {
+  if (!item || typeof item !== 'object') return null;
+  const title = String(item.title ?? item.campaign ?? '').trim();
+  if (!title) return null;
+
+  const platformKey = detectPlatformKey(item);
+  const campaignId = detectCampaignId(item);
+  const uid = detectUid(item, platformKey, campaignId);
+
+  const submitDue = firstDate(item, SUBMIT_DEADLINE_KEYS);
+  const applyDue = firstDate(item, APPLY_DEADLINE_KEYS);
+  const declaredDue = firstDate(item, ['dueDate', 'due']);
+  const declaredBasis = normalizeDueKind(item.deadlineBasis ?? item.dueBasis ?? item.dueKind);
+
+  /* 두 마감을 합치지 않습니다 — 등록 마감이 우선, 없으면 모집 마감 + dueKind:"apply" */
+  let dueDate = null;
+  let dueKind = null;
+  if (submitDue) {
+    dueDate = submitDue;
+    dueKind = 'submit';
+  } else if (applyDue) {
+    dueDate = applyDue;
+    dueKind = 'apply';
+  } else if (declaredDue) {
+    dueDate = declaredDue;
+    dueKind = declaredBasis || 'submit';
+  } else {
+    dueKind = declaredBasis;
+  }
+  const applyDate = applyDue || (dueKind === 'apply' ? dueDate : null);
+  const submitDate = submitDue || (dueKind === 'submit' ? dueDate : null);
+
+  const typeRaw = String(item.type ?? '').trim();
+  const platformName = String(item.platform ?? '').trim();
+  let type = CAMPAIGN_TYPE_MAP[typeRaw]
+    || (Object.values(CAMPAIGN_TYPES).includes(typeRaw) ? typeRaw : null);
+  /* `브랜드커넥트 공구` 처럼 표시명에 유형이 섞인 칸만 유형으로 되살립니다(조율안 §4-2). */
+  if (!type && /공구/.test(platformName)) type = CAMPAIGN_TYPES.GROUP_BUY;
+  if (!type) type = CAMPAIGN_TYPES.OTHER_CRM;
+
+  const categoryRaw = String(item.category ?? '').trim();
+  const channel = CHANNEL_BY_CATEGORY[categoryRaw]
+    || (item.channel ? String(item.channel) : 'unconfirmed');
+
+  const target = String(item.target_blog ?? item.targetBlog ?? '').trim();
+  const accountId = ACCOUNT_IDS.has(target) ? target : null;
+
+  const applyStatus = item.apply_status ?? item.applyStatus ?? item.status ?? null;
+  const submitStatus = item.submit_status ?? item.submitStatus ?? null;
+  const completed = Boolean(item.completed)
+    || (submitStatus ? FINISHED_SUBMIT_STATUSES.has(String(submitStatus)) : false);
+
+  const [normalized] = normalizeCampaignItems([{
+    id: item.id || (uid ? uid.replace(':', '-') : `${dueDate || 'undated'}::${title}`),
+    type,
+    channel,
+    title,
+    platform: platformName || platformKey || 'unconfirmed',
+    dueDate,
+    visitDate: item.visitDate ?? item.visit_date ?? null,
+    submitted: Boolean(item.submitted),
+    completed,
+    cancelled: Boolean(item.cancelled) || applyStatus === '취소',
+    sourceRef: uid ? `campaign:${uid}` : (item.sourceRef ?? null),
+    sourceLink: item.url ?? item.campaign_url ?? item.sourceLink ?? null,
+  }]);
+  if (!normalized) return null;
+
+  return {
+    ...normalized,
+    uid,
+    platformKey,
+    campaignId,
+    accountId,
+    targetBlog: target || null,
+    dueKind,
+    applyDate,
+    submitDate,
+    typeRaw: typeRaw || null,
+    applyStatus: applyStatus == null ? null : String(applyStatus),
+    submitStatus: submitStatus == null ? null : String(submitStatus),
+  };
+}
+
+/** 여러 건을 한 번에. 형식이 깨져 제목이 없는 항목은 조용히 빠집니다(집계 제외). */
+export function campaignsToDailyOps(items = []) {
+  return (Array.isArray(items) ? items : []).map((item) => campaignToDailyOps(item)).filter(Boolean);
+}
+
 /**
  * 콘텐츠 업무 현황 정규화 (5개 채널, 5단계 상태)
  * 브릿지웍스 대행 등 원본이 없는 채널은 unconfirmed로 명시합니다.
@@ -327,6 +510,9 @@ export function buildDeadlineItems({ campaigns = [], kidsnoteNotices = [] } = {}
       badge: c.badge || c.categoryTag,
       ownerAgent: c.ownerAgent || null,
       sourceRef: c.sourceRef || null,
+      /* 공용 스키마 어댑터(campaignToDailyOps)를 거친 항목만 채워집니다 — 없으면 null */
+      uid: c.uid || null,
+      dueKind: c.dueKind || null,
     });
   }
   for (const kn of kidsnoteNotices) {
