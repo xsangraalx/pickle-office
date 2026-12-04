@@ -359,6 +359,8 @@ html.cl-lock { overflow: hidden; }
 /* PC — 접힘 단추 없이 패널을 늘 펼쳐 둔다(자리는 넉넉하다) */
 @media (min-width: 761px) {
   .cl-panelbar[hidden] { display: flex; }
+  .cl-search { max-width: 520px; }
+  .cl-statusbar { top: 44px; }
 }
 
 /* ---------- 모바일 ---------- */
