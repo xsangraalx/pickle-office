@@ -1,7 +1,7 @@
 # 개인 커스텀 NPC — 등록·산책·휴식·클릭 표시 (2026-12-04)
 
 > 브랜치: `feature/custom-local-npc` (기준 `origin/main` `5aa2b8b`)
-> 상태: **main 미반영** — 정식 반영은 대표님 승인 사항입니다.
+> 상태: **main 반영·배포 완료** — 2026-12-04 대표님 승인 후 병합 커밋 `4bc0172`로 `main`에 올라갔고 GitHub Pages에 배포됐습니다.
 
 ## 1. 무엇을 만들었나
 
@@ -99,7 +99,7 @@ node --test tests/custom-npc/
 
 ## 6. 반영·롤백
 
-- 이 브랜치를 `main`에 병합하면 GitHub Pages `village.html` 로 승격할 수 있습니다.
-  승격 시 `village.html`과 `village-s0.html`을 같은 내용으로 유지합니다(테스트가 동일성을 검사).
+- 2026-12-04 `main` 병합·배포 완료(병합 커밋 `4bc0172`, GitHub Pages `village.html`·`village-s0.html` 동일 내용).
+  이후 수정 시에도 `village.html`과 `village-s0.html`을 같은 내용으로 유지합니다(테스트가 동일성을 검사).
 - 롤백: 이 브랜치의 병합 커밋을 `git revert` 하거나, 승격 전 `main` 커밋으로 되돌리면 됩니다.
   IndexedDB 기록은 사용자 브라우저에 남지만, 기능이 없으면 읽지 않습니다.
