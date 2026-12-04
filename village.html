@@ -10246,6 +10246,14 @@ loadWeather();
      길 그래프·지형 높이·휴식 자리만 넘긴다. 업무·직원·채팅 데이터는 넘기지 않는다.
    · 훅은 값만 준다(모듈이 마을 상태를 바꾸지 않는다). 네트워크 요청 없음.
    ============================================================ */
+/* 건물 발자국(회전 사각형) 안인지 — 산책 중 건물을 뚫고 지나가지 않게 한다 */
+const customNpcBlocked = (x, z) => BUILDINGS.some((b) => {
+  const c = Math.cos(b.ry), s = Math.sin(b.ry);
+  const dx = x - b.x, dz = z - b.z;
+  const lx = dx * c - dz * s;
+  const lz = dx * s + dz * c;
+  return Math.abs(lx) < b.w / 2 + 0.3 && Math.abs(lz) < b.d / 2 + 0.3;
+});
 const CUSTOM_NPC_REST_SPOTS = (function customNpcRestSpots() {
   const spots = [];
   /* 광장 가장자리 — 둘레길 위(광장 판 바깥)라 발이 땅에 닿는다 */
@@ -10259,10 +10267,11 @@ const CUSTOM_NPC_REST_SPOTS = (function customNpcRestSpots() {
     const b = buildingById[id];
     if (!b) return;
     const door = doorWorld(b);
-    const dist = 1.7;
+    const dist = 2.6;
     spots.push({ x: door.x + Math.sin(b.ry) * dist, z: door.z + Math.cos(b.ry) * dist });
   });
-  return spots;
+  /* 건물 발자국과 겹치는 자리는 휴식 자리에서 뺀다(도착하지 못해 멈추는 일 방지) */
+  return spots.filter((spot) => !customNpcBlocked(spot.x, spot.z));
 })();
 const CUSTOM_NPC_WALK_SPOTS = WALK_GRAPH.nodes.filter((node, i) => i % 4 === 0).map((node) => ({ x: node.x, z: node.z }));
 window.PAV_CUSTOM_NPC_HOST = {
@@ -10276,6 +10285,7 @@ window.PAV_CUSTOM_NPC_HOST = {
   startSpot: (index) => CUSTOM_NPC_WALK_SPOTS[index % Math.max(1, CUSTOM_NPC_WALK_SPOTS.length)] || { x: PLAZA.x, z: PLAZA.z + PLAZA.walk },
   walkRoute: (from, to) => walkRoute(from, to),
   viewportRect: () => renderer.domElement.getBoundingClientRect(),
+  blocked: customNpcBlocked,
   /* 다른 캐릭터(직원)와 겹치지 않게 — 위치만 읽는다 */
   actors: () => ACTORS.map((a) => ({ id: a.id, x: a.pos.x, z: a.pos.z }))
 };

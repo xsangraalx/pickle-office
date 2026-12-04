@@ -28,7 +28,7 @@ assert.equal(village, s0, 'village.html 과 village-s0.html 은 같아야 한다
 assert.match(village, /import\('\.\/modules\/custom-npc\/custom-npc\.mjs\?v=[^']+'\)/);
 assert.match(village, /mod\.bootCustomNpc\(\)/);
 assert.match(village, /window\.PAV_CUSTOM_NPC_HOST = \{/);
-for (const key of ['scene:', 'camera,', 'groundY:', 'terrainHeight:', 'walkSpots:', 'restSpots:', 'startSpot:', 'walkRoute:', 'viewportRect:', 'actors:']) {
+for (const key of ['scene:', 'camera,', 'groundY:', 'terrainHeight:', 'walkSpots:', 'restSpots:', 'startSpot:', 'walkRoute:', 'viewportRect:', 'blocked:', 'actors:']) {
   assert.ok(village.includes(key), `host 훅에 ${key} 가 있어야 한다`);
 }
 /* 훅은 길 그래프·지형만 넘긴다 — 업무/채팅 데이터를 넘기지 않는다 */

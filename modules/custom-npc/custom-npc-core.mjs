@@ -227,6 +227,7 @@ export function createWalker({
   random = Math.random,
   speed = NPC_LIMITS.walkSpeed,
   others = () => [],
+  blocked = () => false,
   id = null
 } = {}) {
   const walkSpots = (spots || []).filter(Boolean);
@@ -314,13 +315,14 @@ export function createWalker({
             nz += (nz - other.z) * push;
           }
         }
-        /* 밀어낸 결과가 너무 가까우면 이번 프레임은 멈춘다(관통 방지) */
-        let blocked = false;
+        /* 밀어낸 결과가 다른 캐릭터와 너무 가깝거나 건물 발자국 안이면 이번 프레임은 멈춘다(관통 방지) */
+        let blockedStep = false;
         for (const other of others() || []) {
           if (!other || other.id === id) continue;
-          if (dist(nx, nz, other.x, other.z) < NPC_LIMITS.minSeparation * 0.5) { blocked = true; break; }
+          if (dist(nx, nz, other.x, other.z) < NPC_LIMITS.minSeparation * 0.5) { blockedStep = true; break; }
         }
-        if (!blocked) {
+        if (!blockedStep && blocked(nx, nz)) blockedStep = true;
+        if (!blockedStep) {
           state.x = nx;
           state.z = nz;
         }

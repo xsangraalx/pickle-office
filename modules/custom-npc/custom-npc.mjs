@@ -212,6 +212,7 @@ export function createCustomNpcManager({ host, doc = document, win = window } = 
         restSpots: fixedSpots,
         route: host.walkRoute,
         others: () => instances.map(row => ({ id: row.record.id, x: row.walker.state.x, z: row.walker.state.z })),
+        blocked: host.blocked,
         random: Math.random
       });
     }

@@ -218,6 +218,33 @@ function blob(size = 10) {
 }
 
 /* ============================================================
+   5-1. 건물 발자국 회피 — 발자국 안으로 들어가지 않는다
+   ============================================================ */
+{
+  const spots = [{ x: 8, z: 0 }];
+  const route = (from, to) => {
+    const out = [];
+    for (let i = 1; i <= 32; i++) out.push({ x: from.x + ((to.x - from.x) * i) / 32, z: from.z + ((to.z - from.z) * i) / 32 });
+    return out;
+  };
+  const walker = createWalker({
+    start: { x: 0, z: 0 },
+    spots,
+    route,
+    random: () => 0.9,
+    speed: 1,
+    /* x 3~5, z -1~1 이 건물 발자국이라고 가정 */
+    blocked: (x, z) => x > 3 && x < 5 && Math.abs(z) < 1
+  });
+  let deepest = 0;
+  for (let i = 0; i < 800; i++) {
+    const next = walker.step(0.05);
+    if (next.x > 3 && next.x < 5 && Math.abs(next.z) < 1) deepest = Math.max(deepest, next.x);
+  }
+  assert.equal(deepest, 0, '건물 발자국 안으로 들어가면 안 된다');
+}
+
+/* ============================================================
    6. 고정 NPC — 자리를 뜨지 않는다
    ============================================================ */
 {
