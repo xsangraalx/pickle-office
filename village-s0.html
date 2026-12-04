@@ -2985,7 +2985,7 @@ function palBuildDiglett() {
   const add = (geo, color, p) => palPart(P, geo, color, p);
   /* 흙더미 — 납작하게 퍼진 단일 흙봉우리(접시 같은 테두리 없음) */
   add(new THREE.CylinderGeometry(0.215, 0.32, 0.12, 20), PAL_COLOR.dirt, { y: 0.06 });
-  add(new THREE.SphereGeometry(0.215, 18, 12), PAL_COLOR.dirtLight, { y: 0.118, sy: 0.32 });
+  add(new THREE.SphereGeometry(0.215, 18, 12), PAL_COLOR.dirtDark, { y: 0.118, sy: 0.32 });
   /* 흙더미 둘레에 남은 눈 — 낱개로 얹는다 */
   [[0.0, 0.28, 0.055], [0.24, 0.14, 0.045], [-0.22, 0.16, 0.05], [0.05, -0.29, 0.045], [-0.17, -0.23, 0.04]].forEach(([dx, dz, r]) => {
     add(new THREE.SphereGeometry(r, 8, 6), PAL_COLOR.snow, { x: dx, y: 0.038, z: dz, sy: 0.42 });
@@ -2994,9 +2994,9 @@ function palBuildDiglett() {
   add(new THREE.CylinderGeometry(0.135, 0.16, 0.36, 22), PAL_COLOR.dirt, { y: 0.30 });
   add(new THREE.SphereGeometry(0.135, 20, 14), PAL_COLOR.dirt, { y: 0.478, sy: 0.62 });
   /* 분홍 코 · 눈 · 입 */
-  add(new THREE.SphereGeometry(0.078, 16, 12), PAL_COLOR.nose, { y: 0.325, z: 0.118, sy: 0.58, sz: 0.85 });
-  [-1, 1].forEach(s => add(new THREE.SphereGeometry(0.034, 14, 12), PAL_COLOR.ink,
-    { x: s * 0.068, y: 0.402, z: 0.104, sy: 1.12, sz: 0.55 }));
+  add(new THREE.SphereGeometry(0.084, 16, 12), PAL_COLOR.nose, { y: 0.325, z: 0.116, sy: 0.60, sz: 0.85 });
+  [-1, 1].forEach(s => add(new THREE.SphereGeometry(0.038, 14, 12), PAL_COLOR.ink,
+    { x: s * 0.070, y: 0.405, z: 0.102, sy: 1.10, sz: 0.55 }));
   add(new THREE.BoxGeometry(0.072, 0.014, 0.016), PAL_COLOR.mouth, { y: 0.242, z: 0.126 });
   return palMesh(P, 'pal-diglett');
 }
