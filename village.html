@@ -387,6 +387,37 @@ a{color:inherit}
 .note-item .nt b{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800}
 .note-item .nt b .mini{font-size:8.5px;font-weight:800;letter-spacing:.2px;color:var(--ink4);border:1px solid var(--line);border-radius:5px;padding:1px 4px;background:#fff}
 .note-item .nt p{font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.5;margin-top:2px}
+/* 🔔 통합 알림센터 v2 — KST 시각 · 미확인 구분 · X 숨김 · 이력 보기 */
+.nt-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.nt-sum{min-width:0}
+.nt-sum b{display:block;font-size:11.5px;font-weight:800;color:var(--ink2)}
+.nt-sum span{display:block;font-size:9.5px;font-weight:700;color:var(--ink4);margin-top:1px}
+.nt-allread{flex:none;height:28px;padding:0 10px;font-size:10.5px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.nt-allread:disabled{opacity:.45;cursor:default}
+.nt-note{font-size:9.5px;font-weight:600;color:var(--ink4);line-height:1.45;margin:0 0 8px}
+.nt-note.is-warn{color:var(--red)}
+.note-item.nt-row{position:relative;padding-right:30px;border-radius:10px;transition:background .15s ease}
+.note-item.nt-row.is-click{cursor:pointer}
+.note-item.nt-row.is-click:hover,.note-item.nt-row.is-click:focus-visible{background:rgba(94,124,96,.07)}
+.note-item.nt-row[data-nt-p="urgent"]{box-shadow:inset 2px 0 0 var(--red)}
+.note-item.nt-row[data-nt-p="high"]{box-shadow:inset 2px 0 0 var(--gold)}
+.note-item.nt-row.is-unread{background:linear-gradient(90deg,rgba(94,124,96,.10),rgba(94,124,96,0))}
+.note-item.nt-row.is-unread .nt-title{font-weight:850;color:var(--ink)}
+.note-item.nt-row.is-off{opacity:.72}
+.note-item .nt-title{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.note-item .nt b{gap:4px;min-width:0}
+.nt-dot{width:6px;height:6px;border-radius:50%;background:var(--mgmt);flex:none;margin:0 2px 0 0;order:-1}
+.nt-x{position:absolute;top:2px;right:-2px;width:24px;height:24px;display:grid;place-items:center;border-radius:7px;
+  font-size:11px;line-height:1;color:var(--ink4);background:transparent}
+.nt-x:hover,.nt-x:focus-visible{background:#fff;color:var(--red);box-shadow:var(--shadow-s)}
+.nt-meta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:9.5px;font-weight:700;color:var(--ink4);margin-top:3px}
+.nt-meta .nt-time{color:var(--ink3);font-variant-numeric:tabular-nums}
+.nt-go{border:1px solid var(--line);border-radius:5px;background:#fff;padding:0 4px;font-size:8.5px;font-weight:800;color:var(--sage)}
+.nt-go.is-pending{color:var(--ink4);border-style:dashed}
+.nt-row .mini.nt-urg{color:var(--red);border-color:#E6C7C2;background:#FBEDEA}
+.nt-histbar{margin:10px 0 6px}
+.nt-hist .note-item{padding-right:0}
+.nt-restore{flex:none;align-self:center;height:26px;padding:0 8px;font-size:10px;border:1px solid var(--line);border-radius:7px;background:#fff}
 .set-row{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line2)}
 .set-row .sl{flex:1;min-width:0}
 .set-row .sl b{display:block;font-size:11.5px;font-weight:800}
@@ -831,6 +862,11 @@ a{color:inherit}
   .dr-head::before{content:"";position:absolute;left:50%;top:6px;width:34px;height:4px;border-radius:2px;background:var(--line3);transform:translateX(-50%)}
   .dr-body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
   .drtab{font-size:11px;padding:7px 11px}
+  /* 알림 행 — 모바일에서 X 버튼 손가락 영역을 28px 로 키우고 제목은 두 줄까지 */
+  .note-item.nt-row{padding-right:34px;padding-top:11px;padding-bottom:11px}
+  .nt-x{width:28px;height:28px;top:-1px;right:-4px;font-size:12px}
+  .note-item .nt b .nt-title{white-space:normal;overflow:visible;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .nt-bar .nt-allread{height:30px}
   /* 접힌 시트가 화면 아래로 비치지 않게 */
   #panel-left,#panel-right{visibility:hidden}
   #app.show-left #panel-left,#app.show-right #panel-right{visibility:visible;transition:transform .28s cubic-bezier(.2,.7,.3,1), visibility 0s 0s}
@@ -6801,42 +6837,6 @@ function sysAuthLine() {
         : '승인 전 · 세션 없음';
   return `<p class="sysline">비공개 연결: ${label}</p>`;
 }
-function badgeCounts() {
-  const snap = sysApi() ? sysApi().officeSnapshot() : null;
-  const demoSnap = Boolean(snap && snap.status === 'demo');
-  const view = ceoApi() ? ceoApi().officeData() : null;
-  if (!demoSnap && !view) return null;
-  const approvals = view ? view.approvals.length
-    : (demoSnap ? snap.approvals.filter(a => a.status === 'pending').length : 0);
-  /* 승인 요청 알림은 승인 건으로 이미 세므로 중복해서 더하지 않는다 */
-  const notifications = demoSnap
-    ? snap.notifications.filter(n => !n.readAt && !n.resolvedAt && n.type !== 'approval_request').length
-    : 0;
-  return { approvals, notifications, total: approvals + notifications };
-}
-function allRowsHtml() {
-  const snap = sysApi() ? sysApi().officeSnapshot() : null;
-  const demoSnap = Boolean(snap && snap.status === 'demo');
-  const view = ceoApi() ? ceoApi().officeData() : null;
-  if (!demoSnap && !view) {
-    return `<div class="block"><div class="bt">통합 알림센터 <span class="pending">연동 대기</span></div><p>알림과 승인은 인증 후에만 연결됩니다. 확인할 수 없는 숫자는 표시하지 않습니다.</p></div>`;
-  }
-  const approvals = view ? view.approvals : (demoSnap ? snap.approvals.filter(a => a.status === 'pending') : []);
-  const notifs = demoSnap ? snap.notifications.filter(n => n.type !== 'approval_request') : [];
-  const unread = notifs.filter(n => !n.readAt && !n.resolvedAt);
-  const read = notifs.filter(n => n.readAt || n.resolvedAt);
-  const items = [
-    ...approvals.map(a => ({ tag: '승인', urgent: true, title: a.title || '승인 요청', from: a.owner || '', detail: `${a.kind || ''}${a.due ? ' · 마감 ' + a.due : ''}${a.ask ? ' · ' + a.ask : ''}` })),
-    ...unread.map(n => ({ tag: '알림', urgent: n.priority === 'high' || n.priority === 'urgent' || n.type === 'task_overdue', title: n.title, from: '', detail: n.message || '', at: n.createdAt })),
-    ...read.map(n => ({ tag: '알림', urgent: false, title: n.title, from: '', detail: n.message || '', at: n.createdAt, done: true }))
-  ];
-  if (!items.length) return '<div class="block"><div class="bt">처리할 항목 없음 <span class="pending">0건</span></div><p>미확인 알림과 미처리 승인이 없습니다.</p></div>';
-  return `<div class="block" style="margin-bottom:8px"><div class="bt">통합 알림센터 ${items.length}건 <span class="pending">알림 + 승인</span></div><p>승인은 실행이 아니라 확인·문구 복사입니다. 실행 권한은 대표님에게 있습니다.</p></div>` +
-    items.map(i => `<div class="note-item"><span class="ni">${i.tag === '승인' ? '◻' : i.done ? '✓' : '·'}</span>
-      <div class="nt"><b>${i.title} <span class="mini">${i.tag}${i.from ? ' · ' + i.from : ''}${i.urgent ? ' · 긴급' : ''}${i.done ? ' · 확인함' : ''}</span></b>
-      <p>${i.detail || ''}</p></div></div>`).join('');
-}
-
 function dataSection(b) {
   const head = '<div class="sec-h">데이터 연동 <span class="num">Data</span></div>';
   const api = sysApi();
@@ -6912,18 +6912,8 @@ function refreshSystemUI() {
   const demoSnap = Boolean(snap && snap.status === 'demo');
   const pending = demoSnap ? snap.approvals.filter(a => a.status === 'pending').length : null;
   /* 통합 알림센터 — 미확인 알림 + 미처리 승인을 중복 없이 합산한다(승인 알림은 승인 건으로만 센다). */
-  const counts = badgeCounts();
-  const bellBadgeEl = el('bellBadge');
-  if (bellBadgeEl) {
-    if (counts === null) { bellBadgeEl.hidden = true; bellBadgeEl.textContent = ''; }
-    else { bellBadgeEl.hidden = counts.total === 0; bellBadgeEl.textContent = String(counts.total); }
-  }
-  const bellBtn = el('btnBell');
-  if (bellBtn) {
-    bellBtn.title = counts === null
-      ? '통합 알림센터 — 연동 대기(숫자 표시 안 함)'
-      : `통합 알림센터 — 알림 ${counts.notifications} · 승인 ${counts.approvals}`;
-  }
+  /* 통합 알림센터 — 미확인(미읽음·미숨김·활성) 건수를 그대로 배지에 씁니다. */
+  notifRefresh();
   const ab = el('approvalBadge');
   if (ab) ab.textContent = pending === null ? '—' : String(pending);
   const infoPane = el('tab-info');
@@ -8270,32 +8260,438 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('pav:owner-checked', () => refreshSetAcct());
 
+/* ============================================================
+   🔔 통합 알림센터 v2 (대표님 지시 -P8-x74ji3t7HNQ6rEEi)
+   - 알림은 js/village-notifications.js 가 기존 /officeData·대화방 상태에서 모읍니다.
+   - 읽음·숨김만 /officeData/notificationState 에 저장(규칙 허용 전에는 이 기기 저장).
+   - 기존 전체·알림·승인·마감·수신함 탭과 디자인은 그대로 두고 내용만 바꿉니다.
+   ============================================================ */
+const NOTIF = {
+  mod: null, ready: false, error: null,
+  items: [], state: null, store: null, info: null,
+  lastMeta: null, metaAt: 0, history: false,
+  loading: false
+};
+const NOTIF_TABS = ['all', 'notifications', 'approve', 'deadlines', 'inbox'];
+
+function notifToken() {
+  try {
+    const fb = window.firebase;
+    const auth = fb && typeof fb.auth === 'function' ? fb.auth() : null;
+    const user = auth && auth.currentUser;
+    return user && typeof user.getIdToken === 'function' ? user.getIdToken() : null;
+  } catch (e) { return null; }
+}
+function notifNameOf(id) {
+  if (!id) return '';
+  return contractStaffName(id) || id;
+}
+function notifChatState() {
+  try {
+    const api = window.PAV_FINAL;
+    if (!api || typeof api.state !== 'function') return null;
+    const chat = api.state().chat;
+    return chat && Array.isArray(chat.messages) ? { messages: chat.messages, seenAt: chat.seenAt || 0 } : null;
+  } catch (e) { return null; }
+}
+function notifChatUnread() {
+  const btn = document.querySelector('[data-dock="staff"]');
+  return btn ? Number(btn.getAttribute('data-unread') || 0) || 0 : 0;
+}
+
+/* 데이터에서 알림 목록을 다시 만들고(서버 재조회 없음) 필요한 화면만 다시 그립니다. */
+function notifCollect() {
+  const mod = NOTIF.mod;
+  if (!mod) return [];
+  const view = (() => { try { const api = ceoApi(); return api ? api.officeData() : null; } catch (e) { return null; } })();
+  const withSheets = view && NOTIF.sheets && !(sysApi() && sysApi().demo)
+    ? { ...view, sheets: NOTIF.sheets }
+    : view;
+  const snap = (() => { try { const api = sysApi(); return api ? api.officeSnapshot() : null; } catch (e) { return null; } })();
+  const chat = notifChatState();
+  const list = mod.buildNotifications({
+    view: withSheets || null,
+    demoSnapshot: snap ? snap : null,
+    chat,
+    lastMeta: NOTIF.lastMeta,
+    nameOf: notifNameOf,
+    now: Date.now()
+  });
+  NOTIF.hasData = Boolean(withSheets || (snap && snap.status === 'demo'));
+  return mod.applyState(list, NOTIF.state || mod.emptyState(), { now: Date.now() });
+}
+function notifRefresh() {
+  if (!NOTIF.mod) return;
+  NOTIF.items = notifCollect();
+  notifUpdateBadge();
+  notifRepaint();
+}
+function notifUpdateBadge() {
+  const badge = el('bellBadge');
+  const btn = el('btnBell');
+  if (!badge) return;
+  if (!NOTIF.ready || !NOTIF.mod || !NOTIF.hasData) {
+    badge.hidden = true; badge.textContent = '';
+    if (btn) btn.title = '통합 알림센터 — 연동 대기(숫자 표시 안 함)';
+    return;
+  }
+  const s = NOTIF.mod.summarize(NOTIF.items);
+  /* 대화방 메시지는 대화방 배지(실시간 지시)와 같은 기준을 쓰되, 아직 대화방을 안 열어
+     대화방 배지가 0인 동안에도 빠지지 않도록 둘 중 큰 값을 씁니다(중복 합산 없음). */
+  const active = NOTIF.mod.activeItems(NOTIF.items);
+  const officeUnread = active.filter(i => i.category !== 'message' && i.category !== 'report' && !i.read).length;
+  const msgUnread = active.filter(i => (i.category === 'message' || i.category === 'report') && !i.read).length;
+  const unread = officeUnread + Math.max(notifChatUnread(), msgUnread);
+  badge.hidden = unread <= 0;
+  badge.textContent = unread > 9 ? '9+' : String(unread);
+  if (btn) btn.title = `통합 알림센터 — 미확인 ${unread}건 · 활성 ${s.active}건 · 숨김 ${s.hidden}건`;
+}
+function notifRepaint() {
+  if (!drawerOpen) return;
+  if (!NOTIF_TABS.includes(drawerKind)) return;
+  const body = el('drBody');
+  if (!body) return;
+  const html = notifBodyHtml(drawerKind, {});
+  /* 같은 내용이면 다시 그리지 않는다(깜빡임·스크롤 튐 방지). */
+  if (NOTIF.lastKind === drawerKind && NOTIF.lastHtml === html) return;
+  NOTIF.lastKind = drawerKind;
+  NOTIF.lastHtml = html;
+  const top = body.scrollTop;
+  body.innerHTML = html;
+  body.scrollTop = top;
+}
+async function notifLoadState({ force = false } = {}) {
+  if (!NOTIF.store) return;
+  if (NOTIF.loading) return;
+  NOTIF.loading = true;
+  try {
+    const out = await NOTIF.store.load();
+    NOTIF.state = NOTIF.store.state();
+    NOTIF.info = NOTIF.store.info();
+    if (force || (out && out.mode === 'server')) notifRefresh();
+    else notifRepaint();
+  } catch (e) {
+    NOTIF.error = String((e && e.message) || e);
+  } finally {
+    NOTIF.loading = false;
+  }
+}
+async function notifFetchMeta({ force = false } = {}) {
+  if (!NOTIF.mod) return null;
+  if (!force && NOTIF.metaAt && (Date.now() - NOTIF.metaAt) < 60000) return NOTIF.lastMeta;
+  NOTIF.metaAt = Date.now();
+  try {
+    /* 164B 짜리 공개 노드 — 대화방 새 글 여부만 확인합니다(메시지 본문 조회 없음). */
+    const res = await fetch(`${NOTIF.mod.OFFICE_DB_URL}/meta.json`, { cache: 'no-store' });
+    NOTIF.lastMeta = res && res.ok ? await res.json() : null;
+  } catch (e) { NOTIF.lastMeta = null; }
+  return NOTIF.lastMeta;
+}
+/* 승인·마감 문구의 시트 탭 링크용 노드(/officeData/office/links/sheets, 약 1.5KB)를 한 번만 읽습니다.
+   파사드는 업무 값만 넘기고 시트 링크는 넘기지 않으므로, 확실한 링크가 있을 때만 여기서 확인합니다. */
+async function notifFetchSheets() {
+  if (NOTIF.sheetsAt && (Date.now() - NOTIF.sheetsAt) < 300000) return NOTIF.sheets;
+  if (sysApi() && sysApi().demo) return null;
+  NOTIF.sheetsAt = Date.now();
+  try {
+    const token = await notifToken();
+    if (!token) return null;
+    const res = await fetch(`${NOTIF.mod.OFFICE_DB_URL}/officeData/office/links/sheets.json?auth=${encodeURIComponent(token)}`, { cache: 'no-store' });
+    NOTIF.sheets = res && res.ok ? await res.json() : null;
+  } catch (e) { NOTIF.sheets = null; }
+  return NOTIF.sheets;
+}
+function notifBoot() {
+  import('./js/village-notifications.js?v=20261204b').then((mod) => {
+    NOTIF.mod = mod; NOTIF.ready = true;
+    NOTIF.state = mod.emptyState();
+    try {
+      NOTIF.store = mod.createNotificationStateStore({
+        dbUrl: mod.OFFICE_DB_URL,
+        path: mod.NOTIF_STATE_PATH,
+        fetchImpl: typeof window.fetch === 'function' ? window.fetch.bind(window) : null,
+        getIdToken: notifToken,
+        storage: (() => { try { return window.localStorage; } catch (e) { return null; } })()
+      });
+      NOTIF.state = NOTIF.store.state();
+      NOTIF.info = NOTIF.store.info();
+    } catch (e) { NOTIF.error = String((e && e.message) || e); }
+    notifRefresh();
+    notifFetchMeta().then(() => notifRefresh()).catch(() => { });
+    notifLoadState({ force: true });
+  }).catch((e) => {
+    NOTIF.error = String((e && e.message) || e);
+    window.__pavErrors.push('notif-load: ' + NOTIF.error);
+    notifRepaint();
+  });
+}
+/* 같은 세션에서 알림을 숨기거나 읽으면 서버 저장 결과를 반영하고 화면을 다시 그립니다. */
+async function notifAct(action, key) {
+  const mod = NOTIF.mod;
+  if (!mod || !NOTIF.store) return;
+  const item = NOTIF.items.find((row) => row.key === key) || null;
+  if (action === 'hide' && item) {
+    const ok = await NOTIF.store.hide(key, item);
+    NOTIF.state = NOTIF.store.state();
+    NOTIF.info = NOTIF.store.info();
+    notifRefresh();
+    showToast(ok ? '알림을 숨겼습니다 — 수신함 이력 보기에서 다시 볼 수 있습니다.'
+      : '이 기기에서만 숨겼습니다 — 서버 저장 규칙을 확인하기 전까지는 기기마다 따로 저장됩니다.');
+    return;
+  }
+  if (action === 'allread') {
+    const active = mod.activeItems(NOTIF.items);
+    const ok = await NOTIF.store.markAllRead(active);
+    NOTIF.state = NOTIF.store.state();
+    NOTIF.info = NOTIF.store.info();
+    notifRefresh();
+    showToast(ok ? `알림 ${active.length}건을 모두 읽음으로 표시했습니다.`
+      : '이 기기에서만 읽음으로 표시했습니다 — 서버 저장 규칙을 확인해 주세요.');
+    return;
+  }
+  if (action === 'restore' && item) {
+    const ok = await NOTIF.store.restore(key, item);
+    NOTIF.state = NOTIF.store.state();
+    NOTIF.info = NOTIF.store.info();
+    notifRefresh();
+    showToast(ok ? '알림을 다시 목록에 표시합니다.' : '이 기기에서만 복원했습니다.');
+  }
+}
+
+/* ---------- 그리기 ---------- */
+function notifModeNote() {
+  if (!NOTIF.ready) return '알림센터를 불러오는 중입니다.';
+  const info = NOTIF.info || {};
+  if (info.mode === 'local') {
+    return info.error === 'FORBIDDEN'
+      ? '읽음·숨김은 이 기기에만 저장됩니다 — Firebase 규칙에 /officeData/notificationState 쓰기가 허용되면 기기 간에 함께 유지됩니다.'
+      : '로그인 전이라 읽음·숨김을 이 기기에만 저장합니다.';
+  }
+  return '읽음·숨김은 Firebase(/officeData/notificationState)에 저장됩니다.';
+}
+function notifEmptyHtml(tab) {
+  const label = tab === 'approve' ? '미처리 승인' : tab === 'deadlines' ? '다가오는 마감' : tab === 'notifications' ? '새 알림' : '확인할 알림';
+  return `<div class="block"><div class="bt">${label} 없음 <span class="pending">0건</span></div><p>지금 확인할 알림이 없습니다. 완료·숨김 항목은 수신함의 이력 보기에서 볼 수 있습니다.</p></div>`;
+}
+function notifTargetOf(item) {
+  const t = item && item.target ? item.target : { kind: 'none' };
+  if (t.kind === 'sheet') return { label: '시트 열기', ready: true };
+  if (t.kind === 'chat') return { label: '대화방 열기', ready: true };
+  if (t.kind === 'approval') return { label: '결재 화면', ready: true };
+  if (t.kind === 'deadline') return { label: '마감 상세', ready: true };
+  if (t.kind === 'building') return { label: '건물 정보', ready: true };
+  if (t.kind === 'github') return { label: 'Issue 열기', ready: true };
+  return { label: '연동 대기', ready: false };
+}
+function notifRowHtml(item) {
+  const mod = NOTIF.mod;
+  const cat = (mod && mod.CATEGORY[item.category]) || { label: '알림', mark: '·' };
+  const target = notifTargetOf(item);
+  const when = mod ? mod.timeLabel(item) : '';
+  const urgent = item.priority === 'urgent' || item.priority === 'high';
+  const key = plX(item.key);
+  return `<div class="note-item nt-row ${item.read ? '' : 'is-unread'} is-click" role="button" tabindex="0" data-nt-act="open" data-nt-key="${key}" data-nt-p="${plX(item.priority || 'normal')}" aria-label="${plX(item.title)} — ${plX(cat.label)} · ${plX(when)}">
+    <span class="ni">${cat.mark}</span>
+    <div class="nt">
+      <b><span class="nt-title">${plX(item.title)}</span><span class="mini">${plX(cat.label)}</span>${urgent ? '<span class="mini nt-urg">긴급</span>' : ''}${item.read ? '' : '<span class="nt-dot" aria-label="미확인"></span>'}</b>
+      <p>${plX(item.detail || '내용이 없습니다.')}</p>
+      <div class="nt-meta"><span class="nt-time">${plX(when)}</span>${item.from ? `<span>· ${plX(item.from)}</span>` : ''}<span class="nt-go ${target.ready ? '' : 'is-pending'}">${target.label}</span>${item.external && item.external.href && target.label !== '시트 열기' ? `<span class="nt-go">시트</span>` : ''}</div>
+    </div>
+    <button class="nt-x" type="button" data-nt-act="hide" data-nt-key="${key}" aria-label="${plX(item.title)} 숨기기" title="숨기기 — 업무·승인 데이터는 그대로입니다">✕</button>
+  </div>`;
+}
+function notifRowsHtml(tab) {
+  if (!NOTIF.ready) return '<div class="block"><div class="bt">통합 알림센터 <span class="pending">불러오는 중</span></div><p>알림 목록을 준비하고 있습니다.</p></div>';
+  if (!NOTIF.hasData) {
+    return '<div class="block"><div class="bt">통합 알림센터 <span class="pending">연동 대기</span></div><p>승인·마감 데이터는 로그인 후에만 연결됩니다. 확인할 수 없는 숫자는 표시하지 않습니다.</p></div>';
+  }
+  const rows = NOTIF.mod.tabItems(NOTIF.items, tab);
+  if (!rows.length) return notifEmptyHtml(tab);
+  return rows.map(notifRowHtml).join('');
+}
+function notifBarHtml() {
+  if (!NOTIF.ready || !NOTIF.hasData) return '';
+  const s = NOTIF.mod.summarize(NOTIF.items);
+  const disabled = s.unread ? '' : ' disabled';
+  const info = NOTIF.info || {};
+  const localOnly = info.mode === 'local';
+  return `<div class="nt-bar">
+      <div class="nt-sum"><b>미확인 ${s.unread}건</b><span>활성 ${s.active} · 숨김 ${s.hidden} · 완료 ${s.completed}</span></div>
+      <button class="btn nt-allread" type="button" data-nt-act="allread"${disabled}>모두 읽음</button>
+    </div>
+    <p class="nt-note">KST 최신순 · 마감은 마감일 기준 · ✕ 는 이 화면에서만 숨기고 업무·승인은 그대로 둡니다.</p>
+    ${localOnly ? `<p class="nt-note is-warn">${plX(notifModeNote())}</p>` : ''}`;
+}
+function notifHistoryHtml() {
+  if (!NOTIF.ready) return '';
+  const rows = NOTIF.mod.historyItems(NOTIF.items, NOTIF.state || NOTIF.mod.emptyState(), { now: Date.now(), limit: 40 });
+  const body = rows.length
+    ? rows.map((item) => {
+      const cat = NOTIF.mod.CATEGORY[item.category] || { label: '알림', mark: '·' };
+      const when = NOTIF.mod.timeLabel(item);
+      const canRestore = item.historyKind === 'hidden';
+      return `<div class="note-item nt-row is-off" data-nt-key="${plX(item.key)}">
+        <span class="ni">${cat.mark}</span>
+        <div class="nt"><b><span class="nt-title">${plX(item.title)}</span><span class="mini">${plX(item.historyLabel || '이력')}</span></b>
+          <p>${plX(item.detail || '')}</p>
+          <div class="nt-meta"><span class="nt-time">${plX(when)}</span>${item.from ? `<span>· ${plX(item.from)}</span>` : ''}</div>
+        </div>
+        ${canRestore ? `<button class="btn nt-restore" type="button" data-nt-act="restore" data-nt-key="${plX(item.key)}">복원</button>` : ''}
+      </div>`;
+    }).join('')
+    : '<div class="block"><div class="bt">이력 없음 <span class="pending">0건</span></div><p>숨김·완료 알림이 생기면 여기에 쌓입니다.</p></div>';
+  return `<div class="nt-hist">${body}</div>`;
+}
+function notifBodyHtml(kind, opts = {}) {
+  if (kind === 'settings') return opts.settings || '';
+  if (kind === 'inbox') {
+    const hidden = NOTIF.ready && NOTIF.hasData ? NOTIF.mod.summarize(NOTIF.items) : { hidden: 0, completed: 0 };
+    return notifBarHtml() + inboxRowsHtml() +
+      `<div class="nt-histbar"><button class="btn ${NOTIF.history ? 'primary' : ''}" type="button" data-nt-act="history" aria-expanded="${NOTIF.history ? 'true' : 'false'}">${NOTIF.history ? '이력 닫기' : `이력 보기 · 숨김 ${hidden.hidden} · 완료 ${hidden.completed}`}</button></div>` +
+      (NOTIF.history ? notifHistoryHtml() : '');
+  }
+  /* 마감 탭은 기존 마감 센터(업무 유형 필터·D-day)를 그대로 쓰고, 알림 바(모두 읽음·건수)만 얹습니다. */
+  if (kind === 'deadlines') return notifBarHtml() + deadlineRowsHtml();
+  if (kind === 'approve') {
+    return notifBarHtml() + notifRowsHtml('approve') +
+      `<div class="note-item"><span class="ni">◻</span><div class="nt"><b>승인 처리는 대표님만 <span class="mini">원칙</span></b><p>결제·게시·삭제 같은 되돌리기 어려운 실행은 대표님 승인 후에만 진행됩니다. 이 화면은 확인·문구 복사용이며 실행하지 않습니다.</p></div></div>
+      <div style="margin-top:10px"><button class="btn primary" id="goBoard" type="button">기존 승인 대기함 열기</button></div>`;
+  }
+  return notifBarHtml() + notifRowsHtml(kind === 'notifications' ? 'notifications' : 'all');
+}
+/* ---------- 클릭 연결 ---------- */
+function notifDetailOpen(item) {
+  const mod = NOTIF.mod;
+  const when = mod ? mod.timeLabel(item) : '';
+  const cat = (mod && mod.CATEGORY[item.category]) || { label: '알림' };
+  const lines = [
+    item.detail ? plX(item.detail) : '',
+    `<span style="color:var(--ink4)">${plX(cat.label)} · ${plX(when)}${item.from ? ' · ' + plX(item.from) : ''}</span>`
+  ].filter(Boolean).join('<br>');
+  const actions = [{ label: '닫기' }];
+  if (item.external && item.external.href) actions.push({ label: '시트 열기', run: () => { window.open(item.external.href, '_blank', 'noopener'); } });
+  if (item.category === 'approval') actions.push({ label: '기존 승인 대기함', kind: 'primary', run: () => { location.href = 'index.html'; } });
+  openModal({
+    title: item.title,
+    sub: item.category === 'approval' ? '승인 요청 · 읽기 전용' : item.category === 'deadline' ? '마감 · 확인용' : '알림 상세',
+    body: lines,
+    note: item.external && item.external.href
+      ? `외부에서 처리하는 업무입니다 — ${plX(item.external.label)} 링크가 확인됩니다.`
+      : '연결할 업무 화면이 아직 없으면 임의 링크를 만들지 않습니다(연동 대기).',
+    actions
+  });
+}
+function notifOpen(item) {
+  if (!item) return;
+  const t = item.target || { kind: 'none' };
+  if (!item.read && NOTIF.store) {
+    NOTIF.store.markRead(item.key, item).then(() => {
+      NOTIF.state = NOTIF.store.state();
+      NOTIF.info = NOTIF.store.info();
+      notifUpdateBadge();
+    }).catch(() => { });
+    item.read = true;
+    const row = document.querySelector(`.nt-row[data-nt-key="${String(item.key).replace(/"/g, '\\"')}"]`);
+    if (row) row.classList.remove('is-unread');
+    notifUpdateBadge();
+  }
+  if (t.kind === 'sheet' && t.href) {
+    window.open(t.href, '_blank', 'noopener');
+    showToast(`${t.label || '시트'}를 새 창에서 엽니다.`);
+    return;
+  }
+  if (t.kind === 'github' && t.href) {
+    window.open(t.href, '_blank', 'noopener');
+    return;
+  }
+  if (t.kind === 'chat') {
+    closeDrawer();
+    try { openStaffBoard({ target: t.staffId ? [t.staffId] : 'all' }); } catch (e) { }
+    return;
+  }
+  if (t.kind === 'building' && t.id) {
+    closeDrawer();
+    try { selectBuilding(t.id, { fly: true }); } catch (e) { }
+    return;
+  }
+  if (t.kind === 'approval') {
+    if (drawerKind === 'approve') { notifDetailOpen(item); return; }
+    openDrawer('approve');
+    const row = el('drBody') && el('drBody').querySelector(`.nt-row[data-nt-key="${String(item.key).replace(/"/g, '\\"')}"]`);
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: 'center' });
+    return;
+  }
+  if (t.kind === 'deadline') {
+    if (drawerKind === 'deadlines') { notifDetailOpen(item); return; }
+    openDrawer('deadlines');
+    return;
+  }
+  /* 연결 대상이 아직 없으면 임의 링크를 만들지 않고 그 사실을 말합니다. */
+  notifDetailOpen(item);
+}
+function notifKeyActivate(event) {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const row = event.target && event.target.closest ? event.target.closest('.nt-row[data-nt-act="open"]') : null;
+  if (!row) return;
+  event.preventDefault();
+  const item = NOTIF.items.find((r) => r.key === row.getAttribute('data-nt-key'));
+  if (item) notifOpen(item);
+}
+/* 드로어는 innerHTML 만 갈아 끼우므로, 위임 리스너를 한 번만 붙입니다. */
+el('drawer').addEventListener('click', (event) => {
+  const btn = event.target && event.target.closest ? event.target.closest('[data-nt-act]') : null;
+  if (!btn) return;
+  const action = btn.getAttribute('data-nt-act');
+  if (action === 'hide') {
+    event.preventDefault();
+    event.stopPropagation();
+    notifAct('hide', btn.getAttribute('data-nt-key'));
+    return;
+  }
+  if (action === 'allread') { event.preventDefault(); notifAct('allread'); return; }
+  if (action === 'restore') { event.preventDefault(); event.stopPropagation(); notifAct('restore', btn.getAttribute('data-nt-key')); return; }
+  if (action === 'history') {
+    event.preventDefault();
+    NOTIF.history = !NOTIF.history;
+    notifRepaint();
+    return;
+  }
+  if (action === 'open') {
+    event.preventDefault();
+    const key = btn.getAttribute('data-nt-key');
+    const item = NOTIF.items.find((r) => r.key === key);
+    if (item) notifOpen(item);
+  }
+});
+el('drawer').addEventListener('keydown', notifKeyActivate);
+
+/* 드로어를 열 때만 작은 노드 2개(/meta 164B · notificationState)를 확인합니다 — 폴링하지 않습니다. */
+function notifOnOpen() {
+  if (!NOTIF.ready) return;
+  notifFetchMeta().then(() => notifRefresh()).catch(() => { });
+  notifFetchSheets().then(() => notifRefresh()).catch(() => { });
+  const stale = !NOTIF.stateAt || (Date.now() - NOTIF.stateAt > 60000);
+  if (stale && NOTIF.store) {
+    NOTIF.stateAt = Date.now();
+    notifLoadState();
+  } else {
+    notifRefresh();
+  }
+}
+/* 업무 데이터·대화방이 바뀌면 알림 목록과 배지를 다시 계산합니다(추가 조회 없음). */
+document.addEventListener('pav:office-data', () => { try { notifRefresh(); } catch (e) { } });
+document.addEventListener('pav:chat-updated', () => { try { notifRefresh(); } catch (e) { } });
+document.addEventListener('pav:owner-checked', () => { if (NOTIF.ready) notifLoadState({ force: true }); });
+try {
+  if (window.VillageAccess && typeof window.VillageAccess.onAuthChange === 'function') {
+    window.VillageAccess.onAuthChange(() => { if (NOTIF.ready) setTimeout(() => notifLoadState({ force: true }), 400); });
+  }
+} catch (e) { }
+notifBoot();
+
 function openDrawer(kind) {
   drawerKind = kind;
   const root = el('drawer');
-  const notes = [
-    { t: '빌리지 Phase 1 오픈', tag: '시스템', p: '3D 마을과 10개 건물, 미니맵, CEO실 기본 화면이 준비되었습니다.', i: 'v' },
-    { t: '승인 요청 연동 대기', tag: '연동 대기', p: '승인 데이터는 Phase 4에서 연결됩니다. 지금은 승인 대기 숫자를 표시하지 않습니다.', i: 'check' },
-    { t: '루틴 · 마감 알림 연동 대기', tag: '연동 대기', p: '루틴 신호등과 체험단 마감 알림은 Phase 3에서 연결됩니다.', i: 'clock' },
-    { t: '개인정보 보호', tag: '원칙', p: '건강·가족·자산·보유수량·매입단가·API 키는 이 공개 페이지에 담지 않습니다.', i: 'lock' }
-  ];
-  const sysNow = sysApi();
-  const sysSnap = sysNow ? sysNow.officeSnapshot() : null;
-  const sysDemoOn = Boolean(sysSnap && sysSnap.status === 'demo');
-  const staticNoteItems = notes.map(n => `<div class="note-item"><span class="ni">${n.i === 'v' ? '✓' : n.i === 'check' ? '◻' : n.i === 'lock' ? '⚿' : '◷'}</span>
-    <div class="nt"><b>${n.t} <span class="mini">${n.tag}</span></b><p>${n.p}</p></div></div>`).join('');
-  const noteItems = sysDemoOn
-    ? (sysSnap.notifications.length
-      ? sysSnap.notifications.map(n => `<div class="note-item"><span class="ni">${n.resolvedAt ? '✓' : n.readAt ? '◻' : '◷'}</span>
-          <div class="nt"><b>${n.title} <span class="mini">${n.typeLabel}${n.resolvedAt ? ' · 해소' : n.readAt ? ' · 확인' : ''}</span></b><p>${n.message || '알림 내용이 없습니다.'}</p><p style="color:var(--ink4)">${n.createdAt} · 합성 데모</p></div></div>`).join('')
-      : '<div class="block"><div class="bt">알림 없음 <span class="pending">합성 데모</span></div><p>Office 모듈에 미해결 알림이 없습니다.</p></div>')
-    : staticNoteItems;
-  const approvalBlock = sysDemoOn
-    ? `<div class="block" style="margin-bottom:10px"><div class="bt">승인 대기 ${sysSnap.approvals.filter(a => a.status === 'pending').length}건 <span class="pending">합성 데모</span></div>
-        <p>Office 승인 모듈에 접수된 요청입니다. 승인·반려 실행은 대표님 권한이며, 이 페이지는 읽기 전용입니다.</p></div>
-       ${sysSnap.approvals.length ? sysSnap.approvals.map(a => `<div class="note-item"><span class="ni">◻</span><div class="nt"><b>${contractStaffName(a.requestedBy)} · ${a.statusLabel} <span class="mini">${a.category}</span></b><p>${a.createdAt} · 합성 데모</p></div></div>`).join('') : ''}`
-    : `<div class="block" style="margin-bottom:10px"><div class="bt">승인 대기 <span class="pending">연동 대기</span></div>
-        <p>승인 요청 수는 아직 연결되지 않았습니다. 확인할 수 없는 숫자를 만들지 않기 위해 ‘—’로 표시합니다.</p></div>`;
   const settings = `
     ${setAcctHtml()}
     <div class="set-row"><div class="sl"><b>자동 회전</b><small>마을 전체 보기에서 천천히 회전합니다.</small></div><button class="switch ${prefs.autoRotate ? 'is-on' : ''}" data-pref="autoRotate" type="button" aria-label="자동 회전"></button></div>
@@ -8305,11 +8701,6 @@ function openDrawer(kind) {
     <div class="set-row"><div class="sl"><b>기존 대시보드</b><small>index.html의 기존 현황판을 새 창에서 엽니다.</small></div><a class="btn" href="index.html">열기</a></div>
     <div class="set-foot">Pickle AI Village · Phase 1<br>Three.js r161 · 절차적 지오메트리 · 외부 유료 에셋 없음<br>GitHub Pages · xsangraalx/pickle-office/village.html</div>
     <div class="set-foot" style="border-top:1px solid var(--line2);margin-top:8px">시스템 연동 · ${sysDemo() ? '합성 데모 (?demo=1)' : '공개 범위 · 비공개 값 미표시'}<br>공통 계약 v${(sysApi() ? sysApi().contractVersion : '1.0.0')} · 건물 ID 매핑 완료(life → lifehouse) · 직원 4명 연결 / 2명 미연결<br>비공개 데이터 전송 · 인증: ${setAcctSession().key === 'verified' ? '소유자 인증됨' : setAcctSession().key === 'not_owner' ? '소유자 아님(읽기 전용)' : '확인 전'}</div>`;
-  const approve = `
-    ${approvalBlock}
-    <div class="note-item"><span class="ni">◻</span><div class="nt"><b>승인 처리는 대표님만 <span class="mini">원칙</span></b><p>결제·게시·삭제 같은 되돌리기 어려운 실행은 대표님 승인 후에만 진행됩니다. 이 페이지는 읽기 전용입니다.</p></div></div>
-    <div class="note-item"><span class="ni">→</span><div class="nt"><b>기존 승인 대기함</b><p>현재 승인 항목은 index.html의 ‘01 대표 필수 확인’에서 확인할 수 있습니다.</p></div></div>
-    <div style="margin-top:12px"><button class="btn primary" id="goBoard" type="button">기존 현황판 열기</button></div>`;
   root.innerHTML = `
     <div class="dr-head"><div><h2>${kind === 'settings' ? '설정' : kind === 'approve' ? '승인 요청' : kind === 'deadlines' ? '마감 센터' : kind === 'inbox' ? '통합 수신함' : '통합 알림센터'}</h2><p class="sub">${kind === 'settings' ? '계정 · 화면 · 성능' : kind === 'deadlines' ? '마감 · 유형 · 담당' : kind === 'inbox' ? '질문 · 승인 · 오류 · 제안' : '알림 · 승인 통합'}</p></div>
       <button class="dr-close" id="drClose" type="button" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -8320,13 +8711,15 @@ function openDrawer(kind) {
       <button class="drtab ${kind === 'deadlines' ? 'is-on' : ''}" data-dt="deadlines" type="button">마감</button>
       <button class="drtab ${kind === 'inbox' ? 'is-on' : ''}" data-dt="inbox" type="button">수신함</button>
     </div>` : ''}
-    <div class="dr-body" id="drBody">${kind === 'settings' ? settings : kind === 'approve' ? approvalBlock + '<div class="note-item"><span class="ni">→</span><div class="nt"><b>기존 승인 대기함</b><p>승인 실행은 index.html의 ‘01 대표 필수 확인’에서 문구를 복사해 진행합니다.</p></div></div>' : kind === 'deadlines' ? deadlineRowsHtml() : kind === 'inbox' ? inboxRowsHtml() : kind === 'notifications' ? noteItems : allRowsHtml()}</div>`;
+    <div class="dr-body" id="drBody">${notifBodyHtml(kind, { settings })}</div>`;
+  NOTIF.lastKind = null; NOTIF.lastHtml = null;
   root.hidden = false;
   drawerOpen = true;
   scrimOn('drawer');
   /* 개인 커스텀 NPC 패널(모듈)이 같은 드로어 안에 자기 구획을 붙일 수 있게 알린다.
      모듈이 없거나 실패해도 설정 드로어의 기존 동작은 그대로다. */
   try { document.dispatchEvent(new CustomEvent('pav:settings-open', { detail: { kind, body: el('drBody') } })); } catch (e) { }
+  if (kind !== 'settings') notifOnOpen();
   el('drClose').addEventListener('click', closeDrawer);
   root.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => openDrawer(b.dataset.dt)));
   if (kind === 'deadlines') {
