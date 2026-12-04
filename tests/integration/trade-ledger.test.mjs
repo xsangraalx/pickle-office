@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {calculateTrade,replayLedger} from '../../integration/investment-center/trade-ledger.mjs';
+const policy={id:'synthetic-only',market:'KR',product:'stock',broker:'test',from:'2026-01-01',buyFeeBps:10,sellFeeBps:10,sellTaxBps:20};
+const buy={id:'a',date:'2026-12-04',sequence:1,market:'KR',product:'stock',broker:'test',symbol:'TEST',side:'buy',quantity:10,price:10000};
+const sell={...buy,id:'b',sequence:2,side:'sell',quantity:5,price:12000};
+test('buy fees and zero sell tax',()=>{const r=calculateTrade(buy,[policy]);assert.equal(r.net,100100);assert.equal(r.tax,0)});
+test('partial sale realizes net gain',()=>{const r=replayLedger([buy,sell],[policy]);assert.equal(r.rows[1].realized,9770);assert.equal(r.positions[0].quantity,5);assert.equal(r.positions[0].averageCost,10010)});
+test('missing policy fails closed',()=>assert.throws(()=>calculateTrade(buy,[])));
+test('duplicate trade rejected',()=>assert.throws(()=>replayLedger([buy,buy],[policy])));
+test('oversell rejected',()=>assert.throws(()=>replayLedger([sell],[policy])));
+test('overlapping policies rejected',()=>assert.throws(()=>calculateTrade(buy,[policy,policy])));
