@@ -242,6 +242,77 @@ export function renderLearningArchive(view) {
   });
 }
 
+export function renderLearningBenefits(view) {
+  if (!view) return "";
+  const education = view.education;
+  if (!education || education.integration === LINK.NOT_CONNECTED) {
+    return section("국비 교육혜택", empty("교육혜택 자료가 아직 연결되지 않았습니다."), {
+      id: "benefits",
+      state: LINK.NOT_CONNECTED
+    });
+  }
+  const cards = education.programs.map(program => `
+    <li class="p1-row" data-p1-program="${esc(program.id)}">
+      <div class="p1-video-head"><b>${esc(program.name)}</b>${pill(program.provider ?? "공식", "ok")}</div>
+      ${program.summary ? `<p class="p1-sub">${esc(program.summary)}</p>` : ""}
+      ${program.support.length ? `<ul class="p1-summary">${program.support.map(line => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}
+      ${program.eligibility ? `<p class="p1-sub">대상: ${esc(program.eligibility)}</p>` : ""}
+      ${program.steps.length ? `<ol class="p1-summary">${program.steps.map(step => `<li>${esc(step)}</li>`).join("")}</ol>` : ""}
+      ${program.note ? `<p class="p1-sub">주의: ${esc(program.note)}</p>` : ""}
+      <a class="p1-link" href="${esc(program.url)}" target="_blank" rel="noopener">${esc(program.urlLabel)}</a>
+    </li>`).join("");
+  return section("국비 교육혜택 · 구직자", `
+    <div class="p1-chips">${pill(`제도 ${education.totals.programs}개`, "ok")}${pill(`확인 ${education.verifiedAt}`)}${pill("내일배움카드·국민취업지원제도")}</div>
+    <ul class="p1-rows">${cards || `<li class="p1-empty">제도 자료가 비어 있습니다.</li>`}</ul>`, {
+    id: "benefits",
+    state: education.integration,
+    note: "공식 사이트에서 확인한 일반 안내입니다. 개인 자격·금액은 신청 단계의 심사 결과를 따릅니다."
+  });
+}
+
+export function renderLearningCourses(view) {
+  if (!view) return "";
+  const education = view.education;
+  if (!education || education.integration === LINK.NOT_CONNECTED) {
+    return section("무료 · 국비 강의", empty("강의 목록이 아직 연결되지 않았습니다."), {
+      id: "courses",
+      state: LINK.NOT_CONNECTED
+    });
+  }
+  const courses = education.visibleCourses ?? education.courses;
+  const order = ["데이터·AI", "마케팅", "이커머스·창업", "뷰티", "코딩·웹"];
+  const categories = [...new Set(courses.map(course => course.category))]
+    .sort((a, b) => {
+      const ai = order.indexOf(a);
+      const bi = order.indexOf(b);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    });
+  const groups = categories.map(category => {
+    const items = courses.filter(course => course.category === category).map(course => `
+      <li class="p1-row" data-p1-course="${esc(course.id)}">
+        <div class="p1-video-head"><b>${esc(course.title)}</b>${pill(course.costLabel, course.cost === "무료" ? "ok" : "warn")}</div>
+        <div class="p1-sub">${esc(course.platformLabel)} · ${esc(course.org ?? "기관 미확인")} · ${esc(course.formatLabel)}${course.region ? ` (${esc(course.region)})` : ""}</div>
+        ${course.costNote ? `<p class="p1-sub">${esc(course.costNote)}</p>` : ""}
+        ${course.period ? `<p class="p1-sub">${esc(course.period)}${course.duration ? ` · ${esc(course.duration)}` : ""}</p>` : (course.duration ? `<p class="p1-sub">${esc(course.duration)}</p>` : "")}
+        ${course.eligibility ? `<p class="p1-sub">${esc(course.eligibility)}</p>` : ""}
+        <a class="p1-link" href="${esc(course.url)}" target="_blank" rel="noopener">과정 열기</a>
+      </li>`).join("");
+    return `<p class="p1-sub"><b>${esc(category)}</b> ${courses.filter(course => course.category === category).length}건</p>
+      <ul class="p1-rows">${items}</ul>`;
+  }).join("");
+  const chips = `
+    ${pill(`전체 ${courses.length}건`, "ok")}
+    ${pill(`무료 ${courses.filter(course => course.cost === "무료").length}`)}
+    ${pill(`국비 ${courses.filter(course => course.cost === "국비").length}`)}`;
+  return section("무료 · 국비 강의", `
+    <div class="p1-chips">${chips}</div>
+    ${groups || empty("조건에 맞는 강의가 없습니다.")}`, {
+    id: "courses",
+    state: education.integration,
+    note: `${education.verifiedAt} 공식 사이트 확인값 · 모집 상태·금액은 바뀔 수 있으니 과정 화면에서 다시 확인하세요.`
+  });
+}
+
 export function renderDirectiveQueue(view) {
   if (!view) return "";
   const list = (view.directiveQueue ?? []).slice(0, 5).map(item => `
@@ -695,6 +766,8 @@ export const RENDERERS = Object.freeze({
   "learning-search": p1 => renderLearningSearch(p1.learning),
   "learning-videos": p1 => renderLearningVideos(p1.learning),
   "learning-archive": p1 => renderLearningArchive(p1.learning),
+  "learning-benefits": p1 => renderLearningBenefits(p1.learning),
+  "learning-courses": p1 => renderLearningCourses(p1.learning),
   "learning-directives": p1 => renderDirectiveQueue(p1.learning),
   "trend-items": p1 => renderTrendItems(p1.trend),
   "trend-publish": p1 => renderPublishCandidates(p1.trend),

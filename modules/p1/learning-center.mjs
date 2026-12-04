@@ -10,6 +10,7 @@
  *   - 영상 상태 5단계: 미시청 · 요약 확인 · 학습 중 · 학습 완료 · 실무 적용
  *   - 피클 업무지시 초안 / 만다라트 목표 연결 (초안까지만 — 전송은 사용자가)
  *   - 세컨드 브레인(영상·책·뉴스·링크·아이디어 통합 아카이빙)
+ *   - 정부 교육혜택·무료·국비 강의 카탈로그(2026-12-04 공식 사이트 확인값, education-catalog.mjs)
  *
  * 지켜야 하는 것
  *   - 자막·영상 내용을 확인하지 않았으면 요약·타임스탬프·아이디어를 만들지 않습니다
@@ -25,6 +26,7 @@ import {
   toSecondBrainItem
 } from "../../integration/daily-ops/education-center.mjs";
 import { createLearningHubAdapter } from "../data/learning.mjs";
+import { buildEducationCatalog, filterCourses } from "./education-catalog.mjs";
 import {
   LINK,
   METRIC_STATE,
@@ -38,7 +40,7 @@ import {
   kstDateKey
 } from "./constants.mjs";
 
-export const SCHEMA_VERSION = "0.1.0";
+export const SCHEMA_VERSION = "0.2.0";
 export const TASK_ID = "P1-03";
 export const DELEGATED_TO = "integration/daily-ops/education-center.mjs@760485c";
 
@@ -454,6 +456,12 @@ export function buildLearningCenterView(dataset = {}, context = {}) {
   });
 
   const learningHub = createLearningHubAdapter(context.learningHub ?? {});
+  /* 러닝센터 데이터 연결 — 영상 파이프라인(유튜브 API)은 미연동이지만,
+     정부 교육혜택·무료·국비 강의는 공식 사이트에서 확인한 값을 카탈로그로 연결합니다. */
+  const education = buildEducationCatalog(context.education ?? dataset.education ?? {});
+  const educationConnected = education.totals.courses > 0 || education.totals.programs > 0;
+  const catalogFilters = context.courseFilters ?? {};
+  const visibleCourses = filterCourses(education, catalogFilters);
   const directiveQueue = (context.directiveGoalIds?.length
     ? videos
     : videos.filter(video => video.status === VIDEO_STATUS.APPLIED || video.status === VIDEO_STATUS.COMPLETED))
@@ -480,10 +488,17 @@ export function buildLearningCenterView(dataset = {}, context = {}) {
     }),
     directiveQueue: Object.freeze(directiveQueue),
     archive,
+    education: Object.freeze({
+      ...education,
+      visibleCourses: Object.freeze(visibleCourses),
+      filters: Object.freeze({ ...catalogFilters }),
+      integration: educationConnected ? LINK.IMPORTED : LINK.NOT_CONNECTED
+    }),
     connections: Object.freeze({
       learningHubPage: learningHub.pageAccess,
       learningHubData: learningHub.dataConnection,
-      youtubeSearch: search.execution.status
+      youtubeSearch: search.execution.status,
+      educationCatalog: educationConnected ? LINK.IMPORTED : LINK.NOT_CONNECTED
     }),
     errors: Object.freeze([...ingested.errors]),
     warnings: Object.freeze([...ingested.warnings])
@@ -493,16 +508,28 @@ export function buildLearningCenterView(dataset = {}, context = {}) {
 /** 공개 투영 — 제목·요약·링크 없이 개수와 상태만. */
 export function buildLearningCenterPublicView(view) {
   const connected = view.dataIntegration !== LINK.NOT_CONNECTED;
+  const education = view.education ?? null;
+  const educationConnected = Boolean(education && education.integration !== LINK.NOT_CONNECTED);
   return Object.freeze({
     schemaVersion: SCHEMA_VERSION,
     task: TASK_ID,
     dataIntegration: view.dataIntegration,
-    state: connected ? METRIC_STATE.PARTIAL : METRIC_STATE.NOT_CONNECTED,
+    state: connected || educationConnected ? METRIC_STATE.PARTIAL : METRIC_STATE.NOT_CONNECTED,
     statusCounts: connected
       ? Object.fromEntries(Object.entries(view.statusCounts).map(([key, value]) => [key, value]))
       : null,
     totals: connected
       ? Object.freeze({ videos: view.totals.videos, applied: view.totals.applied })
+      : null,
+    /* 카탈로그는 제목·기관 없이 개수만 — 개인 학습 기록과 섞이지 않게 합니다. */
+    education: educationConnected
+      ? Object.freeze({
+        verifiedAt: education.verifiedAt,
+        courses: education.totals.courses,
+        programs: education.totals.programs,
+        free: education.totals.free,
+        gov: education.totals.gov
+      })
       : null,
     valuesExposed: false
   });

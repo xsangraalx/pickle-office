@@ -1728,6 +1728,7 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
     p1.privateReason = null;
     p1.error = null;
     p1.surface = null;
+    try { delete win.PAV_P1_LEARNING; } catch (error) { win.PAV_P1_LEARNING = null; }
     try { delete win.PAV_PRIVATE_MANDALART; } catch (error) { win.PAV_PRIVATE_MANDALART = null; }
     try { doc.dispatchEvent(new win.CustomEvent('pav:mandalart-updated', { detail: { dataset: null, reason } })); } catch (error) { /* 무시 */ }
     try { doc.dispatchEvent(new win.CustomEvent('pav:p1-reset', { detail: { reason } })); } catch (error) { /* 무시 */ }
@@ -1854,6 +1855,9 @@ export function mountVillageFinal({ win = window, doc = document, demo = false }
         p1.adapter.root.addEventListener('click', (event) => { p1.adapter.handleClick(event); });
       }
       scheduleP1Sync();
+      /* 러닝센터 KPI 카드가 읽는 공개 카탈로그 값 — 제목·개인 기록은 넣지 않습니다. */
+      win.PAV_P1_LEARNING = p1.view?.views?.learning ?? null;
+      try { doc.dispatchEvent(new win.CustomEvent('pav:p1-updated', { detail: { status: p1.status } })); } catch (error) { /* 화면 갱신 실패는 무시 */ }
     } catch (error) {
       p1.error = String((error && error.message) || error);
       p1.status = 'error';

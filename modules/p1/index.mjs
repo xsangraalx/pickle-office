@@ -58,6 +58,8 @@ export const MOUNT_POINTS = Object.freeze({
       Object.freeze({ id: "freedom", module: "freedom", title: "경제적 자유", view: "metrics", render: "freedom" })
     ]),
     learning: Object.freeze([
+      Object.freeze({ id: "benefits", module: "learning", title: "국비 혜택", view: "education", render: "learning-benefits" }),
+      Object.freeze({ id: "courses", module: "learning", title: "무료·국비 강의", view: "education", render: "learning-courses" }),
       Object.freeze({ id: "search", module: "learning", title: "주제 검색", view: "search", render: "learning-search" }),
       Object.freeze({ id: "videos", module: "learning", title: "영상 · 요약", view: "videos", render: "learning-videos" }),
       Object.freeze({ id: "archive", module: "learning", title: "세컨드 브레인", view: "archive", render: "learning-archive" })

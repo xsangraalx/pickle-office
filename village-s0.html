@@ -5648,7 +5648,10 @@ function dataSection(b) {
   const linkLine = info && info.dataOfficeLink
     ? `Data→Office 경로: ${info.dataOfficeLink.accepted ? '적용(공개)' : '대기'}`
     : '';
-  return head + mods + connRow + src + demo +
+  const learnNote = b.id === 'learning'
+    ? '<p class="sysline">정부 교육혜택·무료·국비 강의는 별도 카탈로그(P1)로 연결되어 있습니다. 위 출처는 개인 학습 기록(영상·독서) 원천입니다.</p>'
+    : '';
+  return head + mods + connRow + src + demo + learnNote +
     `<p class="sysline">${mapping}${linkLine ? linkLine + ' · ' : ''}공개 화면에는 실제 값이 나가지 않습니다(비공개 전송 대기).</p>` +
     sysAuthLine();
 }
@@ -5733,6 +5736,11 @@ document.addEventListener('change', (event) => {
     try { renderInfo(selectedId || 'revenue'); } catch (e) { }
   }
 });
+/* P1(러닝센터 등) 부팅이 끝나면 열려 있는 패널을 다시 그린다 — KPI 카드가 '미연동'에 머물지 않게. */
+window.addEventListener('pav:p1-updated', () => {
+  if (!selectedId) return;
+  try { renderInfo(selectedId); } catch (e) { }
+});
 function kpiValue(v, unit) {
   if (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) return '<b class="none">미연동</b>';
   return `<b>${Number(v).toLocaleString('ko-KR')}${unit || ''}</b>`;
@@ -5750,6 +5758,16 @@ function buildingKpiSection(b) {
   const sns = ops && Array.isArray(ops.sns) ? ops.sns : [];
   const kids = ops && ops.kidsnote ? ops.kidsnote.count : null;
   const schedule = ops && ops.schedule ? ops.schedule : null;
+  /* 러닝센터 — P1 이 연결한 공개 카탈로그(정부 교육혜택·무료·국비 강의).
+     아직 안 올라왔으면 0으로 채우지 않고 '미연동'으로 둔다. */
+  const learnEdu = (() => {
+    try {
+      const f = window.PAV_FINAL;
+      const p = f && typeof f.p1 === 'object' && typeof f.p1.view === 'function' ? f.p1.view() : null;
+      const learn = (p && p.views && p.views.learning) || window.PAV_P1_LEARNING || null;
+      return learn && learn.education ? learn.education : null;
+    } catch (e) { return null; }
+  })();
   let cards = [];
   switch (b.id) {
     case 'hq': {
@@ -5826,9 +5844,17 @@ function buildingKpiSection(b) {
         ${extraRows}
         <p class="kpi-note">${plX(connected ? '실데이터 · 읽기 전용' : (ops && ops.status === 'connected' ? '수익 기록 없음 — 0으로 채우지 않습니다' : '데이터 연동 전 — 0으로 채우지 않습니다'))} · 채널별 비중은 원본 시트에서 확인합니다.</p>`;
     }
-    case 'learning':
-      cards = [kpiCard('AI 학습', '<b class="none">미연동</b>'), kpiCard('독서', '<b class="none">미연동</b>'), kpiCard('완료 과정', '<b class="none">미연동</b>'), kpiCard('기록', '<b class="none">미연동</b>')];
+    case 'learning': {
+      const t = learnEdu && learnEdu.totals ? learnEdu.totals : null;
+      const count = value => `<b>${Number(value).toLocaleString('ko-KR')}개</b>`;
+      cards = [
+        kpiCard('무료·국비 강의', t ? count(t.courses) : '<b class="none">미연동</b>'),
+        kpiCard('국비 지원 제도', t ? count(t.programs) : '<b class="none">미연동</b>'),
+        kpiCard('완전 무료 강의', t ? count(t.free) : '<b class="none">미연동</b>'),
+        kpiCard('자료 확인일', learnEdu && learnEdu.verifiedAt ? `<b>${plX(learnEdu.verifiedAt)}</b>` : '<b class="none">미연동</b>')
+      ];
       break;
+    }
     case 'investment':
       cards = [kpiCard('종목별 수익률', '<b class="none">미연동</b>'), kpiCard('자산 비중', '<b class="none">미연동</b>'), kpiCard('평가손익', '<b class="none">미연동</b>'), kpiCard('복기 기록', '<b class="none">미연동</b>')];
       break;
@@ -5858,7 +5884,7 @@ function buildingKpiSection(b) {
   }
   const note = ops && ops.status === 'connected'
     ? '실데이터 · 읽기 전용'
-    : (ops && ops.status === 'owner_required' ? '비공개 데이터 · 소유자 확인 후 표시' : '데이터 연동 전 — 0으로 채우지 않습니다');
+    : (ops && ops.status === 'owner_required' ? '비공개 데이터 · 소유자 확인 후 표시' : (b.id === 'learning' && learnEdu ? '공식 사이트 확인값 · 개인 학습 기록(영상)은 미연동' : '데이터 연동 전 — 0으로 채우지 않습니다'));
   return `<div class="sec-h">핵심 KPI · 시각화 <span class="num">${b.id === 'revenue' ? '수익' : b.id === 'automation' ? 'SNS' : b.id === 'lifehouse' ? 'Life' : 'KPI'}</span></div>
     <div class="kpi-grid">${cards.join('')}</div>
     <p class="kpi-note">${plX(note)}${b.id === 'automation' ? ' · 자동화 스튜디오와 SNS 현황은 같은 데이터를 씁니다.' : ''}</p>`;
