@@ -3,10 +3,15 @@
  * 기존 컴포넌트 색·간격 토큰(--ink·--line·--sage …)만 쓴다. */
 
 /* ---------- 1. 지시 대상 칩 — 전체 · 직원 이름만 ---------- */
-.vd-targets { padding: 2px 12px 6px; border-top: 1px solid var(--line2); }
-.vd-target-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-.vd-target-row + .vd-target-row { margin-top: 4px; }
-.vd-target-staff .vd-chip { font-size: 11px; padding: 4px 9px; }
+.vd-targets {
+  display: flex; align-items: center; min-width: 0; gap: 5px;
+  padding: 3px 12px 5px; border-top: 1px solid var(--line2);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.vd-target-row { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; flex-wrap: nowrap; margin: 0; }
+.vd-targets .vd-chip { flex: 0 0 auto; min-height: 30px; font-size: 11px; padding: 4px 9px; white-space: nowrap; }
+.vd-targets .vd-chip:focus-visible { outline: 2px solid var(--sage); outline-offset: -2px; }
 .vd-chip.is-off {
   opacity: .52;
   cursor: not-allowed;
