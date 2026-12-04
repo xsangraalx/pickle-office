@@ -149,3 +149,46 @@
 .vd-interior-legend .ic-legend-list button:hover{background:rgba(255,255,255,.12)}
 .vd-interior-legend .ic-muted{color:#93A2B6}
 .vd-interior-legend code{color:#B9C7DA}
+
+/* ---------- 실시간 지시 — 사진 답변 · 카톡식 답장(인용) (2026-12-04) ---------- */
+.vd-quote{display:flex;flex-direction:column;gap:1px;width:100%;margin:0 0 4px;padding:4px 7px;border-radius:7px;
+  border:1px solid var(--line2);border-left:3px solid #C9A876;background:#FBF6EC;font:inherit;text-align:left;color:var(--ink3);cursor:pointer}
+.vd-msg.is-mine .vd-quote{background:#F4F8F0;border-left-color:#9FBE9A}
+.vd-quote:hover{background:#F6EFE1}
+.vd-quote:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(94,124,96,.2)}
+.vd-quote b{font-size:9px;font-weight:800;color:#8A6A44}
+.vd-quote span{font-size:9.5px;font-weight:700;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.vd-quote.is-miss span{color:#A99B8A;font-weight:600}
+.vd-reply-btn{margin-left:auto;padding:0 3px;border:0;background:transparent;font:inherit;font-size:10px;font-weight:800;
+  color:var(--ink4);cursor:pointer;line-height:1}
+.vd-reply-btn:hover{color:var(--sage)}
+.vd-msg .vd-bubble{transition:transform .12s ease,filter .12s ease}
+.vd-msg.is-pressing .vd-bubble{transform:scale(.985);filter:brightness(.98)}
+.vd-msg.is-jump .vd-bubble{animation:vdJumpFlash 2.1s ease}
+@keyframes vdJumpFlash{0%,100%{box-shadow:0 2px 6px -5px rgba(74,49,32,.6)}22%{box-shadow:0 0 0 3px rgba(94,124,96,.45)}}
+.vd-inline-img{margin-top:4px}
+.vd-inline-img-err{display:inline-block;margin-top:4px;padding:6px 8px;border-radius:8px;border:1px dashed #D9C7AC;
+  background:#FBF6EC;font-size:9.5px;font-weight:700;color:var(--ink3);text-decoration:none;line-height:1.4;overflow-wrap:anywhere}
+.vd-msg-menu{position:fixed;z-index:2147483000;display:flex;flex-direction:column;gap:1px;min-width:138px;padding:4px;
+  border-radius:10px;border:1px solid var(--line2);background:#FFFDF8;box-shadow:0 16px 34px -20px rgba(74,49,32,.95)}
+.vd-msg-menu button{font:inherit;font-size:11px;font-weight:800;text-align:left;padding:6px 8px;border:0;border-radius:6px;
+  background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.vd-msg-menu button:hover{background:#EFF5EA;color:var(--sage)}
+.vd-msg-menu button[data-mm="cancel"]{color:var(--ink4);font-weight:700}
+.vd-replybar{flex:none;display:flex;align-items:center;gap:6px;margin:0 0 5px;padding:5px 7px;border-radius:9px;
+  border:1px solid #DCCDB6;background:linear-gradient(180deg,#FBF4E7,#F6EBD8)}
+.vd-replybar[hidden]{display:none!important}
+.vd-replybar-ico{flex:none;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;
+  background:#EFF5EA;color:var(--sage);font-size:10px;font-weight:800}
+.vd-replybar-body{min-width:0;display:flex;flex-direction:column;gap:1px}
+.vd-replybar-to{font-size:10px;font-weight:800;color:#8A6A44}
+.vd-replybar-prev{font-size:9.5px;font-weight:700;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.vd-replybar-thumb{flex:none;width:28px;height:28px;object-fit:cover;border-radius:6px;border:1px solid var(--line2);background:#fff}
+.vd-replybar-thumb[hidden]{display:none!important}
+.vd-replybar-x{flex:none;margin-left:auto;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid var(--line2);
+  background:#fff;color:var(--ink3);font:inherit;font-size:10px;font-weight:800;display:grid;place-items:center;cursor:pointer}
+.vd-replybar-x:hover{background:#FBEAE7;border-color:#EBCFC9;color:#A8433A}
+@media (max-width:420px){
+  .vd-quote span{max-width:40vw}
+  .vd-replybar-prev{max-width:44vw}
+}

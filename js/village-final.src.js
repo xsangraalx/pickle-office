@@ -509,8 +509,8 @@ export function settingsPanelHtml(snap = {}, { notice = '' } = {}) {
  *  3) 라이브 계약(`validateMessage`)을 통과할 때만 돌려준다.
  * 실패하면 `send()` 는 POST 하지 않습니다 — 규칙에서 거부될 값을 미리 막습니다.
  */
-export function buildLiveDirective({ sender, target, text, authorUid = null, attachments = [], clock = () => Date.now() } = {}) {
-  const built = buildMessage({ sender, target, text, attachments, clock });
+export function buildLiveDirective({ sender, target, text, authorUid = null, attachments = [], replyTo = '', clock = () => Date.now() } = {}) {
+  const built = buildMessage({ sender, target, text, attachments, replyTo, clock });
   if (!built.ok) return built;
   if (built.message.senderId !== 'boss') {
     return { ok: false, reason: 'BROWSER_SENDER_MUST_BE_BOSS', detail: { senderId: built.message.senderId, layer: LIVE_CONTRACT_LAYER } };
@@ -737,18 +737,27 @@ export function createRealtimeDirectiveRoom({
     }
   }
 
+  /* 첨부 한 건 — dataUrl(base64 업로드)과 url/src(공개 주소)를 같은 계약으로 받습니다.
+     2026-12-04 대표님 지시: 피클이 보낸 사진 답변도 말풍선에 그려야 합니다. */
   function normalizeAttachments(list) {
     const out = [];
+    const pick = (value) => {
+      const text = typeof value === 'string' ? value.trim() : '';
+      return text && (/^data:image\/(png|jpe?g|webp|gif|avif|bmp);base64,/i.test(text) || /^https?:\/\/[^\s"'<>]+$/i.test(text)) ? text : '';
+    };
     (Array.isArray(list) ? list : []).slice(0, MAX_ATTACH_FILES).forEach(file => {
       if (!file || typeof file !== 'object') return;
-      const dataUrl = typeof file.dataUrl === 'string' && file.dataUrl.startsWith('data:') ? file.dataUrl : '';
+      const dataUrl = pick(file.dataUrl) || pick(file.url) || pick(file.src) || pick(file.href)
+        || pick(file.link) || pick(file.image) || pick(file.imageUrl);
       if (!dataUrl) return;
-      const isImage = dataUrl.startsWith('data:image/') && !dataUrl.startsWith('data:image/svg');
+      const isImage = file.kind === 'image' || /^image\//i.test(String(file.type || ''))
+        || dataUrl.indexOf('data:image/') === 0
+        || (/^https?:\/\//i.test(dataUrl) && /\.(png|jpe?g|webp|gif|avif|bmp)(\?[^\s"'<>]*)?(#.*)?$/i.test(dataUrl));
       const size = Number(file.size);
       out.push({
         name: typeof file.name === 'string' && file.name ? file.name : (isImage ? '사진' : '파일'),
         type: typeof file.type === 'string' ? file.type : '',
-        size: Number.isFinite(size) && size >= 0 ? Math.floor(size) : Math.floor(dataUrl.length * 3 / 4),
+        size: Number.isFinite(size) && size >= 0 ? Math.floor(size) : (dataUrl.indexOf('data:') === 0 ? Math.floor(dataUrl.length * 3 / 4) : 0),
         kind: isImage ? 'image' : 'file',
         dataUrl
       });
@@ -759,7 +768,7 @@ export function createRealtimeDirectiveRoom({
   /**
    * 지시 저장 — 기존 방에 `status: pending` 한 건을 씁니다.
    * @param {string} text 본문(없어도 첨부가 있으면 저장)
-   * @param {{attachments?: Array, targetSpec?: object|null, source?: string, resetTarget?: boolean}} options
+   * @param {{attachments?: Array, replyTo?: string, targetSpec?: object|null, source?: string, resetTarget?: boolean}} options
    *   `targetSpec` 을 주면 그 대상으로만 보냅니다(직원 프로필 직접 지시). 없으면 화면에서 고른 대상.
    *   기본은 보낸 뒤 대상을 비웁니다(`resetTarget !== false`).
    */
@@ -784,7 +793,7 @@ export function createRealtimeDirectiveRoom({
     if (state.lastSent && state.lastSent.signature === signature && now - state.lastSent.at < 4000) {
       return { ok: false, reason: 'DUPLICATE_IGNORED' };
     }
-    const built = buildLiveDirective({ sender, target, text: body, authorUid: principal.uid, attachments, clock });
+    const built = buildLiveDirective({ sender, target, text: body, authorUid: principal.uid, attachments, replyTo: typeof options.replyTo === 'string' ? options.replyTo : '', clock });
     if (!built.ok) return { ok: false, reason: built.reason ?? 'NO_MENTION_TARGET', errors: built.errors ?? null };
     state.sending = true;
     try {
@@ -920,7 +929,9 @@ export function createRealtimeDirectiveRoom({
       messages: state.messages.map(message => ({
         key: message.key, sender: message.sender, senderId: message.senderId, text: message.text,
         createdAt: message.createdAt, status: message.status, mentions: message.mentions ?? [],
-        replyTo: message.replyTo ?? '', retryCount: message.retryCount ?? 0, errorReason: message.errorReason ?? '',
+        replyTo: message.replyTo ?? '', replyToSender: message.replyToSender ?? '',
+        replyToExcerpt: message.replyToExcerpt ?? '', replyToHasImage: message.replyToHasImage === true,
+        retryCount: message.retryCount ?? 0, errorReason: message.errorReason ?? '',
         attachments: normalizeAttachments(message.attachments)
       })),
       principal: readPrincipal(win),
@@ -1153,12 +1164,16 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
 
   function attachmentHtml(file) {
     const dataUrl = String(file.dataUrl || '');
-    if (!dataUrl.startsWith('data:')) return '';
+    const local = dataUrl.startsWith('data:');
+    const remote = /^https?:\/\//i.test(dataUrl);
+    if (!local && !remote) return '';
     const name = file.name || '첨부';
-    if (file.kind === 'image' || dataUrl.startsWith('data:image/')) {
-      return `<button class="vd-att-img-btn" type="button" data-vd-lightbox="${esc(dataUrl)}" data-vd-name="${esc(name)}" aria-label="${esc(name)} 크게 보기"><img class="vd-att-img" src="${esc(dataUrl)}" alt="${esc(name)}" loading="lazy" /></button>`;
+    const isImage = file.kind === 'image' || dataUrl.startsWith('data:image/')
+      || (remote && /\.(png|jpe?g|webp|gif|avif|bmp)(\?[^\s"'<>]*)?(#.*)?$/i.test(dataUrl));
+    if (isImage) {
+      return `<button class="vd-att-img-btn" type="button" data-vd-lightbox="${esc(dataUrl)}" data-vd-name="${esc(name)}" aria-label="${esc(name)} 크게 보기"><img class="vd-att-img" src="${esc(dataUrl)}" alt="${esc(name)}" loading="lazy" referrerpolicy="no-referrer" /></button>`;
     }
-    return `<a class="vd-att-file" href="${esc(dataUrl)}" download="${esc(name)}"><b>${esc(name)}</b><span>${esc(fmtBytes(file.size))} · 내려받기</span></a>`;
+    return `<a class="vd-att-file" href="${esc(dataUrl)}" ${local ? `download="${esc(name)}"` : 'target="_blank" rel="noopener noreferrer"'}><b>${esc(name)}</b><span>${Number(file.size) ? esc(fmtBytes(file.size)) + ' · ' : ''}${local ? '내려받기' : '새 창에서 열기'}</span></a>`;
   }
 
   function statusHtml(message) {
@@ -1213,7 +1228,7 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
     const filesHtml = files ? `<div class="vd-atts-in">${files}</div>` : '';
     const textHtml = String(message.text || '').trim()
       ? `<div class="vd-text">${esc(message.text).replace(/\n/g, '<br>')}</div>` : '';
-    return `<div class="vd-msg${mine ? ' is-mine' : ''}">
+    return `<div class="vd-msg${mine ? ' is-mine' : ''}" data-key="${esc(message.key || '')}">
       <div class="vd-bubble">
         <div class="vd-meta"><b>${esc(message.sender || '손님')}</b><span>${esc(kstTime(Number(message.createdAt)))}</span>${showStatus ? statusHtml(message) : ''}</div>
         ${textHtml}${filesHtml}${err}${retry}
@@ -1418,7 +1433,9 @@ export function createChatPanel({ doc, room, staff, onOpenProfile = null } = {})
   }
 
   function openLightbox(dataUrl, name) {
-    if (!String(dataUrl || '').startsWith('data:')) return;
+    /* data: 업로드 사진과 공개 주소(http/https) 사진 모두 크게 봅니다(2026-12-04). */
+    const src = String(dataUrl || '');
+    if (!(src.indexOf('data:') === 0 || /^https?:\/\//i.test(src))) return;
     const box = doc.createElement('div');
     box.className = 'vd-lightbox';
     box.setAttribute('role', 'dialog');
