@@ -1,0 +1,111 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Village · 디자인 미리보기</title>
+<style>
+ html,body{margin:0;height:100%;background:#F4EFE4;font-family:system-ui,sans-serif}
+ #msg{position:fixed;inset:0;display:grid;place-items:center;padding:24px;font:700 13px/1.6 system-ui;color:#6B6157;text-align:center}
+ #msg code{font:600 11px/1.5 ui-monospace,monospace;color:#8C8073}
+ #pg{position:fixed;right:10px;top:10px;z-index:2147483000;font:800 10px/1 ui-monospace,monospace;color:#2F5D46;
+   background:rgba(233,246,238,.95);border:1px solid #B9DCC9;border-radius:8px;padding:6px 8px;pointer-events:none}
+</style>
+</head><body><div id="msg">마을 화면을 불러오는 중…</div><div id="pg" hidden>PREVIEW · 인증/데이터 차단</div>
+<script>
+/* 디자인 검증용 미리보기 — 저장소의 페이지를 그대로 불러와 렌더링한다.
+   ?c=<commit sha> &f=<파일, 기본 village-s0.html>
+   ① 접근 게이트(js/village-access-boot.js) 한 줄만 제거한다: 이 화면은 디자인 확인용이며
+      제품 페이지(village-s0.html)의 게이트는 그대로다.
+   ② 검증용 화면이므로 인증·개인정보·운영 데이터 경로를 명시적으로 막는다
+      (Firebase RTDB·인증·설치 토큰 요청을 차단: 읽기도 쓰기도 불가).
+   ③ 자산은 커밋에 고정된 CDN에서 받는다. rawcdn.githack.com 은 모바일 인앱 브라우저에서
+      403(홈으로 리다이렉트)이 나므로 jsDelivr 를 먼저 쓰고, 실패할 때만 githack 으로 넘어간다.
+      (raw.githubusercontent.com 은 .mjs 를 text/plain 으로 내려 ES 모듈 로드가 막혀 쓰지 않는다.) */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var sha = q.get('c') || '';
+  var file = q.get('f') || 'village-s0.html';
+  var msg = document.getElementById('msg');
+  if (!/^[0-9a-f]{7,40}$/i.test(sha)) {
+    msg.innerHTML = '커밋 SHA가 필요합니다.<br><code>?c=&lt;sha&gt;</code>';
+    return;
+  }
+  /* ② 데이터 차단 — 페이지가 Firebase 를 호출해도 통과하지 못한다 */
+  var BLOCK = /firebaseio\.com|firebase\.googleapis\.com|identitytoolkit|securetoken\.googleapis|firebaseinstallations|\.firebase\.com/i;
+  var blocked = 0;
+  var host = '';
+  var badge = function () {
+    try {
+      var b = document.getElementById('pg');
+      if (b) { b.hidden = false; b.textContent = 'PREVIEW · 인증/데이터 차단 (' + blocked + ')' + (host ? ' · ' + host : ''); }
+    } catch (e) { }
+  };
+  var _fetch = window.fetch;
+  window.fetch = function (u, o) {
+    var s = String((u && u.url) || u);
+    if (BLOCK.test(s)) { blocked++; badge(); return Promise.reject(new Error('preview-blocked: ' + s)); }
+    return _fetch.apply(this, arguments);
+  };
+  var _WS = window.WebSocket;
+  window.WebSocket = function (u, p) {
+    if (BLOCK.test(String(u))) { blocked++; badge(); throw new Error('preview-blocked ws'); }
+    return new _WS(u, p);
+  };
+  window.WebSocket.prototype = _WS.prototype;
+  var _open = window.XMLHttpRequest && window.XMLHttpRequest.prototype.open;
+  if (_open) {
+    window.XMLHttpRequest.prototype.open = function (m, u) {
+      if (BLOCK.test(String(u))) { blocked++; badge(); throw new Error('preview-blocked xhr'); }
+      return _open.apply(this, arguments);
+    };
+  }
+  window.__PAV_PREVIEW_NO_DATA = true;
+  badge();
+
+  /* ③ 커밋 고정 CDN — jsDelivr 우선, githack 은 예비 */
+  var BASES = [
+    'https://cdn.jsdelivr.net/gh/xsangraalx/pickle-office@' + sha + '/',
+    'https://rawcdn.githack.com/xsangraalx/pickle-office/' + sha + '/'
+  ];
+  var PROBE = 'modules/cafe/cafe-lounge.mjs';
+  var withTimeout = function (ms, p) {
+    return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]);
+  };
+  var probe = function (base) {
+    return withTimeout(7000, _fetch.call(window, base + PROBE, { method: 'HEAD', cache: 'no-store', mode: 'cors' }))
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return base; });
+  };
+  var pick = function (i) {
+    if (i >= BASES.length) return Promise.reject(new Error('CDN 연결 실패'));
+    return probe(BASES[i]).catch(function () { return pick(i + 1); });
+  };
+
+  pick(0)
+    .then(function (base) {
+      host = base.replace(/^https:\/\//, '').split('/')[0];
+      badge();
+      return withTimeout(20000, _fetch.call(window, base + file, { cache: 'no-store' }))
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' · ' + file); return r.text(); })
+        .then(function (html) { return { base: base, html: html }; });
+    })
+    .then(function (res) {
+      var html = res.html.replace(/<script[^>]*src=["'][^"']*village-access-boot\.js["'][^>]*><\/script>\s*/i, '');
+      html = html.replace('<head>', '<head><base href="' + res.base + '">');
+      document.open();
+      document.write(html);
+      document.close();
+      /* document.write 가 문서를 갈아치우므로 차단 배지를 다시 붙인다 */
+      try {
+        var d = document.createElement('div');
+        d.id = 'pg';
+        d.style.cssText = 'position:fixed;right:10px;top:10px;z-index:2147483000;font:800 10px/1 ui-monospace,monospace;' +
+          'color:#2F5D46;background:rgba(233,246,238,.95);border:1px solid #B9DCC9;border-radius:8px;padding:6px 8px;' +
+          'pointer-events:none;opacity:.9';
+        d.textContent = 'PREVIEW · 인증/데이터 차단 (' + blocked + ')' + (host ? ' · ' + host : '');
+        document.body.appendChild(d);
+      } catch (e) { }
+    })
+    .catch(function (e) {
+      msg.innerHTML = '불러오기 실패: ' + e.message + '<br><code>' + BASES[0] + file + '</code>';
+    });
+})();
+</script>
+</body></html>
