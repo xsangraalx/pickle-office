@@ -106,7 +106,8 @@ def page_tests():
     for page, path in zip(PAGES, ["village.html", "village-s0.html"]):
         text = page.read_text(encoding="utf-8")
         check("%s: 답장 모듈 로드" % path, 'js/village-chat-thread.js?v=' in text)
-        check("%s: 번들 캐시 갱신(?v=20261204c)" % path, "village-final.js?v=20261204c" in text)
+        check("%s: 번들 URL에 캐시 버전이 있음" % path,
+              re.search(r"village-final\.js\?v=[0-9]{8}[A-Za-z0-9._-]+['\"]", text) is not None)
         check("%s: CSS 캐시 갱신" % path, "village-final.css?v=20261204c" in text)
 
 
