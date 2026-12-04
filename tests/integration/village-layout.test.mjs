@@ -559,6 +559,39 @@ check('장식물이 길 위에 서지 않는다', onPath.length === 0, onPath.sl
 const inBuilding = allDecor.filter(([, x, z]) => B.some(b => rectDist(x, z, b)[0] < 0.6));
 check('장식물이 건물에 붙어 서지 않는다 (≥0.6m)', inBuilding.length === 0, inBuilding.slice(0, 4).map(d => d.join('@')).join(', '));
 
+/* ---------- 5-2) [PAL-01] AI 마을 친구들(피카츄·디그다·또가스) 자리 ---------- */
+const palBlock = (html.match(/const PAL_SPOTS = \{([\s\S]*?)\};/) || [])[1] || '';
+const palSpots = [];
+{
+  const re2 = /(pikachu|diglett|koffing): \{ x: (-?[\d.]+), z: (-?[\d.]+), ry: (-?[\d.]+) \}/g;
+  let x;
+  while ((x = re2.exec(palBlock))) palSpots.push({ id: x[1], x: +x[2], z: +x[3], ry: +x[4] });
+}
+check('친구 3마리(피카츄·디그다·또가스) 자리 정의', palSpots.length === 3, `${palSpots.length}마리`);
+const palOnPath = palSpots.filter(p => core.pathClearance(p.x, p.z) < 0.5);
+check('친구들이 길 위에 서지 않는다 (≥0.5m)', palOnPath.length === 0, palOnPath.map(p => `${p.id}@${p.x},${p.z}`).join(', '));
+const palInBuilding = palSpots.filter(p => B.some(b => rectDist(p.x, p.z, b)[0] < 0.8));
+check('친구들이 건물에 붙어 서지 않는다 (≥0.8m)', palInBuilding.length === 0, palInBuilding.map(p => p.id).join(', '));
+const palOnPlaza = palSpots.filter(p => Math.hypot(p.x - PLAZA.x, p.z - PLAZA.z) < PLAZA.r + 0.6);
+check('친구들이 광장 상판·테두리 밖 잔디에 선다', palOnPlaza.length === 0, palOnPlaza.map(p => p.id).join(', '));
+const palNearDecor = palSpots.filter(p => allDecor.some(([, x, z]) => Math.hypot(p.x - x, p.z - z) < 0.9));
+check('친구들이 다른 장식물과 겹치지 않는다 (≥0.9m)', palNearDecor.length === 0, palNearDecor.map(p => p.id).join(', '));
+let palGap = Infinity;
+for (let i = 0; i < palSpots.length; i++) {
+  for (let j = i + 1; j < palSpots.length; j++) {
+    palGap = Math.min(palGap, Math.hypot(palSpots[i].x - palSpots[j].x, palSpots[i].z - palSpots[j].z));
+  }
+}
+check('친구들끼리 1m 이상 떨어져 서로 가리지 않는다', palGap >= 1.0, `${palGap.toFixed(2)}m`);
+/* 서 있는 지형이 평평한지 — 기울어진 단차·경사에 걸치지 않는다 */
+const palSlope = palSpots.map(p => {
+  const h = terrainHeight(p.x, p.z);
+  const hx = terrainHeight(p.x + 0.35, p.z), hz = terrainHeight(p.x, p.z + 0.35);
+  return { id: p.id, dy: Math.max(Math.abs(hx - h), Math.abs(hz - h)) };
+});
+check('친구들이 평평한 땅에 선다 (발밑 0.35m 높이차 ≤ 0.12m)', palSlope.every(s => s.dy <= 0.12),
+  palSlope.map(s => `${s.id} ${s.dy.toFixed(2)}`).join(', '));
+
 /* ---------- 6) 기능·데이터 회귀 ---------- */
 check('건물 10동·캐릭터 6명·빌더 10종 그대로', html.includes('const BUILDERS = {') &&
   /hq: buildHq, meeting: buildMeeting, poniq: buildPoniq, automation: buildAutomation/.test(html) &&
