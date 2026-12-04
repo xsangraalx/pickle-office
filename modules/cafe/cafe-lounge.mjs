@@ -424,6 +424,7 @@ const UI = {
   course: null,
   returnFocus: null,
   cssLoaded: false,
+  ownerTried: false,
   lastError: null
 };
 
@@ -660,6 +661,7 @@ function renderList() {
 }
 
 function renderBar() {
+  maybeUpgradeOwner();
   const counts = countByState(UI.list);
   const countEl = $(UI.root, '[data-cl="count"]');
   const label = { all: '전체', saved: '내 저장', ai: 'AI 추천', want: '가고 싶은 곳', visited: '다녀온 곳', revisit: '다시 갈래요' }[UI.tab];
@@ -792,6 +794,17 @@ async function renderMap() {
   } catch (error) {
     note.textContent = '지도를 불러오지 못했습니다(네트워크 또는 CDN 차단). 목록의 [네이버 지도 열기]를 그대로 쓰실 수 있습니다.';
   }
+}
+
+/* 소유자 판정은 페이지 부팅 뒤 비동기로 끝난다. 라운지를 연 뒤 늦게 확인되면 저장 버튼을 풀어 준다.
+   (실시간 리스너 대신, 열 때 한 번 + 화면을 그릴 때 한 번만 다시 본다) */
+async function maybeUpgradeOwner() {
+  if (UI.ownerTried || UI.mode === 'owner' || !UI.open) return;
+  const info = sessionInfo();
+  if (info.state !== 'signed_in' || window.PAV_OWNER_VERIFIED !== true) return;
+  UI.ownerTried = true;
+  await loadPrivateOnce();
+  if (UI.open && UI.mode === 'owner') renderAll();
 }
 
 /* ---------- 개인 데이터 쓰기 ---------- */
@@ -1219,6 +1232,7 @@ export async function openCafeLounge({ focus = true } = {}) {
     UI.returnFocus = document.activeElement;
   }
   UI.open = true;
+  UI.ownerTried = false;
   UI.root.hidden = false;
   document.documentElement.classList.add('cl-lock');
   UI.loading = true;
@@ -1228,6 +1242,8 @@ export async function openCafeLounge({ focus = true } = {}) {
   await loadPrivateOnce();
   UI.loading = false;
   renderAll();
+  /* 부팅 직후 소유자 확인이 늦게 끝나는 경우를 한 번 더 본다 */
+  setTimeout(() => { try { maybeUpgradeOwner(); } catch (e) { } }, 2000);
   if (focus) { try { $(UI.root, '[data-cl-input="query"]').focus({ preventScroll: true }); } catch (e) { } }
   document.dispatchEvent(new CustomEvent('pav:cafe-lounge', { detail: { open: true, mode: UI.mode, total: UI.list.length } }));
 }
