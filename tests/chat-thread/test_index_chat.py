@@ -94,6 +94,7 @@ var navigator = window.navigator;
 var location = window.location;
 var localStorage = window.localStorage;
 var setTimeout = window.setTimeout, clearTimeout = window.clearTimeout;
+var setInterval = function () { return 1; }, clearInterval = function () {};
 var requestAnimationFrame = window.requestAnimationFrame;
 var CustomEvent = window.CustomEvent;
 """
@@ -191,14 +192,24 @@ var CustomEvent = window.CustomEvent;
 })()
 """
     result = run(checks)
-    for row in json.loads(result):
+    result_rows = json.loads(result)
+    for row in result_rows:
         check(row[0], row[1], row[2] if len(row) > 2 else "")
 
+    print("· #chat 초기화(스텁 DOM)에서 예외 없음")
+    init_error = ""
+    try:
+        init_error = str(run('String(window.__chatInitError || "")'))
+    except Exception as exc:
+        init_error = str(exc)
+    check("#chat 스크립트 init 예외 없음", init_error.strip() == "", init_error[:300])
+
     print("")
+    total = len(result_rows) + 1  # + init 예외 검사
     if failures:
-        print("FAILED %d / %d" % (len(failures), len(json.loads(result))))
+        print("FAILED %d / %d" % (len(failures), total))
         return 1
-    print("PASS all %d" % len(json.loads(result)))
+    print("PASS all %d" % total)
     return 0
 
 
