@@ -1402,12 +1402,12 @@ const BUILDINGS = [
     next: ['관심종목 리서치', '복기 노트']
   },
   {
-    id: 'cafe', name: '카페 라운지', en: 'Cafe Lounge', zone: 'life', kind: 'cafe', tier: 2,
+    id: 'cafe', name: '카페 라운지', en: 'Family Outing Lounge', zone: 'life', kind: 'cafe', tier: 2,
     x: 10.8, z: -35.0, face: -4, w: 9.2, d: 7.4, H: 2.9, color: 0xF2E8D9, accent: 0xE9735A, roof: 'pergola',
-    desc: '대기 중인 직원이 쉬어 가는 카페입니다. 바 카운터와 소파, 야외 테라스가 있습니다.',
-    tags: ['휴식', '티타임', '비공식 대화'],
-    rooms: [['porori', '테라스 (연출)'], ['kkoomi', '커피 브레이크 (연출)']],
-    next: ['방문 기록 (연출)']
+    desc: '가족 나들이 장소를 모아 두는 라운지입니다. 검색·필터·나들이 코스·지도 보기를 한 화면에서 씁니다.',
+    tags: ['가족 나들이', '아이 동반', '장소 보관함'],
+    rooms: [],
+    next: ['카페 라운지 열기', '나들이 코스', '지도 보기']
   },
   {
     id: 'residence', name: '기숙사', en: 'Staff Residence', zone: 'life', kind: 'residence', tier: 2,
@@ -5273,6 +5273,8 @@ function selectBuilding(id, opts = {}) {
   // [V1.7] 본사 상세 뷰는 자체 우측 패널을 쓰므로 앱 정보 패널을 겹쳐 열지 않는다.
   const hqDetailOn = id === 'hq' && opts.fly !== false && opts.detail !== false;
   if ((opts.fly !== false || opts.openPanel) && !hqDetailOn) openSheet('right', opts);
+  /* 카페를 직접 고르면 라운지를 연다 — 데이터·지도는 이 순간에만 내려받는다. */
+  if (id === 'cafe' && opts.fly !== false && opts.lounge !== false) openCafeLoungePanel();
   // VILLAGE-FINAL-INTEGRATION — 선택한 건물의 부서를 업무 지시 대상으로 자동 선택한다.
   /* VILLAGE-V1.1-P — 사용자가 고른 건물일 때만 지시 대상 자동 선택(user). 첫 진입 자동 선택은 대상 없음. */
   try { document.dispatchEvent(new CustomEvent('pav:building-select', { detail: { id, user: opts.fly !== false } })); } catch (e) { }
@@ -6870,6 +6872,9 @@ function buildingKpiSection(b) {
   const sns = ops && Array.isArray(ops.sns) ? ops.sns : [];
   const kids = ops && ops.kidsnote ? ops.kidsnote.count : null;
   const schedule = ops && ops.schedule ? ops.schedule : null;
+  /* 카페 라운지 — 직원 휴식·대기·재실·복귀 현황은 넣지 않는다(2026-12-04 기획 v1).
+     장소 데이터·지도는 사용자가 라운지를 열 때만 동적 import 한다. */
+  if (b.id === 'cafe') return cafeLoungeEntryHtml();
   let cards = [];
   switch (b.id) {
     case 'hq': {
@@ -6963,11 +6968,6 @@ function buildingKpiSection(b) {
       ];
       break;
     }
-    case 'cafe': {
-      const resting = board ? board.filter(x => x.state === 'resting' || x.state === 'idle').length : null;
-      cards = [kpiCard('휴식·대기 직원', kpiValue(resting, '명')), kpiCard('재실', kpiValue(board ? board.length : null, '명')), kpiCard('다음 복귀', '<b class="none">미확인</b>'), kpiCard('예약', '<b class="none">미연동</b>')];
-      break;
-    }
     case 'residence': {
       const delayed = (() => { try { const f = window.PAV_FINAL; return f && f.watch ? f.watch().delayedCount : null; } catch (e) { return null; } })();
       cards = [kpiCard('직원 활동', kpiValue(board ? board.length : null, '명')), kpiCard('응답 지연', kpiValue(delayed, '건')), kpiCard('교대', '<b class="none">미확인</b>'), kpiCard('비상 대기', '<b class="none">미확인</b>')];
@@ -7035,6 +7035,36 @@ function renderInfo(id) {
     return openDrawer('all');
   }));
   bindPlannerLinks();
+  el('tab-info').querySelectorAll('[data-open-lounge]').forEach(btn => {
+    btn.addEventListener('click', (ev) => { ev.stopPropagation(); openCafeLoungePanel(); });
+  });
+}
+
+/* 카페 라운지 — 건물 패널의 입구 카드. 무거운 모듈은 이 버튼/건물 클릭 때만 불러온다. */
+function cafeLoungeEntryHtml() {
+  return `<div class="sec-h">가족 나들이 · 카페 라운지 <span class="num">Light</span></div>
+    <div class="block">
+      <div class="bt">☕ 가족 나들이 · 카페 라운지 <span class="pending">열 때만 로드</span></div>
+      <p>인천·김포·부천·시흥·강화·영종·수도권 근교의 아이 동반 장소를 모아 두는 라운지입니다. 검색·지역/분류 필터·나들이 코스·지도 보기를 한 화면에서 씁니다.</p>
+      <p class="sysline">내 저장·상태·메모는 소유자 로그인 후 비공개 저장소(/private/cafeLounge)에만 기록됩니다. AI 호출은 쓰지 않습니다(0원).</p>
+      <button class="btn" type="button" data-open-lounge>라운지 열기</button>
+    </div>`;
+}
+
+let cafeLoungeModule = null;
+async function openCafeLoungePanel() {
+  try {
+    if (!cafeLoungeModule) cafeLoungeModule = await import('./modules/cafe/cafe-lounge.mjs');
+    window.PAV_CAFE_LOUNGE = {
+      open: () => cafeLoungeModule.openCafeLounge(),
+      close: () => cafeLoungeModule.closeCafeLounge(),
+      snapshot: () => cafeLoungeModule.loungeSnapshot()
+    };
+    await cafeLoungeModule.openCafeLounge();
+  } catch (e) {
+    window.__pavErrors.push('cafe-lounge: ' + (e && e.message ? e.message : e));
+    showToast('라운지를 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.');
+  }
 }
 
 /* 오른쪽 패널 — CEO 브리핑 */
