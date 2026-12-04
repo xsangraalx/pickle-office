@@ -10058,7 +10058,14 @@ window.PICKLE_VILLAGE = {
 <script type="module">
   window.addEventListener('load', () => {
     try {
-      const flag = typeof window.pageFlag === 'function' ? window.pageFlag('lounge') : null;
+      const readFlag = (name) => {
+        const q = new URLSearchParams(location.search);
+        if (q.has(name)) return q.get(name);
+        const f = q.get('f');
+        if (f && f.includes('?')) return new URLSearchParams(f.slice(f.indexOf('?') + 1)).get(name);
+        return null;
+      };
+      const flag = readFlag('lounge');
       if (flag !== '1') return;
       /* 건물 목록의 '카페 라운지'를 누른 것과 같게 연다(라운지 모듈은 이 때만 내려받는다). */
       let tries = 0;
