@@ -12,7 +12,7 @@
 | --- | --- |
 | 저장소 | `xsangraalx/pickle-office` |
 | 브랜치 | `feature/chat-image-and-reply` (기준 `origin/main` `3d98a60`) |
-| 커밋 | `86d64b6`(기능·수정) · `699efe9`(점검 페이지 CSS) — 위 브랜치 head 참조 |
+| 커밋 | 구현 `ea5a852` · 수정 `86d64b6` · 계약 문서 `34a086c` — **브랜치 head 가 최신** |
 | 화면 | `index.html`(`#chat`) · `village.html`·`village-s0.html`(AI 직원 관리 → 실시간 지시) |
 | 코드 | `js/village-chat-thread.js` (**신규**, 번들을 다시 빌드하지 않고 화면에 얹는 답장·사진 층) · `js/village-final.js`(최소 패치 5곳) · `js/village-final.src.js`(소스 미러) · `js/village-final.css` |
 | 계약 문서 | `docs/chat-room.md` — 「사진 답변」·「답장(인용)」 절 추가 |
