@@ -2,6 +2,9 @@
 private-data/
 mandalart_*private*.json
 mandalart_private*.json
+stock-lab*private*.json
+stock-lab-migration-check.json
+stock-lab-sheet-raw.json
 
 # 로컬 실행 산출물
 node_modules/
