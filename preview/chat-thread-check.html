@@ -11,6 +11,8 @@
   - 결과는 화면 하단과 window.__result 에 남습니다(PASS/FAIL·JS 오류 수).
 -->
 <link rel="stylesheet" href="../js/village-final.css" id="vdCss" />
+<link rel="stylesheet" href="../js/village-p08.css" id="vdCss8" />
+<link rel="stylesheet" href="../js/village-p11.css" id="vdCss11" />
 <style>
   html,body{margin:0;background:#F7F1E6;font-family:Pretendard,system-ui,sans-serif;color:#4A3120}
   #wrap{padding:8px}
@@ -217,8 +219,11 @@ async function run() {
 /* 스타일시트도 base 기준으로 한 번 더 걸어 둡니다(미리보기에서 ../js 가 CDN 루트로 풀리도록) */
 (function fixCss() {
   try {
-    const link = document.getElementById('vdCss');
-    if (link) link.href = assetUrl('js/village-final.css');
+    ['vdCss:js/village-final.css', 'vdCss8:js/village-p08.css', 'vdCss11:js/village-p11.css'].forEach((pair) => {
+      const [id, file] = pair.split(':');
+      const link = document.getElementById(id);
+      if (link) link.href = assetUrl(file);
+    });
   } catch (error) { /* 무시 */ }
 })();
 
