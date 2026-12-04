@@ -5,6 +5,8 @@
   "_learningHub": "AI Learning Hub 요약 저장소. /learningHub/items/{id} = 학습 항목 한 건, /learningHub/meta = 마지막 갱신 시각·스키마 버전. 승인 계정만 읽기·쓰기(개인 메모·학습 기록 비공개). 공개 저장소·GitHub Pages 에는 학습 데이터를 두지 않습니다.",
   "_즉시실행": "화면(index.html)은 로그인한 사용자의 ID 토큰으로 /syncRequests 에 요청을 남기고 /syncState 를 읽습니다. 실제 수집·병합은 워커(💬 실시간 지시 감시 회차)가 /officeData 로 올립니다.",
   "_메시지길이": "2026-11-29 22:3x 라이브 규칙 GET /.settings/rules.json 으로 확인 — messages 노드에 .validate 가 없어 text 길이 제한이 없습니다(허용 계정만 읽기·쓰기). 화면 입력창만 maxlength=5000 으로 막고 0 / 5,000 글자수를 표시합니다.",
+  "_notificationState": "통합 알림센터 읽음·숨김 상태 노드(/officeData/notificationState). /officeData 전체 쓰기는 막혀 있고(2026-12-04 라이브 규칙 확인) weeklyScheduleHidden 과 같은 방식으로 이 노드만 허용 계정에 열어 둡니다. 화면은 로그인 세션 토큰으로 한 건씩 PATCH 합니다(2026-12-04 추가 — 대표님 콘솔 반영 필요). 공개 저장소·GitHub Pages 에는 상태를 두지 않습니다.",
+  "_officeDataWrite": "2026-12-04 라이브 /.settings/rules.json 확인 — officeData 는 .write:false, weeklyScheduleHidden 만 예외로 열려 있습니다. 이 사본을 그 상태에 맞추고 notificationState 를 더했습니다.",
   "rules": {
     ".read": false,
     ".write": false,
@@ -26,7 +28,13 @@
     },
     "officeData": {
       ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",
-      ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+      ".write": false,
+      "weeklyScheduleHidden": {
+        ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+      },
+      "notificationState": {
+        ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')"
+      }
     },
     "syncRequests": {
       ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === '<ALLOWED_EMAIL_1>' || auth.token.email === '<ALLOWED_EMAIL_2>' || auth.token.email === '<ALLOWED_EMAIL_3>')",

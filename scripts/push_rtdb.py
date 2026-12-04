@@ -10,6 +10,7 @@
     python3 scripts/build_data.py      # 파트 JSON 병합 -> data/office-state.json · data/sns-metrics.json
     python3 scripts/push_rtdb.py       # 병합 결과를 RTDB /officeData 로 업로드
     python3 scripts/push_rtdb.py --dry-run
+    python3 scripts/push_rtdb.py --no-keep   # 화면 상태(notificationState·weeklyScheduleHidden) 보존 생략
 
 자격 증명(워크스페이스 비공개, 저장소에는 절대 넣지 않음):
     /workspace/secrets/pickle-office-rtdb.json
@@ -85,8 +86,37 @@ def auth_suffix() -> str:
     return "?access_token=" + urllib.parse.quote(mint(value), safe="")
 
 
+# PUT 이 지우면 안 되는, 화면이 직접 쓰는 노드. PUT 전에 읽어 두었다가 뒤에 PATCH 로 되돌립니다.
+KEEP_NODES = ("notificationState", "weeklyScheduleHidden")
+
+
+def get_node(path: str):
+    url = BASE + path + ".json" + auth_suffix()
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return json.loads(response.read().decode("utf-8") or "null")
+    except (urllib.error.HTTPError, urllib.error.URLError, ValueError) as error:
+        print("GET %s 실패 %s" % (path, error))
+        return None
+
+
+def patch_node(path: str, value) -> bool:
+    url = BASE + path + ".json" + auth_suffix()
+    body = json.dumps(value, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(url, data=body, method="PATCH",
+                                     headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            print("PATCH %s %d · %d bytes" % (path, response.status, len(body)))
+            return 200 <= response.status < 300
+    except urllib.error.HTTPError as error:
+        print("PATCH %s 실패 %s %s" % (path, error.code, error.read(300).decode("utf-8", "replace")))
+        return False
+
+
 def main() -> int:
     dry = "--dry-run" in sys.argv[1:]
+    keep = "--keep" in sys.argv[1:] or "--no-keep" not in sys.argv[1:]
     office = json.loads(OFFICE.read_text(encoding="utf-8"))
     sns = json.loads(SNS.read_text(encoding="utf-8"))
     payload = {
@@ -101,6 +131,15 @@ def main() -> int:
     if dry:
         print("dry-run — 업로드하지 않았습니다")
         return 0
+    # 통합 알림센터 읽음·숨김(/officeData/notificationState)과 일정 숨김은 화면이 쓰는 값입니다.
+    # 이 스크립트는 /officeData 를 통째로 PUT 하므로, 먼저 읽어 두었다가 업로드 뒤에 되돌립니다.
+    kept = {}
+    if keep:
+        for node in KEEP_NODES:
+            value = get_node("/officeData/" + node)
+            if value is not None:
+                kept[node] = value
+                print("keep /officeData/%s · %d bytes" % (node, len(json.dumps(value, ensure_ascii=False))))
     url = BASE + "/officeData.json" + auth_suffix()
     request = urllib.request.Request(url, data=body, method="PUT",
                                      headers={"Content-Type": "application/json"})
@@ -111,6 +150,9 @@ def main() -> int:
     except urllib.error.HTTPError as error:
         print("PUT /officeData 실패", error.code, error.read(500).decode("utf-8", "replace"))
         return 2
+    for node, value in kept.items():
+        if not patch_node("/officeData/" + node, value):
+            print("주의 — /officeData/%s 보존 실패(다음 업로드 전에 화면에서 다시 저장됩니다)" % node)
     return 0
 
 
