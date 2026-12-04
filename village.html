@@ -646,6 +646,35 @@ a{color:inherit}
 .dd.b-soon .d{color:#A2650F}
 .dd.b-over .d{color:#8C3021}
 .dd.b-done{opacity:.55}
+/* 마감 업무 유형(대표님 지시 2026-12-04, #14934) — 6종 색 구분 + 제목 앞 태그 */
+.dd{border-left:3px solid transparent}
+.dd.t-beauty{border-left-color:#C2476B;background:#FDF3F6}
+.dd.t-living{border-left-color:#2E6FAD;background:#F2F7FD}
+.dd.t-groupbuy{border-left-color:#B4630F;background:#FFF6EC}
+.dd.t-agency{border-left-color:#4A5B8C;background:#F4F6FC}
+.dd.t-poniq{border-left-color:#7A4FB5;background:#F8F3FD}
+.dd.t-etc{border-left-color:#6A6A5E;background:#F6F5F1}
+.dd.t-unknown{border-left-color:#C9C2B2;background:#FAF7F0}
+.dd .n .ddtag{display:inline-block;margin-right:4px;padding:0 4px;border-radius:5px;font-size:8.5px;font-weight:800;vertical-align:1px}
+.ddtag.t-beauty{background:#F7DDE6;color:#9E2F53}
+.ddtag.t-living{background:#DCE9F8;color:#245B91}
+.ddtag.t-groupbuy{background:#F9E3C8;color:#8F4A08}
+.ddtag.t-agency{background:#E2E6F3;color:#3C4B76}
+.ddtag.t-poniq{background:#EBDFF9;color:#603A96}
+.ddtag.t-etc{background:#E7E5DD;color:#565648}
+.ddtag.t-unknown{background:#ECE8DF;color:#726B5D}
+.dd-filter{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.dd-fchip{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;color:var(--ink3);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 8px}
+.dd-fchip.is-on{background:#FFF9EE;border-color:#C7B99F;color:var(--ink)}
+.dd-fchip b{font-size:8.5px;font-weight:800;color:var(--ink4);font-variant-numeric:tabular-nums}
+.dd-fchip .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dd-fchip .dot.t-beauty{background:#C2476B}
+.dd-fchip .dot.t-living{background:#2E6FAD}
+.dd-fchip .dot.t-groupbuy{background:#B4630F}
+.dd-fchip .dot.t-agency{background:#4A5B8C}
+.dd-fchip .dot.t-poniq{background:#7A4FB5}
+.dd-fchip .dot.t-etc{background:#6A6A5E}
+.dd-fchip .dot.t-unknown{background:#8A8376}
 .evi{font-size:8px;font-weight:800;padding:1px 4px;border-radius:4px;background:#EFEAE0;color:#6A5F4E;white-space:nowrap}
 .evi.report{background:#EAF1E6;color:#3E6B3A}
 .evi.measured{background:#E8EEF7;color:#3A5685}
@@ -1268,7 +1297,8 @@ const SYSTEM_DEMO = pageFlag('demo') === '1';
 const SYSTEM = { ready: false, api: null, error: null, demo: SYSTEM_DEMO };
 const SYSTEM_READY = (async () => {
   try {
-    const mod = await import('./js/village-integration.js');
+    /* v= : 마감 유형 분류(#14934) 번들 교체분을 브라우저 캐시에서 확실히 새로 받게 한다 */
+    const mod = await import('./js/village-integration.js?v=20261204dl');
     SYSTEM.api = mod.createVillageIntegration({ demo: SYSTEM_DEMO });
     SYSTEM.ready = true;
     try { updateSocChip(); } catch (e) { }
@@ -6705,18 +6735,35 @@ function openScheduleModal() {
   const restore = el('wsRestore');
   if (restore) restore.addEventListener('click', (ev) => { ev.stopPropagation(); wsSave({ hidden: [] }); closeModal(); openScheduleModal(); updateSocChip(); });
 }
+/* 마감센터 업무 유형 필터 — 화면 상태는 이 브라우저 세션에만 둔다(저장·재조회 없음). */
+let ddKindFilter = 'all';
+const DD_KIND_NAMES = { beauty: '뷰티', living: '리빙', groupbuy: '공구', agency: '대행', poniq: '포니크', etc: '기타', unknown: '미분류' };
+const DD_KIND_ORDER = ['beauty', 'living', 'groupbuy', 'agency', 'poniq', 'etc', 'unknown'];
+function ddKindOf(x) { const k = String((x && x.kind) || 'unknown'); return DD_KIND_NAMES[k] ? k : 'unknown'; }
 function deadlineRowsHtml(filter) {
   const api = ceoApi();
   const d = api ? api.deadlines(filter || {}) : null;
   if (!d) return `<div class="block"><div class="bt">마감 센터 <span class="pending">연동 대기</span></div><p>마감 데이터는 인증 후에만 연결됩니다. 확인할 수 없는 숫자는 표시하지 않습니다.</p></div>`;
+  const all = Array.isArray(d.items) ? d.items : [];
+  const byKind = {};
+  DD_KIND_ORDER.forEach(k => { byKind[k] = 0; });
+  all.forEach(x => { byKind[ddKindOf(x)] += 1; });
+  const active = ddKindFilter === 'all' || byKind[ddKindFilter] ? ddKindFilter : 'all';
+  const items = active === 'all' ? all : all.filter(x => ddKindOf(x) === active);
   const head = `<div class="block" style="margin-bottom:8px"><div class="bt">미완료 마감 ${d.counts.open}건 <span class="pending">${api.officeData() && api.officeData().status === 'demo' ? '합성 데모' : '실데이터'}</span></div>
     <p>오늘 ${d.counts.today} · D-3 이내 ${d.counts.soon} · 지난 미완료 ${d.counts.over}</p></div>`;
-  if (!d.items.length) return head + '<div class="block"><div class="bt">해당 조건의 마감 없음 <span class="pending">0건</span></div></div>';
-  return head + d.items.map(x => `<div class="dd ${ddBucketCls(x.bucket)}">
-      <span class="k">${x.kindLabel}</span>
-      <span class="n">${x.campaign}<small>${x.platform || '플랫폼 미기재'} · ${x.owner || '담당 미기재'}${x.deliverable ? ' · ' + x.deliverable : ''}</small></span>
+  const chip = (key, label, count) => `<button class="dd-fchip ${active === key ? 'is-on' : ''}" data-ddkind="${key}" type="button" aria-pressed="${active === key}">${key === 'all' ? '' : `<i class="dot t-${key}"></i>`}${label}<b>${count}</b></button>`;
+  const filters = `<div class="dd-filter" role="group" aria-label="업무 유형 필터">${chip('all', '전체', all.length)}${DD_KIND_ORDER.filter(k => byKind[k] > 0).map(k => chip(k, DD_KIND_NAMES[k], byKind[k])).join('')}</div>`;
+  if (!items.length) return head + filters + `<div class="block"><div class="bt">${active === 'all' ? '해당 조건의 마감 없음' : DD_KIND_NAMES[active] + ' 마감 없음'} <span class="pending">0건</span></div></div>`;
+  const rows = items.map(x => {
+    const k = ddKindOf(x);
+    const tag = x.kindLabel || DD_KIND_NAMES[k];
+    return `<div class="dd ${ddBucketCls(x.bucket)} t-${k}">
+      <span class="n"><b class="ddtag t-${k}">${tag}</b>${x.campaign}<small>${x.platform || '플랫폼 미기재'} · ${x.owner || '담당 미기재'}${x.deliverable ? ' · ' + x.deliverable : ''}</small></span>
       <span class="d">${x.done ? '완료' : x.ddayLabel}</span>
-    </div>`).join('');
+    </div>`;
+  }).join('');
+  return head + filters + rows + `<p class="sysline">유형은 원본의 유형·플랫폼·담당자 표기로만 분류합니다(공동구매는 공구 우선). 근거가 없을 때만 미분류로 남깁니다.</p>`;
 }
 function inboxRowsHtml() {
   const api = ceoApi();
@@ -8277,6 +8324,16 @@ function openDrawer(kind) {
   scrimOn('drawer');
   el('drClose').addEventListener('click', closeDrawer);
   root.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => openDrawer(b.dataset.dt)));
+  if (kind === 'deadlines') {
+    /* 유형 필터 — 다시 그리기만 하고 데이터를 새로 읽지 않는다(Firebase 추가 조회 없음). */
+    root.querySelectorAll('[data-ddkind]').forEach(b => b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const next = b.dataset.ddkind || 'all';
+      if (next === ddKindFilter) return;
+      ddKindFilter = next;
+      openDrawer('deadlines');
+    }));
+  }
   if (kind === 'settings') {
     root.querySelectorAll('[data-pref]').forEach(sw => {
       sw.addEventListener('click', () => {

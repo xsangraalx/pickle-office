@@ -45,15 +45,114 @@ export const CEO_STATUS_TONE = Object.freeze({
   unknown: 'muted'
 });
 
+/*
+ * 마감 업무 유형 6종 — 대표님 지시(2026-12-04, #14934)
+ * 화면은 제목 앞에 `[뷰티]` 같은 태그를 붙이고, 유형별 색·필터를 쓴다.
+ * 실제 RTDB 마감 레코드에는 kind/type/category 가 비어 있는 건이 많아(2026-12-04 실측 5건 전부 null),
+ * 원본에 적힌 유형·계정/출처·플랫폼·담당자만 근거로 규칙 분류한다(AI 호출 없음).
+ * 근거가 하나도 없을 때만 unknown(미분류)으로 남긴다 — 임의 추정 금지.
+ */
+export const DEADLINE_TYPE = Object.freeze({
+  BEAUTY: 'beauty',
+  LIVING: 'living',
+  GROUP_BUY: 'groupbuy',
+  AGENCY: 'agency',
+  PONIQ: 'poniq',
+  ETC: 'etc',
+  UNKNOWN: 'unknown'
+});
+
 export const DEADLINE_KIND_LABEL = Object.freeze({
-  '체험단': '체험단',
-  '기자단': '기자단',
-  '공동구매': '공동구매',
-  '광고': '광고',
+  beauty: '[뷰티]',
+  living: '[리빙]',
+  groupbuy: '[공구]',
+  agency: '[대행]',
+  poniq: '[포니크]',
+  etc: '[기타]',
   unknown: '미분류'
 });
 
-export const DEADLINE_KINDS = Object.freeze(['체험단', '기자단', '공동구매', '광고']);
+/** 화면 색 구분용(유형 → 색). CSS 클래스 `t-<kind>` 와 같은 값을 쓴다. */
+export const DEADLINE_KIND_COLOR = Object.freeze({
+  beauty: '#C2476B',
+  living: '#2E6FAD',
+  groupbuy: '#B4630F',
+  agency: '#4A5B8C',
+  poniq: '#7A4FB5',
+  etc: '#6A6A5E',
+  unknown: '#8A8376'
+});
+
+/** 필터에 노출하는 유형 순서(미분류는 마지막). */
+export const DEADLINE_KINDS = Object.freeze(['beauty', 'living', 'groupbuy', 'agency', 'poniq', 'etc']);
+
+/*
+ * 규칙 근거
+ *  - 공구(공동구매)는 다른 축보다 먼저 본다: `세라젬 마스터 V7 2차`처럼 리빙과 공구가 함께 적힌 건은 [공구].
+ *  - 포니크는 자체 브랜드라 이름이 적혀 있으면 그 축으로 본다(공구 표기가 함께 있으면 공구 우선).
+ *  - 대행은 플랫폼이 아니라 '업무 성격' 표기(다원·브릿지웍스·블로그 대행·광고)로 판정한다.
+ *  - 뷰티/리빙은 원본의 계정 표기(노트의 `리빙` 등)를 먼저 보고, 없으면 담당자(계정)로 가른다.
+ */
+const DL_RE_GROUP_BUY = /공동구매|공구|group_?buy/i;
+const DL_RE_PONIQ = /포니크|poniq/i;
+const DL_RE_AGENCY = /대행|다원|브릿지웍스|bridgeworks|dawon/;
+const DL_RE_LIVING = /리빙|living|mirca1004|솔직한꼬미|푸드인플/;
+const DL_RE_BEAUTY = /뷰티|beauty|xsangraalx|매력녀/;
+const DL_RE_LIVING_OWNER = /꼬미|kkomi|kkoomi/i;
+const DL_RE_BEAUTY_OWNER = /곰뎅|gomdeng/i;
+const DL_RE_ETC = /기자단|정산|입금|유치원|키즈노트|개인\s*일정/;
+
+export function classifyDeadlineType(deadline) {
+  if (!deadline || typeof deadline !== 'object') return Object.freeze({ kind: 'unknown', source: 'missing', reason: null });
+
+  /* 1) 원본 유형 필드가 우리 6종 키이거나 기존 한글 유형이면 그대로 쓴다. */
+  const explicit = [deadline.type, deadline.category, deadline.kind].map(v => String(v || '').trim()).filter(Boolean);
+  for (const v of explicit) {
+    if (DEADLINE_KINDS.includes(v)) return Object.freeze({ kind: v, source: 'field', reason: `type:${v}` });
+  }
+  for (const v of explicit) {
+    if (v === '공동구매') return Object.freeze({ kind: 'groupbuy', source: 'field', reason: 'kind:공동구매' });
+    if (v === '광고') return Object.freeze({ kind: 'agency', source: 'field', reason: 'kind:광고' });
+    if (v === '기자단') return Object.freeze({ kind: 'etc', source: 'field', reason: 'kind:기자단' });
+    /* '체험단'은 업무 축이 아니라 업무 종류라서, 아래 계정/출처 규칙으로 축을 가른다. */
+  }
+
+  const owner = String(deadline.owner || '');
+  const fields = [
+    ['platform', deadline.platform],
+    ['campaign', deadline.campaign],
+    ['note', deadline.note],
+    ['deliverable', deadline.deliverable],
+    ...(Array.isArray(deadline.deliverables)
+      ? deadline.deliverables.map(d => ['deliverable', d && (d.name || d.note)])
+      : [])
+  ];
+  const find = (re) => {
+    for (const [name, value] of fields) {
+      const text = String(value || '');
+      if (text && re.test(text)) return name;
+    }
+    return null;
+  };
+
+  let hit = find(DL_RE_GROUP_BUY);
+  if (hit) return Object.freeze({ kind: 'groupbuy', source: 'derived', reason: `${hit}:공구` });
+  hit = find(DL_RE_PONIQ);
+  if (hit) return Object.freeze({ kind: 'poniq', source: 'derived', reason: `${hit}:포니크` });
+  hit = find(DL_RE_AGENCY);
+  if (hit) return Object.freeze({ kind: 'agency', source: 'derived', reason: `${hit}:대행` });
+  hit = find(DL_RE_LIVING);
+  if (hit) return Object.freeze({ kind: 'living', source: 'derived', reason: `${hit}:리빙` });
+  hit = find(DL_RE_BEAUTY);
+  if (hit) return Object.freeze({ kind: 'beauty', source: 'derived', reason: `${hit}:뷰티` });
+  if (owner && DL_RE_LIVING_OWNER.test(owner)) return Object.freeze({ kind: 'living', source: 'derived', reason: `owner:${owner}` });
+  if (owner && DL_RE_BEAUTY_OWNER.test(owner)) return Object.freeze({ kind: 'beauty', source: 'derived', reason: `owner:${owner}` });
+  hit = find(DL_RE_ETC);
+  if (hit) return Object.freeze({ kind: 'etc', source: 'derived', reason: `${hit}:기타` });
+
+  /* 근거 없음 — 미분류. (due/id 만 있는 레코드도 여기로 온다) */
+  return Object.freeze({ kind: 'unknown', source: 'missing', reason: null });
+}
 
 /** 증거 종류 — 화면에 `보고` / `실측` / `미확인` 배지로 표시한다. */
 export const EVIDENCE = Object.freeze({ REPORT: 'report', MEASURED: 'measured', NONE: 'none', STALE: 'stale' });
@@ -115,7 +214,8 @@ export function normalizeDeadline(deadline, todayISO) {
   if (!deadline || typeof deadline !== 'object') return null;
   const due = String(deadline.due || '').slice(0, 10) || null;
   const d = due ? dayDiff(todayISO, due) : null;
-  const kind = DEADLINE_KINDS.includes(deadline.kind) ? deadline.kind : 'unknown';
+  const classified = classifyDeadlineType(deadline);
+  const kind = classified.kind;
   const deliverables = Array.isArray(deadline.deliverables) ? deadline.deliverables.map(x => ({
     name: String(x.name || ''),
     publish: x.publish || null,
@@ -130,7 +230,8 @@ export function normalizeDeadline(deadline, todayISO) {
     due,
     kind,
     kindLabel: DEADLINE_KIND_LABEL[kind],
-    kindSource: DEADLINE_KINDS.includes(deadline.kind) ? 'field' : 'missing',
+    kindSource: classified.source,
+    kindReason: classified.reason,
     dday: d,
     ddayLabel: ddayLabel(d),
     bucket: isDeadlineDone(deadline) ? 'done' : ddayBucket(d),
