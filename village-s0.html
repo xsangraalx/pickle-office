@@ -10054,5 +10054,17 @@ window.PICKLE_VILLAGE = {
     else window.addEventListener('load', start, { once: true });
   })();
 </script>
+<!-- [?lounge=1] 카페 라운지를 바로 연다 — 모바일 확인·미리보기용. 제품 동작(건물 클릭)은 그대로다. -->
+<script type="module">
+  window.addEventListener('load', () => {
+    try {
+      const flag = typeof window.pageFlag === 'function' ? window.pageFlag('lounge') : null;
+      if (flag !== '1') return;
+      setTimeout(() => {
+        try { if (typeof window.openCafeLoungePanel === 'function') window.openCafeLoungePanel(); } catch (e) { }
+      }, 1400);
+    } catch (e) { }
+  }, { once: true });
+</script>
 </body>
 </html>

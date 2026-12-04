@@ -26,6 +26,41 @@ export const AI_PICKS_URL = '../data/cafe-ai-picks.json';
 
 export const REGION_ALL = '전체';
 export const REGIONS = Object.freeze(['인천', '부천', '시흥', '김포', '강화·영종', '서울·경기']);
+/**
+ * 지역은 두 단으로 고른다(디너의여왕·레뷰식 시·도 → 구·군).
+ *  · 가로 칩을 없앴으므로 지역이 늘어도 화면 높이가 그대로다.
+ *  · REGIONS(굵은 6구역)는 데이터·검색 호환용으로 남기고, 화면 선택은 이 나무를 쓴다.
+ *  · `match`는 province/district 필드가 없는 옛 장소(직접 추가·가져오기)를 주소로 되짚는 규칙이다.
+ */
+export const PROVINCES = Object.freeze(['전체', '인천', '경기', '서울']);
+export const DISTRICTS = Object.freeze({
+  인천: Object.freeze([
+    { id: '연수구', label: '연수구·송도', match: /연수구|송도/ },
+    { id: '남동구', label: '남동구', match: /남동구/ },
+    { id: '계양구', label: '계양구', match: /계양구/ },
+    { id: '제물포구', label: '제물포구·월미', match: /제물포|월미/ },
+    { id: '강화군', label: '강화군', match: /강화/ },
+    { id: '영종구', label: '영종구·공항', match: /영종|을왕|용유|운서/ },
+    { id: '미추홀구', label: '미추홀구', match: /미추홀|남구/ },
+    { id: '부평구', label: '부평구', match: /부평구/ },
+    { id: '서구', label: '서구·검단', match: /서구|검단/ }
+  ]),
+  경기: Object.freeze([
+    { id: '부천시', label: '부천', match: /부천/ },
+    { id: '시흥시', label: '시흥·오이도', match: /시흥|오이도/ },
+    { id: '김포시', label: '김포', match: /김포/ },
+    { id: '광명시', label: '광명', match: /광명/ },
+    { id: '과천시', label: '과천', match: /과천/ },
+    { id: '안양시', label: '안양', match: /안양/ },
+    { id: '안산시', label: '안산', match: /안산/ },
+    { id: '수원시', label: '수원', match: /수원/ }
+  ]),
+  서울: Object.freeze([])
+});
+const PROVINCE_OF_REGION = Object.freeze({
+  인천: '인천', 부천: '경기', 시흥: '경기', 김포: '경기', '강화·영종': '인천'
+});
+const DISTRICT_OF_REGION = Object.freeze({ 부천: '부천시', 시흥: '시흥시', 김포: '김포시' });
 export const CATEGORIES = Object.freeze([
   '가족 나들이', '맛집', '카페', '체험·클래스', '놀이공간', '공원·산책', '축제·전시·문화', '쇼핑'
 ]);
@@ -95,6 +130,58 @@ export function inferRegion(address) {
 }
 
 /** 장소의 안정 키 — sid 우선, 없으면 이름+지역. */
+/** 장소의 시·도 — province 필드가 없으면 굵은 지역·주소로 되짚는다. */
+export function provinceOf(place) {
+  if (!place || typeof place !== 'object') return '';
+  if (PROVINCES.includes(place.province) && place.province !== REGION_ALL) return place.province;
+  const region = text(place.region, 20);
+  if (PROVINCE_OF_REGION[region]) return PROVINCE_OF_REGION[region];
+  /* '서울·경기'처럼 둘이 묶인 지역은 주소를 먼저 본다(이름의 '서울대공원' 같은 단어에 속지 않게). */
+  const area = String(place.area || '');
+  const cityOf = (value) => {
+    if (/경기|광명|과천|부천|시흥|김포|수원|성남|고양|안양|안산|용인|남양주|하남|파주/.test(value)) return '경기';
+    if (/서울|광진|마포|송파|강남|종로|용산|노원|성동|서초|강서|영등포|은평|중랑|동작/.test(value)) return '서울';
+    if (/인천|강화|영종|송도|월미|검단/.test(value)) return '인천';
+    return '';
+  };
+  const byArea = cityOf(area);
+  if (byArea) return byArea;
+  const byName = cityOf(String(place.name || ''));
+  if (byName) return byName;
+  return '';
+}
+
+/** 장소의 구·군 — 목록에 있는 id만 인정하고, 없으면 주소 규칙으로 찾는다. */
+export function districtOf(place) {
+  if (!place || typeof place !== 'object') return '';
+  const province = provinceOf(place);
+  const list = DISTRICTS[province] || [];
+  if (!list.length) return '';
+  if (list.some(d => d.id === place.district)) return place.district;
+  const hay = `${place.area || ''} ${place.name || ''}`;
+  const hit = list.find(d => d.match.test(hay));
+  if (hit) return hit.id;
+  /* 주소에 구·군이 없어도 굵은 지역이 한 곳을 가리키면 그걸 쓴다(부천·시흥·김포). */
+  const byRegion = DISTRICT_OF_REGION[text(place.region, 20)];
+  if (byRegion && list.some(d => d.id === byRegion)) return byRegion;
+  return '';
+}
+
+/** 화면용 — 시·도와 구·군을 한 번에. */
+export function geoOf(place) {
+  return { province: provinceOf(place), district: districtOf(place) };
+}
+
+/** 구·군 선택지 — 그 시·도에 있는 장소가 '기타'로 떨어지면 함께 보여 준다. */
+export function districtOptions(province, list = []) {
+  const options = [{ id: REGION_ALL, label: '구·군 전체' }];
+  const known = DISTRICTS[province] || [];
+  known.forEach(d => options.push({ id: d.id, label: d.label }));
+  const extra = (Array.isArray(list) ? list : []).some(place => provinceOf(place) === province && !districtOf(place));
+  if (extra) options.push({ id: '기타', label: '기타' });
+  return options;
+}
+
 export function placeKey(place) {
   const sid = text(place && place.sid, 80);
   if (sid) return sid;
@@ -110,6 +197,8 @@ export function normalizePlace(raw, { source = 'manual' } = {}) {
   if (!name) return null;
   const sid = text(raw.sid || raw.placeId || raw.place_id || raw.id, 80);
   const region = REGIONS.includes(raw.region) ? raw.region : (inferRegion(raw.address || raw.area) || '미분류');
+  const province = provinceOf({ region, area: raw.area || raw.address, name, province: raw.province });
+  const district = districtOf({ region, area: raw.area || raw.address, name, province, district: raw.district });
   const categories = Array.isArray(raw.categories)
     ? [...new Set(raw.categories.map(x => text(x, 24)).filter(x => CATEGORIES.includes(x)))]
     : [];
@@ -123,6 +212,8 @@ export function normalizePlace(raw, { source = 'manual' } = {}) {
     key: placeKey({ sid, name, region }),
     name,
     region,
+    province,
+    district,
     area: text(raw.area || raw.address, 80),
     categories: categories.length ? categories : ['가족 나들이'],
     tags,
@@ -213,8 +304,13 @@ export function mergeLoungeData({ aiPicks = [], privateData = null } = {}) {
 const normQuery = (value) => String(value ?? '').replace(/\s+/g, '').toLowerCase();
 
 /** 필터·정렬. 탭/검색/지역/카테고리(OR)/태그(AND). */
-export function filterPlaces(list, { tab = 'all', query = '', region = REGION_ALL, categories = [], tags = [] } = {}) {
+export function filterPlaces(list, {
+  tab = 'all', query = '', region = REGION_ALL, province = REGION_ALL, district = REGION_ALL,
+  categories = [], tags = []
+} = {}) {
   const q = normQuery(query);
+  const byProvince = province && province !== REGION_ALL;
+  const byDistrict = byProvince && district && district !== REGION_ALL;
   const catSet = new Set(categories);
   const tagSel = new Set(tags);
   const wants = tagSel.has('미저장');
@@ -232,6 +328,11 @@ export function filterPlaces(list, { tab = 'all', query = '', region = REGION_AL
     /* 제외한 장소는 '전체'에서만 보인다 — 다른 탭을 어지럽히지 않는다. */
     if (place.state === 'excluded' && tab !== 'all') return false;
     if (region && region !== REGION_ALL && place.region !== region) return false;
+    if (byProvince && provinceOf(place) !== province) return false;
+    if (byDistrict) {
+      const found = districtOf(place);
+      if (district === '기타' ? Boolean(found) : found !== district) return false;
+    }
     if (catSet.size && !place.categories.some(c => catSet.has(c))) return false;
     if (tagMatch.length && !tagMatch.every(t => place.tags.includes(t))) return false;
     if (wants) {
@@ -415,7 +516,11 @@ const UI = {
   status: '',
   tab: 'all',
   query: '',
-  region: REGION_ALL,
+  region: REGION_ALL,          // 굵은 지역 필터(데이터 호환) — 화면에서는 쓰지 않는다
+  province: REGION_ALL,        // 시·도 드롭다운
+  district: REGION_ALL,        // 구·군 드롭다운
+  filtersOpen: false,
+  moreOpen: false,
   cats: new Set(),
   tags: new Set(),
   selected: new Set(),
@@ -466,7 +571,11 @@ async function rtdb(method, path, value) {
 
 function recompute() {
   UI.list = mergeLoungeData({ aiPicks: UI.aiPicks, privateData: UI.data });
-  UI.filtered = filterPlaces(UI.list, { tab: UI.tab, query: UI.query, region: UI.region, categories: [...UI.cats], tags: [...UI.tags] });
+  UI.filtered = filterPlaces(UI.list, {
+    tab: UI.tab, query: UI.query, region: UI.region,
+    province: UI.province, district: UI.district,
+    categories: [...UI.cats], tags: [...UI.tags]
+  });
 }
 
 /* ---------- 골격 ---------- */
@@ -493,27 +602,43 @@ function buildShell() {
         </div>
       </header>
 
-      <div class="cl-filters">
+      <div class="cl-bar">
         <label class="cl-search">
           <span aria-hidden="true">⌕</span>
-          <input type="search" data-cl-input="query" placeholder="장소·지역·태그·메모 검색" autocomplete="off" />
+          <input type="search" data-cl-input="query" placeholder="장소·지역·태그 검색" autocomplete="off" />
         </label>
-        <div class="cl-regions" data-cl="regions" role="group" aria-label="지역 필터"></div>
-        <div class="cl-quick" data-cl="quick" role="group" aria-label="빠른 태그"></div>
-      </div>
-      <div class="cl-cats" data-cl="cats" role="group" aria-label="카테고리 필터"></div>
-
-      <nav class="cl-tabs" data-cl="tabs" aria-label="라운지 탭"></nav>
-
-      <div class="cl-actions">
-        <button type="button" class="cl-btn" data-cl-act="import">장소 가져오기</button>
-        <button type="button" class="cl-btn" data-cl-act="manual">직접 추가</button>
-        <button type="button" class="cl-btn" data-cl-act="course">코스 추천</button>
-        <button type="button" class="cl-btn" data-cl-act="csv">CSV 내보내기</button>
-        <button type="button" class="cl-btn" data-cl-act="trash">휴지통(복구)</button>
+        <div class="cl-geo">
+          <label class="cl-sel" title="시·도">
+            <span class="cl-sel-t">지역</span>
+            <select data-cl-input="province" aria-label="시·도 선택"></select>
+          </label>
+          <label class="cl-sel" title="구·군">
+            <span class="cl-sel-t" data-cl="district-label">구·군</span>
+            <select data-cl-input="district" aria-label="구·군 선택"></select>
+          </label>
+        </div>
+        <div class="cl-toggles">
+          <button type="button" class="cl-toggle" data-cl-act="filters" aria-expanded="false" aria-controls="cl-fpanel">필터<b class="cl-tnum" data-cl="fnum" hidden>0</b></button>
+          <button type="button" class="cl-toggle" data-cl-act="more" aria-expanded="false" aria-controls="cl-mpanel">더보기</button>
+        </div>
       </div>
 
       <main class="cl-body">
+        <nav class="cl-tabs" data-cl="tabs" aria-label="라운지 탭"></nav>
+
+        <div class="cl-panelbar" id="cl-fpanel" data-cl="panel-filters" hidden>
+          <div class="cl-quick" data-cl="quick" role="group" aria-label="빠른 태그"></div>
+          <div class="cl-cats" data-cl="cats" role="group" aria-label="카테고리 필터"></div>
+        </div>
+
+        <div class="cl-panelbar cl-actionbar" id="cl-mpanel" data-cl="panel-actions" hidden>
+          <button type="button" class="cl-btn" data-cl-act="import">장소 가져오기</button>
+          <button type="button" class="cl-btn" data-cl-act="manual">직접 추가</button>
+          <button type="button" class="cl-btn" data-cl-act="course">코스 추천</button>
+          <button type="button" class="cl-btn" data-cl-act="csv">CSV 내보내기</button>
+          <button type="button" class="cl-btn" data-cl-act="trash">휴지통(복구)</button>
+        </div>
+
         <div class="cl-statusbar">
           <span data-cl="count">—</span>
           <span data-cl="hint" class="cl-hint"></span>
@@ -564,10 +689,10 @@ function modeText() {
 
 function hintText() {
   if (UI.loading) return '';
-  if (UI.mode === 'guest') return '개인 저장·메모는 소유자 로그인 후 열립니다. 지금은 공개 추천만 보입니다.';
+  if (UI.mode === 'guest') return '개인 저장·메모는 소유자 로그인 후 열립니다.';
   if (UI.mode === 'error') return '비공개 데이터를 읽지 못했습니다. AI 추천은 그대로 볼 수 있습니다.';
-  if (UI.mode === 'read_only') return '소유자 확인이 끝나지 않아 저장 버튼이 잠겨 있습니다.';
-  return '영업시간·가격은 확인된 값만 표시합니다(미확인은 그대로 미확인).';
+  if (UI.mode === 'read_only') return '소유자 확인 중 — 저장 버튼이 잠겨 있습니다.';
+  return '영업시간·가격은 확인된 값만 표시합니다.';
 }
 
 function toast(message, kind = 'ok') {
@@ -581,10 +706,25 @@ function toast(message, kind = 'ok') {
 }
 
 /* ---------- 필터 UI ---------- */
+function renderGeoSelects() {
+  const provinceSelect = $(UI.root, '[data-cl-input="province"]');
+  const districtSelect = $(UI.root, '[data-cl-input="district"]');
+  if (!provinceSelect || !districtSelect) return;
+  provinceSelect.innerHTML = PROVINCES.map(province =>
+    `<option value="${esc(province)}">${province === REGION_ALL ? '시·도 전체' : esc(province)}</option>`).join('');
+  provinceSelect.value = PROVINCES.includes(UI.province) ? UI.province : REGION_ALL;
+  const options = UI.province === REGION_ALL ? [{ id: REGION_ALL, label: '구·군 전체' }] : districtOptions(UI.province, UI.list);
+  districtSelect.innerHTML = options.map(option => `<option value="${esc(option.id)}">${esc(option.label)}</option>`).join('');
+  districtSelect.value = options.some(option => option.id === UI.district) ? UI.district : REGION_ALL;
+  districtSelect.disabled = UI.province === REGION_ALL;
+  const provinceBox = provinceSelect.closest('.cl-sel');
+  const districtBox = districtSelect.closest('.cl-sel');
+  if (provinceBox) provinceBox.classList.toggle('is-on', UI.province !== REGION_ALL);
+  if (districtBox) districtBox.classList.toggle('is-on', UI.province !== REGION_ALL && UI.district !== REGION_ALL);
+}
+
 function renderFilters() {
-  const regions = $(UI.root, '[data-cl="regions"]');
-  regions.innerHTML = [REGION_ALL, ...REGIONS].map(region => `
-    <button type="button" class="cl-chip ${UI.region === region ? 'is-on' : ''}" data-cl-region="${esc(region)}" aria-pressed="${UI.region === region}">${esc(region)}</button>`).join('');
+  renderGeoSelects();
   const quick = $(UI.root, '[data-cl="quick"]');
   quick.innerHTML = TAG_FILTERS.map(tag => `
     <button type="button" class="cl-chip cl-chip-soft ${UI.tags.has(tag.id) ? 'is-on' : ''}" data-cl-tag="${esc(tag.id)}" aria-pressed="${UI.tags.has(tag.id)}">${esc(tag.label)}</button>`).join('');
@@ -594,6 +734,22 @@ function renderFilters() {
   const tabs = $(UI.root, '[data-cl="tabs"]');
   tabs.innerHTML = TABS.map(tab => `
     <button type="button" class="cl-tab ${UI.tab === tab.id ? 'is-on' : ''}" data-cl-tab="${tab.id}" aria-selected="${UI.tab === tab.id}">${esc(tab.label)}</button>`).join('');
+  /* 접힘 단추 — 몇 개가 켜져 있는지 숫자로만 보여 준다(공간 절약) */
+  const active = UI.tags.size + UI.cats.size;
+  const fnum = $(UI.root, '[data-cl="fnum"]');
+  if (fnum) { fnum.hidden = active === 0; fnum.textContent = String(active); }
+  const filtersBtn = $(UI.root, '[data-cl-act="filters"]');
+  const moreBtn = $(UI.root, '[data-cl-act="more"]');
+  if (filtersBtn) {
+    filtersBtn.setAttribute('aria-expanded', String(UI.filtersOpen));
+    filtersBtn.classList.toggle('is-on', UI.filtersOpen || active > 0);
+  }
+  if (moreBtn) {
+    moreBtn.setAttribute('aria-expanded', String(UI.moreOpen));
+    moreBtn.classList.toggle('is-on', UI.moreOpen);
+  }
+  $(UI.root, '[data-cl="panel-filters"]').hidden = !UI.filtersOpen;
+  $(UI.root, '[data-cl="panel-actions"]').hidden = !UI.moreOpen;
 }
 
 /* ---------- 카드 ---------- */
@@ -666,8 +822,10 @@ function renderBar() {
   const countEl = $(UI.root, '[data-cl="count"]');
   const label = { all: '전체', saved: '내 저장', ai: 'AI 추천', want: '가고 싶은 곳', visited: '다녀온 곳', revisit: '다시 갈래요' }[UI.tab];
   countEl.textContent = label
-    ? `${label} · ${UI.filtered.length}곳 (전체 ${counts.total} · 저장 ${counts.saved})`
-    : `전체 ${counts.total}곳 · 저장 ${counts.saved} · 가고 싶음 ${counts.want} · 다녀옴 ${counts.visited}`;
+    ? (UI.tab === 'all'
+      ? `전체 ${counts.total}곳 · 저장 ${counts.saved}`
+      : `${label} ${UI.filtered.length}곳 · 전체 ${counts.total}`)
+    : `전체 ${UI.filtered.length}곳 · 저장 ${counts.saved}`;
   $(UI.root, '[data-cl="mode"]').textContent = modeText();
   $(UI.root, '[data-cl="mode"]').dataset.mode = UI.mode;
   $(UI.root, '[data-cl="sync"]').textContent = '마지막 갱신 ' + lastSyncedLabel(UI.data.lastSyncedAt);
@@ -1118,6 +1276,8 @@ function bindEvents(root) {
     const act = target.dataset.clAct;
     const sid = target.dataset.sid;
     if (act === 'close') { closeCafeLounge(); return; }
+    if (act === 'filters') { UI.filtersOpen = !UI.filtersOpen; renderFilters(); return; }
+    if (act === 'more') { UI.moreOpen = !UI.moreOpen; renderFilters(); return; }
     if (act === 'state') { setState(sid, target.dataset.state); return; }
     if (act === 'save') { toggleSave(sid); return; }
     if (act === 'select') { /* change 이벤트에서 처리 */ return; }
@@ -1149,6 +1309,19 @@ function bindEvents(root) {
       const sid = target.dataset.sid;
       if (target.checked) UI.selected.add(sid); else UI.selected.delete(sid);
       renderBar();
+      return;
+    }
+    if (target.dataset && target.dataset.clInput === 'province') {
+      UI.province = PROVINCES.includes(target.value) ? target.value : REGION_ALL;
+      UI.district = REGION_ALL;
+      renderFilters();
+      applyFilters();
+      return;
+    }
+    if (target.dataset && target.dataset.clInput === 'district') {
+      UI.district = target.value || REGION_ALL;
+      renderFilters();
+      applyFilters();
       return;
     }
     if (target.dataset && target.dataset.clInput === 'file') {
@@ -1226,6 +1399,11 @@ export async function openCafeLounge({ focus = true } = {}) {
   if (UI.open) { if (focus) $(UI.root, '[data-cl-input="query"]')?.focus(); return; }
   injectCss();
   if (!UI.built) {
+    /* 모바일은 접힌 채로 연다 — 첫 화면에 장소 카드가 여러 개 보이게. PC는 펼친 채로. */
+    const compact = typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(max-width: 760px)').matches : false;
+    UI.filtersOpen = !compact;
+    UI.moreOpen = !compact;
     UI.root = buildShell();
     bindEvents(UI.root);
     UI.built = true;

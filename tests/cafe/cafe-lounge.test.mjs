@@ -13,12 +13,17 @@ import { fileURLToPath } from 'node:url';
 
 import {
   CATEGORIES,
+  DISTRICTS,
+  PROVINCES,
   REGIONS,
   STATES,
   buildCourses,
   countByState,
+  districtOf,
+  districtOptions,
   emptyPrivateData,
   filterPlaces,
+  geoOf,
   haversineKm,
   inferRegion,
   lastSyncedLabel,
@@ -27,6 +32,7 @@ import {
   normalizePlace,
   parseImportPayload,
   placeKey,
+  provinceOf,
   sanitizePrivateData,
   toCsv
 } from '../../modules/cafe/cafe-lounge.mjs';
@@ -286,6 +292,92 @@ test('C-18 라운지 모듈은 import 시점에 데이터·DOM·지도를 건드
   assert.equal((src.match(/new Promise/g) || []).length >= 1, true);
   assert.ok(src.includes('LOUNGE_PATH') && src.includes("'/private/cafeLounge'"), '비공개 경로 고정');
   assert.equal(/localStorage|sessionStorage/.test(src), false, '개인 데이터를 브라우저 저장소에 두지 않는다');
+});
+
+/* ---------- 6. 지역 드롭다운(시·도 → 구·군) ---------- */
+test('C-19 20곳 모두 시·도와 구·군이 정확히 붙는다', () => {
+  const expected = {
+    'ai-songdo-central-park': ['인천', '연수구'],
+    'ai-incheon-grand-park': ['인천', '남동구'],
+    'ai-incheon-children-science': ['인천', '계양구'],
+    'ai-wolmi-sea-train': ['인천', '제물포구'],
+    'ai-incheon-city-museum': ['인천', '연수구'],
+    'ai-songdo-triple-street': ['인천', '연수구'],
+    'ai-cafe-comma-songdo': ['인천', '연수구'],
+    'ai-atlantis-kids-songdo': ['인천', '연수구'],
+    'ai-bucheon-eco-park': ['경기', '부천시'],
+    'ai-bucheon-art-bunker': ['경기', '부천시'],
+    'ai-sangdong-lake-park': ['경기', '부천시'],
+    'ai-siheung-gaetgol': ['경기', '시흥시'],
+    'ai-oido': ['경기', '시흥시'],
+    'ai-gimpo-art-village': ['경기', '김포시'],
+    'ai-gimpo-laveniche': ['경기', '김포시'],
+    'ai-jeondeungsa': ['인천', '강화군'],
+    'ai-seokmodo-arboretum': ['인천', '강화군'],
+    'ai-eulwangri-beach': ['인천', '영종구'],
+    'ai-gwangmyeong-cave': ['경기', '광명시'],
+    'ai-seoul-grand-park': ['경기', '과천시']
+  };
+  assert.equal(picks.length, 20);
+  for (const place of picks) {
+    assert.deepEqual([place.province, place.district], expected[place.sid], place.name);
+    /* 데이터에 적힌 값이 없없 주소 규칙으로도 같은 답이 나와야 한다 */
+    const geo = geoOf({ region: place.region, area: place.area, name: place.name });
+    assert.deepEqual([geo.province, geo.district], expected[place.sid], `${place.name}: 주소 추정`);
+    assert.ok(PROVINCES.includes(place.province), `${place.name}: 시·도`);
+    assert.ok((DISTRICTS[place.province] || []).some(d => d.id === place.district), `${place.name}: 구·군 목록`);
+  }
+});
+
+test('C-20 시·도·구·군 필터가 서로 겹쳐 동작한다', () => {
+  const all = filterPlaces(listForFilter, { tab: 'all' });
+  assert.equal(all.length, 20);
+  const incheon = filterPlaces(listForFilter, { tab: 'all', province: '인천' });
+  assert.equal(incheon.length, 11);
+  assert.ok(incheon.every(place => provinceOf(place) === '인천'));
+  const gyeonggi = filterPlaces(listForFilter, { tab: 'all', province: '경기' });
+  assert.equal(gyeonggi.length, 9);
+  assert.equal(incheon.length + gyeonggi.length, all.length, '두 시·도로 모두 덮인다');
+  const songdo = filterPlaces(listForFilter, { tab: 'all', province: '인천', district: '연수구' });
+  assert.equal(songdo.length, 5);
+  assert.ok(songdo.every(place => districtOf(place) === '연수구'));
+  const ganghwa = filterPlaces(listForFilter, { tab: 'all', province: '인천', district: '강화군' });
+  assert.ok(ganghwa.length === 2 && ganghwa.every(place => place.region === '강화·영종'));
+  assert.equal(filterPlaces(listForFilter, { tab: 'all', province: '서울' }).length, 0, '서울은 아직 비어 있다');
+  /* '시·도 전체'면 구·군 값은 무시된다 — 지역이 늘어도 첫 줄만 열면 전체가 보인다 */
+  assert.equal(filterPlaces(listForFilter, { tab: 'all', province: '전체', district: '연수구' }).length, 20);
+});
+
+test('C-21 구·군 선택지는 시·도에 따라 바뀐다', () => {
+  const incheon = districtOptions('인천', picks).map(o => o.id);
+  assert.deepEqual(incheon.slice(0, 3), ['전체', '연수구', '남동구']);
+  assert.ok(incheon.includes('강화군') && incheon.includes('영종구') && incheon.includes('제물포구'));
+  assert.equal(incheon.includes('부천시'), false, '다른 시·도 항목은 안 나온다');
+  const gyeonggi = districtOptions('경기', picks).map(o => o.id);
+  assert.ok(gyeonggi.includes('부천시') && gyeonggi.includes('시흥시') && gyeonggi.includes('김포시'));
+  assert.equal(gyeonggi.includes('연수구'), false);
+  /* 주소로도 못 찾는 장소가 있으면 '기타'를 붙인다 */
+  const stranger = normalizePlace({ name: '어딘가', address: '인천 어딘가로 3' }, { source: 'manual' });
+  assert.equal(stranger.province, '인천');
+  assert.equal(stranger.district, '', '구·군을 모르면 빈 값');
+  const withExtra = districtOptions('인천', [stranger]).map(o => o.id);
+  assert.equal(withExtra.includes('기타'), true);
+  assert.equal(districtOptions('서울', picks).map(o => o.id).join(','), '전체', '자료가 없는 시·도는 전체만');
+  /* 직접 추가·가져오기 장소도 주소만으로 시·도가 잡힌다 */
+  const manual = normalizePlace({ name: '동네 키즈카페', address: '경기 부천시 원미구 상동' }, { source: 'manual' });
+  assert.deepEqual([manual.province, manual.district], ['경기', '부천시']);
+});
+
+test('C-22 화면은 가로 지역 칩 대신 두 단 드롭다운을 쓴다', () => {
+  const src = fs.readFileSync(path.join(repo, 'modules/cafe/cafe-lounge.mjs'), 'utf8');
+  const css = fs.readFileSync(path.join(repo, 'modules/cafe/cafe-lounge.css'), 'utf8');
+  assert.ok(src.includes('data-cl-input="province"'), '시·도 select');
+  assert.ok(src.includes('data-cl-input="district"'), '구·군 select');
+  assert.equal(/data-cl="regions"/.test(src), false, '가로 지역 칩 컨테이너 제거');
+  assert.equal(/data-cl-region=/.test(src), false, '지역 칩 렌더 제거');
+  assert.ok(src.includes('cl-toggles'), '필터/더보기 접힘 단추');
+  assert.ok(/@media \(max-width: 760px\)[\s\S]*?-webkit-line-clamp: 2/.test(css), '모바일 카드 2줄 요약');
+  assert.ok(css.includes('100dvh'), '모바일 전체 화면');
 });
 
 for (const [name, fn] of queued) {
