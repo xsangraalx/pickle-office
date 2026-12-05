@@ -612,6 +612,34 @@ a{color:inherit}
   max-width:min(520px,90vw);padding:10px 14px;border-radius:12px;background:rgba(44,35,24,.9);color:#FFF8EC;
   font-size:11.5px;font-weight:700;line-height:1.5;box-shadow:0 16px 32px -20px rgba(0,0,0,.9);
   animation:pop .2s ease}
+/* 본사 업무 바로가기: 기존 인증과 화면을 재사용하며 배경 조회를 추가하지 않는다. */
+#hqQuick{display:none;position:absolute;top:calc(var(--hdr) + 10px);left:12px;z-index:38;width:min(340px,calc(100% - 24px));box-sizing:border-box;padding:7px 8px;border:1px solid var(--line);border-radius:14px;background:#FFFDF9;color:var(--ink2);box-shadow:var(--shadow-s)}
+html[data-village-access="allowed"] #hqQuick{display:block}
+#app:has(#loading:not(.is-out)) #hqQuick{z-index:71}
+#hqQuick .hq-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#hqQuick a{min-height:44px;padding:4px;display:grid;place-content:center;text-align:center;color:inherit;background:#F8F4EB;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:800;font-size:12px}
+#hqQuick a:first-child{background:#365440;border-color:#365440;color:white}
+#hqQuick a:focus-visible{outline:2px solid #926322;outline-offset:2px}
+#hqQuickMeta{margin:5px 3px 0;font-size:11px;line-height:1.35}
+@media(max-width:900px){
+  #hqQuick{top:calc(var(--hdr) + 48px);left:10px;width:min(340px,calc(100% - 20px))}
+  #app:has(#hqQuick) #s0bar{top:calc(var(--hdr) + 137px)}
+}
+@media(max-height:460px){#hqQuickMeta{display:none}}
+/* 본사 3D 상세에서는 같은 메뉴를 하단 업무 시트 안으로 옮겨 겹치지 않게 한다. */
+html[data-village-access="allowed"] #app.show-right > #hqQuick,
+html[data-village-access="allowed"] #app.show-left > #hqQuick{display:none}
+#hqdRight #hqQuick{position:static;width:100%;margin:0 0 8px;box-shadow:none;background:#FFFDF9;padding:4px}
+#hqdRight #hqQuickMeta{margin:4px 2px 1px}
+#hqDetail .hqd-stat[data-hq-open],#hqDetail .hqd-kpi a[data-hq-open]{color:inherit;text-decoration:none}
+#hqDetail a[data-hq-open]:focus-visible{outline:2px solid #926322;outline-offset:-2px}
+#hqDetail .hqd-kpi a[data-hq-open]{min-height:44px}
+#hqDetail .hqd-stat[data-hq-open]{min-height:32px}
+#hqDetail a[data-hq-open]:hover{border-color:#A88B60}
+#hqDetail .hqd-stat[data-hq-open]::after,#hqDetail .hqd-kpi a[data-hq-open] em::after{content:" ›";color:#6E5A39}
+#app.hq-open.show-right #panel-right{visibility:visible;pointer-events:auto}
+#app.hq-open.show-right #hqDetail,
+#app.hq-open:has(#drawer:not([hidden]),#staffBoard:not([hidden]),#modal:not([hidden])) #hqDetail{display:none}
 .loading{position:absolute;inset:0;z-index:70;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0%,#FFFDF8,#F3EEE2);
   transition:opacity .5s ease}
 .loading.is-out{opacity:0;pointer-events:none}
@@ -922,6 +950,7 @@ a{color:inherit}
   /* id 선택자(#hqdLeft/#hqdRight)가 데스크톱 기하를 들고 있으므로 시트 기하도 id로 덮는다 */
   #hqdLeft,#hqdRight{left:8px;right:8px;width:auto;top:auto;
     bottom:calc(8px + env(safe-area-inset-bottom));height:min(28vh,260px)}
+  #hqdRight{height:min(52vh,430px)}
   /* 시트가 열려 있으면 아래 탭은 시트에 가린다(닫기는 시트 머리의 ×) */
   #hqDetail.is-left .hqd-tabs,#hqDetail.is-right .hqd-tabs{display:none}
   /* [V1.8] 모바일 상세 뷰에서는 3D 위 플로팅 구역 배지를 표시하지 않는다 — 시트·카드 글씨를 가리지 않게 */
@@ -1104,6 +1133,14 @@ a{color:inherit}
       </button>
     </div>
   </header>
+  <nav id="hqQuick" aria-label="본사 빠른 업무">
+    <div class="hq-actions">
+      <a data-hq-open="brief" href="index.html#s1">오늘 할 일</a>
+      <a data-hq-open="deadlines" href="index.html#s3">오늘 마감</a>
+      <a data-hq-open="replies" href="index.html#chat">새 답장</a>
+    </div>
+    <p id="hqQuickMeta">본사 브리핑 · 마감 · 최신 대화 바로가기</p>
+  </nav>
   <aside id="panel-left" class="panel" aria-label="마을 탐색">
     <div class="p-head">
       <div>
@@ -1211,8 +1248,8 @@ a{color:inherit}
         <p class="hqd-sub">피클 AI의 업무가 이루어지는 메인 오피스 · 2층 복층</p>
       </div>
       <div class="hqd-stats">
-        <span class="hqd-stat" title="본사 멤버 중 업무중 인원"><span class="hqd-led"></span>근무 인원 <b id="hqdWorking">—</b></span>
-        <span class="hqd-stat" title="본사 멤버에게 배정된 진행중 업무"><span class="hqd-led" style="background:#C8963E;box-shadow:0 0 0 3px rgba(200,150,62,.14)"></span>진행 업무 <b id="hqdTasks">—</b></span>
+        <a class="hqd-stat" data-hq-open="staff" href="index.html#s1" title="AI 직원 현황 열기"><span class="hqd-led"></span>근무 인원 <b id="hqdWorking">—</b></a>
+        <a class="hqd-stat" data-hq-open="brief" href="index.html#s1" title="CEO 업무 브리핑 열기"><span class="hqd-led" style="background:#C8963E;box-shadow:0 0 0 3px rgba(200,150,62,.14)"></span>진행 업무 <b id="hqdTasks">—</b></a>
       </div>
       <button class="xbtn" id="hqdClose" type="button" aria-label="본사 상세 닫기" title="닫기 (ESC)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -1235,7 +1272,7 @@ a{color:inherit}
 
     <aside class="hqd-panel" id="hqdRight" aria-label="이 건물의 핵심 현황">
       <div class="hqd-ph">
-        <div><p class="eyebrow">Status</p><h2>건물 핵심 현황 <span class="num" id="hqdMemberN">0</span></h2></div>
+        <div><p class="eyebrow">Status</p><h2>본사 업무 <span class="num" id="hqdMemberN">—</span></h2></div>
         <button class="xbtn hqd-sheet-x" type="button" data-hqd-sheet-close aria-label="핵심 현황 접기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -1254,7 +1291,7 @@ a{color:inherit}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5L3.5 7v12L9 16.5l6 3 5.5-2.5v-12L15 7.5z"/><path d="M9 4.5v12M15 7.5v12"/></svg>빌리지 맵
       </button>
       <button class="hqd-tab" type="button" role="tab" data-hqd-sheet="right" aria-expanded="false" aria-controls="hqdRight">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.4 19.2a5.8 5.8 0 0 1 11.2 0"/><path d="M16.4 6.2a3 3 0 0 1 0 5.6M17.6 19.2a5.5 5.5 0 0 0-2-4.2"/></svg>핵심 현황
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.4 19.2a5.8 5.8 0 0 1 11.2 0"/><path d="M16.4 6.2a3 3 0 0 1 0 5.6M17.6 19.2a5.5 5.5 0 0 0-2-4.2"/></svg>본사 업무
       </button>
     </div>
   </section>
@@ -1370,6 +1407,7 @@ const SYSTEM_READY = (async () => {
 /* 로그아웃·인증 만료 신호 처리(연결 준비). 비공개 연결은 승인 전이므로 지금은
    열려 있는 창을 닫고 상태 배지만 갱신한다. 실제 로그인은 이 페이지가 하지 않는다. */
 document.addEventListener('pickle:auth-cleared', () => {
+  document.getElementById('hqQuickMeta').textContent = '본사 브리핑 · 마감 · 최신 대화 바로가기';
   try { closeModal(); } catch (e) { }
   try { refreshSystemUI(); } catch (e) { }
 });
@@ -6030,10 +6068,10 @@ function renderHqDetail() {
   const kpi = el('hqdKpi');
   if (kpi) {
     const v = (n, u) => (n == null ? '—' : `${n}${u || ''}`);
-    kpi.innerHTML = `<span class="k"><em>근무 인원</em><b>${hasData ? `${d.sum.working}/${d.roster.length}` : '—'}</b></span>
-      <span class="k"><em>진행 업무</em><b>${v(d.sum.tasks, '건')}</b></span>
-      <span class="k"><em>회의</em><b>${v(d.sum.meeting)}</b></span>
-      <span class="k"><em>휴식·대기</em><b>${v(d.sum.resting)}</b></span>`;
+    kpi.innerHTML = `<a class="k" data-hq-open="staff" href="index.html#s1" title="AI 직원 현황 열기"><em>근무 인원</em><b>${hasData ? `${d.sum.working}/${d.roster.length}` : '—'}</b></a>
+      <a class="k" data-hq-open="brief" href="index.html#s1" title="CEO 업무 브리핑 열기"><em>진행 업무</em><b>${v(d.sum.tasks, '건')}</b></a>
+      <a class="k" data-hq-open="schedule" href="index.html#s3" title="통합 일정 열기"><em>회의</em><b>${v(d.sum.meeting)}</b></a>
+      <a class="k" data-hq-open="staff" href="index.html#s1" title="AI 직원 현황 열기"><em>휴식·대기</em><b>${v(d.sum.resting)}</b></a>`;
   }
   const mem = el('hqdMembers');
   if (mem) {
@@ -6074,7 +6112,12 @@ function openHqDetail(opts = {}) {
   if (!root || !buildingById.hq) return;
   if (!HQD.open) {
     HQD.open = true;
-    HQD.sheet = null;
+    HQD.sheet = window.innerWidth <= 900 ? 'right' : null;
+    const shortcuts = el('hqQuick');
+    const workspace = el('hqdRight').querySelector('.hqd-scroll');
+    if (shortcuts && workspace) workspace.prepend(shortcuts);
+    hqdSyncSheet();
+    if (workspace) workspace.scrollTop = 0;
     closeSheets(); closeDrawer(); closeModal();
     try { hideHint(); } catch (e) { }
     root.hidden = false;
@@ -6128,6 +6171,8 @@ function closeHqDetail() {
   const root = el('hqDetail');
   if (root) { root.classList.remove('is-in', 'is-left', 'is-right'); root.hidden = true; }
   app.classList.remove('hq-open');
+  const shortcuts = el('hqQuick');
+  if (shortcuts) el('hud-top').after(shortcuts);
   controls.enabled = true;
   controls.autoRotate = prefs.autoRotate;
   try {
@@ -7512,6 +7557,10 @@ function renderBrief() {
     ? `오늘 일정 ${line('todayEvents')} · 승인 대기 ${line('approvals')} · 직원 병목 ${line('bottlenecks')}. 값은 합성 데모입니다.`
     : (live ? (briefLive[0] || '확인된 일정·승인·병목·직원 보고가 없습니다.')
       : '업무·승인 데이터가 연결되면 매일 아침 요약이 이 자리에 표시됩니다. 지금은 확인할 수 없는 숫자를 만들지 않습니다.');
+  const quickMeta = el('hqQuickMeta');
+  if (quickMeta) quickMeta.textContent = live && dl && Number.isInteger(dl.counts?.today)
+    ? `확인된 오늘 마감 ${dl.counts.today}건 · 답장은 대화에서 확인`
+    : '본사 브리핑 · 마감 · 최신 대화 바로가기';
   const heroSub = (!demo && live) ? (briefLive[1] || '') : '';
   const tagLabel = demo ? '데모 모드 · 합성' : (live ? '실데이터 연동' : '연결 대기');
 
@@ -10885,6 +10934,30 @@ renderMinimap();
 renderDock();
 renderInfo('hq');
 renderBrief();
+// 3D가 정상 초기화된 경우에만 기존 마을 화면을 연다. 그 외에는 링크가 구 대시보드로 연결된다.
+app.addEventListener('click', (event) => {
+  const link = event.target.closest('[data-hq-open]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey
+      || event.ctrlKey || event.shiftKey || event.altKey || !el('loading').classList.contains('is-out')
+      || document.documentElement.dataset.villageAccess !== 'allowed') return;
+  try {
+    if (link.dataset.hqOpen === 'brief') openBriefing();
+    else if (link.dataset.hqOpen === 'deadlines') openDrawer('deadlines');
+    else if (link.dataset.hqOpen === 'schedule') openScheduleModal();
+    else if (link.dataset.hqOpen === 'staff') {
+      const board = el('staffBoard');
+      if (!el('sbChat').hidden) board.querySelector('[data-sbtab="staff"]')?.click();
+      if (!el('sbChat').hidden) return;
+      openStaffBoard();
+    }
+    else if (link.dataset.hqOpen === 'replies') {
+      openStaffBoard();
+      if (el('sbChat').hidden) el('staffBoard').querySelector('[data-sbtab="chat"]')?.click();
+    }
+    else return;
+    event.preventDefault();
+  } catch (e) { /* 기존 현황판 링크를 그대로 연다. */ }
+});
 applyPrefs();
 initS0();
 bindHqDetail();

@@ -4646,6 +4646,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         setGateNote("");
         applyLock(false);
         bootData();
+        // 본사에서 넘어오면 로그인과 데이터 표시가 끝난 뒤 원래 해당 섹션으로 간다.
+        const section = location.hash === "#s1" ? "s1" : location.hash === "#s3" ? "s3" : "";
+        if (section) window.requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ block: "start" }));
       }).catch((err) => {
         office = {};
         sns = {};
@@ -7138,7 +7141,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     const hash = (location.hash || "").replace(/^#/, "");
     const view0 = hash === "chat" ? "chat" : hash === "learning" ? "learning" : hash === "sns" ? "sns" : "board";
-    setView(view0, { focus: hash === "chat", keepHash: hash === "chat" || hash === "learning" || hash === "sns" });
+    setView(view0, { focus: hash === "chat", keepHash: hash === "chat" || hash === "learning" || hash === "sns" || hash === "s1" || hash === "s3" });
 
     window.addEventListener("hashchange", () => {
       const h = (location.hash || "").replace(/^#/, "");
