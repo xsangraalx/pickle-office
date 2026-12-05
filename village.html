@@ -612,25 +612,15 @@ a{color:inherit}
   max-width:min(520px,90vw);padding:10px 14px;border-radius:12px;background:rgba(44,35,24,.9);color:#FFF8EC;
   font-size:11.5px;font-weight:700;line-height:1.5;box-shadow:0 16px 32px -20px rgba(0,0,0,.9);
   animation:pop .2s ease}
-/* 본사 업무 바로가기: 기존 인증과 화면을 재사용하며 배경 조회를 추가하지 않는다. */
-#hqQuick{display:none;position:absolute;top:calc(var(--hdr) + 10px);left:12px;z-index:38;width:min(340px,calc(100% - 24px));box-sizing:border-box;padding:7px 8px;border:1px solid var(--line);border-radius:14px;background:#FFFDF9;color:var(--ink2);box-shadow:var(--shadow-s)}
-html[data-village-access="allowed"] #hqQuick{display:block}
-#app:has(#loading:not(.is-out)) #hqQuick{z-index:71}
-#hqQuick .hq-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#hqQuick a{min-height:44px;padding:4px;display:grid;place-content:center;text-align:center;color:inherit;background:#F8F4EB;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:800;font-size:12px}
-#hqQuick a:first-child{background:#365440;border-color:#365440;color:white}
-#hqQuick a:focus-visible{outline:2px solid #926322;outline-offset:2px}
-#hqQuickMeta{margin:5px 3px 0;font-size:11px;line-height:1.35}
-@media(max-width:900px){
-  #hqQuick{top:calc(var(--hdr) + 48px);left:10px;width:min(340px,calc(100% - 20px))}
-  #app:has(#hqQuick) #s0bar{top:calc(var(--hdr) + 137px)}
-}
-@media(max-height:460px){#hqQuickMeta{display:none}}
-/* 본사 3D 상세에서는 같은 메뉴를 하단 업무 시트 안으로 옮겨 겹치지 않게 한다. */
-html[data-village-access="allowed"] #app.show-right > #hqQuick,
-html[data-village-access="allowed"] #app.show-left > #hqQuick{display:none}
-#hqdRight #hqQuick{position:static;width:100%;margin:0 0 8px;box-shadow:none;background:#FFFDF9;padding:4px}
-#hqdRight #hqQuickMeta{margin:4px 2px 1px}
+/* 마을에서는 기존 통합 일정만, 본사 상세와 3D 로딩 대기에서만 작은 링크를 표시한다. */
+#hqQuick{display:none;color:var(--ink2)}
+html[data-village-access="allowed"] #hqdRight #hqQuick{display:block;margin:0 0 3px}
+html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{display:block;position:absolute;top:calc(var(--hdr) + 10px);left:10px;right:10px;z-index:71}
+#hqQuick .hq-actions{display:flex;gap:6px;flex-wrap:wrap}
+#hqQuick a{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;color:inherit;font-size:11.5px;font-weight:800}
+#hqQuick a span{display:block;padding:5px 10px;background:#F8F4EB;border:1px solid var(--line);border-radius:999px;line-height:1.3}
+#hqQuick a:first-child span{background:#EDF3EA;border-color:#D3E1D2;color:#365440}
+#hqQuick a:focus-visible{outline:2px solid #926322;outline-offset:1px;border-radius:999px}
 #hqDetail .hqd-stat[data-hq-open],#hqDetail .hqd-kpi a[data-hq-open]{color:inherit;text-decoration:none}
 #hqDetail a[data-hq-open]:focus-visible{outline:2px solid #926322;outline-offset:-2px}
 #hqDetail .hqd-kpi a[data-hq-open]{min-height:44px}
@@ -1135,11 +1125,9 @@ html[data-village-access="allowed"] #app.show-left > #hqQuick{display:none}
   </header>
   <nav id="hqQuick" aria-label="본사 빠른 업무">
     <div class="hq-actions">
-      <a data-hq-open="brief" href="index.html#s1">오늘 할 일</a>
-      <a data-hq-open="deadlines" href="index.html#s3">오늘 마감</a>
-      <a data-hq-open="replies" href="index.html#chat">새 답장</a>
+      <a data-hq-open="schedule" href="index.html#s3" aria-label="오늘 일정과 마감 열기"><span>오늘·마감</span></a>
+      <a data-hq-open="replies" href="index.html#chat"><span>새 답장</span></a>
     </div>
-    <p id="hqQuickMeta">본사 브리핑 · 마감 · 최신 대화 바로가기</p>
   </nav>
   <aside id="panel-left" class="panel" aria-label="마을 탐색">
     <div class="p-head">
@@ -1407,7 +1395,6 @@ const SYSTEM_READY = (async () => {
 /* 로그아웃·인증 만료 신호 처리(연결 준비). 비공개 연결은 승인 전이므로 지금은
    열려 있는 창을 닫고 상태 배지만 갱신한다. 실제 로그인은 이 페이지가 하지 않는다. */
 document.addEventListener('pickle:auth-cleared', () => {
-  document.getElementById('hqQuickMeta').textContent = '본사 브리핑 · 마감 · 최신 대화 바로가기';
   try { closeModal(); } catch (e) { }
   try { refreshSystemUI(); } catch (e) { }
 });
@@ -7557,10 +7544,6 @@ function renderBrief() {
     ? `오늘 일정 ${line('todayEvents')} · 승인 대기 ${line('approvals')} · 직원 병목 ${line('bottlenecks')}. 값은 합성 데모입니다.`
     : (live ? (briefLive[0] || '확인된 일정·승인·병목·직원 보고가 없습니다.')
       : '업무·승인 데이터가 연결되면 매일 아침 요약이 이 자리에 표시됩니다. 지금은 확인할 수 없는 숫자를 만들지 않습니다.');
-  const quickMeta = el('hqQuickMeta');
-  if (quickMeta) quickMeta.textContent = live && dl && Number.isInteger(dl.counts?.today)
-    ? `확인된 오늘 마감 ${dl.counts.today}건 · 답장은 대화에서 확인`
-    : '본사 브리핑 · 마감 · 최신 대화 바로가기';
   const heroSub = (!demo && live) ? (briefLive[1] || '') : '';
   const tagLabel = demo ? '데모 모드 · 합성' : (live ? '실데이터 연동' : '연결 대기');
 
@@ -10942,7 +10925,6 @@ app.addEventListener('click', (event) => {
       || document.documentElement.dataset.villageAccess !== 'allowed') return;
   try {
     if (link.dataset.hqOpen === 'brief') openBriefing();
-    else if (link.dataset.hqOpen === 'deadlines') openDrawer('deadlines');
     else if (link.dataset.hqOpen === 'schedule') openScheduleModal();
     else if (link.dataset.hqOpen === 'staff') {
       const board = el('staffBoard');
