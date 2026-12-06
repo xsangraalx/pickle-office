@@ -442,6 +442,13 @@
 .sl3-form-slot output { font-size: 12px; color: var(--sl3-ink-soft); }
 .sl3-form-slot button { padding: 11px; border: 0; border-radius: 12px; background: var(--sl3-accent); color: #fff; font: inherit; font-weight: 600; }
 
+.sl3-legacy {
+  margin: 14px 2px 0;
+  color: #98a0ad;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
 .sl3-sr {
   position: absolute;
   width: 1px;

@@ -233,6 +233,10 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
         return el('article', { class: 'sl3-card', dataset: { ticker: card.ticker ?? '', expanded: isOpen ? 'true' : 'false' } }, [head, lines, detail]);
       })));
     }
+    parts.push(el('p', {
+      class: 'sl3-fine sl3-legacy',
+      text: '기존 7개 화면(투자 현황·보유 종목·수익률·시장 분석·버핏 보고·추가 관리·인테리어)은 마을 화면의 `주식연구소 내부` 에서 그대로 열립니다.'
+    }));
     panelHoldings.replaceChildren(...parts);
   }
 
