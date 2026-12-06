@@ -1,0 +1,527 @@
+/**
+ * 무작위 인사이트 — 값(모델)만 만드는 파일 (2026-12-06)
+ *
+ * 무엇을 하는가
+ *  - 마구 던진 텍스트·링크·메모를 ① 유형 자동 분류 ② 태그 추출 ③ 중복 안내까지 거쳐
+ *    유형별 카드(명언=원문+한줄적용, 툴=이름+링크+용도+유무료, 지식/프롬프트=핵심요약+복사)로 바꿉니다.
+ *
+ * 원칙
+ *  - **AI 호출 없음.** 정규식·사전 점수로만 분류합니다(무료 한도·지연 없음, 결과가 항상 같음).
+ *  - 분류 결과에는 **왜 그렇게 나눴는지**(`reasons`)를 함께 돌려줍니다. 화면이 그대로 보여 줍니다.
+ *  - 없는 값은 만들지 않습니다. 유무료가 글에 없으면 `unknown`(유무료 미표기)입니다.
+ *  - 화면 코드는 이 파일의 값만 그립니다(판정·계산은 여기서 끝).
+ */
+
+export const SCHEMA_VERSION = '1.0.0';
+
+export const TYPE = Object.freeze({
+  QUOTE: 'quote',
+  TOOL: 'tool',
+  KNOWLEDGE: 'knowledge',
+  PROMPT: 'prompt',
+  IDEA: 'idea'
+});
+
+/** 필터 칩 순서 — 승인 시안의 컬러 칩과 1:1. */
+export const TYPE_ORDER = Object.freeze([TYPE.QUOTE, TYPE.TOOL, TYPE.KNOWLEDGE, TYPE.PROMPT, TYPE.IDEA]);
+
+export const TYPE_META = Object.freeze({
+  [TYPE.QUOTE]: { label: '명언·마인드', short: '명언', tone: 'violet', icon: 'quote' },
+  [TYPE.TOOL]: { label: '유용한 툴', short: '툴', tone: 'emerald', icon: 'tool' },
+  [TYPE.KNOWLEDGE]: { label: '실무 지식', short: '지식', tone: 'sky', icon: 'book' },
+  [TYPE.PROMPT]: { label: '프롬프트', short: '프롬프트', tone: 'amber', icon: 'prompt' },
+  [TYPE.IDEA]: { label: '사업 아이디어', short: '아이디어', tone: 'coral', icon: 'bulb' }
+});
+
+export const FREE_META = Object.freeze({
+  free: { label: '무료', tone: 'emerald' },
+  paid: { label: '유료', tone: 'amber' },
+  unknown: { label: '유무료 미표기', tone: 'slate' }
+});
+
+/* ---------------------------------------------------------------- 주소 ---- */
+
+const TRACKING_PARAMS = new Set([
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+  'fbclid', 'gclid', 'igshid', 'si', 'ref', 'ref_src', 'spm'
+]);
+
+/** 비교용으로만 쓰는 정규화 — 표시에는 원문 주소를 그대로 씁니다. */
+export function normalizeUrl(value) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw) return '';
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+  } catch (error) {
+    return raw.toLowerCase().replace(/\/+$/, '');
+  }
+  const host = url.hostname.toLowerCase().replace(/^www\./, '');
+  const path = url.pathname.replace(/\/+$/, '');
+  const params = [...url.searchParams.entries()]
+    .filter(([key]) => !TRACKING_PARAMS.has(key.toLowerCase()) && !key.toLowerCase().startsWith('utm_'))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const query = params.length ? `?${params.map(([key, val]) => `${key}=${val}`).join('&')}` : '';
+  return `${host}${path}${query}`.toLowerCase();
+}
+
+/** 글 안의 첫 링크. 끝에 붙은 문장부호는 뗍니다. */
+export function extractUrl(text) {
+  const match = String(text == null ? '' : text).match(/https?:\/\/[^\s<>"'`)\]]+/i);
+  if (!match) return '';
+  return match[0].replace(/[.,;:!?)\]}>'"]+$/, '');
+}
+
+export function hostOf(value) {
+  const normalized = normalizeUrl(value);
+  const host = normalized.split('/')[0] || '';
+  return host.replace(/^www\./, '');
+}
+
+/* ------------------------------------------------------------ 분류 사전 ---- */
+
+const TOOL_HOSTS = new Map(Object.entries({
+  'notebooklm.google.com': 'NotebookLM',
+  'vids.google.com': 'Google Vids',
+  'labs.google': 'Pomelli',
+  'stitch.withgoogle.com': 'Stitch',
+  'aistudio.google.com': 'AI Studio',
+  'photopea.com': 'Photopea',
+  'sortfeed.com': 'Sortfeed',
+  'sandcastles.ai': 'sandcastles.ai',
+  'animejs.com': 'anime.js',
+  'bklit.com': 'bklit',
+  'tiokorea.com': 'tiokorea',
+  'heymomdi.com': 'momdi',
+  'ppopstudio.com': 'Le Bureau des agents',
+  'ahrefs.com': 'ahrefs',
+  'chatgpt.com': 'ChatGPT',
+  'claude.ai': 'Claude',
+  'gemini.google.com': 'Gemini',
+  'canva.com': 'Canva',
+  'notion.so': 'Notion'
+}));
+
+const PROMPT_HINTS = [
+  ['프롬프트', 3], ['prompt', 3], ['지시문', 2], ['역할을 맡아', 2], ['당신은', 2],
+  ['해줘', 1], ['해 주세요', 1], ['해주세요', 1], ['작성해', 1], ['분석해', 1],
+  ['다음 형식', 2], ['아래 형식', 2], ['규칙', 1], ['붙여넣기', 1], ['[수정할', 1]
+];
+
+const QUOTE_HINTS = [
+  ['명언', 3], ['인용', 2], ['말씀', 1], ['어록', 3], ['글귀', 2], ['다짐', 1]
+];
+
+const IDEA_HINTS = [
+  ['아이디어', 3], ['사업', 2], ['수익화', 3], ['수익', 2], ['매출', 2], ['런칭', 2],
+  ['상품', 1], ['판매', 1], ['고객', 1], ['브랜드', 1], ['출시', 1]
+];
+
+const KNOWLEDGE_HINTS = [
+  ['방법', 1], ['원칙', 2], ['전략', 2], ['체크', 1], ['정리', 1], ['지표', 1],
+  ['가이드', 2], ['후기', 1], ['노하우', 2], ['순서', 1], ['비교', 1]
+];
+
+function scoreOf(text, hints) {
+  const hay = text.toLowerCase();
+  let score = 0;
+  for (const [word, weight] of hints) {
+    if (hay.includes(word.toLowerCase())) score += weight;
+  }
+  return score;
+}
+
+export function looksLikeQuote(text) {
+  const value = String(text == null ? '' : text).trim();
+  if (value.length === 0 || value.length > 320) return false;
+  const hasMark = /["“”「」『』]/.test(value);
+  const hasDash = /(^|\s)[—–-]\s*\S/.test(value);
+  return hasMark || hasDash;
+}
+
+/**
+ * 유형 자동 분류. `type` 을 직접 주면 그 값을 그대로 씁니다(사용자가 고른 값이 우선).
+ * @returns {{type:string, confidence:'high'|'medium'|'low', reasons:string[], scores:object}}
+ */
+export function classifyInsight({ text = '', url = '', type = null } = {}) {
+  const body = String(text == null ? '' : text);
+  const link = url || extractUrl(body);
+  const host = hostOf(link);
+
+  if (type && TYPE_META[type]) {
+    return { type, confidence: 'high', reasons: ['직접 고른 유형입니다.'], scores: {} };
+  }
+
+  const toolName = host ? TOOL_HOSTS.get(host) : null;
+  const scores = {
+    [TYPE.PROMPT]: scoreOf(body, PROMPT_HINTS),
+    [TYPE.IDEA]: scoreOf(body, IDEA_HINTS),
+    [TYPE.QUOTE]: scoreOf(body, QUOTE_HINTS),
+    [TYPE.KNOWLEDGE]: scoreOf(body, KNOWLEDGE_HINTS),
+    [TYPE.TOOL]: toolName ? 6 : 0
+  };
+  const reasons = [];
+
+  /* 짧고 따옴표·출처 표시가 있으면 명언 후보로 점수를 줍니다(길면 지식). */
+  const quoteShape = looksLikeQuote(body) && body.trim().length <= 200;
+  if (quoteShape) scores[TYPE.QUOTE] += 3;
+
+  if (toolName) {
+    reasons.push(`링크 주소(${host})가 툴 목록에 있어 툴로 봤습니다.`);
+  } else if (link) {
+    scores[TYPE.TOOL] += 1;
+  }
+  if (scores[TYPE.PROMPT] >= 3) reasons.push('프롬프트 문구(~해줘·규칙·형식)가 보입니다.');
+  if (scores[TYPE.IDEA] >= 3) reasons.push('사업·수익 관련 단어가 여러 개 보입니다.');
+  if (scoreOf(body, QUOTE_HINTS) >= 2) reasons.push('명언·인용을 가리키는 말이 있습니다.');
+  else if (quoteShape) reasons.push('짧고 따옴표·출처 표시가 있는 문장입니다.');
+
+  const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  const [topType, topScore] = ranked[0];
+  const secondScore = ranked[1] ? ranked[1][1] : 0;
+
+  let picked = topScore > 0 ? topType : TYPE.KNOWLEDGE;
+  /* 명언은 "짧고 인용 표시"가 있을 때만 — 길면 지식으로 둡니다. */
+  if (picked === TYPE.QUOTE && !quoteShape) picked = TYPE.KNOWLEDGE;
+  if (picked === TYPE.TOOL && !link && scores[TYPE.TOOL] < 2) picked = TYPE.KNOWLEDGE;
+  if (picked === TYPE.KNOWLEDGE && !reasons.length) reasons.push('툴 주소·프롬프트·사업 단어가 뚜렷하지 않아 지식으로 뒀습니다.');
+
+  const confidence = topScore === 0 ? 'low' : topScore - secondScore >= 2 ? 'high' : 'medium';
+  return { type: picked, confidence, reasons, scores };
+}
+
+/* ---------------------------------------------------------------- 태그 ---- */
+
+const TAG_RULES = [
+  ['블로그', ['블로그', '네이버', '키워드', '원고', '글쓰기', 'seo', '상위노출', '포스팅']],
+  ['포니크', ['포니크', 'poniq', '속눈썹', '뷰티']],
+  ['AI', ['ai', '인공지능', 'chatgpt', 'claude', 'gemini', '제미나이', '클로드', '프롬프트', 'llm']],
+  ['마인드', ['명언', '마인드', '습관', '인생', '마음', '다짐']],
+  ['인스타', ['인스타', '릴스', '캐러셀', '팔로워', '스토리']],
+  ['디자인', ['디자인', '포토샵', '이미지', '썸네일', '상세페이지', '그래픽']],
+  ['영상', ['영상', '편집', '캡컷', 'capcut', 'sora', '숏폼', '릴스']],
+  ['마케팅', ['마케팅', '퍼널', '전환', '브랜딩', '광고', '캠페인']],
+  ['자동화', ['자동화', '워크플로', '스크립트', '시트', '스프레드시트', 'api']],
+  ['수익', ['수익', '매출', '정산', '단가', '판매', '결제']]
+];
+
+/** 글에서 태그를 뽑습니다 — 사전 매칭 + `#해시태그`, 최대 4개. */
+export function extractTags(text, extra = []) {
+  const body = String(text == null ? '' : text).toLowerCase();
+  const tags = [];
+  for (const [tag, words] of TAG_RULES) {
+    if (words.some(word => body.includes(word))) tags.push(tag);
+  }
+  const hashTags = [...String(text == null ? '' : text).matchAll(/#([0-9A-Za-z가-힣_]{2,20})/g)].map(match => match[1]);
+  for (const tag of [...extra, ...hashTags]) {
+    const value = String(tag || '').trim();
+    if (value && !tags.includes(value)) tags.push(value);
+  }
+  return tags.slice(0, 4);
+}
+
+/* ---------------------------------------------------------------- 제목 ---- */
+
+const BULLET_PREFIX = /^\s*(?:[-*•·>]|\(?\d{1,2}[.)]|[①-⑳])\s*/;
+
+export function deriveTitle({ text = '', type = TYPE.KNOWLEDGE, url = '' } = {}) {
+  const body = String(text == null ? '' : text);
+  const firstLine = body.split('\n').map(line => line.trim()).filter(Boolean)[0] || '';
+  let title = firstLine.replace(BULLET_PREFIX, '').replace(/\s+/g, ' ').trim();
+  const link = url || extractUrl(body);
+  if (link) title = title.split(link).join(' ').replace(/\s+/g, ' ').trim();
+  if (!title && link) {
+    const host = hostOf(link);
+    title = TOOL_HOSTS.get(host) || host || '링크';
+  }
+  if (!title) title = '제목 없음';
+  return title.length > 80 ? `${title.slice(0, 79)}…` : title;
+}
+
+function toolNameOf({ text, url }) {
+  const link = url || extractUrl(text);
+  const host = hostOf(link);
+  const known = host ? TOOL_HOSTS.get(host) : '';
+  if (known) return known;
+  const firstWord = String(text || '').replace(BULLET_PREFIX, '').split(/\s+/).filter(Boolean)[0] || '';
+  return firstWord.replace(/[—–-]+$/, '') || host || '이름 미확인';
+}
+
+function freeStatusOf(text, explicit) {
+  if (explicit === 'free' || explicit === 'paid') return explicit;
+  const body = String(text == null ? '' : text);
+  if (/무료|free\b|오픈소스|프리플랜|프리 플랜/i.test(body)) return 'free';
+  if (/유료|구독|결제|paid\b/i.test(body)) return 'paid';
+  return 'unknown';
+}
+
+/* -------------------------------------------------------------- 중복 ---- */
+
+export function titleKey(value) {
+  return String(value == null ? '' : value)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+}
+
+/**
+ * 같은 URL(정규화) 또는 같은 제목이면 중복으로 알립니다. 저장을 막지는 않습니다.
+ * @returns {{item:object, on:'url'|'title'} | null}
+ */
+export function findDuplicate(items, candidate) {
+  const list = Array.isArray(items) ? items : [];
+  const url = normalizeUrl(candidate && candidate.url);
+  const title = titleKey(candidate && candidate.title);
+  if (url) {
+    const byUrl = list.find(item => normalizeUrl(item && item.url) === url);
+    if (byUrl) return { item: byUrl, on: 'url' };
+  }
+  if (title && title.length >= 4) {
+    const byTitle = list.find(item => item && !item.seed && titleKey(item.title) === title && item.type === candidate.type);
+    if (byTitle) return { item: byTitle, on: 'title' };
+  }
+  return null;
+}
+
+/* ---------------------------------------------------------------- 항목 ---- */
+
+function makeId(now, random) {
+  const tail = Math.random().toString(36).slice(2, 8);
+  return `ins_${now.toString(36)}_${tail}`;
+}
+
+/**
+ * 입력값 → 저장 항목. 빈 값은 만들지 않습니다(호출 쪽에서 검증).
+ */
+export function makeInsight({ text, url = '', type = null, note = '', image = null, tags = [], source = 'manual', free = null } = {}, { now = Date.now(), id = null } = {}) {
+  const body = String(text == null ? '' : text).trim().slice(0, 20000);
+  const link = String(url || '').trim() || extractUrl(body);
+  const verdict = classifyInsight({ text: body, url: link, type });
+  const finalType = verdict.type;
+  const at = new Date(now).toISOString();
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    id: id || makeId(now),
+    type: finalType,
+    title: deriveTitle({ text: body, type: finalType, url: link }),
+    body,
+    url: link || '',
+    host: link ? hostOf(link) : '',
+    toolName: finalType === TYPE.TOOL ? toolNameOf({ text: body, url: link }) : '',
+    free: finalType === TYPE.TOOL ? freeStatusOf(body, free) : null,
+    tags: extractTags(`${body} ${link}`.trim(), tags),
+    note: String(note || '').trim().slice(0, 400),
+    image: image && image.dataUrl ? { dataUrl: image.dataUrl, width: image.width || null, height: image.height || null } : null,
+    applied: false,
+    seed: false,
+    source,
+    classification: { type: verdict.type, confidence: verdict.confidence, reasons: verdict.reasons },
+    createdAt: at,
+    updatedAt: at
+  };
+}
+
+/* ---------------------------------------------------------------- 시각 ---- */
+
+const DATE_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export function dayKey(value) {
+  const ms = typeof value === 'number' ? value : Date.parse(value);
+  if (!Number.isFinite(ms)) return '';
+  return DATE_FMT.format(new Date(ms));
+}
+
+export function formatWhen(value, now = Date.now()) {
+  const ms = typeof value === 'number' ? value : Date.parse(value);
+  if (!Number.isFinite(ms)) return '';
+  const today = dayKey(now);
+  const day = dayKey(ms);
+  const time = new Date(ms + 9 * 3600000).toISOString().slice(11, 16);
+  if (day === today) return `오늘 ${time}`;
+  const yesterday = dayKey(now - 86400000);
+  if (day === yesterday) return `어제 ${time}`;
+  return `${day.slice(5)} ${time}`;
+}
+
+/* -------------------------------------------------------------- 지표 ---- */
+
+export function buildMetrics(items, now = Date.now()) {
+  const list = Array.isArray(items) ? items : [];
+  const today = dayKey(now);
+  const weekAgo = now - 7 * 86400000;
+  let todayCount = 0;
+  let weekCount = 0;
+  let applied = 0;
+  let seeds = 0;
+  for (const item of list) {
+    if (item.seed) seeds += 1;
+    const at = Date.parse(item.createdAt);
+    if (Number.isFinite(at) && at >= weekAgo) {
+      weekCount += 1;
+      if (dayKey(at) === today) todayCount += 1;
+    }
+    if (item.applied === true) applied += 1;
+  }
+  const mine = list.length - seeds;
+  return {
+    total: list.length,
+    mine,
+    seeds,
+    week: weekCount,
+    today: todayCount,
+    applied
+  };
+}
+
+/* -------------------------------------------------------------- 카드 ---- */
+
+function summaryOf(body, limit = 160) {
+  const flat = String(body || '').replace(/\s+/g, ' ').trim();
+  if (flat.length <= limit) return flat;
+  return `${flat.slice(0, limit - 1)}…`;
+}
+
+/**
+ * 유형별 카드. 화면은 이 값만 그립니다.
+ */
+export function buildCard(item, now = Date.now()) {
+  const type = TYPE_META[item.type] ? item.type : TYPE.KNOWLEDGE;
+  const meta = TYPE_META[type];
+  const card = {
+    id: item.id,
+    type,
+    typeLabel: meta.label,
+    tone: meta.tone,
+    icon: meta.icon,
+    title: item.title || deriveTitle(item),
+    url: item.url || '',
+    host: item.host || (item.url ? hostOf(item.url) : ''),
+    tags: Array.isArray(item.tags) ? item.tags : [],
+    applied: item.applied === true,
+    seed: item.seed === true,
+    source: item.source || '',
+    when: formatWhen(item.createdAt, now),
+    addedToday: dayKey(item.createdAt) === dayKey(now),
+    image: item.image && item.image.dataUrl ? item.image.dataUrl : null,
+    body: item.body || '',
+    note: item.note || '',
+    quote: null,
+    tool: null,
+    knowledge: null,
+    prompt: null,
+    idea: null
+  };
+  if (type === TYPE.QUOTE) {
+    card.quote = {
+      original: item.body || '',
+      note: item.note || '',
+      hasNote: Boolean(item.note)
+    };
+  } else if (type === TYPE.TOOL) {
+    const free = FREE_META[item.free] ? item.free : freeStatusOf(item.body, item.free);
+    card.tool = {
+      name: item.toolName || toolNameOf(item),
+      url: item.url || '',
+      use: summaryOf(item.body, 140),
+      free,
+      freeLabel: FREE_META[free].label
+    };
+  } else if (type === TYPE.PROMPT) {
+    card.prompt = {
+      summary: summaryOf(item.body, 180),
+      copyText: item.body || '',
+      note: item.note || ''
+    };
+  } else if (type === TYPE.IDEA) {
+    card.idea = { summary: summaryOf(item.body, 180), note: item.note || '' };
+  } else {
+    card.knowledge = { summary: summaryOf(item.body, 180), copyText: item.body || '', note: item.note || '' };
+  }
+  return card;
+}
+
+/* -------------------------------------------------------------- 화면 ---- */
+
+export function matchesQuery(item, query) {
+  const needle = String(query || '').trim().toLowerCase();
+  if (!needle) return true;
+  const hay = [item.title, item.body, item.note, item.url, ...(item.tags || [])].join(' ').toLowerCase();
+  return hay.includes(needle);
+}
+
+/**
+ * 화면 하나를 그리는 데 필요한 전부.
+ *
+ * @param {object} options
+ * @param {object[]} options.items          내가 저장한 항목
+ * @param {object[]} [options.seeds]        예시(시드) — 지운 것은 `dismissed` 로 걸러집니다
+ * @param {string[]} [options.dismissed]    지운 시드 id
+ * @param {string} [options.filter]         'all' 또는 TYPE
+ * @param {string} [options.query]
+ * @param {number} [options.now]
+ * @param {object} [options.storage]        { mode:'live'|'local', label, note, writable }
+ * @param {string|null} [options.error]
+ */
+export function buildBoardView({
+  items = [],
+  seeds = [],
+  dismissed = [],
+  filter = 'all',
+  query = '',
+  now = Date.now(),
+  storage = { mode: 'local', label: '이 브라우저', note: '', writable: true },
+  error = null
+} = {}) {
+  const hidden = new Set(Array.isArray(dismissed) ? dismissed : []);
+  const merged = [
+    ...(Array.isArray(items) ? items : []),
+    ...(Array.isArray(seeds) ? seeds : []).filter(seed => !hidden.has(seed.id))
+  ]
+    .slice()
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+  const metrics = buildMetrics(merged, now);
+  const active = TYPE_ORDER.includes(filter) ? filter : 'all';
+  const searched = merged.filter(item => matchesQuery(item, query));
+  const visible = active === 'all' ? searched : searched.filter(item => item.type === active);
+
+  const filters = [
+    { id: 'all', label: '전체', tone: 'navy', count: searched.length, active: active === 'all' },
+    ...TYPE_ORDER.map(type => ({
+      id: type,
+      label: TYPE_META[type].label,
+      tone: TYPE_META[type].tone,
+      count: searched.filter(item => item.type === type).length,
+      active: active === type
+    }))
+  ];
+
+  const empty = visible.length
+    ? null
+    : {
+      title: merged.length === 0 ? '아직 담은 인사이트가 없습니다' : '이 조건에 맞는 인사이트가 없습니다',
+      body: merged.length === 0
+        ? '명언·툴 링크·실무 팁·프롬프트·사업 아이디어를 아무거나 붙여넣어 보세요. 유형과 태그는 알아서 나눕니다.'
+        : '필터를 「전체」로 바꾸거나 검색어를 지워 보세요.'
+    };
+
+  return {
+    filter: active,
+    query: String(query || ''),
+    metrics,
+    filters,
+    cards: visible.map(item => buildCard(item, now)),
+    empty,
+    storage,
+    error,
+    totalBeforeFilter: merged.length
+  };
+}
+
+export const METRIC_META = Object.freeze([
+  { id: 'total', label: '전체 인사이트', icon: 'stack' },
+  { id: 'week', label: '이번 주 추가', icon: 'spark' },
+  { id: 'applied', label: '적용 후보', icon: 'flag' }
+]);

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>무작위 인사이트 · 합성 데모 미리보기</title>
+<link rel="stylesheet" href="../integration/insights/ui/insights.css?v=20261206a" />
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: #f2ece2;
+    color: #24201b;
+    font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  .page { width: min(520px, 100%); padding: 18px 18px 40px; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    background: #e8f6ee; color: #1a7a56; font-size: 11.5px; font-weight: 700;
+  }
+  h1 { margin: 12px 0 6px; font-size: 20px; letter-spacing: -0.02em; }
+  p { margin: 0 0 8px; font-size: 13px; line-height: 1.6; color: #6f665c; }
+  ul { margin: 8px 0 16px; padding-left: 18px; font-size: 12.5px; line-height: 1.7; color: #6f665c; }
+  button {
+    height: 46px; padding: 0 20px; border: 0; border-radius: 999px;
+    background: #1f2b45; color: #fdf9f2; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  code { background: #eae2d5; padding: 1px 5px; border-radius: 6px; font-size: 12px; }
+</style>
+</head>
+<body>
+  <main class="page">
+    <span class="badge">합성 데모 — 저장은 이 브라우저(데모 키)에만 됩니다</span>
+    <h1>무작위 인사이트 미리보기</h1>
+    <p>마을 화면과 같은 인사이트 보드를 합성 값(예시 12건)으로 엽니다. RTDB 를 읽지 않습니다.</p>
+    <ul>
+      <li>상단 3지표: 전체 인사이트 · 이번 주 추가 · 적용 후보</li>
+      <li>컬러 칩 필터(명언 · 툴 · 지식 · 프롬프트 · 아이디어)</li>
+      <li>입력 패널: 텍스트·링크·이미지 붙여넣기 → 자동 분류·태그·중복 안내</li>
+      <li>유형별 카드: 명언(원문+한 줄 적용) · 툴(링크·용도·유무료) · 지식/프롬프트(요약+복사)</li>
+    </ul>
+    <p>운영 화면에서는 <code>village.html?insights=1</code> 또는 하단 독의 <b>인사이트</b> · 러닝센터 → <b>무작위 인사이트</b> 로 엽니다.</p>
+    <button type="button" id="open">인사이트 열기</button>
+  </main>
+
+<script type="module">
+  import { createDemoSource } from '../js/village-insights.js';
+  import { createInsightBoard } from '../integration/insights/ui/mount.mjs';
+
+  let board = null;
+  async function open() {
+    if (!board) {
+      const source = await createDemoSource(window);
+      board = createInsightBoard({ source });
+    }
+    board.open();
+  }
+  document.getElementById('open').addEventListener('click', () => { open(); });
+  open().catch(error => {
+    const note = document.createElement('p');
+    note.style.color = '#a53b3b';
+    note.textContent = '화면을 열지 못했습니다: ' + String(error && error.message ? error.message : error);
+    document.querySelector('.page').append(note);
+  });
+</script>
+</body>
+</html>
