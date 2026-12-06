@@ -1,7 +1,7 @@
-import {stages} from './studio-daangn.mjs?v=20261207f';
-import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261207f';
-import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207f';
-import {copyText} from './clipboard.mjs?v=20261207f';
+import {stages} from './studio-daangn.mjs?v=20261207g';
+import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261207g';
+import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207g';
+import {copyText} from './clipboard.mjs?v=20261207g';
 
 /* 자동화 스튜디오 패널 — 한눈에 보기 / 원고 관리 / 발행 관리 (+ 대행).
  *
@@ -40,7 +40,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     const control=node(parent,url?'a':'button',title);
     control.className='st-btn'+(primary?' st-btn--primary':'');
     if(url){control.href=url;control.target='_blank';control.rel='noopener noreferrer';}
-    else {control.disabled=true;node(parent,'small',' 연결 미확인');}
+    else {control.disabled=true;control.title='연결 미확인';}
     return control;
   }
   /* 토스트 — 성공·실패를 화면과 스크린리더에 함께 알린다. 몇 초 뒤 스스로 사라진다. */

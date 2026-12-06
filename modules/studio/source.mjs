@@ -1,7 +1,7 @@
 import {FIREBASE_PUBLIC_CONFIG as config} from '../../integration/access-control/config.mjs';
-import {snsOwnerUid} from './owner.mjs?v=20261207f';
-import {normalizeTop3} from './keyword-top3.mjs?v=20261207f';
-import {snapshot,draftLink,imageLink,sheetLink,folderLink,folderName} from './studio-daangn.mjs?v=20261207f';
+import {snsOwnerUid} from './owner.mjs?v=20261207g';
+import {normalizeTop3} from './keyword-top3.mjs?v=20261207g';
+import {snapshot,draftLink,imageLink,sheetLink,folderLink,folderName} from './studio-daangn.mjs?v=20261207g';
 
 export const channels = {리빙:'mirca1004',뷰티:'xsangraalx',생건:'tatu1545'};
 const day = 86400000;

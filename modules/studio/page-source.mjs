@@ -12,9 +12,9 @@
  *   · 원고 본문·폴더는 다른 화면으로 옮기지 않고, 이 패널 안에서만 읽습니다.
  */
 import {FIREBASE_PUBLIC_CONFIG as config} from '../../integration/access-control/config.mjs';
-import {snsOwnerUid} from './owner.mjs?v=20261207f';
-import {folderLink,folderName} from './studio-daangn.mjs?v=20261207f';
-import {draftBody} from './source.mjs?v=20261207f';
+import {snsOwnerUid} from './owner.mjs?v=20261207g';
+import {folderLink,folderName} from './studio-daangn.mjs?v=20261207g';
+import {draftBody} from './source.mjs?v=20261207g';
 
 /* 채널 레코드 id → 블로그 계정. 지표 파일(office-data/data/metrics/*)과 같은 id를 씁니다. */
 export const CHANNEL_ACCOUNTS=Object.freeze({
