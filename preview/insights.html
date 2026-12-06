@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>무작위 인사이트 · 합성 데모 미리보기</title>
-<link rel="stylesheet" href="../integration/insights/ui/insights.css?v=20261206b" />
+<link rel="stylesheet" href="../integration/insights/ui/insights.css?v=20261206d" />
 <style>
   html, body { margin: 0; padding: 0; height: 100%; }
   body {
@@ -39,16 +39,18 @@
     <ul>
       <li>상단 3지표: 전체 인사이트 · 이번 주 추가 · 적용 후보</li>
       <li>컬러 칩 필터(명언 · 툴 · 지식 · 프롬프트 · 아이디어)</li>
-      <li>입력 패널: 텍스트·링크·이미지 붙여넣기 → 자동 분류·태그·중복 안내</li>
+      <li>입력 패널: 텍스트·링크·<b>사진 최대 10장</b>(붙여넣기·여러 파일 선택) → 자동 분류·태그·중복 안내</li>
+      <li>사진은 카드에 썸네일 그리드로 보이고, 누르면 좌우로 넘겨 크게 봅니다</li>
       <li>유형별 카드: 명언(원문+한 줄 적용) · 툴(링크·용도·유무료) · 지식/프롬프트(요약+복사)</li>
     </ul>
+    <p>데모에서는 사진이 이 브라우저에만 저장됩니다. 운영 화면(<code>village.html?insights=1</code>)에서 로그인하면 사진은 <b>본인 Google 드라이브의 「Pickle Office - 무작위 인사이트」 폴더</b>로 올라가고, 저장소에는 파일 참조만 남습니다.</p>
     <p>운영 화면에서는 <code>village.html?insights=1</code> 또는 하단 독의 <b>인사이트</b> · 러닝센터 → <b>무작위 인사이트</b> 로 엽니다.</p>
     <button type="button" id="open">인사이트 열기</button>
   </main>
 
 <script type="module">
-  import { createDemoSource } from '../js/village-insights.js';
-  import { createInsightBoard } from '../integration/insights/ui/mount.mjs';
+  import { createDemoSource } from '../js/village-insights.js?v=20261206d';
+  import { createInsightBoard } from '../integration/insights/ui/mount.mjs?v=20261206d';
 
   let board = null;
   async function open() {

@@ -9,6 +9,7 @@ import {
   TYPE,
   TYPE_META,
   TYPE_ORDER,
+  MAX_IMAGES,
   buildBoardView,
   buildCard,
   buildMetrics,
@@ -18,9 +19,13 @@ import {
   extractUrl,
   findDuplicate,
   formatWhen,
+  hasImageBytes,
   hostOf,
+  imagesOf,
   makeInsight,
-  normalizeUrl
+  normalizeImages,
+  normalizeUrl,
+  stripImageBytes
 } from '../../integration/insights/insights.mjs';
 import { SEED_ITEMS } from '../../integration/insights/seeds.mjs';
 import { createInsightsStore, PENDING_KEY } from '../../integration/insights/insights-store.mjs';
@@ -334,4 +339,121 @@ test('저장소 — 응답 실패를 성공으로 돌려주지 않는다', async
 
 test('제목 도출 — 빈 글은 링크 이름으로', () => {
   assert.equal(deriveTitle({ text: '', url: 'https://photopea.com', type: TYPE.TOOL }), 'Photopea');
+});
+
+/* ----------------------------------------------------------------- 사진 */
+function photo(index, extra = {}) {
+  return { key: `p${index}`, name: `사진 ${index}.jpg`, mime: 'image/jpeg', dataUrl: `data:image/jpeg;base64,AAAA${index}`, width: 800, height: 600, ...extra };
+}
+
+test('사진 — 한 인사이트에 최대 10장까지만 담는다', () => {
+  assert.equal(MAX_IMAGES, 10);
+  const many = Array.from({ length: 13 }, (_, index) => photo(index + 1));
+  const items = makeInsight({ text: '캡처 모음', images: many }, { now: NOW });
+  assert.equal(items.images.length, 10);
+  assert.equal(items.images[0].name, '사진 1.jpg');
+  assert.equal(items.images[9].name, '사진 10.jpg');
+  assert.equal(normalizeImages(many).length, 10);
+});
+
+test('사진 — 드라이브 참조는 그대로, 빈 값은 버린다', () => {
+  const ref = { key: 'p1', name: '캡처', mime: 'image/jpeg', driveFileId: 'file-1', driveUrl: 'https://drive.google.com/file/d/file-1/view', thumbUrl: 'https://lh3.googleusercontent.com/t=w800', width: 800, height: 600, size: 1234 };
+  const item = makeInsight({ text: '드라이브 사진', images: [ref, null, {}, { name: '빈 것' }] }, { now: NOW });
+  assert.equal(item.images.length, 1);
+  assert.equal(item.images[0].driveFileId, 'file-1');
+  assert.equal(item.images[0].thumbUrl, 'https://lh3.googleusercontent.com/t=w800');
+  assert.equal(item.images[0].dataUrl, undefined, '참조만 있으면 바이트 없음');
+  assert.equal(item.images[0].localOnly, undefined);
+});
+
+test('사진 — 옛 단일 image 입력도 읽는다', () => {
+  const legacy = makeInsight({ text: '옛 형식', image: { dataUrl: 'data:image/png;base64,AA', width: 10, height: 20 } }, { now: NOW });
+  assert.equal(legacy.images.length, 1);
+  assert.equal(legacy.images[0].localOnly, true);
+  assert.equal(imagesOf({ image: { dataUrl: 'data:image/png;base64,AA' } }).length, 1);
+  assert.equal(imagesOf({}).length, 0);
+});
+
+test('사진 — RTDB 로 보낼 때는 바이트를 떼고 참조·표시만 남긴다', () => {
+  const item = makeInsight({
+    text: '혼합 사진',
+    images: [
+      photo(1),
+      { key: 'p2', name: '드라이브', mime: 'image/jpeg', driveFileId: 'file-2', thumbUrl: 'https://lh3.googleusercontent.com/t=w800' }
+    ]
+  }, { now: NOW });
+  assert.equal(hasImageBytes(item), true);
+  const remote = stripImageBytes(item);
+  assert.equal(hasImageBytes(remote), false);
+  assert.equal(JSON.stringify(remote).includes('data:image'), false);
+  assert.equal(remote.images[0].localOnly, true, '바이트만 있던 사진은 기기 전용으로 표시');
+  assert.equal(remote.images[1].driveFileId, 'file-2');
+  assert.equal(item.images[0].dataUrl.startsWith('data:image'), true, '원본 항목은 그대로 둔다');
+});
+
+test('카드 — 사진 목록은 화면용 주소·드라이브 링크로 그린다', () => {
+  const item = makeInsight({
+    text: '카드 사진',
+    images: [
+      { key: 'a', name: '기기 사진', dataUrl: 'data:image/jpeg;base64,AA' },
+      { key: 'b', name: '드라이브 사진', driveFileId: 'file-9', driveUrl: 'https://drive.google.com/file/d/file-9/view', thumbUrl: 'https://lh3.googleusercontent.com/t=w800' }
+    ]
+  }, { now: NOW });
+  const card = buildCard(item, NOW);
+  assert.equal(card.images.length, 2);
+  assert.match(card.images[0].src, /^data:image/);
+  assert.equal(card.images[0].localOnly, true);
+  assert.equal(card.images[1].src, 'https://lh3.googleusercontent.com/t=w800');
+  assert.equal(card.images[1].driveFileId, 'file-9');
+  assert.equal(card.images[1].localOnly, false);
+  assert.equal(card.image, card.images[0].src);
+});
+
+test('저장소 — 비공개 저장소에는 사진 바이트를 올리지 않는다', async () => {
+  let body = null;
+  const fetcher = async (url, options) => {
+    if (options && options.method === 'PUT') {
+      body = JSON.parse(options.body);
+      return { ok: true, status: 200, json: async () => body };
+    }
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  const store = createInsightsStore({
+    databaseURL: 'https://example.test',
+    getSession: async () => ({ uid: 'uid-test', token: 'token-test' }),
+    fetcher,
+    storage: fakeStorage(),
+    clock: () => NOW
+  });
+  const item = makeInsight({ text: '사진 있는 항목', images: [photo(1), photo(2)] }, { now: NOW });
+  const saved = await store.put(item);
+  assert.equal(saved.stored, 'live');
+  assert.ok(body, 'PUT 이 있었습니다');
+  assert.equal(JSON.stringify(body).includes('data:image'), false, 'RTDB 본문에 사진 바이트 없음');
+  assert.equal(body.images.length, 2, '사진 자리는 남습니다(기기 전용 표시)');
+  assert.equal(body.images[0].localOnly, true);
+});
+
+test('저장소 — 로컬 보관함은 사진을 그대로 두고, 공간이 차면 실패로 알린다', async () => {
+  const storage = fakeStorage();
+  const store = createInsightsStore({
+    databaseURL: 'https://example.test',
+    getSession: async () => null,
+    storage,
+    clock: () => NOW
+  });
+  const saved = await store.put(makeInsight({ text: '로컬 사진', images: [photo(1)] }, { now: NOW }));
+  assert.equal(saved.stored, 'local');
+  const data = await store.load();
+  assert.match(data.items[0].images[0].dataUrl, /^data:image/);
+
+  const full = createInsightsStore({
+    databaseURL: 'https://example.test',
+    getSession: async () => null,
+    storage: { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); }, removeItem: () => {} },
+    clock: () => NOW
+  });
+  const failed = await full.put(makeInsight({ text: '공간 없음', images: [photo(2)] }, { now: NOW }));
+  assert.equal(failed.ok, false);
+  assert.equal(failed.error, 'LOCAL_FULL');
 });

@@ -229,4 +229,138 @@ if (!JSDOM) {
     assert.equal(board.root.dataset.open, 'false');
     board.destroy();
   });
+
+  /* ------------------------------------------------------------ 사진 10장 */
+  function prepared(count, prefix = '사진') {
+    return Array.from({ length: count }, (_, index) => ({
+      key: `${prefix}-${index}`,
+      name: `${prefix} ${index + 1}.png`,
+      mime: 'image/png',
+      size: 1000 + index,
+      dataUrl: 'data:image/png;base64,AAAA',
+      width: 640,
+      height: 480
+    }));
+  }
+
+  test('사진은 10장까지 붙고 개별 삭제·개수 표시가 된다', async () => {
+    const board = await openBoard(createSource());
+    const accepted = board.addAttachments(prepared(12));
+    await tick();
+    assert.equal(accepted, 10);
+    assert.equal(board.root.querySelectorAll('.sins-attach-tile').length, 10);
+    assert.match(board.root.querySelector('.sins-attach-count').textContent, /사진 10\/10/);
+    assert.match(board.root.querySelector('.sins-status').textContent, /최대 10장/);
+
+    board.root.querySelector('.sins-thumb-x').click();
+    await tick();
+    assert.equal(board.root.querySelectorAll('.sins-attach-tile').length, 9);
+    assert.match(board.root.querySelector('.sins-attach-count').textContent, /사진 9\/10/);
+    board.destroy();
+  });
+
+  test('사진 3장과 글을 저장하면 카드에 썸네일 그리드가 나온다', async () => {
+    const source = createSource();
+    const board = await openBoard(source);
+    board.addAttachments(prepared(3));
+    const input = board.root.querySelector('#sins-input');
+    input.value = '화면 캡처 모음 https://example.com/shots';
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 300));
+    board.root.querySelector('.sins-save').click();
+    await tick();
+    await tick();
+
+    assert.equal(source.state.puts.length, 1);
+    const saved = source.state.puts[0];
+    assert.equal(saved.images.length, 3);
+    assert.match(saved.images[0].dataUrl, /^data:image/);
+    assert.equal(board.root.querySelectorAll('.sins-attach-tile').length, 0, '저장하면 첨부칸이 비워집니다');
+
+    const gallery = board.root.querySelector('.sins-card .sins-gallery');
+    assert.ok(gallery, '카드에 갤러리가 있어야 합니다');
+    assert.equal(gallery.querySelectorAll('.sins-shot').length, 3);
+    assert.match(board.root.querySelector('.sins-gallery-note').textContent, /사진 3장/);
+    board.destroy();
+  });
+
+  test('카드 사진을 누르면 라이트박스가 열리고 좌우로 넘긴다', async () => {
+    const source = createSource();
+    const board = await openBoard(source);
+    board.addAttachments(prepared(3));
+    board.root.querySelector('#sins-input').value = '넘기기 확인';
+    board.root.querySelector('.sins-save').click();
+    await tick();
+    await tick();
+
+    const shots = board.root.querySelectorAll('.sins-card .sins-shot');
+    shots[1].click();
+    await tick();
+    const zoom = board.root.querySelector('.sins-zoom');
+    assert.equal(zoom.hidden, false);
+    assert.match(zoom.querySelector('.sins-zoom-count').textContent, /^2\/3$/);
+
+    zoom.querySelectorAll('.sins-zoom-step')[1].click();
+    await tick();
+    assert.match(zoom.querySelector('.sins-zoom-count').textContent, /^3\/3$/);
+
+    document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }));
+    await tick();
+    assert.equal(zoom.hidden, true);
+    board.destroy();
+  });
+
+  test('드라이브를 쓸 수 있는 보드: 연결 전 안내 → 연결하면 참조로 저장', async () => {
+    const source = createSource();
+    let connected = false;
+    let uploaded = [];
+    source.drive = {
+      state: () => (connected ? 'ready' : 'needs-auth'),
+      connect: async () => { connected = true; return { ok: true, state: 'ready' }; },
+      upload: async photos => {
+        uploaded = photos;
+        return {
+          refs: photos.map((photo, index) => ({
+            key: photo.key,
+            name: photo.name,
+            mime: 'image/jpeg',
+            driveFileId: `file-${index + 1}`,
+            driveUrl: `https://drive.google.com/file/d/file-${index + 1}/view`,
+            thumbUrl: `https://lh3.googleusercontent.com/t${index + 1}=w800`
+          })),
+          failed: []
+        };
+      },
+      openImage: async () => ({ ok: false, code: '', url: '' })
+    };
+    const board = await openBoard(source);
+    board.addAttachments(prepared(2));
+    await tick();
+    const connectBtn = [...board.root.querySelectorAll('.sins-attach .sins-pill')].find(button => button.textContent.includes('드라이브 연결'));
+    assert.ok(connectBtn, '드라이브 연결 버튼이 있어야 합니다');
+
+    board.root.querySelector('#sins-input').value = '드라이브로 저장';
+    board.root.querySelector('.sins-save').click();
+    await tick();
+    await tick();
+    assert.equal(source.state.puts.length, 0, '연결 전에는 저장하지 않고 안내합니다');
+    assert.match(board.root.querySelector('.sins-status').textContent, /드라이브/);
+
+    connectBtn.click();
+    await tick();
+    board.root.querySelector('.sins-save').click();
+    await tick();
+    await tick();
+    assert.equal(uploaded.length, 2, '두 장이 드라이브로 올라갑니다');
+    assert.equal(source.state.puts.length, 1);
+    const saved = source.state.puts[0];
+    assert.equal(saved.images.length, 2);
+    assert.equal(saved.images[0].driveFileId, 'file-1');
+    assert.equal(saved.images[0].dataUrl, undefined, 'RTDB 로 가는 항목에 바이트 없음');
+
+    const gallery = board.root.querySelector('.sins-card .sins-gallery');
+    assert.ok(gallery);
+    assert.equal(gallery.querySelectorAll('.sins-shot').length, 2);
+    board.destroy();
+  });
 }

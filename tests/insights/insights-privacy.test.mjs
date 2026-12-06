@@ -15,6 +15,7 @@ const FILES = [
   'integration/insights/insights.mjs',
   'integration/insights/seeds.mjs',
   'integration/insights/insights-store.mjs',
+  'integration/insights/drive.mjs',
   'integration/insights/ui/mount.mjs',
   'integration/insights/ui/insights.css',
   'js/village-insights.js',

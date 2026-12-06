@@ -12,7 +12,11 @@
  * 하지 않는 것
  *  - 폴링하지 않습니다. 읽기는 화면을 열 때 한 번뿐입니다(무료 한도 보호).
  *  - 실패를 성공처럼 돌려주지 않습니다. 저장 위치와 이유를 그대로 반환합니다.
+ *  - **사진 바이트를 RTDB 에 올리지 않습니다.** 사진 원본은 Google 드라이브(`drive.mjs`)에 두고,
+ *    여기서는 저장 직전에 `dataUrl` 을 떼어 냅니다(`stripImageBytes`). 로컬 보관함에는 그대로 둡니다.
  */
+
+import { stripImageBytes } from './insights.mjs';
 
 export const DEFAULT_LOCAL_KEY = 'village.insights.local.v1';
 export const PENDING_KEY = 'village.insights.pending.v1';
@@ -200,12 +204,12 @@ export function createInsightsStore({
       storedMeta = null;
     }
 
-    /* 밀린 항목 올리기 — 같은 id 로 PUT 하므로 중복이 생기지 않습니다. */
+    /* 밀린 항목 올리기 — 같은 id 로 PUT 하므로 중복이 생기지 않습니다. 사진 바이트는 떼고 올립니다. */
     const pending = readPending();
     const stillPending = [];
     for (const item of pending) {
       try {
-        await request(`insightsPrivate/${active.uid}/items/${item.id}`, active.token, { method: 'PUT', body: item });
+        await request(`insightsPrivate/${active.uid}/items/${item.id}`, active.token, { method: 'PUT', body: stripImageBytes(item) });
       } catch (failure) {
         stillPending.push(item);
       }
@@ -235,11 +239,13 @@ export function createInsightsStore({
     if (!active) {
       const items = readLocalItems().filter(entry => entry.id !== item.id);
       items.push(item);
-      writeLocalItems(items);
+      if (!writeLocalItems(items)) {
+        return { ok: false, stored: 'none', error: 'LOCAL_FULL' };
+      }
       return { ok: true, stored: 'local', storage: localStorageStatus() };
     }
     try {
-      await request(`insightsPrivate/${active.uid}/items/${item.id}`, active.token, { method: 'PUT', body: item });
+      await request(`insightsPrivate/${active.uid}/items/${item.id}`, active.token, { method: 'PUT', body: stripImageBytes(item) });
       const pending = readPending().filter(entry => entry.id !== item.id);
       writePending(pending);
       return { ok: true, stored: 'live', storage: { mode: 'live', label: '비공개 저장소', note: '로그인한 계정에만 보입니다(RTDB 비공개 경로).', writable: true } };

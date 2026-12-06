@@ -11,11 +11,13 @@
  *
  * 안전 규칙
  *  - 바깥에서 온 문자열은 전부 `textContent` 로만 넣습니다(innerHTML 금지).
- *  - 이미지는 크기를 줄여 data URL 로 보관합니다(원본 파일을 서버에 올리지 않음).
+ *  - 사진은 **Google 드라이브**에 올리고 RTDB 에는 참조만 남깁니다. 드라이브를 쓸 수 없을 때(데모·비로그인)는
+ *    이 브라우저(localStorage)에만 보관합니다. 어느 쪽이든 사진은 최대 10장입니다.
  */
 
 import {
   FREE_META,
+  MAX_IMAGES,
   METRIC_META,
   TYPE,
   TYPE_META,
@@ -27,6 +29,7 @@ import {
   findDuplicate,
   makeInsight
 } from '../insights.mjs';
+import { driveErrorText } from '../drive.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -148,8 +151,9 @@ async function copyText(value) {
   }
 }
 
-/** 캡처 이미지 → 긴 변 900px·JPEG 0.72 data URL. 캔버스가 없으면 작은 원본만 통과시킵니다. */
-async function shrinkImage(file, { maxSide = 900, quality = 0.72 } = {}) {
+/** 캡처 이미지 → 긴 변 1000px·JPEG 0.78 (미리보기용 data URL + 드라이브 업로드용 blob).
+ *  캔버스가 없으면(테스트·구형 브라우저) 작은 원본만 통과시킵니다. */
+async function shrinkImage(file, { maxSide = 1000, quality = 0.78 } = {}) {
   const dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
@@ -171,9 +175,17 @@ async function shrinkImage(file, { maxSide = 900, quality = 0.72 } = {}) {
     canvas.height = Math.max(1, Math.round(image.height * scale));
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     const shrunk = canvas.toDataURL('image/jpeg', quality);
-    return { dataUrl: shrunk, width: canvas.width, height: canvas.height };
+    const blob = await new Promise(resolve => {
+      if (typeof canvas.toBlob !== 'function') { resolve(null); return; }
+      try {
+        canvas.toBlob(value => resolve(value), 'image/jpeg', quality);
+      } catch (error) {
+        resolve(null);
+      }
+    });
+    return { dataUrl: shrunk, blob, width: canvas.width, height: canvas.height, mime: 'image/jpeg' };
   } catch (error) {
-    if (dataUrl.length <= 400_000) return { dataUrl, width: null, height: null };
+    if (dataUrl.length <= 1_600_000) return { dataUrl, blob: file, width: null, height: null, mime: file.type || 'image/jpeg' };
     throw new Error('이미지가 너무 큽니다. 캡처를 한 장 더 작게 잘라 주세요.');
   }
 }
@@ -196,7 +208,12 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     storage: { mode: 'local', label: '이 브라우저', note: '', writable: true },
     error: null,
     typeOverride: null,
-    attached: null,
+    attachments: [],
+    driveState: 'unavailable',
+    driveBusy: false,
+    zoomImages: [],
+    zoomIndex: 0,
+    zoomObjectUrl: '',
     duplicate: null,
     dupConfirmed: false,
     editingNote: null,
@@ -222,8 +239,8 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
   });
   const detection = el('div', { class: 'sins-detect' });
   const typePicker = el('div', { class: 'sins-typepick', role: 'group', 'aria-label': '유형 직접 고르기' });
-  const attachBtn = el('button', { class: 'sins-pill', type: 'button', dataset: { tone: 'teal' } }, [icon('image'), el('span', { text: '이미지 첨부' })]);
-  const fileInput = el('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-hidden': 'true' });
+  const attachBtn = el('button', { class: 'sins-pill', type: 'button', dataset: { tone: 'teal' } }, [icon('image'), el('span', { text: '사진 첨부 (최대 10장)' })]);
+  const fileInput = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-hidden': 'true' });
   const saveBtn = el('button', { class: 'sins-save', type: 'button', text: '저장' });
   const clearBtn = el('button', { class: 'sins-ghost', type: 'button', text: '지우기' });
   const attachPreview = el('div', { class: 'sins-attach', hidden: true });
@@ -233,7 +250,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
   const finePrint = el('p', { class: 'sins-fine' });
   const bodyBox = el('div', { class: 'sins-body' });
   const fab = el('button', { class: 'sins-fab', type: 'button', text: '+ 인사이트' });
-  const zoom = el('div', { class: 'sins-zoom', hidden: true, role: 'dialog', 'aria-label': '첨부 이미지' });
+  const zoom = el('div', { class: 'sins-zoom', hidden: true, role: 'dialog', 'aria-label': '첨부 이미지 크게 보기' });
   const live = el('p', { class: 'sins-sr', 'aria-live': 'polite' });
 
   const composer = el('section', { class: 'sins-composer', 'aria-label': '인사이트 입력' }, [
@@ -323,7 +340,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
   function paintDetection() {
     const text = composerInput.value.trim();
     const nodes = [];
-    if (text || state.attached) {
+    if (text || state.attachments.length) {
       const verdict = classifyInsight({ text, url: extractUrl(text), type: state.typeOverride });
       const meta = TYPE_META[verdict.type];
       const tags = extractTags(`${text} ${extractUrl(text)}`.trim());
@@ -364,21 +381,50 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     );
   }
 
+  function driveAvailable() {
+    return Boolean(source.drive && typeof source.drive.connect === 'function');
+  }
+
   function paintAttach() {
-    if (!state.attached) {
+    const list = state.attachments;
+    if (!list.length) {
       attachPreview.hidden = true;
       attachPreview.replaceChildren();
       return;
     }
     attachPreview.hidden = false;
-    attachPreview.replaceChildren(
-      el('img', { src: state.attached.dataUrl, alt: '첨부한 이미지 미리보기', class: 'sins-thumb' }),
+    const head = el('div', { class: 'sins-attach-head' }, [
+      el('span', { class: 'sins-attach-count', text: `사진 ${list.length}/${MAX_IMAGES}` }),
+      el('span', { class: 'sins-attach-where', text: driveAvailable()
+        ? (state.driveState === 'ready' ? 'Google 드라이브에 올립니다' : '저장할 때 Google 드라이브로 올립니다')
+        : '이 브라우저에만 저장됩니다' }),
+      ...(driveAvailable() && state.driveState !== 'ready' ? [el('button', {
+        class: 'sins-pill',
+        type: 'button',
+        dataset: { tone: 'indigo' },
+        text: state.driveBusy ? '드라이브 확인 중…' : 'Google 드라이브 연결',
+        onclick: () => { connectDrive(); }
+      })] : [])
+    ]);
+    const tiles = list.map((photo, index) => el('div', { class: 'sins-attach-tile' }, [
+      el('img', { src: photo.dataUrl, alt: `${photo.name || '사진'} 미리보기`, class: 'sins-thumb' }),
       el('button', {
+        class: 'sins-thumb-x',
+        type: 'button',
+        'aria-label': `${photo.name || `사진 ${index + 1}`} 빼기`,
+        text: '×',
+        onclick: () => { state.attachments = state.attachments.filter(entry => entry.key !== photo.key); paintAttach(); paintDetection(); }
+      })
+    ]));
+    attachPreview.replaceChildren(
+      head,
+      el('div', { class: 'sins-attach-grid' }, tiles),
+      ...(list.length > 1 ? [el('button', {
         class: 'sins-ghost',
         type: 'button',
-        text: '첨부 빼기',
-        onclick: () => { state.attached = null; paintAttach(); }
-      })
+        text: '사진 모두 빼기',
+        onclick: () => { state.attachments = []; paintAttach(); paintDetection(); }
+      })] : [])
     );
   }
 
@@ -420,6 +466,37 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       'aria-pressed': pressed === null ? null : String(pressed),
       onclick
     }, [iconName ? icon(iconName) : null, el('span', { text: label })]);
+  }
+
+  function galleryNode(images) {
+    const shown = images.slice(0, 6);
+    const fallback = () => el('span', { class: 'sins-shot-empty' }, [icon('image'), el('span', { text: '드라이브' })]);
+    const tiles = shown.map((photo, index) => {
+      const img = photo.src
+        ? el('img', { src: photo.src, alt: photo.name || '첨부 사진', class: 'sins-shot-img', loading: 'lazy' })
+        : null;
+      if (img) {
+        /* 썸네일 주소가 만료되는 경우가 있습니다 — 깨진 아이콘 대신 드라이브 표시로 바꿉니다. */
+        img.addEventListener('error', () => { img.replaceWith(fallback()); });
+      }
+      return el('button', {
+        class: 'sins-shot',
+        type: 'button',
+        dataset: { index: String(index) },
+        'aria-label': `${photo.name || '사진'} 크게 보기 (${index + 1}/${images.length})`,
+        onclick: () => openZoom(images, index)
+      }, [
+        img || fallback(),
+        photo.localOnly && photo.src ? el('span', { class: 'sins-shot-tag', text: '이 기기에만' }) : null,
+        index === shown.length - 1 && images.length > shown.length
+          ? el('span', { class: 'sins-shot-more', text: `+${images.length - shown.length}` })
+          : null
+      ]);
+    });
+    return el('div', { class: 'sins-gallery', dataset: { count: String(shown.length) } }, [
+      el('div', { class: 'sins-gallery-grid' }, tiles),
+      images.length > 1 ? el('span', { class: 'sins-gallery-note', text: `사진 ${images.length}장` }) : null
+    ]);
   }
 
   function paintCard(card) {
@@ -466,13 +543,8 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     if (card.note && card.type !== TYPE.QUOTE) {
       parts.push(el('p', { class: 'sins-card-note', text: `메모 · ${card.note}` }));
     }
-    if (card.image) {
-      parts.push(el('button', {
-        class: 'sins-imagebtn',
-        type: 'button',
-        'aria-label': '첨부 이미지 크게 보기',
-        onclick: () => openZoom(card.image)
-      }, [el('img', { src: card.image, alt: '첨부 캡처', class: 'sins-thumb' })]));
+    if (card.images && card.images.length) {
+      parts.push(galleryNode(card.images));
     }
     if (card.tags.length) {
       parts.push(el('div', { class: 'sins-tags' }, card.tags.map(tag => el('span', { class: 'sins-tag', text: `#${tag}` }))));
@@ -591,12 +663,79 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     announce(`${next === 'all' ? '전체' : TYPE_META[next].label} ${state.view.cards.length}건을 봅니다.`);
   }
 
-  function openZoom(src) {
+  function closeZoom() {
+    zoom.hidden = true;
+    zoom.replaceChildren();
+    if (state.zoomObjectUrl) {
+      try { URL.revokeObjectURL(state.zoomObjectUrl); } catch (error) { /* 무시 */ }
+    }
+    state.zoomObjectUrl = '';
+    state.zoomImages = [];
+    state.zoomIndex = 0;
+  }
+
+  function zoomFrame(photo, index, total) {
+    const src = photo.loadedSrc || photo.src;
+    const caption = el('div', { class: 'sins-zoom-bar' }, [
+      el('span', { class: 'sins-zoom-count', text: `${index + 1}/${total}` }),
+      el('span', { class: 'sins-zoom-name', text: photo.name || `사진 ${index + 1}` }),
+      photo.driveFileId ? el('a', {
+        class: 'sins-zoom-link',
+        href: photo.driveUrl || `https://drive.google.com/file/d/${photo.driveFileId}/view`,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        text: '드라이브에서 열기'
+      }) : null,
+      el('button', { class: 'sins-close', type: 'button', text: '닫기', onclick: () => closeZoom() })
+    ]);
+    const stage = src
+      ? el('img', { src, alt: photo.name || '첨부 사진', class: 'sins-zoom-img' })
+      : el('div', { class: 'sins-zoom-empty' }, [icon('image'), el('p', { text: '이 사진은 드라이브에 있어 여기서 바로 보이지 않습니다.' })]);
+    const nav = total > 1
+      ? el('div', { class: 'sins-zoom-nav' }, [
+        el('button', { class: 'sins-zoom-step', type: 'button', text: '‹', 'aria-label': '이전 사진', onclick: () => stepZoom(-1) }),
+        el('button', { class: 'sins-zoom-step', type: 'button', text: '›', 'aria-label': '다음 사진', onclick: () => stepZoom(1) })
+      ])
+      : null;
+    return [caption, stage, nav];
+  }
+
+  function paintZoom() {
+    const total = state.zoomImages.length;
+    if (!total) { closeZoom(); return; }
+    const index = Math.max(0, Math.min(total - 1, state.zoomIndex));
+    state.zoomIndex = index;
+    const photo = state.zoomImages[index];
     zoom.hidden = false;
-    zoom.replaceChildren(
-      el('img', { src, alt: '첨부 이미지', class: 'sins-zoom-img' }),
-      el('button', { class: 'sins-close', type: 'button', text: '닫기', onclick: () => { zoom.hidden = true; } })
-    );
+    zoom.replaceChildren(...zoomFrame(photo, index, total).filter(Boolean));
+  }
+
+  function stepZoom(delta) {
+    const total = state.zoomImages.length;
+    if (!total) return;
+    state.zoomIndex = (state.zoomIndex + delta + total) % total;
+    paintZoom();
+  }
+
+  /** 카드 사진을 크게 — 사진이 여러 장이면 좌우로 넘겨 봅니다. */
+  async function openZoom(images, index = 0) {
+    if (state.zoomObjectUrl) {
+      try { URL.revokeObjectURL(state.zoomObjectUrl); } catch (error) { /* 무시 */ }
+      state.zoomObjectUrl = '';
+    }
+    state.zoomImages = (Array.isArray(images) ? images : []).map(photo => ({ ...photo }));
+    state.zoomIndex = index;
+    paintZoom();
+    const photo = state.zoomImages[index];
+    /* 드라이브에만 있는 사진 — 토큰이 있으면 원본을 받아 보여 줍니다(실패하면 썸네일·링크). */
+    if (photo && !photo.src && photo.driveFileId && source.drive && typeof source.drive.openImage === 'function') {
+      const loaded = await source.drive.openImage(photo);
+      if (loaded && loaded.ok && loaded.url) {
+        state.zoomObjectUrl = loaded.url;
+        photo.loadedSrc = loaded.url;
+        paintZoom();
+      }
+    }
   }
 
   async function updateItem(id, patch) {
@@ -668,7 +807,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
   function resetComposer() {
     composerInput.value = '';
     state.typeOverride = null;
-    state.attached = null;
+    state.attachments = [];
     state.duplicate = null;
     state.dupConfirmed = false;
     paintDetection();
@@ -676,18 +815,50 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     paintAttach();
   }
 
+  /** 사진 1장을 드라이브에 올릴 수 있는 모양으로 바꿉니다(미리보기 data URL + 업로드 blob). */
+  function toUploadPhoto(photo) {
+    return {
+      key: photo.key,
+      name: photo.name || '사진',
+      mime: photo.mime || 'image/jpeg',
+      width: photo.width || null,
+      height: photo.height || null,
+      size: photo.size || null,
+      bytes: photo.blob || null
+    };
+  }
+
+  /** 로그인·드라이브 없이 저장하는 사진 — 이 브라우저(localStorage)에만 남습니다. */
+  function toLocalPhoto(photo) {
+    return {
+      key: photo.key,
+      name: photo.name || '사진',
+      mime: photo.mime || 'image/jpeg',
+      width: photo.width || null,
+      height: photo.height || null,
+      size: photo.size || null,
+      dataUrl: photo.dataUrl,
+      localOnly: true
+    };
+  }
+
   async function save() {
     if (state.busy) return;
     const text = composerInput.value.trim();
-    if (!text && !state.attached) {
+    if (!text && !state.attachments.length) {
       composerStatus.textContent = '내용을 먼저 적어 주세요.';
       return;
     }
-    const candidate = makeInsight(
-      { text: text || '(이미지 캡처)', url: extractUrl(text), type: state.typeOverride, image: state.attached },
-      { now: clock() }
+    const useDrive = driveAvailable() && state.attachments.length > 0;
+    if (useDrive && state.driveState !== 'ready') {
+      composerStatus.textContent = '사진은 Google 드라이브에 보관합니다. 위의 「Google 드라이브 연결」을 한 번 눌러 주세요(같은 Google 계정으로 광고 동의).';
+      return;
+    }
+    const probe = makeInsight({ text, url: extractUrl(text), type: state.typeOverride }, { now: clock() });
+    const duplicate = findDuplicate(
+      [...state.items, ...state.seeds.filter(seed => !state.dismissed.includes(seed.id))],
+      probe
     );
-    const duplicate = findDuplicate([...state.items, ...state.seeds.filter(seed => !state.dismissed.includes(seed.id))], candidate);
     if (duplicate && !state.dupConfirmed) {
       state.duplicate = duplicate;
       state.dupConfirmed = true;
@@ -695,21 +866,46 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       composerStatus.textContent = '같은 항목이 이미 있습니다. 한 번 더 누르면 그대로 저장합니다.';
       return;
     }
+
     state.busy = true;
     saveBtn.disabled = true;
+    let photos = [];
+    let uploadFailed = 0;
     try {
+      if (useDrive) {
+        composerStatus.textContent = `사진 ${state.attachments.length}장을 Google 드라이브에 올리는 중…`;
+        const uploaded = await source.drive.upload(state.attachments.map(toUploadPhoto));
+        photos = uploaded && Array.isArray(uploaded.refs) ? uploaded.refs : [];
+        uploadFailed = uploaded && Array.isArray(uploaded.failed) ? uploaded.failed.length : 0;
+        if (!photos.length) {
+          const code = uploaded && uploaded.failed && uploaded.failed[0] ? uploaded.failed[0].code : '';
+          composerStatus.textContent = `사진을 올리지 못했습니다: ${driveErrorText(code)}`;
+          return;
+        }
+      } else {
+        photos = state.attachments.map(toLocalPhoto);
+      }
+
+      const candidate = makeInsight(
+        { text: text || '(사진 캡처)', url: extractUrl(text), type: state.typeOverride, images: photos },
+        { now: clock() }
+      );
       const result = await source.put(candidate);
       if (!result || result.ok === false) {
-        composerStatus.textContent = `저장하지 못했습니다: ${(result && result.error) || '알 수 없는 오류'}`;
+        composerStatus.textContent = result && result.error === 'LOCAL_FULL'
+          ? '브라우저 저장 공간이 가득 찼습니다. 사진 수를 줄이거나 오래된 항목을 지워 주세요.'
+          : `저장하지 못했습니다: ${(result && result.error) || '알 수 없는 오류'}`;
         return;
       }
       state.items = [candidate, ...state.items];
       if (result.storage) state.storage = result.storage;
       const meta = TYPE_META[candidate.type];
       const tags = candidate.tags.length ? ` · ${candidate.tags.map(tag => `#${tag}`).join(' ')}` : '';
+      const photoNote = photos.length ? ` · 사진 ${photos.length}장${useDrive ? '을 드라이브에' : ''}` : '';
+      const failNote = uploadFailed ? ` (${uploadFailed}장은 올리지 못해 첨부에서 뺐습니다)` : '';
       composerStatus.textContent = result.warning === 'PERMISSION_DENIED'
         ? `${meta.label}로 정리했습니다. 지금은 이 브라우저에만 저장됐습니다(비공개 저장소 권한 확인 필요).`
-        : `${meta.label}로 정리해 저장했습니다${tags}`;
+        : `${meta.label}로 정리해 저장했습니다${tags}${photoNote}${failNote}`;
       resetComposer();
       rebuild();
       announce(composerStatus.textContent);
@@ -721,19 +917,75 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     }
   }
 
-  async function attachFile(file) {
-    if (!file) return;
-    if (!/^image\//.test(file.type || '')) {
-      composerStatus.textContent = '이미지 파일만 붙일 수 있습니다.';
-      return;
+  /** 이미 준비된 사진(테스트·끌어다 놓기)을 붙입니다. 10장을 넘으면 알려 주고 앞의 것만 둡니다. */
+  function addAttachments(list) {
+    const incoming = (Array.isArray(list) ? list : []).filter(photo => photo && photo.dataUrl);
+    if (!incoming.length) return 0;
+    const room = Math.max(0, MAX_IMAGES - state.attachments.length);
+    const accepted = incoming.slice(0, room);
+    for (const photo of accepted) {
+      state.attachments.push({ ...photo, key: photo.key || newId(clock()) });
     }
+    paintAttach();
+    paintDetection();
+    if (incoming.length > accepted.length) {
+      composerStatus.textContent = `사진은 최대 ${MAX_IMAGES}장입니다 — ${accepted.length}장을 붙이고 ${incoming.length - accepted.length}장은 넣지 않았습니다.`;
+    } else if (accepted.length) {
+      composerStatus.textContent = `사진 ${accepted.length}장을 붙였습니다 (${state.attachments.length}/${MAX_IMAGES}).`;
+    }
+    return accepted.length;
+  }
+
+  async function attachFiles(files) {
+    const list = [...(files || [])].filter(Boolean);
+    if (!list.length) return 0;
+    const room = MAX_IMAGES - state.attachments.length;
+    if (room <= 0) {
+      composerStatus.textContent = `사진은 최대 ${MAX_IMAGES}장입니다. 하나를 빼고 다시 붙여 주세요.`;
+      return 0;
+    }
+    const prepared = [];
+    const problems = [];
+    for (const file of list.slice(0, room)) {
+      if (!/^image\//.test(file.type || '')) { problems.push('이미지 파일만 붙일 수 있습니다.'); continue; }
+      if (Number(file.size) > 15 * 1024 * 1024) { problems.push('한 장 15MB까지만 붙일 수 있습니다.'); continue; }
+      try {
+        const shrunk = await shrinkImage(file);
+        prepared.push({
+          key: newId(clock()),
+          name: file.name || '사진',
+          mime: shrunk.mime || 'image/jpeg',
+          size: Number(file.size) || null,
+          dataUrl: shrunk.dataUrl,
+          blob: shrunk.blob || null,
+          width: shrunk.width,
+          height: shrunk.height
+        });
+      } catch (error) {
+        problems.push(error && error.message ? error.message : '사진을 읽지 못했습니다.');
+      }
+    }
+    addAttachments(prepared);
+    if (problems.length) composerStatus.textContent = problems[0];
+    return prepared.length;
+  }
+
+  /** 「Google 드라이브 연결」 — 같은 계정으로 한 번 재인증해 drive.file 토큰만 받습니다. */
+  async function connectDrive() {
+    if (!driveAvailable() || state.driveBusy) return;
+    state.driveBusy = true;
+    paintAttach();
+    composerStatus.textContent = 'Google 드라이브 권한을 확인하는 중…';
     try {
-      state.attached = await shrinkImage(file);
-      paintAttach();
-      composerStatus.textContent = '이미지를 붙였습니다. 저장하면 카드에 함께 남습니다.';
-      paintDetection();
+      const result = await source.drive.connect();
+      state.driveState = result && result.state ? result.state : 'ready';
+      composerStatus.textContent = 'Google 드라이브에 연결했습니다. 저장하면 사진이 「Pickle Office - 무작위 인사이트」 폴더로 들어갑니다.';
     } catch (error) {
-      composerStatus.textContent = error && error.message ? error.message : '이미지를 붙이지 못했습니다.';
+      const code = error && error.message ? error.message : String(error);
+      composerStatus.textContent = driveErrorText(code);
+    } finally {
+      state.driveBusy = false;
+      paintAttach();
     }
   }
 
@@ -771,16 +1023,19 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
   });
   composerInput.addEventListener('paste', event => {
     const items = event.clipboardData && event.clipboardData.items ? [...event.clipboardData.items] : [];
-    const imageItem = items.find(entry => entry.type && entry.type.startsWith('image/'));
-    if (imageItem) {
+    const files = items
+      .filter(entry => entry.kind === 'file' && entry.type && entry.type.startsWith('image/'))
+      .map(entry => (typeof entry.getAsFile === 'function' ? entry.getAsFile() : null))
+      .filter(Boolean);
+    if (files.length) {
       event.preventDefault();
-      attachFile(imageItem.getAsFile());
+      attachFiles(files);
     }
   });
   attachBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => {
-    const file = fileInput.files && fileInput.files[0];
-    attachFile(file);
+    const files = fileInput.files ? [...fileInput.files] : [];
+    attachFiles(files);
     fileInput.value = '';
   });
   saveBtn.addEventListener('click', save);
@@ -793,16 +1048,36 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
   });
 
   function onKeydown(event) {
-    if (event.key !== 'Escape') return;
-    if (!zoom.hidden) { zoom.hidden = true; return; }
-    if (state.editingNote) { state.editingNote = null; paintList(); return; }
-    close();
+    if (event.key === 'Escape') {
+      if (!zoom.hidden) { closeZoom(); return; }
+      if (state.editingNote) { state.editingNote = null; paintList(); return; }
+      close();
+      return;
+    }
+    if (!zoom.hidden && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault();
+      stepZoom(event.key === 'ArrowLeft' ? -1 : 1);
+    }
   }
   document.addEventListener('keydown', onKeydown);
+
+  function syncDriveState() {
+    if (!source.drive || typeof source.drive.state !== 'function') {
+      state.driveState = 'unavailable';
+      return;
+    }
+    try {
+      state.driveState = source.drive.state();
+    } catch (error) {
+      state.driveState = 'unavailable';
+    }
+  }
 
   function open() {
     root.dataset.open = 'true';
     if (!root.isConnected) document.body.append(root);
+    syncDriveState();
+    paintAttach();
     refresh().then(() => {
       try { closeBtn.focus({ preventScroll: true }); } catch (error) { /* 무시 */ }
     });
@@ -810,7 +1085,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
 
   function close() {
     root.dataset.open = 'false';
-    zoom.hidden = true;
+    closeZoom();
     if (typeof source.onClose === 'function') source.onClose();
   }
 
@@ -828,7 +1103,11 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     refresh,
     setFilter,
     save,
+    addAttachments,
+    attachFiles,
+    openZoom,
     getView: () => state.view,
+    getAttachments: () => state.attachments.slice(),
     isOpen: () => root.dataset.open === 'true'
   });
 }

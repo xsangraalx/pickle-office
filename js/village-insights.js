@@ -14,12 +14,14 @@
  *
  * 저장
  *  - 로그인: RTDB `insightsPrivate/{uid}` (소유자만) — `insights-store.mjs` 참고
- *  - 로그인 없음/데모: 브라우저 localStorage
+ *  - 사진: **Google 드라이브**의 앱 전용 폴더(`Pickle Office - 무작위 인사이트`)에 두고, RTDB 에는 참조만
+ *    (`drive.mjs`). 드라이브를 쓸 수 없을 때(데모·비로그인)는 브라우저 localStorage 에만 보관합니다.
  *  - 로그인·소유자 판정은 기존 접근제어(`VillageAccess`)를 그대로 씁니다. 새 인증 코드 없음.
  */
 
 import { FIREBASE_WEB_CONFIG } from './village-firebase-config.mjs';
 
+const BUILD = '20261206d';
 const BUILDING_ID = 'learning';
 const BUTTON_LABEL = '무작위 인사이트';
 const DOCK_ID = 'insights';
@@ -58,27 +60,40 @@ function localOnlySession() {
 }
 
 async function createLiveSource(win) {
-  const { createInsightsStore } = await import('../integration/insights/insights-store.mjs');
-  const { SEED_ITEMS } = await import('../integration/insights/seeds.mjs');
+  const { createInsightsStore } = await import(`../integration/insights/insights-store.mjs?v=${BUILD}`);
+  const { SEED_ITEMS } = await import(`../integration/insights/seeds.mjs?v=${BUILD}`);
+  const { createDriveClient, driveErrorText } = await import(`../integration/insights/drive.mjs?v=${BUILD}`);
   const store = createInsightsStore({
     databaseURL: FIREBASE_WEB_CONFIG.databaseURL,
     getSession: createSessionReader(win),
     fetcher: win.fetch.bind(win),
     storage: win.localStorage
   });
+  /* 사진은 드라이브로 — 토큰은 메모리에만 두고, 올릴 때 한 번 동의를 받습니다. */
+  const drive = createDriveClient({
+    getFirebase: () => win.firebase,
+    fetcher: win.fetch.bind(win)
+  });
   return {
     seeds: SEED_ITEMS,
     load: () => store.load(),
     put: item => store.put(item),
     remove: id => store.remove(id),
-    saveDismissed: list => store.saveDismissed(list)
+    saveDismissed: list => store.saveDismissed(list),
+    drive: {
+      state: () => drive.state(),
+      connect: () => drive.connect(),
+      upload: photos => drive.uploadMany(photos),
+      openImage: ref => drive.openImage(ref),
+      errorText: driveErrorText
+    }
   };
 }
 
 /** 데모 — 네트워크를 전혀 쓰지 않습니다. 데모 전용 localStorage 키를 씁니다. */
 async function createDemoSource(win) {
-  const { createInsightsStore } = await import('../integration/insights/insights-store.mjs');
-  const { SEED_ITEMS } = await import('../integration/insights/seeds.mjs');
+  const { createInsightsStore } = await import(`../integration/insights/insights-store.mjs?v=${BUILD}`);
+  const { SEED_ITEMS } = await import(`../integration/insights/seeds.mjs?v=${BUILD}`);
   const store = createInsightsStore({
     databaseURL: FIREBASE_WEB_CONFIG.databaseURL,
     getSession: localOnlySession(),
@@ -86,7 +101,7 @@ async function createDemoSource(win) {
     storage: win.localStorage,
     localKey: DEMO_LOCAL_KEY
   });
-  const demoStorage = { mode: 'local', label: '데모', note: '합성 데모입니다. 저장은 이 브라우저(데모 키)에만 됩니다.', writable: true };
+  const demoStorage = { mode: 'local', label: '데모', note: '합성 데모입니다. 사진은 이 브라우저(데모 키)에만 저장됩니다.', writable: true };
   return {
     seeds: SEED_ITEMS,
     load: async () => {
@@ -96,6 +111,7 @@ async function createDemoSource(win) {
     put: async item => ({ ...(await store.put(item)), storage: demoStorage }),
     remove: async id => ({ ...(await store.remove(id)), storage: demoStorage }),
     saveDismissed: list => store.saveDismissed(list)
+    /* 데모에는 드라이브가 없습니다 — 사진은 브라우저에만, UI 는 그 사실을 그대로 표시합니다. */
   };
 }
 
@@ -110,7 +126,7 @@ async function openBoard(win, { demo = false } = {}) {
         try { state.board.destroy(); } catch (error) { /* 무시 */ }
       }
       const source = demo ? await createDemoSource(win) : await createLiveSource(win);
-      const { createInsightBoard } = await import('../integration/insights/ui/mount.mjs');
+      const { createInsightBoard } = await import(`../integration/insights/ui/mount.mjs?v=${BUILD}`);
       state.board = createInsightBoard({ source });
       state.demo = demo;
     }
