@@ -207,3 +207,24 @@ test('탭 배지 숫자 — 종목 수·후보 수·피드 수', () => {
   assert.equal(counts.feed, 3);
   assert.equal(counts.swing, 0);
 });
+
+test('거래가 없으면 실현손익은 0원이 아니라 —', () => {
+  const metrics = buildMetrics({ summary: { realizedPnl: 0, realizedReturnRate: 0 }, holdings: { rows: [], quoteCoverage: { quoted: 0, total: 0 } }, trades: 0 });
+  const realized = metrics.find(metric => metric.id === METRIC.REALIZED_PNL);
+  assert.equal(realized.value, null);
+  assert.equal(realized.text, '—');
+  assert.match(realized.note, /기록된 거래 없음/);
+
+  const recorded = buildMetrics({
+    summary: { realizedPnl: 0, realizedReturnRate: 0 },
+    holdings: { rows: [{ ticker: '123456', quantity: 1, price: 10, changeRate: 0 }], quoteCoverage: { quoted: 1, total: 1 } },
+    trades: 2
+  });
+  assert.equal(recorded.find(metric => metric.id === METRIC.REALIZED_PNL).value, 0);
+});
+
+test('로그인이 없으면 배너는 한 줄로 모인다(중복 안내 없음)', () => {
+  const banner = buildBanner({ session: { authenticated: false, ownerVerified: false }, status: 'AUTH_REQUIRED', holdings: { rows: [], quoteCoverage: { quoted: 0, total: 0 } } });
+  assert.equal(banner.filter(item => item.code === 'OWNER_REQUIRED').length, 1);
+  assert.equal(banner.filter(item => item.code === 'AUTH_REQUIRED').length, 0);
+});

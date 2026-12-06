@@ -197,6 +197,16 @@
 }
 .sl3-card-head b { font-size: 14.5px; letter-spacing: -0.01em; }
 .sl3-card-head .sl3-qty { margin-left: 6px; font-size: 11px; color: #8d95a1; }
+.sl3-card-head .sl3-stage {
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #eef1ee;
+  color: #3d5c46;
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
 .sl3-card-head .sl3-price { font-size: 13px; font-weight: 700; }
 .sl3-card-head .sl3-price.is-up { color: var(--sl3-up); }
 .sl3-card-head .sl3-price.is-down { color: var(--sl3-down); }

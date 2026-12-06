@@ -279,3 +279,36 @@ test('createStockLab 은 서비스가 넘기는 모양 그대로 동작한다', 
   assert.deepEqual(view.rows, []);
   assert.equal(lab.getFeed().status, 'NOT_COLLECTED');
 });
+
+test('검증 폼 저장 — symbol 을 ticker 로 옮기고 수수료를 정산한다', async () => {
+  const store = memoryStore();
+  const service = createStockLabService({ store, policies: [feePolicy] });
+  await service.load();
+  const result = await service.replaceAll([
+    { id: 'f1', date: '2026-12-02', side: 'buy', symbol: '123456', quantity: 2, price: 5000, market: 'KR', product: 'stock', broker: 'test' }
+  ]);
+  assert.equal(result.ok, true);
+  const rows = store.peek();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].ticker, '123456');
+  assert.equal(rows[0].fee, 10);
+  assert.equal(service.views().holdings.rows[0].quantity, 2);
+});
+
+test('시세·후보를 갈아 끼우면 저장소를 다시 읽지 않고 화면 값만 바뀐다', async () => {
+  const store = memoryStore();
+  const service = createStockLabService({ store });
+  await service.load();
+  await service.addTrade({ side: 'buy', ticker: '123456', name: '테스트전자', quantity: 1, price: 1000, date: '2026-12-01' });
+  const before = service.views().summary.totalValue;
+  assert.equal(before, null, '시세가 없으면 평가액 null');
+
+  service.setMarketData({
+    quotes: { 123456: { price: 1500, changeRate: 5, asOf: '2026-12-06T06:30:00.000Z', source: 'naver', delay: 'delayed' } },
+    swing: { items: [{ ticker: '123456', name: '테스트전자' }] }
+  });
+  const after = service.views();
+  assert.equal(after.summary.totalValue, 1500);
+  assert.equal(after.swingItems.length, 1);
+  assert.equal(store.peek().length, 1, '저장소는 그대로');
+});

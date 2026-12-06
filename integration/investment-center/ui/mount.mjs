@@ -141,6 +141,8 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
 
   function setInputOpen(open) {
     inputSheet.dataset.open = open ? 'true' : 'false';
+    inputSheet.setAttribute('aria-hidden', open ? 'false' : 'true');
+    try { inputSheet.inert = !open; } catch (error) { /* 구형 브라우저 무시 */ }
     if (open) {
       try { textInput.focus({ preventScroll: true }); } catch (error) { /* 무시 */ }
     }
@@ -258,7 +260,10 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
     if (view.swing.cards.length > 0) {
       parts.push(el('div', { class: 'sl3-cards' }, view.swing.cards.map(card => el('article', { class: 'sl3-card', dataset: { ticker: card.ticker ?? '' } }, [
         el('div', { class: 'sl3-card-head' }, [
-          el('span', {}, [el('b', { text: card.name }), el('span', { class: 'sl3-qty', text: card.stage ?? '' })]),
+          el('span', {}, [
+            el('b', { text: card.name }),
+            card.stage ? el('span', { class: 'sl3-stage', text: card.stage }) : null
+          ]),
           el('span', { class: card.price === null ? 'sl3-price is-empty' : 'sl3-price', text: card.priceText })
         ]),
         el('ul', { class: 'sl3-lines' }, [

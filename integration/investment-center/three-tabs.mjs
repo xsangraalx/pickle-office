@@ -68,7 +68,7 @@ function quoteLabel(row) {
  * 상단 3지표. `오늘 손익` 은 전일 종가 대비 변동(change × 수량)이며,
  * 한 종목이라도 시세가 없으면 **계산하지 않고 null** 로 둡니다.
  */
-export function buildMetrics({ summary = {}, holdings = {} } = {}) {
+export function buildMetrics({ summary = {}, holdings = {}, trades = null } = {}) {
   const rows = Array.isArray(holdings.rows) ? holdings.rows : [];
   const coverage = holdings.quoteCoverage ?? null;
   const withChange = rows.filter(row => Number.isFinite(row.changeRate) && Number.isFinite(row.price));
@@ -83,6 +83,11 @@ export function buildMetrics({ summary = {}, holdings = {} } = {}) {
     }, 0);
     todayPnl = Math.round(todayPnl);
   }
+  /* 거래가 한 건도 없으면 0원이 아니라 `—` 로 둡니다(0 은 '실현한 손익이 0'이라는 뜻이 됨). */
+  const realizedValue = trades === 0 && rows.length === 0
+    ? null
+    : (Number.isFinite(summary.realizedPnl) ? summary.realizedPnl : null);
+
   const todayBase = todayComplete && Number.isFinite(summary.totalValue)
     ? rows.reduce((sum, row) => {
       const change = row.changeRate / 100;
@@ -114,12 +119,13 @@ export function buildMetrics({ summary = {}, holdings = {} } = {}) {
     {
       id: METRIC.REALIZED_PNL,
       label: '실현손익',
-      value: Number.isFinite(summary.realizedPnl) ? summary.realizedPnl : null,
-      text: formatMoney(summary.realizedPnl, { sign: true }),
-      note: Number.isFinite(summary.realizedReturnRate)
+      value: realizedValue,
+      text: formatMoney(realizedValue, { sign: true }),
+      note: Number.isFinite(summary.realizedReturnRate) && realizedValue !== null
         ? `${formatPercent(summary.realizedReturnRate)} · 누적 매도 기준`
-        : summary.cumulativeReturnReason === 'CAPITAL_FLOW_UNKNOWN' ? '투자원금·입출금 미확인' : null,
-      tone: !Number.isFinite(summary.realizedPnl) ? 'neutral' : summary.realizedPnl > 0 ? 'up' : summary.realizedPnl < 0 ? 'down' : 'neutral'
+        : trades === 0 ? '기록된 거래 없음'
+          : summary.cumulativeReturnReason === 'CAPITAL_FLOW_UNKNOWN' ? '투자원금·입출금 미확인' : null,
+      tone: realizedValue === null ? 'neutral' : realizedValue > 0 ? 'up' : realizedValue < 0 ? 'down' : 'neutral'
     }
   ];
 }
@@ -215,9 +221,10 @@ export function buildBanner({ session, status, holdings, feed, swing, trades = 0
   if (session && session.ownerVerified === false) {
     items.push({ tone: 'lock', text: '승인 계정에서만 개인 장부를 엽니다. 로그인 계정을 확인해 주세요.', code: 'OWNER_REQUIRED' });
   }
+  const ownerRequired = items.some(item => item.code === 'OWNER_REQUIRED');
   if (status === 'RULES_NOT_DEPLOYED') {
     items.push({ tone: 'warn', text: 'Firebase 규칙에 investmentPrivate 노드가 아직 없습니다. 대표님이 콘솔에 규칙을 붙여 넣으면 열립니다.', code: 'RULES_NOT_DEPLOYED' });
-  } else if (status === 'AUTH_REQUIRED') {
+  } else if (status === 'AUTH_REQUIRED' && !ownerRequired) {
     items.push({ tone: 'lock', text: '장부를 읽으려면 로그인이 필요합니다.', code: 'AUTH_REQUIRED' });
   } else if (status === 'STORAGE_UNAVAILABLE') {
     items.push({ tone: 'warn', text: '비공개 저장소에 연결하지 못했습니다. 잠시 뒤 다시 열어 주세요.', code: 'STORAGE_UNAVAILABLE' });
@@ -315,7 +322,7 @@ export function buildThreeTabsView({
     }
     : screenByMode(swingItems, { mode: selectedMode });
 
-  const metrics = buildMetrics({ summary, holdings });
+  const metrics = buildMetrics({ summary, holdings, trades });
   const cards = buildHoldingCards({ holdings, feed });
   const banner = buildBanner({ session, status, holdings, feed, swing, trades, opening });
   const feedRows = (feed?.rows ?? []).map(row => ({
