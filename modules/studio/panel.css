@@ -1,0 +1,59 @@
+/* 자동화 스튜디오 패널 — 마을 화면의 웜 오프화이트 톤(--pav-work-bg/#faf7f2)과
+   카드 여백·의미별 알약 버튼만 씁니다(주식연구소 시안 톤). */
+.winter-studio{padding:12px;background:var(--pav-work-bg,#faf7f2);color:#1d2433;overflow-wrap:anywhere}
+.winter-studio nav,.winter-studio>div{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.winter-studio button,.winter-studio a{background:white;color:#283847;border:1px solid #ddd7ce;padding:6px 9px;border-radius:7px;font:inherit}
+.winter-studio nav button[aria-pressed=true]{background:#1c2b45;color:white}
+.winter-studio div button[aria-pressed=true]{background:#e6eee8;color:#315740}
+.winter-studio ol{padding-left:1.5em}.winter-studio li,.winter-studio article{padding:7px;background:white;border-bottom:1px solid #e6e0d6}
+.winter-studio li span,.winter-studio article small{display:inline-block;margin:0 .5em}
+.winter-studio article div{display:flex;gap:4px;margin-top:5px}.winter-studio button:disabled{opacity:.65}
+@media(max-width:600px){.winter-studio{padding:8px}.winter-studio button,.winter-studio a{min-height:36px}.winter-studio li strong{display:block}}
+.winter-studio .studio-channels{position:sticky;top:0;z-index:1;background:var(--pav-work-bg,#faf7f2);padding:4px 0}
+.winter-studio .rank-scroll{display:block;overflow-x:auto;max-width:100%}
+.winter-studio table{border-collapse:collapse;width:100%;font-size:.9em}.winter-studio th,.winter-studio td{text-align:left;vertical-align:top;padding:6px;border-bottom:1px solid #ddd7ce}
+.winter-studio td small,.winter-studio td a{display:block}.winter-studio figure{margin:8px 0}.winter-studio figure div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.winter-studio meter{width:4rem}
+
+/* ── 제목·출처 배지 ───────────────────────────────────────── */
+.winter-studio .st-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 8px}
+.winter-studio .st-title h3{margin:0;font-size:14px}
+.winter-studio .st-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;
+  font-size:11px;font-weight:800;line-height:1.4;background:#efe9df;color:#5a5346;border:0;white-space:nowrap}
+.winter-studio .st-pill--live{background:#e6eee8;color:#2f5f42}
+.winter-studio .st-pill--sample{background:#fdf1dc;color:#8a5a12}
+.winter-studio .st-pill--stage{background:#e9eef5;color:#31496b}
+
+/* ── 요약 블록(키챌·원고 현황) ───────────────────────────── */
+.winter-studio .st-block{background:#fff;border:1px solid #eee7db;border-radius:10px;padding:10px 11px;margin:8px 0}
+.winter-studio .st-block h4{margin:0 0 6px;font-size:12px;color:#6b6256;letter-spacing:.02em}
+.winter-studio .st-block p{margin:6px 0 0;font-size:11px;color:#7b7263}
+.winter-studio .st-chips{display:flex;flex-wrap:wrap;gap:6px}
+.winter-studio .st-chip{display:inline-flex;flex-direction:column;gap:1px;padding:5px 10px;border-radius:999px;
+  background:#f6f2ea;border:1px solid #ece5d8;font-size:12px;font-weight:700;color:#3c4a5c}
+.winter-studio .st-chip small{margin:0;font-size:10px;font-weight:600;color:#7b7263}
+.winter-studio .st-ms{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:12px;padding:3px 0}
+.winter-studio .st-ms strong{font-size:12px;color:#283847}
+.winter-studio .st-ms span{color:#5a5346}
+
+/* ── 카드(발행·원고·대행) ────────────────────────────────── */
+.winter-studio .st-card{background:#fff;border:1px solid #eee7db;border-radius:12px;padding:10px 11px;margin:8px 0}
+.winter-studio .st-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.winter-studio .st-card-head strong{font-size:13px;line-height:1.4;flex:1 1 60%}
+.winter-studio .st-card p{margin:6px 0 0;font-size:12px;color:#5a5346}
+.winter-studio .st-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.winter-studio .st-btn{border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;background:#fff;border:1px solid #ddd7ce;color:#283847}
+.winter-studio .st-btn--primary{background:#1c2b45;border-color:#1c2b45;color:#fff}
+.winter-studio .st-folder{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px;font-size:12px}
+.winter-studio .st-folder a{background:none;border:0;padding:0;color:#2b5f8f;font-weight:700;text-decoration:underline}
+.winter-studio .st-folder strong{font-weight:700}
+.winter-studio .st-folder small{margin:0;color:#7b7263}
+.winter-studio .st-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dock,64px) + 22px);
+  z-index:220;max-width:min(92vw,420px);padding:10px 14px;border-radius:999px;font-size:12px;font-weight:800;
+  box-shadow:0 8px 24px rgba(28,43,69,.18);background:#1c2b45;color:#fff;text-align:center}
+.winter-studio .st-toast--ok{background:#2f5f42}
+.winter-studio .st-toast--warn{background:#8a4b12}
+@media(max-width:600px){
+  .winter-studio .st-card-head strong{flex:1 1 100%}
+  .winter-studio .st-btn{padding:8px 12px}
+  .winter-studio .st-toast{bottom:calc(var(--dock,64px) + 14px)}
+}

@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="modules/p1/p1.css" />
 <link rel="stylesheet" href="js/village-p08.css" />
 <link rel="stylesheet" href="js/village-p11.css?v=20261204-recipients1" />
+<!-- 자동화 스튜디오 패널 (자동화 스튜디오 건물을 누르면 열린다) -->
+<link rel="stylesheet" href="modules/studio/panel.css?v=20261207a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FFFDF9'/%3E%3Cpath d='M32 10l9 13h-5l8 11h-6l8 12H22l8-12h-6l8-11h-5z' fill='%235E7C60'/%3E%3Crect x='20' y='44' width='24' height='9' rx='3' fill='%23D9A05B'/%3E%3C/svg%3E" />
 <style>
 :root{
@@ -1307,6 +1309,21 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
       </button>
     </div>
     <div class="sns-body" id="snsBody"></div>
+  </aside>
+
+  <!-- 자동화 스튜디오 — 마을의 `자동화 스튜디오` 건물을 누르면 열린다(2026-12-07).
+       채널별 한눈에 보기 · 원고 관리 · 발행 관리(원고 복사·원고 폴더) 를 modules/studio 가 그린다. -->
+  <aside id="studioBoard" class="staffboard" hidden aria-label="자동화 스튜디오">
+    <div class="p-head">
+      <div class="pt">
+        <p class="eyebrow">Studio</p>
+        <h2>자동화 스튜디오</h2>
+      </div>
+      <button class="xbtn" id="studioClose" type="button" aria-label="자동화 스튜디오 닫기" title="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="sns-body" id="studioBody"></div>
   </aside>
 
   <div class="stage-tools" aria-label="화면 조작">
@@ -5762,6 +5779,9 @@ function selectBuilding(id, opts = {}) {
      좌측 목록·미니맵에서 고를 때(opts.board 없음)는 건물 정보 패널이 열리고, 그 안의
      '업무 지시 · 직원 현황' 버튼으로 같은 패널을 연다. */
   if (id === 'meeting' && opts.board === true) { try { openStaffBoard(); } catch (e) { } }
+  /* [V1.10] 자동화 스튜디오 — 마을에서 이 건물을 직접 누르면 스튜디오 패널을 연다.
+     좌측 목록·미니맵에서 고를 때(opts.board 없음)는 지금처럼 건물 정보 패널만 연다. */
+  if (id === 'automation' && opts.board === true) { try { openStudioBoard(); } catch (e) { } }
 }
 
 /* ============================================================
@@ -7810,6 +7830,7 @@ document.addEventListener('keydown', (e) => {
     if (HQD.open) { e.stopPropagation(); leaveHqDetail(0.9); return; }
     searchPop.hidden = true;
     closeStaffBoard();
+    try { closeStudioBoard(); } catch (e) { }
     closeDrawer();
     closeModal();
     closeSheets();
@@ -9215,7 +9236,7 @@ function scrimOn(kind) {
   const s = el('scrim');
   s.hidden = false;
   s.dataset.kind = kind;
-  s.style.zIndex = (kind === 'staff' || kind === 'sns') ? '47' : (kind === 'drawer' || kind === 'modal' ? '44' : '28');
+  s.style.zIndex = (kind === 'staff' || kind === 'sns' || kind === 'studio') ? '47' : (kind === 'drawer' || kind === 'modal' ? '44' : '28');
   /* 모바일 탭은 pointerup 뒤에 click 이 하나 더 발생한다. 그 click 이 방금 켠
      스크림에 닿아 시트/모달을 곧바로 닫아 버리므로, 켠 직후의 click 은 무시한다. */
   scrimShownAt = performance.now();
@@ -9231,6 +9252,7 @@ function anyOverlay() { return drawerOpen || modalOpen || SB.open || app.classLi
 el('scrim').addEventListener('click', () => {
   try { closeSnsBoard(); } catch (e) { }
   if (performance.now() - scrimShownAt < 450) return;
+  try { closeStudioBoard(); } catch (e) { }
   closeStaffBoard(); closeDrawer(); closeModal(); closeSheets();
 });
 
@@ -9302,6 +9324,8 @@ function openStaffBoard(opts = {}) {
   root.hidden = false;
   root.classList.add('is-open');
   app.classList.add('board-open');
+  /* [V1.10] 다른 패널과 겹치지 않게 — 스튜디오 패널이 열려 있으면 먼저 닫는다 */
+  try { closeStudioBoard(); } catch (e) { }
   closeSheets();
   renderStaffBoard();
   scrimOn('staff');
@@ -9485,6 +9509,7 @@ function openSnsBoard() {
   const root = el('snsBoard');
   if (!root) return;
   closeStaffBoard();
+  try { closeStudioBoard(); } catch (e) { }
   closeSheets();
   SNS_STATE.open = true;
   root.hidden = false;
@@ -9504,6 +9529,39 @@ function closeSnsBoard() {
 const snsCloseBtn = el('snsClose');
 if (snsCloseBtn) snsCloseBtn.addEventListener('click', closeSnsBoard);
 document.addEventListener('pav:ops-updated', () => { if (SNS_STATE.open) renderSnsBoard(); });
+
+/* ============================================================
+   자동화 스튜디오 (2026-12-07) — 마을의 `자동화 스튜디오` 건물이 연다.
+   - 패널 내용은 modules/studio (js/village-studio.js) 가 그린다. 이 파일은 창만 열고 닫는다.
+   - 하단 독 2개(CEO 브리핑 · SNS 현황)와 AI 업무 지시방은 그대로 둔다.
+   ============================================================ */
+const STUDIO = { open: false };
+function openStudioBoard() {
+  const root = el('studioBoard');
+  if (!root) return;
+  closeStaffBoard(); closeSnsBoard(); closeSheets();
+  STUDIO.open = true;
+  root.hidden = false;
+  root.classList.add('is-open');
+  app.classList.add('board-open');
+  scrimOn('studio');
+  hideHint();
+  try { document.dispatchEvent(new CustomEvent('pav:studio-board', { detail: { open: true } })); } catch (e) { }
+}
+function closeStudioBoard() {
+  const root = el('studioBoard');
+  if (!root || root.hidden) return;
+  STUDIO.open = false;
+  root.hidden = true;
+  root.classList.remove('is-open');
+  /* 다른 보드(직원 현황)가 이어서 쓰는 클래스라, 그 보드가 열려 있으면 건드리지 않는다. */
+  if (!SB.open) app.classList.remove('board-open');
+  scrimOff('studio');
+  try { document.dispatchEvent(new CustomEvent('pav:studio-board', { detail: { open: false } })); } catch (e) { }
+}
+const studioCloseBtn = el('studioClose');
+if (studioCloseBtn) studioCloseBtn.addEventListener('click', closeStudioBoard);
+
 
 function sbLabel(target) {
   if (!target || target === 'all') return '전체 직원';
@@ -11427,5 +11485,7 @@ window.PICKLE_VILLAGE = {
 <script type="module" src="js/village-stocklab.js?v=20261206d"></script>
 <!-- 무작위 인사이트 — 하단 독 `인사이트` 버튼 · 러닝센터 `무작위 인사이트` · ?insights=1 · ?insights=demo -->
 <script type="module" src="js/village-insights.js?v=20261207a"></script>
+<!-- 자동화 스튜디오 패널 — `자동화 스튜디오` 건물 클릭 시 modules/studio 패널을 붙인다. ?demo=1 은 합성 자료 -->
+<script type="module" src="js/village-studio.js?v=20261207a"></script>
 </body>
 </html>

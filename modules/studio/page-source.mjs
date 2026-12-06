@@ -1,0 +1,220 @@
+/* 기존 실데이터 노드를 Studio 화면이 읽는 모양으로 옮깁니다.
+ *
+ * 원본(읽기 전용):
+ *   · `/officeData/sns`            — 채널별 최근 7일 발행량·방문자수·블로그 지수, 주제별 키워드 챌린지 수량
+ *   · `/officeData/office`         — 원고 시리즈별 발행·보유·예약 건수, 시트 탭 링크
+ *   · `/officeData/sns/studio`     — 원고 한 건 단위(본문·폴더·이미지·시트 행) 기록
+ *   · `/private/snsDashboard`      — 예전 후보가 보던 노드(같은 모양이면 함께 씁니다)
+ *
+ * 규칙
+ *   · 없는 값은 0으로 채우지 않고 null(화면은 `미확인`)로 둡니다.
+ *   · 한 건 단위 기록은 workId·제목이 확인되는 행만 씁니다.
+ *   · 원고 본문·폴더는 다른 화면으로 옮기지 않고, 이 패널 안에서만 읽습니다.
+ */
+import {FIREBASE_PUBLIC_CONFIG as config} from '../../integration/access-control/config.mjs';
+import {snsOwnerUid} from './owner.mjs';
+import {folderLink,folderName} from './studio-daangn.mjs';
+import {draftBody} from './source.mjs';
+
+/* 채널 레코드 id → 블로그 계정. 지표 파일(office-data/data/metrics/*)과 같은 id를 씁니다. */
+export const CHANNEL_ACCOUNTS=Object.freeze({
+  'beauty-main':'xsangraalx','living-main':'mirca1004','health-main':'tatu1545'
+});
+export const CHANNEL_NAMES=Object.freeze({'beauty-main':'뷰티','living-main':'리빙','health-main':'생건'});
+const DAY=86400000, KST=9*3600000;
+const count=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+const iso=ms=>new Date(ms).toISOString().slice(0,10);
+
+/* 주간 슬롯(월요일 시작 7칸) — start와 dates가 서로 맞을 때만 날짜를 믿습니다. */
+export function weekDates(week){
+  if(typeof week?.start!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(week.start))return null;
+  const start=Date.parse(week.start+'T00:00:00Z');
+  if(!Number.isFinite(start)||new Date(start).toISOString().slice(0,10)!==week.start)return null;
+  const dates=Array.from({length:7},(_,i)=>iso(start+i*DAY));
+  const labels=Array.isArray(week.dates)?week.dates:null;
+  if(labels&&(labels.length!==7||labels.some((label,i)=>{
+    const d=new Date(dates[i]+'T00:00:00Z');
+    return label!==`${String(d.getUTCMonth()+1).padStart(2,'0')}.${String(d.getUTCDate()).padStart(2,'0')}`;
+  })))return null;
+  return dates;
+}
+
+function weekRows(channel,week,field){
+  const dates=weekDates(week), values=Array.isArray(channel?.[field])?channel[field]:null;
+  if(!dates||!values||values.length!==7)return [];
+  return dates.map((date,i)=>({date,value:count(values[i])})).filter(row=>row.value!==null);
+}
+
+/* 발행량 — RSS로 확인된 편수(오늘 포함). */
+export function publicationDays(sns){
+  const out={};
+  for(const channel of Array.isArray(sns?.channels)?sns.channels:[]){
+    const account=CHANNEL_ACCOUNTS[channel?.id];
+    if(!account||channel?.sample===true)continue;
+    const rows=weekRows(channel,sns.week,'publish_7d');
+    if(rows.length)out[account]=rows.map(row=>({date:row.date,count:row.value}));
+  }
+  return out;
+}
+
+/* 방문자수 — 집계가 끝난 날만. 오늘 값(visitor_through_today)은 빼고 어제까지 씁니다. */
+export function visitorDays(sns,now=Date.now()){
+  const out={}, today=iso(Math.floor((now+KST)/DAY)*DAY);
+  for(const channel of Array.isArray(sns?.channels)?sns.channels:[]){
+    const account=CHANNEL_ACCOUNTS[channel?.id];
+    if(!account||channel?.sample===true)continue;
+    const rows=weekRows(channel,sns.week,'visitors_7d').filter(row=>row.date<today);
+    if(rows.length)out[account]=rows.map(row=>({date:row.date,visitors:row.value}));
+  }
+  return out;
+}
+
+/* 주제별 키워드 챌린지 — 순위가 아니라 참여 수량만 있는 원본 그대로 전달합니다. */
+export function challengeView(sns){
+  const source=sns?.keyword_challenge;
+  if(!source||!Array.isArray(source.topics))return null;
+  const topics=source.topics.map(topic=>({
+    topic:typeof topic?.topic==='string'?topic.topic.slice(0,40):'',
+    owner:typeof topic?.owner==='string'?topic.owner.slice(0,20):null,
+    joined:count(topic?.joined),
+    tracked:count(topic?.tracked),
+    top3:count(topic?.top3_known),
+    state:typeof topic?.state==='string'?topic.state.slice(0,12):null,
+    asOf:typeof topic?.as_of==='string'?topic.as_of.slice(0,19).replace('T',' '):null
+  })).filter(topic=>topic.topic);
+  if(!topics.length)return null;
+  return {window:typeof source.window==='string'?source.window.slice(0,120):null,topics};
+}
+
+/* 원고 시리즈 — 채널별 발행완료·보유·예약 건수(집계). */
+export function manuscriptView(office){
+  const source=office?.manuscripts;
+  if(!source||!Array.isArray(source.series))return null;
+  const series=source.series.map(entry=>({
+    name:typeof entry?.name==='string'?entry.name.slice(0,40):'',
+    channel:typeof entry?.channel==='string'?entry.channel:null,
+    published:count(entry?.published),
+    ready:count(entry?.ready),
+    hold:count(entry?.hold),
+    readyNow:count(entry?.ready_now),
+    count:count(entry?.count),
+    note:typeof entry?.note==='string'?entry.note.slice(0,160):null
+  })).filter(entry=>entry.name);
+  if(!series.length)return null;
+  return {series,note:typeof source.note==='string'?source.note.slice(0,240):null};
+}
+
+/* 시트 탭 링크 — 다른 화면이 쓰는 것과 같은 노드(/officeData/office/links/sheets). */
+export function sheetLinks(office){
+  const sheets=office?.links?.sheets;
+  if(!sheets||typeof sheets!=='object')return null;
+  const out={};
+  for(const [key,value] of Object.entries(sheets)){
+    if(!value||typeof value!=='object')continue;
+    const url=typeof value.url==='string'&&/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(value.url)?value.url:null;
+    if(!url)continue;
+    out[key]={label:typeof value.label==='string'?value.label.slice(0,40):key,url,
+      tab:typeof value.tab==='string'?value.tab.slice(0,40):null};
+  }
+  return Object.keys(out).length?out:null;
+}
+
+/* 원고 한 건 단위 기록 — `/officeData/sns/studio`(또는 같은 모양의 예전 노드). */
+export function studioItems(node){
+  if(node?.version!==1||!node.items||typeof node.items!=='object')return {};
+  const out={};
+  for(const [account,rows] of Object.entries(node.items)){
+    if(!/^[\w-]{1,40}$/.test(account)||!Array.isArray(rows))continue;
+    const items=[];
+    for(const row of rows.slice(0,200)){
+      if(!row||typeof row.workId!=='string'||!/^[\w-]{1,80}$/.test(row.workId))continue;
+      if(typeof row.title!=='string'||!row.title.trim())continue;
+      const url=value=>typeof value==='string'&&/^https:\/\/[\w.-]+\//.test(value)?value:null;
+      const folderUrl=folderLink(row.folderUrl);
+      const name=folderName(row.folderName);
+      items.push({
+        workId:row.workId,title:row.title.trim().slice(0,180),
+        channel:typeof row.channel==='string'?row.channel.slice(0,10):null,
+        draftState:typeof row.draftState==='string'?row.draftState.slice(0,12):null,
+        publishedOn:typeof row.publishedOn==='string'?row.publishedOn.slice(0,10):null,
+        publishedUrl:url(row.publishedUrl),draftUrl:url(row.draftUrl),imageUrl:url(row.imageUrl),
+        imageId:typeof row.imageId==='string'?row.imageId:null,sheetRowUrl:url(row.sheetRowUrl),
+        body:draftBody(row.body),folderName:name,folderUrl
+      });
+    }
+    if(items.length)out[account]=items;
+  }
+  return out;
+}
+
+export function daangnNode(node){
+  const source=node?.daangn;
+  if(source?.version!==1||!Array.isArray(source.rows))return null;
+  return {version:1,partial:source.partial===false?false:true,rows:source.rows.slice(0,100)};
+}
+
+/* 두 노드(예전 /private, 새 /officeData/sns/studio)를 합칩니다. 새 노드가 우선입니다. */
+export function mergeStudioNodes(primary,legacy){
+  const pick=(key)=>primary?.[key]??legacy?.[key];
+  const items={...studioItems(legacy||{}),...studioItems(primary||{})};
+  const daangn=daangnNode(primary)||daangnNode(legacy)||null;
+  const out={version:1,items};
+  if(daangn)out.daangnStudio=daangn;
+  const observed=[primary?.observedAt,legacy?.observedAt].filter(v=>Number.isSafeInteger(v)&&v>0);
+  if(observed.length)out.observedAt=Math.max(...observed);
+  return out;
+}
+
+/* Studio 가 읽는 raw — 기존 노드에서 옮긴 값 + 한 건 단위 기록. */
+export function buildStudioRaw({sns=null,office=null,studio=null,now=Date.now(),sample=false}={}){
+  const raw={
+    sample,
+    publicationDays:publicationDays(sns||{}),
+    visitorDays:visitorDays(sns||{},now),
+    keyword_top3:[],
+    blogItems:{},
+    challenge:challengeView(sns||{}),
+    manuscripts:manuscriptView(office||{}),
+    sheetLinks:sheetLinks(office||{}),
+    observedAt:sns?.generated_at||office?.generated_at||null
+  };
+  if(studio){
+    raw.blogItems=studio.items||{};
+    if(studio.daangnStudio)raw.daangnStudio=studio.daangnStudio;
+    if(Number.isSafeInteger(studio.observedAt))raw.observedAtMs=studio.observedAt;
+  }
+  return raw;
+}
+
+const MAX_BYTES=262144, TIMEOUT=9000;
+async function readNode(win,path,token){
+  const url=new URL(path,config.databaseURL);
+  url.searchParams.set('auth',token);
+  const res=await win.fetch(url,{method:'GET',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(TIMEOUT)});
+  if(!res.ok)throw Error('HTTP '+res.status);
+  const text=await res.text();
+  if(new TextEncoder().encode(text).length>MAX_BYTES)throw Error('원본 확인 필요');
+  const value=JSON.parse(text||'null');
+  return value&&typeof value==='object'?value:null;
+}
+
+/* 화면 안에서만 쓰는 읽기 전용 세션 — 소유자로 확인된 동안에만 노드를 읽습니다. */
+export function createPageTransport(win,{now=Date.now()}={}){
+  const active=()=>!!snsOwnerUid(win)&&win.firebase?.auth()?.currentUser?.uid===snsOwnerUid(win);
+  async function read(){
+    if(!active())throw Error('소유자 확인 필요');
+    const token=await win.firebase.auth().currentUser.getIdToken();
+    if(!token||!active())throw Error('세션 변경');
+    const settled=await Promise.allSettled([
+      readNode(win,'/officeData/sns.json',token),
+      readNode(win,'/officeData/office.json',token),
+      readNode(win,'/officeData/sns/studio.json',token),
+      readNode(win,'/private/snsDashboard.json',token)
+    ]);
+    if(!active())throw Error('세션 변경');
+    const [sns,office,studio,legacy]=settled.map(result=>result.status==='fulfilled'?result.value:null);
+    if(!sns&&!office&&!studio&&!legacy)throw Error('원본 조회 불가');
+    return buildStudioRaw({sns,office,studio:studio||legacy?mergeStudioNodes(studio,legacy):null,now:typeof now==='function'?now():now});
+  }
+  return {active,read};
+}
