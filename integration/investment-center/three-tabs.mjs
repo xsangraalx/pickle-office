@@ -30,6 +30,46 @@ export const METRIC = Object.freeze({
   REALIZED_PNL: 'realizedPnl'
 });
 
+/**
+ * `오늘 볼 것` 배너의 컬러 칩 — 누르면 그 탭(과 단타 기준)으로 바로 이동합니다.
+ * 값이 확인되지 않으면 숫자를 만들지 않고 이름만 남깁니다(추정 금지).
+ */
+export const QUICK_CHIPS = Object.freeze([
+  Object.freeze({ id: 'disclosure', label: '새 공시', tone: 'mint', tab: TAB.FEED, mode: null, unit: '건' }),
+  Object.freeze({ id: 'day', label: '당일 단타', tone: 'sky', tab: TAB.SWING, mode: 'day', unit: '종' }),
+  Object.freeze({ id: 'swing', label: '1주 스윙', tone: 'violet', tab: TAB.SWING, mode: 'swing', unit: '종' })
+]);
+
+/** 종목 카드 하단의 컬러 액션 버튼 3개(역할 고정). */
+export const CARD_ACTIONS = Object.freeze([
+  Object.freeze({ id: 'record', label: '+ 매수/매도 기록', tone: 'indigo' }),
+  Object.freeze({ id: 'disclosure', label: '공시 보기', tone: 'teal' }),
+  Object.freeze({ id: 'detail', label: '상세 펼치기', tone: 'slate' })
+]);
+
+/**
+ * 배너 칩 만들기.
+ * @param {{feed?:object|null, swingCounts?:{day:object, swing:object}|null}} input
+ */
+export function buildQuickChips({ feed = null, swingCounts = null } = {}) {
+  const counts = {
+    disclosure: Number.isFinite(feed?.counts?.disclosures) ? feed.counts.disclosures : null,
+    day: Number.isFinite(swingCounts?.day?.picked) ? swingCounts.day.picked : null,
+    swing: Number.isFinite(swingCounts?.swing?.picked) ? swingCounts.swing.picked : null
+  };
+  return QUICK_CHIPS.map(chip => {
+    const count = counts[chip.id];
+    return {
+      id: chip.id,
+      tone: chip.tone,
+      tab: chip.tab,
+      mode: chip.mode,
+      count,
+      text: count === null ? chip.label : `${chip.label} ${count}${chip.unit}`
+    };
+  });
+}
+
 const WON = new Intl.NumberFormat('ko-KR');
 
 /** 원 단위 표기 — 억/만 단위로 줄입니다. 값이 없으면 `—`. */
@@ -169,6 +209,11 @@ export function buildHoldingCards({ holdings = {}, feed = null } = {}) {
       : null;
 
     const quote = quoteLabel(row);
+    const change = Number.isFinite(row.changeRate) && Number.isFinite(row.price) ? row.changeRate / 100 : null;
+    const prevClose = change !== null && change > -1 ? row.price / (1 + change) : null;
+    const changeAmount = prevClose === null ? null : Math.round(row.price - prevClose);
+    const changeTone = change === null ? 'neutral' : change > 0 ? 'up' : change < 0 ? 'down' : 'neutral';
+    const signedWon = value => `${value > 0 ? '+' : value < 0 ? '-' : ''}${WON.format(Math.abs(value))}원`;
     const diff = Number.isFinite(row.price) && Number.isFinite(row.avgCost) && row.avgCost > 0
       ? (row.price - row.avgCost) / row.avgCost
       : null;
@@ -190,7 +235,18 @@ export function buildHoldingCards({ holdings = {}, feed = null } = {}) {
     return {
       ticker: row.ticker ?? null,
       name: row.name ?? row.ticker ?? null,
+      code: row.ticker ?? null,
+      initial: String(row.name ?? row.ticker ?? '?').trim().slice(0, 1) || '?',
       quantity: row.quantity,
+      priceText: Number.isFinite(row.price) ? `${WON.format(row.price)}원` : '시세 미확인',
+      changeText: change === null
+        ? null
+        : `${formatPercent(change)}${changeAmount === null ? '' : ` ${signedWon(changeAmount)}`}`,
+      changeTone,
+      ratePill: change === null
+        ? null
+        : { label: '오늘 수익률', text: formatPercent(change), tone: changeTone },
+      actions: CARD_ACTIONS,
       lines: [
         { no: '①', label: '오늘 움직인 이유', text: reasonLine ? reasonLine.text : '확인된 공시·기사 없음', detail: reasonLine },
         { no: '②', label: '내 평단 위치', text: costLine.text, detail: costLine },
@@ -322,9 +378,21 @@ export function buildThreeTabsView({
     }
     : screenByMode(swingItems, { mode: selectedMode });
 
+  /* 배너 칩의 두 단타 기준은 지금 고른 기준과 별개로 각각 셉니다(순수 계산). */
+  const swingCounts = swingItems === null
+    ? null
+    : {
+      day: screenByMode(swingItems, { mode: MODE.DAY }).counts,
+      swing: screenByMode(swingItems, { mode: MODE.SWING }).counts
+    };
+
   const metrics = buildMetrics({ summary, holdings, trades });
   const cards = buildHoldingCards({ holdings, feed });
   const banner = buildBanner({ session, status, holdings, feed, swing, trades, opening });
+  const chips = buildQuickChips({ feed, swingCounts });
+  const fineParts = [];
+  if (Number.isFinite(feed?.counts?.news)) fineParts.push(`기사 ${feed.counts.news}건`);
+  if ((swing.safetyExcluded ?? []).length > 0) fineParts.push(`안전장치 제외 ${swing.safetyExcluded.length}개`);
   const feedRows = (feed?.rows ?? []).map(row => ({
     badge: feedBadge(row),
     title: row.title ?? null,
@@ -350,6 +418,14 @@ export function buildThreeTabsView({
     holdings: {
       metrics,
       banner,
+      todayBanner: {
+        title: '오늘 볼 것',
+        subtitle: '놓치면 아까운 오늘의 핵심 체크포인트',
+        chips,
+        fine: fineParts.join(' · ') || null,
+        /* 칩으로 옮긴 두 줄(공시·단타 요약)은 배너 안내에서 빼 중복을 만들지 않습니다. */
+        notes: banner.filter(item => item.code !== 'FEED' && item.code !== 'SWING')
+      },
       cards,
       addLabel: '+ 거래 기록',
       empty: cards.length === 0

@@ -48,24 +48,104 @@ if (!JSDOM) {
     const tabs = [...root.querySelectorAll('.sl3-tab')];
     assert.deepEqual(tabs.map(tab => tab.children[0].textContent), ['내 종목3', '단타 후보1', '공시·뉴스5']);
     assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
+    /* 컬러 알약 탭 — 내 종목 딥네이비 / 단타 후보 에메랄드 / 공시·뉴스 앰버 */
+    assert.deepEqual(tabs.map(tab => tab.dataset.tone), ['navy', 'emerald', 'amber']);
 
     const metrics = [...root.querySelectorAll('.sl3-metric')];
     assert.equal(metrics.length, 3);
     assert.deepEqual(metrics.map(metric => metric.querySelector('dt').textContent), ['총 평가액', '오늘 손익', '실현손익']);
     assert.notEqual(metrics[0].querySelector('dd').textContent, '—');
+    /* 지표 카드마다 아이콘 1개 */
+    assert.equal(root.querySelectorAll('.sl3-metric-icon svg').length, 3);
 
     const holdingsPanel = root.querySelector('[data-panel="holdings"]');
     const cards = [...holdingsPanel.querySelectorAll('.sl3-card')];
     assert.equal(cards.length, 3, '보유 3종목');
+    assert.match(cards[0].querySelector('.sl3-price').textContent, /원|시세 미확인/);
+    assert.match(cards[0].querySelector('.sl3-rate b').textContent, /^[+-]?\d/);
     const lines = [...cards[0].querySelectorAll('.sl3-line')];
     assert.equal(lines.length, 3);
     assert.deepEqual(lines.map(line => line.querySelector('.sl3-no').textContent), ['①', '②', '③']);
+    assert.equal(cards[0].querySelectorAll('.sl3-line-icon svg').length, 3);
+
+    /* 역할별 컬러 액션 버튼 3개 */
+    const actions = [...cards[0].querySelectorAll('.sl3-act')];
+    assert.deepEqual(actions.map(button => button.textContent), ['+ 매수/매도 기록', '공시 보기', '상세 펼치기']);
+    assert.deepEqual(actions.map(button => button.dataset.tone), ['indigo', 'teal', 'slate']);
 
     /* 카드 펼치기 */
-    cards[0].querySelector('.sl3-card-head').dispatchEvent(new dom.window.Event('click', { bubbles: true }));
-    assert.equal(root.querySelector('[data-panel="holdings"]').querySelectorAll('.sl3-card')[0].dataset.expanded, 'true');
+    cards[0].querySelector('[data-action="detail"]').dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+    const expanded = root.querySelector('[data-panel="holdings"]').querySelectorAll('.sl3-card')[0];
+    assert.equal(expanded.dataset.expanded, 'true');
+    assert.match(expanded.querySelector('[data-action="detail"]').textContent, /접기/);
 
     assert.equal(root.querySelector('.sl3-add').hidden, false);
+    screen.destroy();
+  });
+
+  test('오늘 볼 것 배너의 컬러 칩이 해당 탭·토글로 이동한다', async () => {
+    const source = await createDemoSourceLike();
+    const screen = createStockLabScreen({ source });
+    screen.open();
+    await tick();
+    await tick();
+    const root = screen.root;
+
+    const banner = root.querySelector('.sl3-today');
+    assert.ok(banner, '오늘 볼 것 배너');
+    assert.equal(banner.querySelector('.sl3-today-title b').textContent, '오늘 볼 것');
+    const chips = [...banner.querySelectorAll('.sl3-quick')];
+    assert.deepEqual(chips.map(chip => chip.dataset.chip), ['disclosure', 'day', 'swing']);
+    assert.deepEqual(chips.map(chip => chip.textContent), ['새 공시 2건', '당일 단타 1종', '1주 스윙 2종']);
+
+    /* 새 공시 칩 → 공시·뉴스 탭 */
+    chips[0].dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+    assert.equal(root.querySelector('[data-panel="feed"]').dataset.active, 'true');
+    assert.ok(root.querySelectorAll('.sl3-feed-row').length >= 3);
+
+    screen.setTab('holdings');
+    /* 1주 스윙 칩 → 단타 후보 탭 + 1주 스윙 토글 */
+    root.querySelector('[data-chip="swing"]').dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+    await tick();
+    await tick();
+    assert.equal(root.querySelector('[data-panel="swing"]').dataset.active, 'true');
+    assert.equal(root.querySelector('.sl3-toggle [data-mode="swing"]').getAttribute('aria-pressed'), 'true');
+
+    screen.setTab('holdings');
+    /* 당일 단타 칩 → 당일 단타 토글 */
+    root.querySelector('[data-chip="day"]').dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+    await tick();
+    await tick();
+    assert.equal(root.querySelector('[data-panel="swing"]').dataset.active, 'true');
+    assert.equal(root.querySelector('.sl3-toggle [data-mode="day"]').getAttribute('aria-pressed'), 'true');
+    screen.destroy();
+  });
+
+  test('카드 액션 — 매수/매도 기록은 종목명을 채우고, 공시 보기는 그 종목만 거른다', async () => {
+    const source = await createDemoSourceLike();
+    const screen = createStockLabScreen({ source });
+    screen.open();
+    await tick();
+    await tick();
+    const root = screen.root;
+    const card = root.querySelector('[data-panel="holdings"] .sl3-card');
+
+    card.querySelector('[data-action="record"]').dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+    assert.equal(root.querySelector('.sl3-input').dataset.open, 'true');
+    assert.match(root.querySelector('#sl3-natural').value, /^테스트전자/);
+    root.querySelector('.sl3-input .sl3-close').dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+
+    card.querySelector('[data-action="disclosure"]').dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+    const feedPanel = root.querySelector('[data-panel="feed"]');
+    assert.equal(feedPanel.dataset.active, 'true');
+    assert.match(feedPanel.querySelector('.sl3-feed-filter').textContent, /테스트전자/);
+    const rows = [...feedPanel.querySelectorAll('.sl3-feed-row')];
+    assert.ok(rows.length > 0);
+    assert.ok(rows.every(row => row.textContent.includes('테스트전자')), '다른 종목 기사는 숨긴다');
+
+    /* 전체 보기로 필터 해제 */
+    feedPanel.querySelector('.sl3-feed-clear').dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+    assert.ok(root.querySelectorAll('[data-panel="feed"] .sl3-feed-row').length > rows.length);
     screen.destroy();
   });
 

@@ -4,6 +4,12 @@
  * `three-tabs.mjs` 가 만든 값(모델)만 그립니다. 판정·계산은 모델에서 끝났으므로
  * 이 파일에는 숫자를 만드는 코드가 없습니다.
  *
+ * 디자인(2026-12-06 승인 시안 `stock-lab-stylish-v2`)
+ *  - 화이트 머리글 + 3색 컬러 알약 탭(내 종목 딥네이비 · 단타 후보 에메랄드 · 공시·뉴스 앰버)
+ *  - 아이콘이 붙은 3지표 카드, `오늘 볼 것` 그라데이션 배너와 **누르면 이동하는 컬러 칩**
+ *  - 종목 카드: 수익률 배지 + 3줄 아이콘 인사이트 + 역할별 컬러 액션 버튼 3개
+ *  - 하단 퍼플→코랄 그라데이션 `+ 거래 기록`
+ *
  * 안전 규칙
  *  - 공시·뉴스 제목처럼 **바깥에서 온 문자열은 textContent 로만** 넣습니다(innerHTML 금지).
  *  - 외부 링크는 `rel="noopener noreferrer"` + `target="_blank"`.
@@ -36,8 +42,73 @@ function el(tag, attrs = {}, children = []) {
   return node;
 }
 
+/* 아이콘 ------------------------------------------------------------------ */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  wallet: [
+    ['rect', { x: '3', y: '6', width: '18', height: '13', rx: '3.2' }],
+    ['path', { d: 'M3 10.5h18' }],
+    ['circle', { cx: '17', cy: '15', r: '1.3' }]
+  ],
+  trend: [
+    ['path', { d: 'M4 16.2l4.8-4.9 3.4 3.1L20 7' }],
+    ['path', { d: 'M20 11.6V7h-4.6' }]
+  ],
+  coins: [
+    ['ellipse', { cx: '9', cy: '7', rx: '5', ry: '2.6' }],
+    ['path', { d: 'M4 7v3.8c0 1.4 2.2 2.6 5 2.6s5-1.2 5-2.6V7' }],
+    ['ellipse', { cx: '16', cy: '14.4', rx: '4.4', ry: '2.3' }],
+    ['path', { d: 'M11.6 14.4V18c0 1.3 2 2.3 4.4 2.3s4.4-1 4.4-2.3v-3.6' }]
+  ],
+  bulb: [
+    ['path', { d: 'M9.4 18h5.2' }],
+    ['path', { d: 'M10.4 21h3.2' }],
+    ['path', { d: 'M12 3a6 6 0 0 0-3.4 10.9c.6.5.9 1.1 1 1.8h4.8c.1-.7.4-1.3 1-1.8A6 6 0 0 0 12 3z' }]
+  ],
+  target: [
+    ['circle', { cx: '12', cy: '12', r: '7.2' }],
+    ['circle', { cx: '12', cy: '12', r: '2.6' }],
+    ['path', { d: 'M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6' }]
+  ],
+  calendar: [
+    ['rect', { x: '3.4', y: '5', width: '17.2', height: '15.4', rx: '3.2' }],
+    ['path', { d: 'M8 3v4M16 3v4M3.4 10.4h17.2' }]
+  ],
+  glasses: [
+    ['circle', { cx: '6.8', cy: '13.6', r: '3.6' }],
+    ['circle', { cx: '17.2', cy: '13.6', r: '3.6' }],
+    ['path', { d: 'M10.4 13.1h3.2M3.2 13.2 4 8.2h2.6M20.8 13.2 20 8.2h-2.6' }]
+  ]
+};
+
+function icon(name, cls = 'sl3-icon') {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', cls);
+  for (const [tag, attrs] of ICONS[name] ?? []) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    svg.append(node);
+  }
+  return svg;
+}
+
+const METRIC_ICON = { totalValue: 'wallet', todayPnl: 'trend', realizedPnl: 'coins' };
+const LINE_ICON = { '①': 'bulb', '②': 'target', '③': 'calendar' };
+const TAB_TONE = { [TAB.HOLDINGS]: 'navy', [TAB.SWING]: 'emerald', [TAB.FEED]: 'amber' };
+
 function noteNode(item) {
   return el('p', { class: 'sl3-note', dataset: { tone: item.tone ?? 'info' }, text: item.text });
+}
+
+function toneOf(value) {
+  return value === null || value === undefined ? 'neutral' : value > 0 ? 'up' : value < 0 ? 'down' : 'neutral';
 }
 
 /**
@@ -54,6 +125,7 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
   let mode = MODE.DAY;
   let tab = TAB.HOLDINGS;
   let expanded = new Set();
+  let feedFilter = null;
   let busy = false;
   let destroyed = false;
 
@@ -108,8 +180,11 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
   ]);
 
   const sheet = el('section', { class: 'sl3-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': '주식연구소 3탭' }, [
-    el('header', { class: 'sl3-head' }, [el('div', {}, [headTitle, headSub]), closeBtn]),
-    tabBar,
+    el('header', { class: 'sl3-head' }, [
+      el('div', { class: 'sl3-title' }, [headTitle, headSub]),
+      tabBar,
+      closeBtn
+    ]),
     body,
     addBtn,
     inputSheet,
@@ -148,8 +223,9 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
     }
   }
 
-  function setTab(next) {
+  function setTab(next, { keepFilter = false } = {}) {
     tab = TABS.some(entry => entry.id === next) ? next : TAB.HOLDINGS;
+    if (!keepFilter) feedFilter = null;
     view.activeTab = tab;
     paint();
   }
@@ -162,23 +238,75 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
       .catch(error => announce(String(error?.message ?? error)));
   }
 
+  /** 배너 컬러 칩 — 해당 탭(과 단타 기준)으로 바로 이동합니다. */
+  function gotoQuick(chip) {
+    feedFilter = null;
+    if (chip.tab === TAB.FEED) {
+      setTab(TAB.FEED);
+      announce(chip.count === null ? '공시·뉴스 탭을 엽니다.' : `새 공시 ${chip.count}건을 봅니다.`);
+      return;
+    }
+    setTab(TAB.SWING);
+    if (chip.mode && chip.mode !== mode) setMode(chip.mode);
+    else announce(`${MODE_META[mode].label} 후보를 봅니다.`);
+  }
+
+  function scrollToCards() {
+    const target = panelHoldings.querySelector('.sl3-cards');
+    if (target && typeof target.scrollIntoView === 'function') {
+      try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (error) { /* 무시 */ }
+    }
+  }
+
+  function toggleDetail(ticker) {
+    if (ticker === null || ticker === undefined) return;
+    if (expanded.has(ticker)) expanded.delete(ticker); else expanded.add(ticker);
+    paint();
+  }
+
+  /** 카드의 `+ 매수/매도 기록` — 종목명을 미리 채운 입력창을 엽니다. */
+  function startRecordFor(card) {
+    textInput.value = `${card.name} `;
+    nameInput.value = card.name ?? '';
+    tickerInput.value = card.ticker ?? '';
+    manualFields.hidden = true;
+    resultBox.replaceChildren();
+    setInputOpen(true);
+    try { textInput.setSelectionRange(textInput.value.length, textInput.value.length); } catch (error) { /* 무시 */ }
+    announce(`${card.name} 거래를 기록합니다. 수량·단가·매수/매도를 이어 적어 주세요.`);
+  }
+
+  /** 카드의 `공시 보기` — 공시·뉴스 탭에서 그 종목만 걸러 봅니다. */
+  function openDisclosure(card) {
+    feedFilter = { ticker: card.ticker ?? null, name: card.name ?? null };
+    setTab(TAB.FEED, { keepFilter: true });
+    announce(`${card.name} 관련 공시·뉴스만 봅니다.`);
+  }
+
   function paintTabs() {
     tabBar.replaceChildren(...view.tabs.map(entry => el('button', {
       class: 'sl3-tab',
       type: 'button',
       role: 'tab',
       'aria-selected': entry.id === tab ? 'true' : 'false',
-      dataset: { tab: entry.id },
+      title: entry.hint,
+      dataset: { tab: entry.id, tone: TAB_TONE[entry.id] ?? 'navy' },
       onclick: () => setTab(entry.id)
     }, [
-      el('span', {}, [entry.label, Number.isFinite(entry.count) && entry.count > 0 ? el('span', { class: 'sl3-count', text: String(entry.count) }) : null]),
-      el('small', { text: entry.hint })
+      el('span', { class: 'sl3-tab-label' }, [
+        entry.label,
+        Number.isFinite(entry.count) && entry.count > 0 ? el('span', { class: 'sl3-count', text: String(entry.count) }) : null
+      ]),
+      el('small', { class: 'sl3-sr', text: entry.hint })
     ])));
   }
 
   function paintMetrics() {
-    return el('dl', { class: 'sl3-metrics' }, view.holdings.metrics.map(metric => el('div', { class: 'sl3-metric', dataset: { metric: metric.id } }, [
-      el('dt', { text: metric.label }),
+    return el('dl', { class: 'sl3-metrics' }, view.holdings.metrics.map(metric => el('div', { class: 'sl3-metric', dataset: { metric: metric.id, tone: metric.tone } }, [
+      el('div', { class: 'sl3-metric-top' }, [
+        el('span', { class: 'sl3-metric-icon', dataset: { metric: metric.id } }, [icon(METRIC_ICON[metric.id] ?? 'wallet')]),
+        el('dt', { text: metric.label })
+      ]),
       el('dd', {
         class: metric.value === null ? 'is-empty' : metric.tone === 'up' ? 'is-up' : metric.tone === 'down' ? 'is-down' : '',
         text: metric.text
@@ -187,9 +315,116 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
     ])));
   }
 
+  function paintTodayBanner() {
+    const banner = view.holdings.todayBanner;
+    if (!banner) return null;
+    return el('section', { class: 'sl3-today' }, [
+      el('div', { class: 'sl3-today-head' }, [
+        el('span', { class: 'sl3-today-icon' }, [icon('glasses')]),
+        el('div', { class: 'sl3-today-title' }, [
+          el('b', { text: banner.title }),
+          el('small', { text: banner.subtitle })
+        ])
+      ]),
+      el('div', { class: 'sl3-today-chips' }, banner.chips.map(chip => el('button', {
+        class: 'sl3-quick',
+        type: 'button',
+        dataset: { tone: chip.tone, chip: chip.id },
+        text: chip.text,
+        onclick: () => gotoQuick(chip)
+      }))),
+      el('button', {
+        class: 'sl3-today-more',
+        type: 'button',
+        'aria-label': '종목 카드로 이동',
+        text: '›',
+        onclick: scrollToCards
+      }),
+      banner.fine ? el('p', { class: 'sl3-today-fine', text: banner.fine }) : null,
+      ...banner.notes.map(noteNode)
+    ]);
+  }
+
+  function paintActions(card, isOpen) {
+    return el('div', { class: 'sl3-actions' }, [
+      el('button', {
+        class: 'sl3-act',
+        type: 'button',
+        dataset: { tone: 'indigo', action: 'record' },
+        text: '+ 매수/매도 기록',
+        onclick: () => startRecordFor(card)
+      }),
+      el('button', {
+        class: 'sl3-act',
+        type: 'button',
+        dataset: { tone: 'teal', action: 'disclosure' },
+        text: '공시 보기',
+        onclick: () => openDisclosure(card)
+      }),
+      el('button', {
+        class: 'sl3-act',
+        type: 'button',
+        dataset: { tone: 'slate', action: 'detail' },
+        'aria-expanded': isOpen ? 'true' : 'false',
+        text: isOpen ? '상세 접기' : '상세 펼치기',
+        onclick: () => toggleDetail(card.ticker)
+      })
+    ]);
+  }
+
+  function paintHoldingCard(card) {
+    const isOpen = expanded.has(card.ticker);
+    const priceTone = card.priceText === '시세 미확인' ? 'is-empty' : card.detail.pnl > 0 ? 'is-up' : card.detail.pnl < 0 ? 'is-down' : '';
+
+    const top = el('div', { class: 'sl3-card-top' }, [
+      el('span', { class: 'sl3-logo', dataset: { tone: card.changeTone }, 'aria-hidden': 'true', text: card.initial }),
+      el('div', { class: 'sl3-ident' }, [
+        el('div', { class: 'sl3-name' }, [
+          el('b', { text: card.name }),
+          card.code ? el('span', { class: 'sl3-code', text: card.code }) : null
+        ]),
+        el('span', { class: `sl3-price ${priceTone}`, text: card.priceText }),
+        card.changeText ? el('span', { class: `sl3-change is-${card.changeTone}`, text: card.changeText }) : null
+      ]),
+      card.ratePill
+        ? el('div', { class: `sl3-rate is-${card.ratePill.tone}`, dataset: { tone: card.ratePill.tone } }, [
+          el('small', { text: card.ratePill.label }),
+          el('b', { text: card.ratePill.text })
+        ])
+        : null
+    ]);
+
+    const lines = el('ul', { class: 'sl3-lines' }, card.lines.map(line => el('li', { class: 'sl3-line' }, [
+      el('span', { class: 'sl3-line-icon' }, [icon(LINE_ICON[line.no] ?? 'bulb')]),
+      el('span', { class: 'sl3-no sl3-sr', text: line.no }),
+      el('span', { class: 'sl3-label', text: line.label }),
+      el('span', {
+        class: `sl3-text${line.no !== '②' && !line.detail ? ' is-muted' : line.no === '②' && line.detail?.tone ? ` is-${line.detail.tone}` : ''}`,
+        text: line.text
+      })
+    ])));
+
+    const detail = el('div', { class: 'sl3-detail' }, [
+      el('div', {}, [el('span', { text: '평가금액' }), el('b', { text: card.detail.value === null ? '—' : card.quote.text === '시세 미확인' ? '시세 미확인' : `${Math.round(card.detail.value).toLocaleString('ko-KR')}원` })]),
+      el('div', {}, [el('span', { text: '평가손익' }), el('b', { text: `${card.detail.pnlText} (${card.detail.returnText})` })]),
+      el('div', {}, [el('span', { text: '매입금액' }), el('b', { text: Number.isFinite(card.detail.cost) ? `${Math.round(card.detail.cost).toLocaleString('ko-KR')}원` : '—' })]),
+      el('div', {}, [el('span', { text: '보유 수량' }), el('b', { text: `${card.quantity}주` })]),
+      el('div', {}, [el('span', { text: '평단' }), el('b', { text: Number.isFinite(card.detail.avgCost) ? `${Math.round(card.detail.avgCost).toLocaleString('ko-KR')}원` : '—' })]),
+      el('div', {}, [el('span', { text: '현재가' }), el('b', { text: card.priceText })]),
+      el('p', { class: 'sl3-fine', text: card.quote.note ? `${card.quote.note} · ${card.detail.priceSource ?? '출처 미확인'}` : '시세가 없어 평가손익을 계산하지 않았습니다.' })
+    ]);
+
+    return el('article', { class: 'sl3-card', dataset: { ticker: card.ticker ?? '', expanded: isOpen ? 'true' : 'false' } }, [
+      el('div', { class: 'sl3-card-body' }, [top, lines]),
+      paintActions(card, isOpen),
+      detail
+    ]);
+  }
+
   function paintHoldings() {
     const parts = [paintMetrics()];
-    if (view.holdings.banner.length > 0) parts.push(el('div', { class: 'sl3-banner' }, view.holdings.banner.map(noteNode)));
+    const banner = paintTodayBanner();
+    if (banner) parts.push(banner);
 
     if (view.holdings.empty) {
       parts.push(el('div', { class: 'sl3-empty' }, [
@@ -198,40 +433,7 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
         el('code', { text: view.holdings.empty.example })
       ]));
     } else {
-      parts.push(el('div', { class: 'sl3-cards' }, view.holdings.cards.map(card => {
-        const isOpen = expanded.has(card.ticker);
-        const head = el('button', {
-          class: 'sl3-card-head',
-          type: 'button',
-          'aria-expanded': isOpen ? 'true' : 'false',
-          onclick: () => {
-            if (expanded.has(card.ticker)) expanded.delete(card.ticker); else expanded.add(card.ticker);
-            paint();
-          }
-        }, [
-          el('span', {}, [el('b', { text: card.name }), el('span', { class: 'sl3-qty', text: `${card.quantity}주` })]),
-          el('span', {
-            class: `sl3-price ${card.quote.text === '시세 미확인' ? 'is-empty' : card.detail.pnl > 0 ? 'is-up' : card.detail.pnl < 0 ? 'is-down' : ''}`,
-            text: card.quote.text
-          })
-        ]);
-        const lines = el('ul', { class: 'sl3-lines' }, card.lines.map(line => el('li', { class: 'sl3-line' }, [
-          el('span', { class: 'sl3-no', text: line.no }),
-          el('span', { class: 'sl3-label', text: line.label }),
-          el('span', {
-            class: `sl3-text${line.no === '①' && !line.detail ? ' is-muted' : line.no === '③' && !line.detail ? ' is-muted' : ''}`,
-            text: line.text
-          })
-        ])));
-        const detail = el('div', { class: 'sl3-detail' }, [
-          el('div', {}, [el('span', { text: '평가금액' }), el('b', { text: card.detail.value === null ? '—' : card.quote.text === '시세 미확인' ? '시세 미확인' : `${Math.round(card.detail.value).toLocaleString('ko-KR')}원` })]),
-          el('div', {}, [el('span', { text: '평가손익' }), el('b', { text: `${card.detail.pnlText} (${card.detail.returnText})` })]),
-          el('div', {}, [el('span', { text: '매입금액' }), el('b', { text: Number.isFinite(card.detail.cost) ? `${Math.round(card.detail.cost).toLocaleString('ko-KR')}원` : '—' })]),
-          el('div', {}, [el('span', { text: '수량' }), el('b', { text: `${card.quantity}주` })]),
-          el('p', { class: 'sl3-fine', text: card.quote.note ? `${card.quote.note} · ${card.detail.priceSource ?? '출처 미확인'}` : '시세가 없어 평가손익을 계산하지 않았습니다.' })
-        ]);
-        return el('article', { class: 'sl3-card', dataset: { ticker: card.ticker ?? '', expanded: isOpen ? 'true' : 'false' } }, [head, lines, detail]);
-      })));
+      parts.push(el('div', { class: 'sl3-cards' }, view.holdings.cards.map(paintHoldingCard)));
     }
     parts.push(el('p', {
       class: 'sl3-fine sl3-legacy',
@@ -263,17 +465,21 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
 
     if (view.swing.cards.length > 0) {
       parts.push(el('div', { class: 'sl3-cards' }, view.swing.cards.map(card => el('article', { class: 'sl3-card', dataset: { ticker: card.ticker ?? '' } }, [
-        el('div', { class: 'sl3-card-head' }, [
-          el('span', {}, [
-            el('b', { text: card.name }),
-            card.stage ? el('span', { class: 'sl3-stage', text: card.stage }) : null
-          ]),
-          el('span', { class: card.price === null ? 'sl3-price is-empty' : 'sl3-price', text: card.priceText })
+        el('div', { class: 'sl3-card-top' }, [
+          el('span', { class: 'sl3-logo', dataset: { tone: 'neutral' }, 'aria-hidden': 'true', text: String(card.name ?? card.ticker ?? '?').trim().slice(0, 1) || '?' }),
+          el('div', { class: 'sl3-ident' }, [
+            el('div', { class: 'sl3-name' }, [
+              el('b', { text: card.name }),
+              card.ticker ? el('span', { class: 'sl3-code', text: card.ticker }) : null,
+              card.stage ? el('span', { class: 'sl3-stage', text: card.stage }) : null
+            ]),
+            el('span', { class: card.price === null ? 'sl3-price is-empty' : 'sl3-price', text: card.priceText })
+          ])
         ]),
         el('ul', { class: 'sl3-lines' }, [
-          el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-no', text: '①' }), el('span', { class: 'sl3-label', text: '선정 이유' }), el('span', { class: 'sl3-text', text: card.reason ?? '값 없음' })]),
-          el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-no', text: '②' }), el('span', { class: 'sl3-label', text: '참고 기준선' }), el('span', { class: 'sl3-text', text: card.bandText ?? '현재가 없어 계산하지 않음' })]),
-          el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-no', text: '③' }), el('span', { class: 'sl3-label', text: '확인할 것' }), el('span', { class: 'sl3-text', text: card.materialLine ?? card.newsLine ?? '확인된 재료 없음' })])
+          el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-line-icon' }, [icon('bulb')]), el('span', { class: 'sl3-no sl3-sr', text: '①' }), el('span', { class: 'sl3-label', text: '선정 이유' }), el('span', { class: 'sl3-text', text: card.reason ?? '값 없음' })]),
+          el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-line-icon' }, [icon('target')]), el('span', { class: 'sl3-no sl3-sr', text: '②' }), el('span', { class: 'sl3-label', text: '참고 기준선' }), el('span', { class: 'sl3-text', text: card.bandText ?? '현재가 없어 계산하지 않음' })]),
+          el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-line-icon' }, [icon('calendar')]), el('span', { class: 'sl3-no sl3-sr', text: '③' }), el('span', { class: 'sl3-label', text: '확인할 것' }), el('span', { class: 'sl3-text', text: card.materialLine ?? card.newsLine ?? '확인된 재료 없음' })])
         ]),
         el('div', { class: 'sl3-detail' }, [
           el('p', { class: 'sl3-fine', text: card.quoteNote ? `${card.quoteNote} · 지연 시세는 매매 신호가 아닙니다.` : '시세 출처 미확인' })
@@ -297,15 +503,45 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
     panelSwing.replaceChildren(...parts);
   }
 
+  function matchesFilter(row, filter) {
+    if (!filter) return true;
+    const names = [filter.ticker, filter.name].filter(Boolean).map(value => String(value));
+    if (names.length === 0) return true;
+    const matched = Array.isArray(row.matched) ? row.matched.map(value => String(value)) : [];
+    if (matched.some(value => names.includes(value))) return true;
+    const title = String(row.title ?? '');
+    return filter.name ? title.includes(String(filter.name)) : false;
+  }
+
   function paintFeed() {
-    if (view.feed.rows.length === 0) {
-      panelFeed.replaceChildren(el('div', { class: 'sl3-empty' }, [
-        el('b', { text: view.feed.status === 'OK' ? '새 공시·기사가 없습니다' : '아직 수집되지 않았습니다' }),
+    const filterBar = feedFilter
+      ? el('div', { class: 'sl3-feed-filter' }, [
+        el('span', { text: `${feedFilter.name ?? feedFilter.ticker} 관련만` }),
+        el('button', {
+          class: 'sl3-feed-clear',
+          type: 'button',
+          text: '전체 보기',
+          onclick: () => { feedFilter = null; paint(); }
+        })
+      ])
+      : null;
+
+    const rows = view.feed.rows.filter(row => matchesFilter(row, feedFilter));
+
+    if (rows.length === 0) {
+      const empty = el('div', { class: 'sl3-empty' }, [
+        el('b', {
+          text: feedFilter
+            ? `${feedFilter.name ?? feedFilter.ticker} 관련 공시·뉴스가 없습니다`
+            : view.feed.status === 'OK' ? '새 공시·기사가 없습니다' : '아직 수집되지 않았습니다'
+        }),
         el('p', { text: view.feed.emptyNote ?? '보유·관심 종목의 공시와 기사를 워커가 모아 오면 여기에 쌓입니다.' })
-      ]));
+      ]);
+      panelFeed.replaceChildren(...[filterBar, empty].filter(Boolean));
       return;
     }
-    panelFeed.replaceChildren(el('div', { class: 'sl3-feed' }, view.feed.rows.map(row => {
+
+    const list = el('div', { class: 'sl3-feed' }, rows.map(row => {
       const content = [
         el('div', { class: 'sl3-feed-top' }, [
           el('span', { class: 'sl3-badge', dataset: { kind: row.badge.id }, text: row.badge.label }),
@@ -318,7 +554,8 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
       return row.url
         ? el('a', { class: 'sl3-feed-row', href: row.url, target: '_blank', rel: 'noopener noreferrer' }, content)
         : el('div', { class: 'sl3-feed-row' }, content);
-    })));
+    }));
+    panelFeed.replaceChildren(...[filterBar, list].filter(Boolean));
   }
 
   function paint() {
@@ -492,6 +729,7 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
 
   function open() {
     root.dataset.open = 'true';
+    feedFilter = null;
     document.body.append(root);
     refresh({ force: true }).then(() => { try { closeBtn.focus({ preventScroll: true }); } catch (error) { /* 무시 */ } });
   }

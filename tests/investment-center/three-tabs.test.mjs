@@ -199,6 +199,55 @@ test('빈 보유 종목에는 한 줄 예시를 준다', () => {
   assert.match(view.holdings.empty.example, /삼성전자 400주 7만원 매수/);
 });
 
+test('오늘 볼 것 배너 — 칩 3개와 이동 대상, 값이 없으면 숫자를 만들지 않음', () => {
+  const empty = buildThreeTabsView({});
+  assert.equal(empty.holdings.todayBanner.title, '오늘 볼 것');
+  assert.deepEqual(empty.holdings.todayBanner.chips.map(chip => chip.id), ['disclosure', 'day', 'swing']);
+  assert.deepEqual(empty.holdings.todayBanner.chips.map(chip => chip.text), ['새 공시', '당일 단타', '1주 스윙']);
+  assert.deepEqual(empty.holdings.todayBanner.chips.map(chip => [chip.tab, chip.mode]), [
+    ['feed', null],
+    ['swing', 'day'],
+    ['swing', 'swing']
+  ]);
+  assert.deepEqual(empty.holdings.todayBanner.chips.map(chip => chip.count), [null, null, null]);
+});
+
+test('오늘 볼 것 배너 — 공시·두 단타 기준 수를 각각 센다', () => {
+  const lab = labFixture();
+  const swingItems = [
+    { ticker: '111111', name: '테스트중공업', marketCap: 5e12, avgTradeValue20d: 3e10, tradeValueToday: 2e11, open: 21000, price: 22000, prevClose: 20500, todayNews: true },
+    { ticker: '222222', name: '테스트화학', marketCap: 5e12, avgTradeValue20d: 3e10, volumeRatio: 2, ma5: 11000, ma20: 10900, price: 11100, atrRate: 0.03, profits: [10, 20, 30], dartMaterial: true }
+  ];
+  const view = buildThreeTabsView({ summary: lab.getSummary(), holdings: lab.getHoldings(), feed: lab.getFeed(), swingItems });
+  const chips = view.holdings.todayBanner.chips;
+  assert.equal(chips[0].text, '새 공시 1건');
+  assert.equal(chips[1].text, '당일 단타 1종');
+  assert.equal(chips[2].text, '1주 스윙 1종');
+  /* 칩으로 옮긴 공시·단타 요약은 배너 안내에서 빠져 중복되지 않는다. */
+  assert.ok(!view.holdings.todayBanner.notes.some(note => note.code === 'FEED' || note.code === 'SWING'));
+});
+
+test('종목 카드 — 수익률 배지·현재가·변동액과 컬러 액션 3개', () => {
+  const lab = labFixture();
+  const cards = buildHoldingCards({ holdings: lab.getHoldings(), feed: lab.getFeed() });
+  const card = cards.find(entry => entry.ticker === '123456');
+  assert.equal(card.code, '123456');
+  assert.equal(card.initial, '테');
+  assert.equal(card.priceText, '11,000원');
+  assert.equal(card.changeText, '+2.50% +268원');
+  assert.equal(card.ratePill.label, '오늘 수익률');
+  assert.equal(card.ratePill.text, '+2.50%');
+  assert.equal(card.ratePill.tone, 'up');
+  assert.deepEqual(card.actions.map(action => action.id), ['record', 'disclosure', 'detail']);
+  assert.deepEqual(card.actions.map(action => action.label), ['+ 매수/매도 기록', '공시 보기', '상세 펼치기']);
+
+  /* 시세가 없는 종목은 배지를 만들지 않고 현재가도 '시세 미확인'으로 둔다. */
+  const noQuote = cards.find(entry => entry.ticker === '654321');
+  assert.equal(noQuote.priceText, '시세 미확인');
+  assert.equal(noQuote.changeText, null);
+  assert.equal(noQuote.ratePill, null);
+});
+
 test('탭 배지 숫자 — 종목 수·후보 수·피드 수', () => {
   const lab = labFixture();
   const view = buildThreeTabsView({ summary: lab.getSummary(), holdings: lab.getHoldings(), feed: lab.getFeed() });
