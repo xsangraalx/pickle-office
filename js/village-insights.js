@@ -86,17 +86,15 @@ async function createDemoSource(win) {
     storage: win.localStorage,
     localKey: DEMO_LOCAL_KEY
   });
+  const demoStorage = { mode: 'local', label: '데모', note: '합성 데모입니다. 저장은 이 브라우저(데모 키)에만 됩니다.', writable: true };
   return {
     seeds: SEED_ITEMS,
     load: async () => {
       const data = await store.load();
-      return {
-        ...data,
-        storage: { mode: 'local', label: '데모', note: '합성 데모입니다. 저장은 이 브라우저(데모 키)에만 됩니다.', writable: true }
-      };
+      return { ...data, storage: demoStorage };
     },
-    put: item => store.put(item),
-    remove: id => store.remove(id),
+    put: async item => ({ ...(await store.put(item)), storage: demoStorage }),
+    remove: async id => ({ ...(await store.remove(id)), storage: demoStorage }),
     saveDismissed: list => store.saveDismissed(list)
   };
 }
