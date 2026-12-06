@@ -214,6 +214,21 @@ export function createStockLabService({
     return ledgerOpening;
   }
 
+  /**
+   * 장부가 비었는지는 **거래와 이전 스냅샷을 함께** 보고 정합니다.
+   * 초기 보유(opening)만 있는 상태는 빈 장부(EMPTY)가 아니라 정상 보유 화면입니다.
+   */
+  function settleStatus() {
+    if (!store) {
+      status = SERVICE_STATUS.LOCKED;
+      return status;
+    }
+    if (status === SERVICE_STATUS.OK || status === SERVICE_STATUS.EMPTY) {
+      status = (ledgerTrades.length || ledgerOpening.length) ? SERVICE_STATUS.OK : SERVICE_STATUS.EMPTY;
+    }
+    return status;
+  }
+
   /** 시작 보유를 얹은 lab — createStockLab 은 migration 객체만 받으므로 같은 모양으로 넘깁니다. */
   function labWithOpening() {
     if (ledgerOpening.length === 0) return lab();
@@ -240,8 +255,10 @@ export function createStockLabService({
     try {
       const loaded = await store.load();
       ledgerTrades = Array.isArray(loaded?.trades) ? loaded.trades : [];
+      /* 저장소가 노드 전체를 읽으므로 `opening` 도 함께 옵니다 — 별도 읽기가 실패해도 초기 보유가 남습니다. */
+      if (Array.isArray(loaded?.opening)) ledgerOpening = loaded.opening;
       version = loaded?.version ?? null;
-      status = ledgerTrades.length ? SERVICE_STATUS.OK : SERVICE_STATUS.EMPTY;
+      status = (ledgerTrades.length || ledgerOpening.length) ? SERVICE_STATUS.OK : SERVICE_STATUS.EMPTY;
       lastError = null;
     } catch (error) {
       const message = String(error?.message ?? error);
@@ -261,12 +278,14 @@ export function createStockLabService({
     if (typeof readOpening === 'function') {
       try {
         const rows = await readOpening();
-        if (Array.isArray(rows)) ledgerOpening = rows;
+        /* 빈 응답으로 이미 확인된 초기 보유를 지우지 않습니다(같은 노드를 두 번 읽는 보조 경로). */
+        if (Array.isArray(rows) && rows.length) ledgerOpening = rows;
       } catch (error) {
         lastError = lastError ?? String(error?.message ?? error);
       }
     }
     rebuildOpening();
+    settleStatus();
     return snapshotState();
   }
 
@@ -279,7 +298,7 @@ export function createStockLabService({
         ledgerTrades = nextTrades.map(trade => ({ ...trade }));
         const reloaded = typeof store.load === 'function' ? await store.load() : null;
         version = reloaded?.version ?? null;
-        status = ledgerTrades.length ? SERVICE_STATUS.OK : SERVICE_STATUS.EMPTY;
+        status = (ledgerTrades.length || ledgerOpening.length) ? SERVICE_STATUS.OK : SERVICE_STATUS.EMPTY;
         return { ok: true, trades: ledgerTrades.map(trade => ({ ...trade })), version };
       } catch (error) {
         const message = String(error?.message ?? error);

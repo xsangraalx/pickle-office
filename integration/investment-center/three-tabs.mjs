@@ -293,8 +293,11 @@ export function buildBanner({ session, status, holdings, feed, swing, trades = 0
   if (rows.length === 0 && items.length === 0) {
     items.push({
       tone: 'info',
-      text: opening > 0 ? '이전 스냅샷만 있습니다. 거래를 기록하면 평단·실현손익이 다시 계산됩니다.' : '아직 기록된 거래가 없습니다. + 거래 기록으로 시작하세요.',
-      code: 'EMPTY'
+      /* 초기 보유(opening)만 있는 상태는 빈 장부가 아닙니다 — 경고가 아니라 기준 안내만 남깁니다. */
+      text: opening > 0
+        ? `이전 스냅샷 ${opening}종목이 기준입니다. 거래를 기록하면 평단·실현손익이 다시 계산됩니다.`
+        : '아직 기록된 거래가 없습니다. + 거래 기록으로 시작하세요.',
+      code: opening > 0 ? 'OPENING_BASELINE' : 'EMPTY'
     });
   }
   if (coverage && Number.isFinite(coverage.total) && coverage.quoted < coverage.total) {
@@ -313,6 +316,14 @@ export function buildBanner({ session, status, holdings, feed, swing, trades = 0
   }
   if (trades > 0 && items.length === 0) {
     items.push({ tone: 'info', text: `오늘 확인할 것은 없습니다. 기록된 거래 ${trades}건.`, code: 'QUIET' });
+  }
+  if (trades === 0 && opening > 0 && rows.length > 0 && items.length === 0) {
+    /* 거래 0건 + 초기 보유만 있는 정상 화면 — 보유는 그대로 보이고, 기준만 한 줄로 알립니다. */
+    items.push({
+      tone: 'info',
+      text: `이전 스냅샷 ${opening}종목 기준으로 보는 중입니다. 거래를 기록하면 평단·실현손익이 다시 계산됩니다.`,
+      code: 'OPENING_BASELINE'
+    });
   }
   return items.slice(0, 4);
 }
@@ -430,9 +441,9 @@ export function buildThreeTabsView({
       addLabel: '+ 거래 기록',
       empty: cards.length === 0
         ? {
-          title: '보유 종목이 없습니다',
+          title: opening > 0 ? '이전 스냅샷 기준 보유' : '보유 종목이 없습니다',
           body: opening > 0
-            ? '이전 스냅샷만 있습니다. 거래를 기록하면 평단과 실현손익이 다시 계산됩니다.'
+            ? '이전 스냅샷 종목이 기준입니다. 거래를 기록하면 평단과 실현손익이 다시 계산됩니다.'
             : '증권사에서 체결한 거래를 한 줄로 적으면 평단·실현손익이 자동으로 계산됩니다.',
           example: '예) 삼성전자 400주 7만원 매수'
         }

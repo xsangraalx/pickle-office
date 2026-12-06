@@ -45,6 +45,42 @@ function memoryStore({ trades = [], failWith = null } = {}) {
 
 const feePolicy = { id: 'synthetic', market: 'KR', product: 'stock', broker: 'test', from: '2026-01-01', buyFeeBps: 10, sellFeeBps: 10, sellTaxBps: 20 };
 
+/** RTDB 처럼 노드 전체를 교체(PUT)하고 ETag 를 매기는 가짜 서버 — 합성 값만 씁니다. */
+function fakeRtdb({ node = null } = {}) {
+  let state = node === null ? null : JSON.parse(JSON.stringify(node));
+  let etag = 1;
+  const tag = () => `"v${etag}"`;
+  const reply = (status, body) => ({
+    status,
+    ok: status >= 200 && status < 300,
+    headers: { get: name => (name === 'ETag' ? tag() : null) },
+    json: async () => (body === null ? null : JSON.parse(JSON.stringify(body)))
+  });
+  return {
+    async fetcher(url, init = {}) {
+      const method = init.method ?? 'GET';
+      if (method === 'GET') return reply(200, state);
+      if (method === 'PUT') {
+        if (init.headers['If-Match'] !== tag()) return reply(412, null);
+        state = JSON.parse(init.body);
+        etag += 1;
+        return reply(200, state);
+      }
+      throw new Error('unsupported ' + method);
+    },
+    get node() { return state; }
+  };
+}
+
+/** 초기 보유 3종목 모양(합성 종목코드) — 실제 보유 원문은 코드·테스트에 넣지 않습니다. */
+const syntheticOpening = [
+  { ticker: '111111', name: '합성자동차', quantity: 21, cost: 9_635_010 },
+  { ticker: '222222', name: '합성전자우', quantity: 51, cost: 9_982_128 },
+  { ticker: '333333', name: '합성반도체', quantity: 5, cost: 9_550_000 }
+];
+
+const ownerSession = async () => ({ ownerVerified: true, uid: 'uid-test', token: 'tok' });
+
 test('저장 경로 — 개인 장부와 캐시가 분리되어 있다', () => {
   assert.equal(LEDGER_PATH_TEMPLATE, 'investmentPrivate/{uid}/ledger');
   assert.equal(ledgerPath('uid-test'), 'investmentPrivate/uid-test/ledger');
@@ -311,4 +347,117 @@ test('시세·후보를 갈아 끼우면 저장소를 다시 읽지 않고 화�
   assert.equal(after.summary.totalValue, 1500);
   assert.equal(after.swingItems.length, 1);
   assert.equal(store.peek().length, 1, '저장소는 그대로');
+});
+
+/* ------------------------------------------------------------------ *
+ * 이전 스냅샷(opening) 보존 — 첫 저장이 초기 보유를 덮어쓰지 않아야 합니다.
+ * ------------------------------------------------------------------ */
+
+test('소유자 전용 저장소 — 읽기 전 전체 교체는 거부한다(형제 값 미확인)', async () => {
+  const store = createPrivateLedgerStore({
+    databaseURL: DB,
+    getSession: ownerSession,
+    fetcher: async () => { throw new Error('호출되면 안 됨'); }
+  });
+  await assert.rejects(() => store.save([], '"v1"'), /must be loaded before saving/);
+});
+
+test('소유자 전용 저장소 — load 는 opening 을 함께 돌려준다', async () => {
+  const db = fakeRtdb({ node: { opening: syntheticOpening } });
+  const store = createPrivateLedgerStore({ databaseURL: DB, getSession: ownerSession, fetcher: db.fetcher });
+  const loaded = await store.load();
+  assert.deepEqual(loaded.opening, syntheticOpening);
+  assert.deepEqual(loaded.trades, []);
+});
+
+test('소유자 전용 저장소 — 저장(PUT)해도 opening 3종목이 그대로 남는다', async () => {
+  const db = fakeRtdb({ node: { opening: syntheticOpening } });
+  const store = createPrivateLedgerStore({ databaseURL: DB, getSession: ownerSession, fetcher: db.fetcher });
+  const loaded = await store.load();
+  const trade = { id: 't-new', date: '2026-12-06', side: 'buy', ticker: '444444', quantity: 1, price: 1000 };
+  await store.save([trade], loaded.version);
+
+  const node = db.node;
+  assert.deepEqual(node.opening, syntheticOpening, '초기 보유 3종목이 100% 보존된다');
+  assert.equal(node.opening.length, 3);
+  assert.deepEqual(node.trades, [trade]);
+  assert.equal(node.schemaVersion, 1);
+});
+
+test('소유자 전용 저장소 — 여섯 번 저장해도 opening 은 그대로다', async () => {
+  const db = fakeRtdb({ node: { opening: syntheticOpening } });
+  const store = createPrivateLedgerStore({ databaseURL: DB, getSession: ownerSession, fetcher: db.fetcher });
+  let loaded = await store.load();
+  const rows = [];
+  for (let i = 1; i <= 6; i += 1) {
+    rows.push({ id: `t${i}`, date: '2026-12-06', side: 'buy', ticker: '444444', quantity: 1, price: 1000 });
+    await store.save([...rows], loaded.version);
+    loaded = await store.load();
+  }
+  assert.deepEqual(db.node.opening, syntheticOpening);
+  assert.equal(db.node.trades.length, 6);
+});
+
+test('서비스 — opening 만 있는 장부는 EMPTY 가 아니라 정상 보유(OK)다', async () => {
+  const db = fakeRtdb({ node: { opening: syntheticOpening } });
+  const store = createPrivateLedgerStore({ databaseURL: DB, getSession: ownerSession, fetcher: db.fetcher });
+  const service = createStockLabService({
+    store,
+    quotes: {
+      111111: { price: 470000, changeRate: 1, asOf: '2026-12-06T06:30:00.000Z', source: 'naver', delay: 'delayed' },
+      222222: { price: 200000, changeRate: 1, asOf: '2026-12-06T06:30:00.000Z', source: 'naver', delay: 'delayed' },
+      333333: { price: 1900000, changeRate: 1, asOf: '2026-12-06T06:30:00.000Z', source: 'naver', delay: 'delayed' }
+    }
+  });
+  await service.load();
+  assert.equal(service.status(), SERVICE_STATUS.OK, '초기 보유가 있으면 빈 장부가 아니다');
+  assert.equal(service.opening().length, 3);
+
+  const views = service.views();
+  assert.equal(views.holdings.rows.length, 3);
+  assert.equal(views.status, SERVICE_STATUS.OK);
+
+  const view = buildThreeTabsView({
+    summary: views.summary,
+    holdings: views.holdings,
+    feed: views.feed,
+    status: views.status,
+    trades: 0,
+    opening: 3,
+    session: { authenticated: true, ownerVerified: true }
+  });
+  assert.equal(view.holdings.cards.length, 3);
+  assert.ok(!view.holdings.banner.some(item => item.code === 'EMPTY'), '빈 장부 경고가 뜨지 않는다');
+  const baseline = view.holdings.banner.find(item => item.code === 'OPENING_BASELINE');
+  assert.ok(baseline, '기준 안내 한 줄은 남는다');
+  assert.equal(baseline.tone, 'info');
+  assert.equal(view.holdings.empty, null);
+});
+
+test('서비스 — 첫 거래를 저장해도 opening 이 남고 평단이 합쳐진다', async () => {
+  const db = fakeRtdb({ node: { opening: syntheticOpening } });
+  const store = createPrivateLedgerStore({ databaseURL: DB, getSession: ownerSession, fetcher: db.fetcher });
+  const service = createStockLabService({ store });
+  await service.load();
+  const result = await service.addTrade({ side: 'buy', ticker: '111111', name: '합성자동차', quantity: 2, price: 470000, date: '2026-12-06' });
+  assert.equal(result.ok, true);
+
+  assert.deepEqual(db.node.opening, syntheticOpening, '저장 후에도 초기 보유 3종목이 그대로다');
+  const rows = service.views().holdings.rows;
+  const car = rows.find(row => row.ticker === '111111');
+  assert.equal(car.quantity, 23, '초기 21주 + 새 매수 2주');
+  assert.equal(service.status(), SERVICE_STATUS.OK);
+});
+
+test('서비스 — 별도 opening 읽기가 실패해도 저장소가 준 초기 보유를 쓴다', async () => {
+  const db = fakeRtdb({ node: { opening: syntheticOpening } });
+  const store = createPrivateLedgerStore({ databaseURL: DB, getSession: ownerSession, fetcher: db.fetcher });
+  const service = createStockLabService({
+    store,
+    readOpening: async () => { throw new Error('HTTP_401'); }
+  });
+  await service.load();
+  assert.equal(service.opening().length, 3);
+  assert.equal(service.status(), SERVICE_STATUS.OK);
+  assert.equal(service.views().holdings.rows.length, 3);
 });
