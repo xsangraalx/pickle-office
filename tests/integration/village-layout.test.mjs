@@ -4,13 +4,13 @@
  * 지켜야 하는 것
  *  1) 원형·방사형 배치 폐기 — 건물이 중앙을 바라보지 않고(정면 사선 카메라 쪽),
  *     반지름 편차가 크고, 광장을 둘러싼 고리 길이 없다
- *  2) 건물 10동이 서로 겹치지 않고(≥0.8m), 산책로가 건물을 뚫지 않는다
+ *  2) 건물 9동이 서로 겹치지 않고(≥0.8m), 산책로가 건물을 뚫지 않는다
  *  3) 모든 건물의 문이 산책로와 이어진다(≤2.8m)
- *  4) 기본 카메라(정면 사선 39°)에서 건물 10동이 화면 안에 들어오고,
+ *  4) 기본 카메라(정면 사선 39°)에서 건물 9동이 화면 안에 들어오고,
  *     본사가 가장 크게 보이며, 어떤 건물의 문도 다른 건물에 가리지 않는다
  *  5) 광장 트리는 기존의 50%(4.6m)이고, 기둥·수관 절단/공극이 없다(열린 원뿔 띠)
  *  6) 장식물(가로등·눈사람·작은 나무·벤치)이 길 위나 건물 안에 서지 않는다
- *  7) [V1.6] 언덕 단차 — 평지 0m 3동 · 중간 언덕 3.2m 4동 · 상단 언덕 6.1m 3동(2층 높이),
+ *  7) [V1.6] 언덕 단차 — 평지 0m 3동 · 중간 언덕 3.2m 4동 · 상단 언덕 6.1m 2동(2층 높이),
  *     건물 발자국과 문 앞이 평평하고(공중 부양·땅속 파묻힘 0), 산책로가 단차를
  *     급점프 없이 오르며, 캐릭터가 걷는 지점의 높이가 지형과 같다
  *
@@ -66,7 +66,8 @@ while ((m = re.exec(block))) {
   b.ang = (Math.atan2(b.x, b.z) * 180 / Math.PI + 360) % 360;
   B.push(b);
 }
-check('건물 10동', B.length === 10, `got ${B.length}`);
+/* 기숙사(residence)는 2026-12-06 산타 마을 맵에서 빠졌다 — 기대 동수는 9동(3/4/2). */
+check('건물 9동', B.length === 9, `got ${B.length}`);
 
 /* ---------- 지형 함수 (페이지 TERRAIN-CORE 블록 그대로) ---------- */
 const tStart = html.indexOf('/* TERRAIN-CORE:BEGIN');
@@ -203,14 +204,14 @@ check('건물이 광장 마당을 침범하지 않는다 (광장 반경 + 1m)', 
 
 /* ---------- 2.5) [V1.5] 언덕 단차 ---------- */
 const byTier = t => B.filter(b => b.tier === t);
-check('3단 구성 — 평지 3동 · 중간 언덕 4동 · 상단 언덕 3동',
-  byTier(0).length === 3 && byTier(1).length === 4 && byTier(2).length === 3,
+check('3단 구성 — 평지 3동 · 중간 언덕 4동 · 상단 언덕 2동',
+  byTier(0).length === 3 && byTier(1).length === 4 && byTier(2).length === 2,
   `${byTier(0).length}/${byTier(1).length}/${byTier(2).length}`);
 check('평지 3동은 0m (본사·회의센터·러닝센터)',
   byTier(0).every(b => b.y === 0) && byTier(0).every(b => ['hq', 'meeting', 'learning'].includes(b.id)),
   byTier(0).map(b => b.id).join(','));
 check('중간 언덕 4동이 3.0~3.4m (1층 높이급)', byTier(1).every(b => b.y >= 3.0 && b.y <= 3.4), byTier(1).map(b => `${b.id} ${b.y}m`).join(', '));
-check('상단 언덕 3동이 5.8~6.4m (2층 높이)', byTier(2).every(b => b.y >= 5.8 && b.y <= 6.4), byTier(2).map(b => `${b.id} ${b.y}m`).join(', '));
+check('상단 언덕 2동이 5.8~6.4m (2층 높이)', byTier(2).every(b => b.y >= 5.8 && b.y <= 6.4), byTier(2).map(b => `${b.id} ${b.y}m`).join(', '));
 check('중간·상단 단차 ≥ 1.4m', Math.min(...byTier(1).map(b => b.y)) - 0 >= 1.4 &&
   Math.min(...byTier(2).map(b => b.y)) - Math.max(...byTier(1).map(b => b.y)) >= 1.4,
   `${Math.min(...byTier(2).map(b => b.y)).toFixed(2)} - ${Math.max(...byTier(1).map(b => b.y)).toFixed(2)}`);
@@ -268,7 +269,8 @@ const pathHs = (name) => {
   const p = PATHS.find(q => q.name === name);
   return p.samples.map(sm => terrainHeight(sm.x, sm.z));
 };
-['기숙사 앞길', 'Life House 앞길', '카페 앞길'].forEach((name) => {
+/* 2026-12-06 기숙사(주거동)가 마을에서 빠져 '기숙사 앞길'도 없다 — 상단 언덕 길은 Life House·카페 둘. */
+['Life House 앞길', '카페 앞길'].forEach((name) => {
   const hs = pathHs(name);
   check(`${name}: 5.8m 단까지 오른다`, Math.max(...hs) >= T.HILL.L2 - 0.1 && Math.min(...hs) <= T.HILL.L1 + 0.3,
     `${Math.min(...hs).toFixed(2)} → ${Math.max(...hs).toFixed(2)}m`);
@@ -593,10 +595,10 @@ check('친구들이 평평한 땅에 선다 (발밑 0.35m 높이차 ≤ 0.12m)',
   palSlope.map(s => `${s.id} ${s.dy.toFixed(2)}`).join(', '));
 
 /* ---------- 6) 기능·데이터 회귀 ---------- */
-check('건물 10동·캐릭터 6명·빌더 10종 그대로', html.includes('const BUILDERS = {') &&
+check('건물 9동·캐릭터 6명·빌더 9종 그대로', html.includes('const BUILDERS = {') &&
   /hq: buildHq, meeting: buildMeeting, poniq: buildPoniq, automation: buildAutomation/.test(html) &&
   /revenue: buildRevenue, learning: buildLearning, investment: buildInvestment/.test(html) &&
-  /cafe: buildCafe, residence: buildResidence, lifehouse: buildLifeHouse/.test(html));
+  /cafe: buildCafe, lifehouse: buildLifeHouse/.test(html));
 check('업무 지시·데이터 연동 코드 보존 (village-final / chat)', html.includes('js/village-final.js') && html.includes('js/village-chat-copy.js'));
 check('접근제어 게이트 보존', html.includes('js/village-access-boot.js'));
 check('카메라 입력·초점 이동 보존', html.includes('function focusPoint(') && html.includes('controls.zoomToCursor = true'));
