@@ -457,19 +457,26 @@
 .sins-gallery[data-count='2'] .sins-gallery-grid { grid-template-columns: repeat(2, 1fr); }
 .sins-gallery-note { font-size: 10px; color: var(--sins-ink-mute); }
 .sins-shot {
-  display: block;
-  width: 100%;
   position: relative;
   aspect-ratio: 1 / 1;
-  padding: 0;
   border: 1px solid var(--sins-line);
   border-radius: 11px;
   overflow: hidden;
   background: #f4eee4;
-  cursor: zoom-in;
 }
 .sins-gallery[data-count='1'] .sins-shot { aspect-ratio: 16 / 10; }
-.sins-shot:focus-visible { outline: 2px solid var(--sins-navy); outline-offset: 2px; }
+.sins-shot-btn {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.sins-shot-btn:focus-visible { outline: 2px solid var(--sins-navy); outline-offset: 2px; }
 .sins-shot-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sins-shot-empty {
   display: flex;

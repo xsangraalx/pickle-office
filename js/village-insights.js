@@ -21,7 +21,7 @@
 
 import { FIREBASE_WEB_CONFIG } from './village-firebase-config.mjs';
 
-const BUILD = '20261206e';
+const BUILD = '20261206f';
 const BUILDING_ID = 'learning';
 const BUTTON_LABEL = '무작위 인사이트';
 const DOCK_ID = 'insights';

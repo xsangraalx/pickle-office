@@ -479,18 +479,22 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
         /* 썸네일 주소가 만료되는 경우가 있습니다 — 깨진 아이콘 대신 드라이브 표시로 바꿉니다. */
         img.addEventListener('error', () => { img.replaceWith(fallback()); });
       }
-      return el('button', {
+      return el('div', {
         class: 'sins-shot',
-        type: 'button',
-        dataset: { index: String(index) },
-        'aria-label': `${photo.name || '사진'} 크게 보기 (${index + 1}/${images.length})`,
-        onclick: () => openZoom(images, index)
+        dataset: { index: String(index) }
       }, [
-        img || fallback(),
-        photo.localOnly && photo.src ? el('span', { class: 'sins-shot-tag', text: '이 기기에만' }) : null,
-        index === shown.length - 1 && images.length > shown.length
-          ? el('span', { class: 'sins-shot-more', text: `+${images.length - shown.length}` })
-          : null
+        el('button', {
+          class: 'sins-shot-btn',
+          type: 'button',
+          'aria-label': `${photo.name || '사진'} 크게 보기 (${index + 1}/${images.length})`,
+          onclick: () => openZoom(images, index)
+        }, [
+          img || fallback(),
+          photo.localOnly && photo.src ? el('span', { class: 'sins-shot-tag', text: '이 기기에만' }) : null,
+          index === shown.length - 1 && images.length > shown.length
+            ? el('span', { class: 'sins-shot-more', text: `+${images.length - shown.length}` })
+            : null
+        ])
       ]);
     });
     return el('div', { class: 'sins-gallery', dataset: { count: String(shown.length) } }, [

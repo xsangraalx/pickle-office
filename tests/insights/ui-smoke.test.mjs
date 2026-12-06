@@ -293,7 +293,7 @@ if (!JSDOM) {
     await tick();
     await tick();
 
-    const shots = board.root.querySelectorAll('.sins-card .sins-shot');
+    const shots = board.root.querySelectorAll('.sins-card .sins-shot-btn');
     shots[1].click();
     await tick();
     const zoom = board.root.querySelector('.sins-zoom');
