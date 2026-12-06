@@ -395,10 +395,12 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     attachPreview.hidden = false;
     const head = el('div', { class: 'sins-attach-head' }, [
       el('span', { class: 'sins-attach-count', text: `사진 ${list.length}/${MAX_IMAGES}` }),
-      el('span', { class: 'sins-attach-where', text: driveAvailable()
-        ? (state.driveState === 'ready' ? 'Google 드라이브에 올립니다' : '저장할 때 Google 드라이브로 올립니다')
-        : '이 브라우저에만 저장됩니다' }),
-      ...(driveAvailable() && state.driveState !== 'ready' ? [el('button', {
+      el('span', { class: 'sins-attach-where', text: state.driveState === 'ready'
+        ? 'Google 드라이브에 올립니다'
+        : state.driveState === 'needs-auth'
+          ? '저장하면 Google 드라이브로 올립니다'
+          : '이 브라우저에만 저장됩니다' }),
+      ...(state.driveState === 'needs-auth' ? [el('button', {
         class: 'sins-pill',
         type: 'button',
         dataset: { tone: 'indigo' },
@@ -853,9 +855,11 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       composerStatus.textContent = '내용을 먼저 적어 주세요.';
       return;
     }
-    const useDrive = driveAvailable() && state.attachments.length > 0;
-    if (useDrive && state.driveState !== 'ready') {
-      composerStatus.textContent = '사진은 Google 드라이브에 보관합니다. 위의 「Google 드라이브 연결」을 한 번 눌러 주세요(같은 Google 계정으로 광고 동의).';
+    syncDriveState();
+    const useDrive = driveAvailable() && state.driveState === 'ready' && state.attachments.length > 0;
+    if (state.attachments.length && driveAvailable() && state.driveState === 'needs-auth') {
+      composerStatus.textContent = '사진은 Google 드라이브에 보관합니다. 위의 「Google 드라이브 연결」을 한 번 눌러 주세요(같은 Google 계정으로 권한 동의).';
+      paintAttach();
       return;
     }
     const probe = makeInsight({ text, url: extractUrl(text), type: state.typeOverride }, { now: clock() });
@@ -906,10 +910,11 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       const meta = TYPE_META[candidate.type];
       const tags = candidate.tags.length ? ` · ${candidate.tags.map(tag => `#${tag}`).join(' ')}` : '';
       const photoNote = photos.length ? ` · 사진 ${photos.length}장${useDrive ? '을 드라이브에' : ''}` : '';
+      const localPhotoNote = photos.length && !useDrive ? ' (로그인 전이라 이 브라우저에만 보관)' : '';
       const failNote = uploadFailed ? ` (${uploadFailed}장은 올리지 못해 첨부에서 뺐습니다)` : '';
       composerStatus.textContent = result.warning === 'PERMISSION_DENIED'
         ? `${meta.label}로 정리했습니다. 지금은 이 브라우저에만 저장됐습니다(비공개 저장소 권한 확인 필요).`
-        : `${meta.label}로 정리해 저장했습니다${tags}${photoNote}${failNote}`;
+        : `${meta.label}로 정리해 저장했습니다${tags}${photoNote}${localPhotoNote}${failNote}`;
       resetComposer();
       rebuild();
       announce(composerStatus.textContent);
@@ -1000,6 +1005,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       state.dismissed = Array.isArray(data.dismissed) ? data.dismissed : [];
       state.storage = data.storage || state.storage;
       state.error = data.error || null;
+      syncDriveState();
       rebuild();
       return state.view;
     } catch (error) {

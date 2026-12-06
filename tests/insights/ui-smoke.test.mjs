@@ -310,6 +310,30 @@ if (!JSDOM) {
     board.destroy();
   });
 
+  test('드라이브 계정이 없으면 사진은 이 브라우저에만 저장된다', async () => {
+    const source = createSource();
+    source.drive = {
+      state: () => 'unavailable',
+      connect: async () => { throw new Error('DRIVE_NO_ACCOUNT'); },
+      upload: async () => ({ refs: [], failed: [] }),
+      openImage: async () => ({ ok: false, code: '', url: '' })
+    };
+    const board = await openBoard(source);
+    board.addAttachments(prepared(2));
+    await tick();
+    assert.match(board.root.querySelector('.sins-attach-where').textContent, /이 브라우저에만/);
+    assert.equal([...board.root.querySelectorAll('.sins-attach .sins-pill')].some(button => button.textContent.includes('드라이브 연결')), false, '로그인 전에는 연결 버튼을 내지 않습니다');
+
+    board.root.querySelector('#sins-input').value = '로그인 전 사진';
+    board.root.querySelector('.sins-save').click();
+    await tick();
+    await tick();
+    assert.equal(source.state.puts.length, 1);
+    assert.match(source.state.puts[0].images[0].dataUrl, /^data:image/);
+    assert.match(board.root.querySelector('.sins-status').textContent, /이 브라우저에만/);
+    board.destroy();
+  });
+
   test('드라이브를 쓸 수 있는 보드: 연결 전 안내 → 연결하면 참조로 저장', async () => {
     const source = createSource();
     let connected = false;
