@@ -354,6 +354,19 @@ export function ceoBriefing({ schedule, deadlines, approvals, blockers, freshnes
 
 const TERMINAL = new Set(['completed', 'cancelled']);
 
+// Only unambiguous activity labels may enter the existing report branches.
+const KOREAN_ACTIVITY = new Map([
+  ['업무 중', 'working'], ['작업 중', 'working'], ['진행 중', 'working'], ['업무 진행 중', 'working'],
+  ['검토 중', 'reviewing'], ['협업 중', 'meeting'], ['회의 중', 'meeting'],
+  ['휴식 중', 'resting'], ['업무 대기', 'idle']
+]);
+
+function normalizeReportedActivity(value, reportedAt, now, staleMs) {
+  if (!KOREAN_ACTIVITY.has(value)) return value;
+  const elapsed = now - Date.parse(reportedAt);
+  return elapsed >= 0 && elapsed <= staleMs ? KOREAN_ACTIVITY.get(value) : null;
+}
+
 function staffTasks(tasks, staffId) {
   return (tasks || []).filter(t => t.assigneeId === staffId);
 }
@@ -376,7 +389,7 @@ export function staffState({ agent, tasks, approvals, blockers, now = Date.now()
   const mine = staffTasks(tasks, staffId);
   const active = mine.filter(t => !TERMINAL.has(t.status));
   const age = reportAge(agent, now);
-  const reported = agent.reportedStatus || agent.status || null;
+  const reported = normalizeReportedActivity(agent.reportedStatus || agent.status || null, age.iso, now, staleMs);
   const stale = age.hours !== null && age.hours * 3600000 > staleMs;
 
   const myApprovals = (approvals || []).filter(a => {
