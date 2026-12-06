@@ -29,7 +29,7 @@ if (!JSDOM) {
   globalThis.document = dom.window.document;
   globalThis.Node = dom.window.Node;
   globalThis.HTMLElement = dom.window.HTMLElement;
-  globalThis.navigator = dom.window.navigator;
+  try { globalThis.navigator = dom.window.navigator; } catch (error) { /* Node 21+ 는 navigator 가 읽기 전용 */ }
   globalThis.Image = dom.window.Image;
   globalThis.FileReader = dom.window.FileReader;
   dom.window.confirm = () => true;

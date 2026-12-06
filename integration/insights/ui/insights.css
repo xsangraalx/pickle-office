@@ -451,12 +451,14 @@
 }
 .sins-summary { margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; color: #4d463d; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sins-card-note { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #f7f3eb; font-size: 11.5px; line-height: 1.5; color: #6b6255; }
-.sins-gallery { display: grid; gap: 5px; margin-top: 10px; }
+.sins-gallery { display: grid; gap: 5px; margin-top: 10px; max-width: 480px; }
 .sins-gallery-grid { display: grid; gap: 5px; grid-template-columns: repeat(3, 1fr); }
 .sins-gallery[data-count='1'] .sins-gallery-grid { grid-template-columns: 1fr; }
 .sins-gallery[data-count='2'] .sins-gallery-grid { grid-template-columns: repeat(2, 1fr); }
 .sins-gallery-note { font-size: 10px; color: var(--sins-ink-mute); }
 .sins-shot {
+  display: block;
+  width: 100%;
   position: relative;
   aspect-ratio: 1 / 1;
   padding: 0;
