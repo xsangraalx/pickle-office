@@ -415,7 +415,12 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
         type: 'button',
         'aria-label': `${photo.name || `사진 ${index + 1}`} 빼기`,
         text: '×',
-        onclick: () => { state.attachments = state.attachments.filter(entry => entry.key !== photo.key); paintAttach(); paintDetection(); }
+        onclick: () => {
+          state.attachments = state.attachments.filter(entry => entry.key !== photo.key);
+          if (!state.attachments.length) composerStatus.textContent = '';
+          paintAttach();
+          paintDetection();
+        }
       })
     ]));
     attachPreview.replaceChildren(
@@ -425,7 +430,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
         class: 'sins-ghost',
         type: 'button',
         text: '사진 모두 빼기',
-        onclick: () => { state.attachments = []; paintAttach(); paintDetection(); }
+        onclick: () => { state.attachments = []; composerStatus.textContent = ''; paintAttach(); paintDetection(); }
       })] : [])
     );
   }

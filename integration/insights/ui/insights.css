@@ -290,6 +290,7 @@
 }
 .sins-attach > .sins-ghost { justify-self: start; }
 .sins-thumb {
+  box-sizing: border-box;
   width: 62px;
   height: 62px;
   object-fit: cover;
