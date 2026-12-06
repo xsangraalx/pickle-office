@@ -7726,7 +7726,7 @@ const FEATURES = [
   /* 새 메뉴 계층 — 상단 보조 2개 · 하단 핵심 3개 · 벨 · 설정 안에 모두 들어 있다 */
   { label: 'CEO 브리핑', short: '브리핑', hint: '하단 · 오늘 요약', run: () => openBriefing() },
   { label: 'AI 직원 관리', short: '직원', hint: '하단 · 업무 지시 · 병목', run: () => openStaffBoard() },
-  { label: 'Life Planner', short: 'Life', hint: '하단 · 2027 만다라트', run: () => openPlanner('life') },
+  { label: 'Life Planner', short: 'Life', hint: '2027 만다라트 · 버킷리스트', run: () => openPlanner('life') },
   { label: '통합 업무 지시', short: '지시', hint: 'AI 직원 관리', run: () => focusCmd() },
   { label: '활동 기록', short: '기록', hint: 'AI 직원 관리', run: () => openStaffBoard() },
   { label: '직원 현황', hint: 'AI 직원 관리 · 프로필 · 상태', run: () => openStaffBoard() },
@@ -9230,13 +9230,13 @@ function closeSheets() {
 function renderZones2() { /* 목록은 초기 렌더 그대로 사용 */ }
 
 /* 독 — PC·모바일 동일한 핵심 3개 */
-/* VILLAGE-V1.1-P — 하단 고정 메뉴 4개 (CEO 브리핑 / AI 직원 관리 / SNS 현황 / Life Planner).
-   PC·모바일 모두 한 줄이다. */
+/* VILLAGE-V1.1-P — 하단 고정 메뉴 3개 (CEO 브리핑 / AI 직원 관리 / SNS 현황).
+   PC·모바일 모두 한 줄이다. Life Planner 는 독에서만 빼고 화면·기능은 그대로 둔다
+   (건물 메뉴·명령 팔레트에서 연다). */
 const DOCK = [
   { id: 'brief', label: 'CEO 브리핑', short: '브리핑', icon: 'sun', run: () => openBriefing() },
   { id: 'staff', label: 'AI 직원 관리', short: '직원 관리', icon: 'staff', run: () => openStaffBoard() },
-  { id: 'sns', label: 'SNS 현황', short: 'SNS', icon: 'star', run: () => openSnsBoard() },
-  { id: 'life', label: 'Life Planner', short: 'Life', icon: 'grid', run: () => openPlanner('life') }
+  { id: 'sns', label: 'SNS 현황', short: 'SNS', icon: 'star', run: () => openSnsBoard() }
 ];
 const ICONS = {
   sun: '<circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5"/>',
