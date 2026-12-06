@@ -92,12 +92,16 @@ export function demoRaw(now = Date.now()) {
         id: 'sample-daangn-1', title: '샘플 대행 · 당근 소식글 1', stage: '검수 대기',
         draftUrl: draft('1SampleDocDaangn000000000000000001'),
         imageUrl: image('1SampleImageDaangn000000000000001'), imageId: '1SampleImageDaangn000000000000001',
-        sheetRowUrl: sheet('1SampleSheetDaangn0000000000000000', 0, 'B5:H5'), revision: 'r1'
+        sheetRowUrl: sheet('1SampleSheetDaangn0000000000000000', 0, 'B5:H5'), revision: 'r1',
+        body: body('대행 소식글 1', ['당근 소식글 합성 본문입니다.']),
+        folderName: '샘플-당근-원고ID'
       }, {
         id: 'sample-daangn-2', title: '샘플 대행 · 당근 소식글 2', stage: '검수 대기',
         draftUrl: draft('1SampleDocDaangn000000000000000002'),
-        imageUrl: image('1SampleImageDaangn000000000000000002'), imageId: '1SampleImageDaangn000000000000000002',
-        sheetRowUrl: sheet('1SampleSheetDaangn0000000000000000', 0, 'B6:H6'), revision: 'r1'
+        imageUrl: image('1SampleImageDaangn000000000000000002'), imageId: '1SampleImageDaangn000000000000002',
+        sheetRowUrl: sheet('1SampleSheetDaangn0000000000000000', 0, 'B6:H6'), revision: 'r1',
+        body: body('대행 소식글 2', ['두 번째 합성 본문입니다.']),
+        folderUrl: folder('1SampleFolderDaangn00000000000000002')
       }]
     }
   };

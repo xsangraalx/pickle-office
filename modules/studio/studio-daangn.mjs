@@ -15,7 +15,7 @@ function checkedUrl(value, hosts, accept) {
 // Accept only the share flags Google adds; keep navigation within the file.
 function stripShareFlag(params) {
   if (!params.has('usp')) return true;
-  if (params.getAll('usp').length !== 1 || !['sharing','drive_link'].includes(params.get('usp'))) return false;
+  if (params.getAll('usp').length !== 1 || !['sharing','drive_link','drivesdk'].includes(params.get('usp'))) return false;
   params.delete('usp');
   return true;
 }

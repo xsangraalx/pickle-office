@@ -83,7 +83,8 @@ export function agencyRows(raw){
   const source=raw?.daangnStudio;
   if(source?.version!==1 || !Array.isArray(source.rows) || source.rows.length>100) return null;
   try {return snapshot(source.rows).map((r,i)=>{
-    return {...r,draft:draftLink(source.rows[i].draftUrl),originalStage:source.rows[i].stage,publishedOn:r.publishedUrl?source.rows[i].publishedOn:null};
+    return {...r,draft:draftLink(source.rows[i].draftUrl),originalStage:source.rows[i].stage,publishedOn:r.publishedUrl?source.rows[i].publishedOn:null,
+      body:draftBody(source.rows[i].body??source.rows[i].draftBody),folder:draftFolder(source.rows[i])};
   });} catch {return null;}
 }
 export function ownerTransport(win){

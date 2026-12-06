@@ -97,3 +97,25 @@ test('publication cards keep the manuscript body and folder only when both are v
  assert.equal(draftBody(42),null);
  assert.equal(draftFolder({folderName:'x',folderUrl:'https://drive.google.com/drive/folders/f1'}).url,'https://drive.google.com/drive/folders/f1');
 });
+
+test('Drive share flags from the Sheets copy-link button are still the same file',()=>{
+ const file='https://drive.google.com/file/d/img1/view?usp=drivesdk';
+ assert.equal(imageLink(file,'img1'),'https://drive.google.com/file/d/img1/view');
+ assert.equal(imageLink(file,'other'),null);
+ assert.equal(imageLink(file+'&x=1','img1'),null);
+ assert.equal(sheetLink('https://docs.google.com/spreadsheets/d/s/edit?usp=drivesdk&gid=0#gid=0&range=B2:H2'),
+   'https://docs.google.com/spreadsheets/d/s/edit?gid=0#gid=0&range=B2:H2');
+});
+
+test('agency rows carry the manuscript body and folder the same way published cards do',()=>{
+ const rows=[{id:'d1',title:'당근 소식글',stage:'검수 대기',
+   imageUrl:'https://drive.google.com/file/d/img1/view?usp=drivesdk',imageId:'img1',
+   sheetRowUrl:'https://docs.google.com/spreadsheets/d/s/edit?gid=1900#gid=1900&range=B2:J2',
+   body:'첫 줄\n둘째 줄',folderName:'원고ID_키워드',revision:'r1'}];
+ const out=agencyRows({daangnStudio:{version:1,partial:true,rows}});
+ assert.equal(out.length,1);
+ assert.equal(out[0].body,'첫 줄\n둘째 줄');
+ assert.deepEqual(out[0].folder,{name:'원고ID_키워드',url:null});
+ assert.equal(out[0].imageUrl,'https://drive.google.com/file/d/img1/view');
+ assert.equal(out[0].stage,'검수 대기');
+});

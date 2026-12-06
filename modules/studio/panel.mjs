@@ -97,6 +97,48 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       if(entry.note)node(box,'p',entry.note.length>140?entry.note.slice(0,140)+'…':entry.note);
     }
   }
+  /* 원고 복사 버튼 — 본문이 있을 때만 활성. 성공했을 때만 '복사됨'으로 바꾼다. */
+  function copyControl(parent,row){
+    const copy=node(parent,'button',row.body?'원고 복사':'원고 본문 미연결');
+    copy.type='button';
+    copy.className='st-btn'+(row.body?' st-btn--primary':'');
+    copy.disabled=!row.body;
+    if(row.body){
+      copy.title='원고 본문 '+row.body.length.toLocaleString('ko-KR')+'자를 클립보드로 복사';
+      copy.onclick=async()=>{
+        copy.disabled=true;
+        const result=await copyText(win,row.body);
+        copy.disabled=false;
+        if(result==='copied'){
+          copy.textContent='복사됨 ✓';
+          toast(COPY_DONE,'ok');
+          setTimeout(()=>{try{copy.isConnected&&(copy.textContent='원고 복사');}catch{}},1800);
+        }else{
+          toast(result==='empty'?COPY_EMPTY:COPY_FAILED,'warn');
+        }
+      };
+    }else{
+      copy.title='원고 본문이 연결되지 않았습니다 — 원고 한 건 단위 기록(body)이 필요합니다';
+    }
+    return copy;
+  }
+  /* 원고 폴더 — 이름을 보여주고, 위치가 있으면 바로 연다. */
+  function folderLine(parent,row){
+    const line=node(parent,'p');line.className='st-folder';
+    node(line,'span','원고 폴더 · ');
+    if(row.folder?.url){
+      const link=node(line,'a',row.folder.name||'드라이브 폴더 열기');
+      link.href=row.folder.url;link.target='_blank';link.rel='noopener noreferrer';
+      if(row.folder.name)link.title='원고 폴더 위치 열기';
+    }else if(row.folder?.name){
+      node(line,'strong',row.folder.name);
+      node(line,'small',' · 위치 미연결');
+    }else{
+      node(line,'small','미연결');
+    }
+    if(row.body)node(line,'small',` · 본문 ${row.body.length.toLocaleString('ko-KR')}자`);
+    return line;
+  }
   function agency(){
     const rows=agencyRows(source);
     const details=node(root,'details');node(details,'summary','대행 5단계');
@@ -116,8 +158,10 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       pill(head,'span',row.stage,'stage');
       node(card,'p','원본 '+row.originalStage+' · 확인 '+row.stage);
       const files=node(card,'div');files.className='st-actions';
+      copyControl(files,row);
       file(files,'원고',row.draft);file(files,'이미지',row.imageUrl);file(files,'시트',row.sheetRowUrl);
       node(card,'p','다음 행동 · '+({'제작 대기':'원고 준비','원고·이미지 준비':'파일 확인','검수 대기':'검수','발행 준비 완료':'발행 확인','발행 완료':'게시물 확인'}[row.stage]));
+      folderLine(card,row);
       node(card,'small','최근 결과 · '+(row.publishedOn?'발행 '+row.publishedOn:'미확인'));
       if(row.publishedUrl)file(card,'게시물',row.publishedUrl);
     }
@@ -130,45 +174,12 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     node(head,'strong',row.title);
     pill(head,'span',row.state,'stage');
     const actions=node(card,'div');actions.className='st-actions';
-    const copy=node(actions,'button',row.body?'원고 복사':'원고 본문 미연결');
-    copy.type='button';
-    copy.className='st-btn'+(row.body?' st-btn--primary':'');
-    copy.disabled=!row.body;
-    if(row.body){
-      copy.title='원고 본문 '+(row.body.length).toLocaleString('ko-KR')+'자를 클립보드로 복사';
-      copy.onclick=async()=>{
-        copy.disabled=true;
-        const result=await copyText(win,row.body);
-        copy.disabled=false;
-        if(result==='copied'){
-          copy.textContent='복사됨 ✓';
-          toast(COPY_DONE,'ok');
-          setTimeout(()=>{try{copy.isConnected&&(copy.textContent='원고 복사');}catch{}},1800);
-        }else{
-          toast(result==='empty'?COPY_EMPTY:COPY_FAILED,'warn');
-        }
-      };
-    }else{
-      copy.title='원고 본문이 연결되지 않았습니다 — /officeData/sns/studio 의 body 값이 필요합니다';
-    }
+    copyControl(actions,row);
     file(actions,'원고 문서',row.draft);
     file(actions,'이미지',row.image);
     file(actions,'시트',row.sheet);
     if(row.post)file(actions,'게시물',row.post);
-    /* 원고 폴더 — 이름을 보여주고, 위치가 있으면 바로 연다. */
-    const line=node(card,'p');line.className='st-folder';
-    node(line,'span','원고 폴더 · ');
-    if(row.folder?.url){
-      const link=node(line,'a',row.folder.name||'드라이브 폴더 열기');
-      link.href=row.folder.url;link.target='_blank';link.rel='noopener noreferrer';
-      if(row.folder.name)link.title='원고 폴더 위치 열기';
-    }else if(row.folder?.name){
-      node(line,'strong',row.folder.name);
-      node(line,'small',' · 위치 미연결');
-    }else{
-      node(line,'small','미연결');
-    }
-    if(row.body)node(line,'small',` · 본문 ${row.body.length.toLocaleString('ko-KR')}자`);
+    folderLine(card,row);
     if(row.date)node(card,'time',row.date);
   }
   function works(view){
