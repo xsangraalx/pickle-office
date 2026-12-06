@@ -57,14 +57,36 @@ export function publicationDays(sns){
   return out;
 }
 
-/* 방문자수 — 집계가 끝난 날만. 오늘 값(visitor_through_today)은 빼고 어제까지 씁니다. */
+/* 방문자수 — 집계가 끝난 날만. 오늘 값은 빼고 어제까지 씁니다.
+ *
+ * 수집기(office-data/data/metrics/public-feed.json)는 `visitors_7d` 를 7칸으로 채우지만,
+ * 값이 없는 칸을 지운 5칸짜리 배열로 올라오는 경우가 있어(현재 /officeData/sns 가 그렇다)
+ * `visitor_window`(예: 11.30~12.04)를 기준으로 날짜를 붙입니다. 창과 값 길이가 맞지 않으면
+ * 추측하지 않고 그 채널의 방문자를 표시하지 않습니다. */
 export function visitorDays(sns,now=Date.now()){
-  const out={}, today=iso(Math.floor((now+KST)/DAY)*DAY);
+  const out={};
+  const todayMs=Math.floor((now+KST)/DAY)*DAY, today=iso(todayMs);
+  const stampDay=(y,m,d)=>{const t=Date.UTC(y,m-1,d),v=new Date(t);return v.getUTCFullYear()===y&&v.getUTCMonth()===m-1&&v.getUTCDate()===d?t:null;};
   for(const channel of Array.isArray(sns?.channels)?sns.channels:[]){
     const account=CHANNEL_ACCOUNTS[channel?.id];
     if(!account||channel?.sample===true)continue;
-    const rows=weekRows(channel,sns.week,'visitors_7d').filter(row=>row.date<today);
-    if(rows.length)out[account]=rows.map(row=>({date:row.date,visitors:row.value}));
+    const values=Array.isArray(channel?.visitors_7d)?channel.visitors_7d:null;
+    if(!values)continue;
+    const window=/^(\d{1,2})[.\/-](\d{1,2})\s*[~～–]\s*(\d{1,2})[.\/-](\d{1,2})$/.exec(String(channel?.visitor_window||''));
+    if(!window)continue;
+    const year=new Date(todayMs).getUTCFullYear();
+    const end=[year,year-1].map(y=>stampDay(y,+window[3],+window[4])).find(d=>d!==null&&d<=todayMs);
+    if(end==null)continue;
+    const endYear=new Date(end).getUTCFullYear();
+    const begin=[endYear,endYear-1].map(y=>stampDay(y,+window[1],+window[2])).find(d=>d!==null&&d<=end);
+    if(begin==null)continue;
+    const span=Math.round((end-begin)/DAY)+1;
+    if(span<1||span>7||values.length!==span)continue;
+    const rows=Array.from({length:span},(_,i)=>{
+      const date=iso(begin+i*DAY), value=count(values[i]);
+      return date<today&&value!==null?{date,visitors:value}:null;
+    }).filter(Boolean);
+    if(rows.length)out[account]=rows;
   }
   return out;
 }

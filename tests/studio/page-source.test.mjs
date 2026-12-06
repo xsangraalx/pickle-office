@@ -11,7 +11,7 @@ import {demoRaw} from '../../modules/studio/demo-fixture.mjs';
 const week = { start: '2026-11-30', dates: ['11.30', '12.01', '12.02', '12.03', '12.04', '12.05', '12.06'] };
 const channel = (id, extra = {}) => ({
   id, sample: false, publish_7d: [1, 2, null, 0, 3, null, null], visitors_7d: [10, 20, 30, null, 50, null, null],
-  visitor_through_today: true, ...extra
+  visitor_window: '11.30~12.06', visitor_through_today: true, ...extra
 });
 
 test('week slot dates follow the week start and must agree with the labels', () => {
@@ -42,6 +42,18 @@ test('today stays out of the visitor series even when the slot has a value', () 
   const now = Date.parse('2026-12-04T12:00:00+09:00');
   const visitors = visitorDays({ week, channels: [channel('beauty-main')] }, now);
   assert.ok(!visitors.xsangraalx.some(r => r.date === '2026-12-04'));
+});
+
+test('the compact 5-slot visitor array (live /officeData/sns) is dated from visitor_window', () => {
+  const live = channel('living-main', { visitors_7d: [4002, 3765, 3493, 4103, 3339], visitor_window: '11.30~12.04' });
+  const visitors = visitorDays({ week, channels: [live] }, Date.parse('2026-12-07T04:00:00+09:00'));
+  assert.deepEqual(visitors.mirca1004.map(r => [r.date, r.visitors]), [
+    ['2026-11-30', 4002], ['2026-12-01', 3765], ['2026-12-02', 3493], ['2026-12-03', 4103], ['2026-12-04', 3339]
+  ]);
+  const mismatch = channel('living-main', { visitors_7d: [1, 2, 3], visitor_window: '11.30~12.04' });
+  assert.deepEqual(visitorDays({ week, channels: [mismatch] }), {});
+  const noWindow = channel('living-main', { visitor_window: '' });
+  assert.deepEqual(visitorDays({ week, channels: [noWindow] }), {});
 });
 
 test('challenge, manuscript and sheet summaries drop anything they cannot verify', () => {

@@ -92,6 +92,8 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       node(line,'span',`보유 ${entry.ready==null?'미확인':entry.ready+'건'}`);
       if(entry.hold!=null)node(line,'span',`보류 ${entry.hold}건`);
       if(entry.readyNow!=null)node(line,'span',`즉시 발행 ${entry.readyNow}건`);
+      /* 시트 집계의 세부 설명(예: 보유 61건 구성) — 수치 옆에 근거를 같이 둔다. */
+      if(entry.note)node(box,'p',entry.note.length>140?entry.note.slice(0,140)+'…':entry.note);
     }
   }
   function agency(){
