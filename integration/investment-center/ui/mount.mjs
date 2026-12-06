@@ -465,21 +465,23 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
 
     if (view.swing.cards.length > 0) {
       parts.push(el('div', { class: 'sl3-cards' }, view.swing.cards.map(card => el('article', { class: 'sl3-card', dataset: { ticker: card.ticker ?? '' } }, [
-        el('div', { class: 'sl3-card-top' }, [
-          el('span', { class: 'sl3-logo', dataset: { tone: 'neutral' }, 'aria-hidden': 'true', text: String(card.name ?? card.ticker ?? '?').trim().slice(0, 1) || '?' }),
-          el('div', { class: 'sl3-ident' }, [
-            el('div', { class: 'sl3-name' }, [
-              el('b', { text: card.name }),
-              card.ticker ? el('span', { class: 'sl3-code', text: card.ticker }) : null,
-              card.stage ? el('span', { class: 'sl3-stage', text: card.stage }) : null
-            ]),
-            el('span', { class: card.price === null ? 'sl3-price is-empty' : 'sl3-price', text: card.priceText })
+        el('div', { class: 'sl3-card-body' }, [
+          el('div', { class: 'sl3-card-top' }, [
+            el('span', { class: 'sl3-logo', dataset: { tone: 'neutral' }, 'aria-hidden': 'true', text: String(card.name ?? card.ticker ?? '?').trim().slice(0, 1) || '?' }),
+            el('div', { class: 'sl3-ident' }, [
+              el('div', { class: 'sl3-name' }, [
+                el('b', { text: card.name }),
+                card.ticker ? el('span', { class: 'sl3-code', text: card.ticker }) : null,
+                card.stage ? el('span', { class: 'sl3-stage', text: card.stage }) : null
+              ]),
+              el('span', { class: card.price === null ? 'sl3-price is-empty' : 'sl3-price', text: card.priceText })
+            ])
+          ]),
+          el('ul', { class: 'sl3-lines' }, [
+            el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-line-icon' }, [icon('bulb')]), el('span', { class: 'sl3-no sl3-sr', text: '①' }), el('span', { class: 'sl3-label', text: '선정 이유' }), el('span', { class: 'sl3-text', text: card.reason ?? '값 없음' })]),
+            el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-line-icon' }, [icon('target')]), el('span', { class: 'sl3-no sl3-sr', text: '②' }), el('span', { class: 'sl3-label', text: '참고 기준선' }), el('span', { class: 'sl3-text', text: card.bandText ?? '현재가 없어 계산하지 않음' })]),
+            el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-line-icon' }, [icon('calendar')]), el('span', { class: 'sl3-no sl3-sr', text: '③' }), el('span', { class: 'sl3-label', text: '확인할 것' }), el('span', { class: 'sl3-text', text: card.materialLine ?? card.newsLine ?? '확인된 재료 없음' })])
           ])
-        ]),
-        el('ul', { class: 'sl3-lines' }, [
-          el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-line-icon' }, [icon('bulb')]), el('span', { class: 'sl3-no sl3-sr', text: '①' }), el('span', { class: 'sl3-label', text: '선정 이유' }), el('span', { class: 'sl3-text', text: card.reason ?? '값 없음' })]),
-          el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-line-icon' }, [icon('target')]), el('span', { class: 'sl3-no sl3-sr', text: '②' }), el('span', { class: 'sl3-label', text: '참고 기준선' }), el('span', { class: 'sl3-text', text: card.bandText ?? '현재가 없어 계산하지 않음' })]),
-          el('li', { class: 'sl3-line' }, [el('span', { class: 'sl3-line-icon' }, [icon('calendar')]), el('span', { class: 'sl3-no sl3-sr', text: '③' }), el('span', { class: 'sl3-label', text: '확인할 것' }), el('span', { class: 'sl3-text', text: card.materialLine ?? card.newsLine ?? '확인된 재료 없음' })])
         ]),
         el('div', { class: 'sl3-detail' }, [
           el('p', { class: 'sl3-fine', text: card.quoteNote ? `${card.quoteNote} · 지연 시세는 매매 신호가 아닙니다.` : '시세 출처 미확인' })
