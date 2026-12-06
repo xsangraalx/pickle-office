@@ -5,6 +5,8 @@
  *  - 마구 던진 텍스트·링크·메모를 ① 유형 자동 분류 ② 태그 추출 ③ 중복 안내까지 거쳐
  *    유형별 카드(명언=원문+한줄적용, 툴=이름+링크+용도+유무료, 지식/프롬프트=핵심요약+복사)로 바꿉니다.
  *
+ * 2026-12-07 — 링크·캡처 자동 분류(analyze.mjs)와 보낼 곳(아카이브/러닝센터), 등록한 글 수정(applyEdits).
+ *
  * 원칙
  *  - **AI 호출 없음.** 정규식·사전 점수로만 분류합니다(무료 한도·지연 없음, 결과가 항상 같음).
  *  - 분류 결과에는 **왜 그렇게 나눴는지**(`reasons`)를 함께 돌려줍니다. 화면이 그대로 보여 줍니다.
@@ -19,6 +21,7 @@ export const MAX_IMAGES = 10;
 
 export const TYPE = Object.freeze({
   QUOTE: 'quote',
+  COURSE: 'course',
   TOOL: 'tool',
   KNOWLEDGE: 'knowledge',
   PROMPT: 'prompt',
@@ -26,14 +29,36 @@ export const TYPE = Object.freeze({
 });
 
 /** 필터 칩 순서 — 승인 시안의 컬러 칩과 1:1. */
-export const TYPE_ORDER = Object.freeze([TYPE.QUOTE, TYPE.TOOL, TYPE.KNOWLEDGE, TYPE.PROMPT, TYPE.IDEA]);
+export const TYPE_ORDER = Object.freeze([TYPE.QUOTE, TYPE.COURSE, TYPE.TOOL, TYPE.KNOWLEDGE, TYPE.PROMPT, TYPE.IDEA]);
 
 export const TYPE_META = Object.freeze({
   [TYPE.QUOTE]: { label: '명언·마인드', short: '명언', tone: 'violet', icon: 'quote' },
+  [TYPE.COURSE]: { label: '강의·교육', short: '강의', tone: 'navy', icon: 'play' },
   [TYPE.TOOL]: { label: '유용한 툴', short: '툴', tone: 'emerald', icon: 'tool' },
   [TYPE.KNOWLEDGE]: { label: '실무 지식', short: '지식', tone: 'sky', icon: 'book' },
   [TYPE.PROMPT]: { label: '프롬프트', short: '프롬프트', tone: 'amber', icon: 'prompt' },
   [TYPE.IDEA]: { label: '사업 아이디어', short: '아이디어', tone: 'coral', icon: 'bulb' }
+});
+
+/**
+ * 어디로 보내는가 (2026-12-07)
+ *  - 자료 아카이브 = 이 보드(무작위 인사이트)에 카드로 보관
+ *  - 러닝센터 = AI Learning Hub(`/learningHub/items`)로 보내 학습 목록에 세움
+ */
+export const DESTINATION = Object.freeze({ ARCHIVE: 'archive', LEARNING: 'learning' });
+
+export const DESTINATION_META = Object.freeze({
+  [DESTINATION.ARCHIVE]: { label: '자료 아카이브', short: '아카이브', note: '이 보드에 카드로 보관합니다.' },
+  [DESTINATION.LEARNING]: { label: '러닝센터', short: '러닝센터', note: 'AI Learning Hub 학습 목록으로 보냅니다.' }
+});
+
+/** 제목을 어디서 얻었는가 — 'host' 면 제목 미확인(직접 적기 권장). */
+export const TITLE_SOURCE = Object.freeze({
+  TEXT: 'text',
+  URL: 'url',
+  HOST: 'host',
+  REMOTE: 'remote',
+  MANUAL: 'manual'
 });
 
 export const FREE_META = Object.freeze({
@@ -46,7 +71,7 @@ export const FREE_META = Object.freeze({
 
 const TRACKING_PARAMS = new Set([
   'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
-  'fbclid', 'gclid', 'igshid', 'si', 'ref', 'ref_src', 'spm'
+  'fbclid', 'gclid', 'igshid', 'si', 'ref', 'ref_src', 'spm', 'feature', 'mc_cid', 'mc_eid'
 ]);
 
 /** 비교용으로만 쓰는 정규화 — 표시에는 원문 주소를 그대로 씁니다. */
@@ -83,7 +108,7 @@ export function hostOf(value) {
 
 /* ------------------------------------------------------------ 분류 사전 ---- */
 
-const TOOL_HOSTS = new Map(Object.entries({
+export const TOOL_HOSTS = new Map(Object.entries({
   'notebooklm.google.com': 'NotebookLM',
   'vids.google.com': 'Google Vids',
   'labs.google': 'Pomelli',
@@ -226,19 +251,75 @@ export function extractTags(text, extra = []) {
 /* ---------------------------------------------------------------- 제목 ---- */
 
 const BULLET_PREFIX = /^\s*(?:[-*•·>]|\(?\d{1,2}[.)]|[①-⑳])\s*/;
+const NUMBERLIKE = /^[\d\W_]+$/;
 
-export function deriveTitle({ text = '', type = TYPE.KNOWLEDGE, url = '' } = {}) {
+/** 주소의 경로에서 사람이 읽을 수 있는 제목 조각을 꺼냅니다(없으면 ''). */
+export function titleFromUrl(value) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw) return '';
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+  } catch (error) {
+    return '';
+  }
+  const segments = url.pathname.split('/').map(part => {
+    try { return decodeURIComponent(part); } catch (error) { return part; }
+  }).filter(Boolean);
+  const words = [];
+  for (let index = segments.length - 1; index >= 0 && words.length < 6; index -= 1) {
+    const segment = segments[index].replace(/\.(html?|php|aspx?)$/i, '');
+    if (!segment || NUMBERLIKE.test(segment)) continue;
+    if (/^(index|main|home|view|detail|course|courses|class|classes|lecture|product|products|post|posts|p|watch|video)$/i.test(segment)) continue;
+    words.unshift(segment.replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim());
+    if (segment.length >= 8) break;
+  }
+  const joined = words.join(' ').replace(/\s+/g, ' ').trim();
+  if (joined.length < 3) return '';
+  return joined;
+}
+
+/** 주소만 있을 때 쓸 이름 — 툴 사전 → 플랫폼 브랜드 → 호스트. */
+function brandOf(host) {
+  if (!host) return '';
+  const first = host.split('.').filter(part => part && part !== 'www' && part !== 'co' && part !== 'or' && part !== 'ne')[0] || '';
+  if (!first) return host;
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
+/**
+ * 제목과 그 출처. 'host' 면 사이트 이름만 있어 제목을 확인하지 못한 것입니다(직접 적기 권장).
+ * @returns {{title:string, source:string}}
+ */
+export function deriveTitleInfo({ text = '', type = TYPE.KNOWLEDGE, url = '' } = {}) {
   const body = String(text == null ? '' : text);
   const firstLine = body.split('\n').map(line => line.trim()).filter(Boolean)[0] || '';
-  let title = firstLine.replace(BULLET_PREFIX, '').replace(/\s+/g, ' ').trim();
   const link = url || extractUrl(body);
+  let title = firstLine.replace(BULLET_PREFIX, '').replace(/\s+/g, ' ').trim();
   if (link) title = title.split(link).join(' ').replace(/\s+/g, ' ').trim();
-  if (!title && link) {
-    const host = hostOf(link);
-    title = TOOL_HOSTS.get(host) || host || '링크';
+  if (title) {
+    return { title: title.length > 80 ? `${title.slice(0, 79)}…` : title, source: TITLE_SOURCE.TEXT };
   }
-  if (!title) title = '제목 없음';
-  return title.length > 80 ? `${title.slice(0, 79)}…` : title;
+  if (!link) return { title: '제목 없음', source: TITLE_SOURCE.HOST };
+  const host = hostOf(link);
+  const known = TOOL_HOSTS.get(host);
+  if (known) return { title: known, source: TITLE_SOURCE.URL };
+  /* 소스 코드 저장소는 `owner/repo` 그대로가 이름입니다. */
+  if (host === 'github.com' || host === 'gist.github.com') {
+    const match = link.match(/github\.com\/([^/?#]+)\/([^/?#]+)/i);
+    if (match) return { title: `${match[1]}/${match[2].replace(/\.git$/i, '')}`, source: TITLE_SOURCE.URL };
+  }
+  const fromPath = titleFromUrl(link);
+  if (fromPath) {
+    const value = fromPath.length > 80 ? `${fromPath.slice(0, 79)}…` : fromPath;
+    return { title: value, source: TITLE_SOURCE.URL };
+  }
+  const brand = brandOf(host);
+  return { title: brand || '링크', source: TITLE_SOURCE.HOST };
+}
+
+export function deriveTitle(options = {}) {
+  return deriveTitleInfo(options).title;
 }
 
 function toolNameOf({ text, url }) {
@@ -247,7 +328,8 @@ function toolNameOf({ text, url }) {
   const known = host ? TOOL_HOSTS.get(host) : '';
   if (known) return known;
   const firstWord = String(text || '').replace(BULLET_PREFIX, '').split(/\s+/).filter(Boolean)[0] || '';
-  return firstWord.replace(/[—–-]+$/, '') || host || '이름 미확인';
+  if (firstWord && !/^https?:\/\//i.test(firstWord)) return firstWord.replace(/[—–-]+$/, '');
+  return brandOf(host) || '이름 미확인';
 }
 
 function freeStatusOf(text, explicit) {
@@ -380,34 +462,119 @@ function makeId(now, random) {
 
 /**
  * 입력값 → 저장 항목. 빈 값은 만들지 않습니다(호출 쪽에서 검증).
+ *
+ * 2026-12-07 추가
+ *  - `destination` — 어디로 보낼지('archive'|'learning'). 안 주면 강의만 러닝센터로 보냅니다.
+ *  - `title`·`summary` — 확인한 값이 있을 때만 넣습니다(없는 값을 만들지 않음).
+ *  - `analysis` — 링크 분석 근거(어디서 제목을 얻었는지)를 카드에 그대로 보여 줍니다.
  */
-export function makeInsight({ text, url = '', type = null, note = '', image = null, images = [], tags = [], source = 'manual', free = null } = {}, { now = Date.now(), id = null } = {}) {
+export function makeInsight({ text, url = '', type = null, note = '', image = null, images = [], tags = [], source = 'manual', free = null, destination = null, title = '', summary = '', titleSource = null, analysis = null, classification = null } = {}, { now = Date.now(), id = null } = {}) {
   const body = String(text == null ? '' : text).trim().slice(0, 20000);
   const link = String(url || '').trim() || extractUrl(body);
   const verdict = classifyInsight({ text: body, url: link, type });
-  const finalType = verdict.type;
+  const given = classification && TYPE_META[classification.type]
+    ? {
+      type: classification.type,
+      confidence: classification.confidence || 'high',
+      reasons: Array.isArray(classification.reasons) ? classification.reasons.slice(0, 6) : []
+    }
+    : null;
+  const finalType = given ? given.type : verdict.type;
   const at = new Date(now).toISOString();
   const photos = normalizeImages(Array.isArray(images) && images.length ? images : (image ? [image] : []));
+  const info = deriveTitleInfo({ text: body, type: finalType, url: link });
+  const editedTitle = String(title || '').trim().slice(0, 160);
+  const finalTitle = editedTitle || info.title;
+  const finalTitleSource = editedTitle
+    ? (titleSource || TITLE_SOURCE.MANUAL)
+    : (titleSource || info.source);
+  const finalSummary = String(summary || '').trim().slice(0, 4000);
+  const finalDestination = DESTINATION_META[destination]
+    ? destination
+    : finalType === TYPE.COURSE ? DESTINATION.LEARNING : DESTINATION.ARCHIVE;
   return {
     schemaVersion: SCHEMA_VERSION,
     id: id || makeId(now),
     type: finalType,
-    title: deriveTitle({ text: body, type: finalType, url: link }),
+    title: finalTitle,
+    titleSource: finalTitleSource,
+    needsTitle: finalTitleSource === TITLE_SOURCE.HOST,
     body,
+    summary: finalSummary,
     url: link || '',
     host: link ? hostOf(link) : '',
     toolName: finalType === TYPE.TOOL ? toolNameOf({ text: body, url: link }) : '',
     free: finalType === TYPE.TOOL ? freeStatusOf(body, free) : null,
     tags: extractTags(`${body} ${link}`.trim(), tags),
     note: String(note || '').trim().slice(0, 400),
+    destination: finalDestination,
     images: photos,
     applied: false,
     seed: false,
     source,
-    classification: { type: verdict.type, confidence: verdict.confidence, reasons: verdict.reasons },
+    classification: given || { type: verdict.type, confidence: verdict.confidence, reasons: verdict.reasons },
+    analysis: analysis && typeof analysis === 'object' ? analysis : null,
     createdAt: at,
     updatedAt: at
   };
+}
+
+/**
+ * 이미 저장한 항목 수정 — 제목·요약·본문·링크·유형·태그·보낼 곳.
+ * id·만든 시각·사진·적용 표시·예시 여부는 그대로 둡니다(수정은 고친 값만 바뀌고 이력이 남습니다).
+ */
+export function applyEdits(item, edits = {}, { now = Date.now() } = {}) {
+  if (!item || typeof item !== 'object') return item;
+  const next = { ...item };
+  const body = edits.body !== undefined ? String(edits.body).trim().slice(0, 20000) : String(item.body || '');
+  const link = edits.url !== undefined ? String(edits.url || '').trim().slice(0, 2000) : String(item.url || '');
+  const chosen = edits.type && TYPE_META[edits.type] ? edits.type : null;
+
+  next.body = body;
+  next.url = link;
+  next.host = link ? hostOf(link) : '';
+  next.type = chosen || (TYPE_META[item.type] ? item.type : TYPE.KNOWLEDGE);
+
+  if (edits.title !== undefined) {
+    const value = String(edits.title || '').trim().slice(0, 160);
+    if (value) {
+      next.title = value;
+      next.titleSource = TITLE_SOURCE.MANUAL;
+      next.needsTitle = false;
+    } else {
+      /* 제목을 비우면 내용·주소에서 다시 만듭니다. */
+      const info = deriveTitleInfo({ text: body, type: next.type, url: link });
+      next.title = info.title;
+      next.titleSource = info.source;
+      next.needsTitle = info.source === TITLE_SOURCE.HOST;
+    }
+  } else if (edits.body !== undefined || edits.url !== undefined) {
+    /* 본문·링크를 바꿨는데 제목을 직접 고친 적이 없다면 새 내용에서 다시 만듭니다. */
+    if (next.titleSource !== TITLE_SOURCE.MANUAL) {
+      const info = deriveTitleInfo({ text: body, type: next.type, url: link });
+      next.title = info.title;
+      next.titleSource = info.source;
+      next.needsTitle = info.source === TITLE_SOURCE.HOST;
+    }
+  }
+
+  if (edits.summary !== undefined) next.summary = String(edits.summary || '').trim().slice(0, 4000);
+  if (Array.isArray(edits.tags)) {
+    next.tags = [...new Set(edits.tags.map(tag => String(tag || '').replace(/^#/, '').trim()).filter(Boolean))].slice(0, 8);
+  }
+  if (edits.note !== undefined) next.note = String(edits.note || '').trim().slice(0, 400);
+  if (edits.body !== undefined || edits.url !== undefined || chosen) {
+    const verdict = classifyInsight({ text: body, url: link, type: chosen });
+    next.classification = { type: verdict.type, confidence: verdict.confidence, reasons: verdict.reasons };
+    next.type = verdict.type;
+  }
+  next.toolName = next.type === TYPE.TOOL ? toolNameOf({ text: body, url: link }) : '';
+  next.free = next.type === TYPE.TOOL ? freeStatusOf(body, item.free) : null;
+  next.destination = DESTINATION_META[edits.destination]
+    ? edits.destination
+    : next.type === TYPE.COURSE ? DESTINATION.LEARNING : DESTINATION.ARCHIVE;
+  next.updatedAt = new Date(now).toISOString();
+  return next;
 }
 
 /* ---------------------------------------------------------------- 시각 ---- */
@@ -442,8 +609,10 @@ export function buildMetrics(items, now = Date.now()) {
   let weekCount = 0;
   let applied = 0;
   let seeds = 0;
+  let learning = 0;
   for (const item of list) {
     if (item.seed) seeds += 1;
+    if (item.destination === DESTINATION.LEARNING) learning += 1;
     const at = Date.parse(item.createdAt);
     if (Number.isFinite(at) && at >= weekAgo) {
       weekCount += 1;
@@ -458,7 +627,8 @@ export function buildMetrics(items, now = Date.now()) {
     seeds,
     week: weekCount,
     today: todayCount,
-    applied
+    applied,
+    learning
   };
 }
 
@@ -494,8 +664,17 @@ export function buildCard(item, now = Date.now()) {
     tone: meta.tone,
     icon: meta.icon,
     title: item.title || deriveTitle(item),
+    needsTitle: item.needsTitle === true || item.titleSource === TITLE_SOURCE.HOST,
+    titleSource: item.titleSource || '',
+    summary: item.summary || '',
     url: item.url || '',
     host: item.host || (item.url ? hostOf(item.url) : ''),
+    destination: DESTINATION_META[item.destination]
+      ? item.destination
+      : (type === TYPE.COURSE ? DESTINATION.LEARNING : DESTINATION.ARCHIVE),
+    learning: item.learning && typeof item.learning === 'object'
+      ? { id: item.learning.id || '', status: item.learning.status || '', at: item.learning.at || '' }
+      : null,
     tags: Array.isArray(item.tags) ? item.tags : [],
     applied: item.applied === true,
     seed: item.seed === true,
@@ -507,16 +686,26 @@ export function buildCard(item, now = Date.now()) {
     body: item.body || '',
     note: item.note || '',
     quote: null,
+    course: null,
     tool: null,
     knowledge: null,
     prompt: null,
     idea: null
   };
+  card.destinationLabel = DESTINATION_META[card.destination].label;
   if (type === TYPE.QUOTE) {
     card.quote = {
       original: item.body || '',
       note: item.note || '',
       hasNote: Boolean(item.note)
+    };
+  } else if (type === TYPE.COURSE) {
+    card.course = {
+      summary: summaryOf(item.summary || item.body, 200),
+      hasSummary: Boolean(item.summary || (item.body && item.body.trim() && item.body.trim() !== item.url)),
+      copyText: item.body || '',
+      url: item.url || '',
+      note: item.note || ''
     };
   } else if (type === TYPE.TOOL) {
     const free = FREE_META[item.free] ? item.free : freeStatusOf(item.body, item.free);

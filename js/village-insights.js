@@ -21,7 +21,7 @@
 
 import { FIREBASE_WEB_CONFIG } from './village-firebase-config.mjs';
 
-const BUILD = '20261206h';
+const BUILD = '20261207a';
 const BUILDING_ID = 'learning';
 const BUTTON_LABEL = '무작위 인사이트';
 const DOCK_ID = 'insights';
@@ -63,11 +63,20 @@ async function createLiveSource(win) {
   const { createInsightsStore } = await import(`../integration/insights/insights-store.mjs?v=${BUILD}`);
   const { SEED_ITEMS } = await import(`../integration/insights/seeds.mjs?v=${BUILD}`);
   const { createDriveClient, driveErrorText } = await import(`../integration/insights/drive.mjs?v=${BUILD}`);
+  const { analyzeLink, buildLearningItem } = await import(`../integration/insights/analyze.mjs?v=${BUILD}`);
+  const { createLearningStore } = await import(`../integration/insights/learning-store.mjs?v=${BUILD}`);
+  const { readTextFromImage } = await import(`../integration/insights/ocr.mjs?v=${BUILD}`);
   const store = createInsightsStore({
     databaseURL: FIREBASE_WEB_CONFIG.databaseURL,
     getSession: createSessionReader(win),
     fetcher: win.fetch.bind(win),
     storage: win.localStorage
+  });
+  /* 러닝센터(/learningHub) 는 같은 ID 토큰·같은 규칙을 그대로 씁니다. */
+  const learningStore = createLearningStore({
+    databaseURL: FIREBASE_WEB_CONFIG.databaseURL,
+    getSession: createSessionReader(win),
+    fetcher: win.fetch.bind(win)
   });
   /* 사진은 드라이브로 — 토큰은 메모리에만 두고, 올릴 때 한 번 동의를 받습니다. */
   const drive = createDriveClient({
@@ -80,6 +89,16 @@ async function createLiveSource(win) {
     put: item => store.put(item),
     remove: id => store.remove(id),
     saveDismissed: list => store.saveDismissed(list),
+    analyze: input => analyzeLink(input, { fetcher: win.fetch.bind(win) }),
+    learning: {
+      build: item => buildLearningItem(item, { owner: '대표님' }),
+      publish: item => learningStore.publish(item),
+      unpublish: args => learningStore.unpublish(args),
+      update: args => learningStore.updateMirror(args)
+    },
+    ocr: {
+      readText: ({ image, onProgress }) => readTextFromImage({ image, onProgress })
+    },
     drive: {
       state: () => drive.state(),
       connect: () => drive.connect(),
@@ -94,6 +113,8 @@ async function createLiveSource(win) {
 async function createDemoSource(win) {
   const { createInsightsStore } = await import(`../integration/insights/insights-store.mjs?v=${BUILD}`);
   const { SEED_ITEMS } = await import(`../integration/insights/seeds.mjs?v=${BUILD}`);
+  const { analyzeLink } = await import(`../integration/insights/analyze.mjs?v=${BUILD}`);
+  const { readTextFromImage } = await import(`../integration/insights/ocr.mjs?v=${BUILD}`);
   const store = createInsightsStore({
     databaseURL: FIREBASE_WEB_CONFIG.databaseURL,
     getSession: localOnlySession(),
@@ -110,8 +131,13 @@ async function createDemoSource(win) {
     },
     put: async item => ({ ...(await store.put(item)), storage: demoStorage }),
     remove: async id => ({ ...(await store.remove(id)), storage: demoStorage }),
-    saveDismissed: list => store.saveDismissed(list)
-    /* 데모에는 드라이브가 없습니다 — 사진은 브라우저에만, UI 는 그 사실을 그대로 표시합니다. */
+    saveDismissed: list => store.saveDismissed(list),
+    /* 데모는 네트워크를 쓰지 않습니다 — 주소 규칙으로만 분류합니다(제목은 사이트 이름까지). */
+    analyze: input => analyzeLink(input, { fetcher: null }),
+    ocr: {
+      readText: ({ image, onProgress }) => readTextFromImage({ image, onProgress })
+    }
+    /* 데모에는 러닝센터 전송이 없습니다 — 로그인·RTDB 쓰기를 하지 않습니다. */
   };
 }
 

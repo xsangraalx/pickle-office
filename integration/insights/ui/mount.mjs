@@ -9,6 +9,9 @@
  *  - 누르면 걸리는 컬러 칩 필터(전체 · 명언 · 툴 · 지식 · 프롬프트 · 아이디어)
  *  - 의미별 컬러 알약 액션: 인디고(저장·실행) · 틸(조회·복사) · 앰버(적용 후보) · 슬레이트(삭제)
  *
+ * 2026-12-07 — 입력 패널에 「보낼 곳」·「제목·요약」·「캡처 글자 읽기」, 카드에 「수정」·「다시 분석」·
+ *              「러닝센터로 보내기/보기」를 더했습니다(링크·캡처 자동 분류와 러닝센터 라우팅).
+ *
  * 안전 규칙
  *  - 바깥에서 온 문자열은 전부 `textContent` 로만 넣습니다(innerHTML 금지).
  *  - 사진은 **Google 드라이브**에 올리고 RTDB 에는 참조만 남깁니다. 드라이브를 쓸 수 없을 때(데모·비로그인)는
@@ -16,20 +19,25 @@
  */
 
 import {
+  DESTINATION,
+  DESTINATION_META,
   FREE_META,
   MAX_IMAGES,
   METRIC_META,
+  TITLE_SOURCE,
   TYPE,
   TYPE_META,
   TYPE_ORDER,
+  applyEdits,
   buildBoardView,
-  classifyInsight,
   extractTags,
   extractUrl,
   findDuplicate,
   makeInsight
 } from '../insights.mjs';
+import { analyzeCapture, analyzeLink, classifyByUrl } from '../analyze.mjs';
 import { driveErrorText } from '../drive.mjs';
+import { ocrErrorText } from '../ocr.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -79,6 +87,26 @@ const ICONS = {
     ['rect', { x: '3.5', y: '5', width: '17', height: '14', rx: '3' }],
     ['circle', { cx: '9', cy: '10', r: '1.6' }],
     ['path', { d: 'M4.5 17l4.6-4.3 3.2 2.8 3-2.6 4.2 4.1' }]
+  ],
+  play: [
+    ['circle', { cx: '12', cy: '12', r: '8.5' }],
+    ['path', { d: 'M10.2 8.6l5.2 3.4-5.2 3.4z' }]
+  ],
+  edit: [
+    ['path', { d: 'M4.5 19.5l4.2-1 9.4-9.4a2.1 2.1 0 0 0-3-3L5.7 15.5z' }],
+    ['path', { d: 'M13.8 7.4l3 3' }]
+  ],
+  retry: [
+    ['path', { d: 'M19.5 12a7.5 7.5 0 1 1-2.4-5.5' }],
+    ['path', { d: 'M19.8 4.6v4.4h-4.4' }]
+  ],
+  scan: [
+    ['path', { d: 'M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5' }],
+    ['path', { d: 'M8 12h8' }]
+  ],
+  inbox: [
+    ['path', { d: 'M4 13.5l2.3-6.2A2 2 0 0 1 8.2 6h7.6a2 2 0 0 1 1.9 1.3L20 13.5' }],
+    ['path', { d: 'M4 13.5h4l1.2 2.2h5.6L16 13.5h4v4.3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' }]
   ],
   check: [
     ['path', { d: 'M5 12.8l4.2 4.2L19 7' }]
@@ -218,6 +246,19 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     dupConfirmed: false,
     editingNote: null,
     noteDrafts: new Map(),
+    /* 2026-12-07 — 링크 분석·보낼 곳·수정 */
+    analysis: null,
+    analyzing: false,
+    analysisToken: 0,
+    titleDraft: '',
+    titleTouched: false,
+    summaryDraft: '',
+    showMeta: null,
+    destinationOverride: null,
+    ocr: { state: 'idle', text: '', code: '', seconds: 0, progress: 0 },
+    editing: null,
+    editDraft: null,
+    learningBusy: false,
     busy: false,
     destroyed: false
   };
@@ -239,7 +280,10 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
   });
   const detection = el('div', { class: 'sins-detect' });
   const typePicker = el('div', { class: 'sins-typepick', role: 'group', 'aria-label': '유형 직접 고르기' });
+  const destinationPick = el('div', { class: 'sins-typepick sins-destpick', role: 'group', 'aria-label': '보낼 곳' });
+  const metaBox = el('div', { class: 'sins-meta', hidden: true });
   const attachBtn = el('button', { class: 'sins-pill', type: 'button', dataset: { tone: 'teal' } }, [icon('image'), el('span', { text: '사진 첨부 (최대 10장)' })]);
+  const ocrBtn = el('button', { class: 'sins-pill', type: 'button', dataset: { tone: 'indigo' }, hidden: true }, [icon('scan'), el('span', { text: '캡처 글자 읽기' })]);
   const fileInput = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-hidden': 'true' });
   const saveBtn = el('button', { class: 'sins-save', type: 'button', text: '저장' });
   const clearBtn = el('button', { class: 'sins-ghost', type: 'button', text: '지우기' });
@@ -262,8 +306,10 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     composerInput,
     detection,
     typePicker,
+    destinationPick,
+    metaBox,
     attachPreview,
-    el('div', { class: 'sins-composer-actions' }, [attachBtn, fileInput, clearBtn, saveBtn]),
+    el('div', { class: 'sins-composer-actions' }, [attachBtn, ocrBtn, fileInput, clearBtn, saveBtn]),
     composerStatus
   ]);
 
@@ -339,27 +385,84 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
 
   function paintDetection() {
     const text = composerInput.value.trim();
+    const link = extractUrl(text);
     const nodes = [];
     if (text || state.attachments.length) {
-      const verdict = classifyInsight({ text, url: extractUrl(text), type: state.typeOverride });
+      const verdict = currentVerdict();
       const meta = TYPE_META[verdict.type];
-      const tags = extractTags(`${text} ${extractUrl(text)}`.trim());
+      const tags = extractTags(`${text} ${link} ${state.ocr.text}`.trim());
       nodes.push(el('div', { class: 'sins-detect-row' }, [
         el('span', { class: 'sins-badge', dataset: { tone: meta.tone }, text: meta.label }),
         el('span', { class: 'sins-detect-conf', text: verdict.confidence === 'high' ? '자동 분류 확실' : verdict.confidence === 'medium' ? '자동 분류 추정' : '자동 분류 약함' }),
         ...tags.map(tag => el('span', { class: 'sins-tag', text: `#${tag}` }))
       ]));
-      const reason = verdict.reasons[0];
-      if (reason) nodes.push(el('p', { class: 'sins-detect-why', text: reason }));
+      const dest = effectiveDestination();
+      nodes.push(el('p', { class: 'sins-detect-why', dataset: { dest }, text: `${DESTINATION_META[dest].label}로 보냅니다 — ${DESTINATION_META[dest].note}` }));
+      for (const reason of (verdict.reasons || []).slice(0, 2)) nodes.push(el('p', { class: 'sins-detect-why', text: reason }));
+      if (state.analyzing) nodes.push(el('p', { class: 'sins-detect-why', dataset: { busy: '1' }, text: '링크를 확인하는 중…' }));
+      const analysis = currentAnalysis();
+      if (analysis) {
+        if (analysis.title && analysis.verified) {
+          nodes.push(el('p', { class: 'sins-detect-why', dataset: { ok: '1' }, text: `제목 확인: ${analysis.title}` }));
+        } else if (analysis.title && analysis.titleSource !== 'host') {
+          nodes.push(el('p', { class: 'sins-detect-why', text: `제목(주소에서): ${analysis.title} — 다르면 아래 「제목·요약」에서 고치세요.` }));
+        } else {
+          nodes.push(el('p', { class: 'sins-detect-why', dataset: { warn: '1' }, text: '제목을 확인하지 못했습니다 — 아래에서 직접 적어 주세요.' }));
+        }
+        if (analysis.summary) nodes.push(el('p', { class: 'sins-detect-why', text: analysis.summary }));
+      }
       if (!state.typeOverride) {
-        nodes.push(el('p', { class: 'sins-detect-why', text: '다르게 보이면 아래에서 유형을 직접 고르세요.' }));
+        nodes.push(el('p', { class: 'sins-detect-why', text: '다르게 보이면 아래에서 유형·보낼 곳을 직접 고르세요.' }));
       }
     } else {
-      nodes.push(el('p', { class: 'sins-detect-why', text: '붙여넣으면 유형·태그·중복을 먼저 살펴봅니다(저장 전).' }));
+      nodes.push(el('p', { class: 'sins-detect-why', text: '링크를 붙이면 사이트·경로로 유형과 보낼 곳을 먼저 나눕니다(저장 전).' }));
     }
     const dup = duplicateNode();
     if (dup) nodes.push(dup);
     detection.replaceChildren(...nodes);
+  }
+
+  /** 지금 입력에 대한 분류 — 확인된 분석이 있으면 그것을, 없으면 주소 규칙으로. */
+  function currentAnalysis() {
+    const link = extractUrl(composerInput.value);
+    const analysis = state.analysis;
+    if (analysis && (!link || analysis.url === link)) return analysis;
+    return null;
+  }
+
+  function syncVerdict() {
+    const text = composerInput.value.trim();
+    const link = extractUrl(text);
+    const verdict = classifyByUrl({ url: link, text });
+    if (!state.typeOverride) return verdict;
+    const type = state.typeOverride;
+    return {
+      ...verdict,
+      type,
+      confidence: 'high',
+      reasons: ['직접 고른 유형입니다.', ...(verdict.reasons || [])]
+    };
+  }
+
+  function currentVerdict() {
+    const analysis = currentAnalysis();
+    const base = syncVerdict();
+    if (!analysis) return base;
+    const type = state.typeOverride || analysis.type;
+    return {
+      ...base,
+      type,
+      confidence: state.typeOverride ? 'high' : analysis.confidence,
+      reasons: state.typeOverride ? base.reasons : (analysis.reasons || [])
+    };
+  }
+
+  function effectiveDestination() {
+    if (DESTINATION_META[state.destinationOverride]) return state.destinationOverride;
+    const analysis = currentAnalysis();
+    if (analysis) return analysis.destination;
+    const verdict = syncVerdict();
+    return verdict.destination;
   }
 
   function paintTypePicker() {
@@ -373,12 +476,100 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
         text: TYPE_META[type].short,
         onclick: () => {
           state.typeOverride = state.typeOverride === type ? null : type;
+          state.destinationOverride = (state.typeOverride || currentVerdict().type) === TYPE.COURSE
+            ? DESTINATION.LEARNING
+            : DESTINATION.ARCHIVE;
           state.dupConfirmed = false;
           paintTypePicker();
+          paintDestination();
+          paintDetection();
+          paintMeta();
+        }
+      }))
+    );
+  }
+
+  function paintDestination() {
+    const active = effectiveDestination();
+    destinationPick.replaceChildren(
+      el('span', { class: 'sins-typepick-label', text: '보낼 곳' }),
+      ...[DESTINATION.ARCHIVE, DESTINATION.LEARNING].map(dest => el('button', {
+        class: 'sins-typebtn sins-destbtn',
+        type: 'button',
+        dataset: { dest },
+        'aria-pressed': active === dest ? 'true' : 'false',
+        text: DESTINATION_META[dest].label,
+        onclick: () => {
+          state.destinationOverride = dest;
+          paintDestination();
           paintDetection();
         }
       }))
     );
+    if (active === DESTINATION.LEARNING && !learningAvailable()) {
+      destinationPick.append(el('span', { class: 'sins-detect-why', text: '로그인하면 러닝센터로 보낼 수 있습니다(지금은 이 보드에만 보관).' }));
+    }
+  }
+
+  function learningAvailable() {
+    return Boolean(source.learning && typeof source.learning.publish === 'function');
+  }
+
+  function paintMeta() {
+    const analysis = currentAnalysis();
+    const text = composerInput.value.trim();
+    const show = state.showMeta === true || (analysis && analysis.needsTitle && !state.titleTouched);
+    if (!text && !state.attachments.length) {
+      metaBox.hidden = true;
+      metaBox.replaceChildren();
+      return;
+    }
+    if (!show) {
+      metaBox.hidden = true;
+      metaBox.replaceChildren();
+      return;
+    }
+    metaBox.hidden = false;
+    const titleInput = el('input', {
+      class: 'sins-field',
+      type: 'text',
+      placeholder: '제목 (비우면 자동)',
+      'aria-label': '제목',
+      value: state.titleDraft || (analysis && analysis.title) || '',
+      oninput: event => { state.titleDraft = event.target.value; state.titleTouched = true; }
+    });
+    const summaryInput = el('textarea', {
+      class: 'sins-field',
+      rows: '2',
+      placeholder: '한 줄 요약 (확인한 내용만)',
+      'aria-label': '요약',
+      oninput: event => { state.summaryDraft = event.target.value; }
+    });
+    summaryInput.value = state.summaryDraft || (analysis && analysis.summary) || '';
+    metaBox.replaceChildren(
+      el('div', { class: 'sins-meta-head' }, [
+        el('span', { class: 'sins-typepick-label', text: '제목·요약' }),
+        el('button', {
+          class: 'sins-ghost',
+          type: 'button',
+          text: '접기',
+          onclick: () => { state.showMeta = false; paintMeta(); }
+        })
+      ]),
+      titleInput,
+      summaryInput
+    );
+  }
+
+  function paintOcr() {
+    const hasPhoto = state.attachments.length > 0;
+    ocrBtn.hidden = !hasPhoto;
+    const ocr = state.ocr;
+    ocrBtn.disabled = ocr.state === 'busy';
+    const label = ocr.state === 'busy'
+      ? `글자 읽는 중${ocr.progress ? ` ${Math.round(ocr.progress * 100)}%` : '…'}`
+      : ocr.state === 'done' ? '캡처 다시 읽기' : '캡처 글자 읽기';
+    ocrBtn.replaceChildren(icon('scan'), el('span', { text: label }));
   }
 
   function driveAvailable() {
@@ -420,6 +611,8 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
           if (!state.attachments.length) composerStatus.textContent = '';
           paintAttach();
           paintDetection();
+          paintMeta();
+          paintOcr();
         }
       })
     ]));
@@ -430,7 +623,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
         class: 'sins-ghost',
         type: 'button',
         text: '사진 모두 빼기',
-        onclick: () => { state.attachments = []; composerStatus.textContent = ''; paintAttach(); paintDetection(); }
+        onclick: () => { state.attachments = []; composerStatus.textContent = ''; paintAttach(); paintDetection(); paintMeta(); paintOcr(); }
       })] : [])
     );
   }
@@ -510,10 +703,78 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     ]);
   }
 
+  function editForm(item) {
+    const draft = state.editDraft;
+    const row = (label, node) => el('label', { class: 'sins-edit-row' }, [
+      el('span', { class: 'sins-edit-label', text: label }),
+      node
+    ]);
+    const types = el('div', { class: 'sins-edit-types' }, TYPE_ORDER.map(type => el('button', {
+      class: 'sins-typebtn',
+      type: 'button',
+      dataset: { tone: TYPE_META[type].tone, type },
+      'aria-pressed': draft.type === type ? 'true' : 'false',
+      text: TYPE_META[type].short,
+      onclick: () => {
+        draft.type = type;
+        if (type === TYPE.COURSE) draft.destination = DESTINATION.LEARNING;
+        paintList();
+      }
+    })));
+    const dests = el('div', { class: 'sins-edit-types' }, [DESTINATION.ARCHIVE, DESTINATION.LEARNING].map(dest => el('button', {
+      class: 'sins-typebtn sins-destbtn',
+      type: 'button',
+      dataset: { dest },
+      'aria-pressed': draft.destination === dest ? 'true' : 'false',
+      text: DESTINATION_META[dest].label,
+      onclick: () => { draft.destination = dest; paintList(); }
+    })));
+    const titleInput = el('input', {
+      class: 'sins-field', type: 'text', 'aria-label': '제목', value: draft.title,
+      oninput: event => { draft.title = event.target.value; }
+    });
+    const summaryArea = el('textarea', {
+      class: 'sins-field', rows: '3', 'aria-label': '요약',
+      oninput: event => { draft.summary = event.target.value; }
+    });
+    summaryArea.value = draft.summary;
+    const urlInput = el('input', {
+      class: 'sins-field', type: 'url', 'aria-label': '링크', placeholder: 'https://', value: draft.url,
+      oninput: event => { draft.url = event.target.value; }
+    });
+    const tagsInput = el('input', {
+      class: 'sins-field', type: 'text', 'aria-label': '태그', placeholder: '태그1, 태그2', value: draft.tags,
+      oninput: event => { draft.tags = event.target.value; }
+    });
+    const noteArea = el('textarea', {
+      class: 'sins-field', rows: '2', 'aria-label': '메모', placeholder: '메모(선택)',
+      oninput: event => { draft.note = event.target.value; }
+    });
+    noteArea.value = draft.note;
+
+    return el('div', { class: 'sins-edit' }, [
+      row('유형', types),
+      row('보낼 곳', dests),
+      row('제목', titleInput),
+      row('요약', summaryArea),
+      row('링크', urlInput),
+      row('태그', tagsInput),
+      row('메모', noteArea),
+      el('div', { class: 'sins-actions' }, [
+        actionButton({ tone: 'indigo', label: '저장', iconName: 'check', onclick: () => saveEdit(item) }),
+        actionButton({ tone: 'slate', label: '취소', onclick: () => cancelEdit() })
+      ]),
+      el('p', { class: 'sins-detect-why', text: '유형을 바꾸면 분류 근거도 새로 계산해 저장합니다. 제목을 비우면 내용에서 다시 만듭니다.' })
+    ]);
+  }
+
   function paintCard(card) {
     const item = state.items.find(entry => entry.id === card.id) || state.seeds.find(entry => entry.id === card.id) || null;
     const head = el('div', { class: 'sins-card-head' }, [
       el('span', { class: 'sins-badge', dataset: { tone: card.tone } }, [icon(card.icon), el('span', { text: card.typeLabel })]),
+      el('span', { class: 'sins-dest', dataset: { dest: card.destination }, text: card.destinationLabel }),
+      card.learning && card.learning.status ? el('span', { class: 'sins-learn', dataset: { status: card.learning.status }, text: STATUS_LABEL[card.learning.status] || '러닝센터' }) : null,
+      card.needsTitle ? el('span', { class: 'sins-needtitle', text: '제목 확인 필요' }) : null,
       card.seed ? el('span', { class: 'sins-seed', text: '예시' }) : null,
       card.when ? el('span', { class: 'sins-when', text: card.when }) : null,
       card.applied ? el('span', { class: 'sins-applied', text: '적용 후보' }) : null
@@ -542,6 +803,10 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
         }) : null
       ]));
       parts.push(el('p', { class: 'sins-summary', text: card.tool.use }));
+    } else if (card.course) {
+      if (card.course.hasSummary) parts.push(el('p', { class: 'sins-summary', text: card.course.summary }));
+      else parts.push(el('p', { class: 'sins-detect-why', text: '요약이 없습니다 — 「수정」에서 확인한 내용만 적어 두세요.' }));
+      if (card.course.url) parts.push(el('p', { class: 'sins-label', text: card.host || card.course.url }));
     } else if (card.prompt) {
       parts.push(el('p', { class: 'sins-summary', text: card.prompt.summary }));
       parts.push(el('p', { class: 'sins-label', text: '원문 전체는 복사해서 씁니다' }));
@@ -570,8 +835,16 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
         onclick: () => window.open(card.tool.url, '_blank', 'noopener,noreferrer')
       }));
     }
-    if (card.prompt || card.knowledge) {
-      const copyValue = card.prompt ? card.prompt.copyText : card.knowledge.copyText;
+    if (card.course && card.course.url) {
+      actions.push(actionButton({
+        tone: 'teal',
+        label: '열기',
+        iconName: 'open',
+        onclick: () => window.open(card.course.url, '_blank', 'noopener,noreferrer')
+      }));
+    }
+    if (card.prompt || card.knowledge || (card.course && card.course.copyText)) {
+      const copyValue = card.prompt ? card.prompt.copyText : card.knowledge ? card.knowledge.copyText : card.course.copyText;
       actions.push(actionButton({
         tone: 'teal',
         label: '복사',
@@ -581,6 +854,37 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
           announce(ok ? '복사했습니다.' : '복사하지 못했습니다. 길게 눌러 직접 선택해 주세요.');
         }
       }));
+    }
+    if (!card.seed && card.destination === DESTINATION.LEARNING && card.learning && (card.learning.status === 'created' || card.learning.status === 'exists')) {
+      actions.push(actionButton({
+        tone: 'teal',
+        label: '러닝센터에서 보기',
+        iconName: 'open',
+        onclick: () => window.open('index.html#learning', '_blank', 'noopener,noreferrer')
+      }));
+    } else if (!card.seed && card.url && learningAvailable() && !(card.learning && card.learning.status === 'created')) {
+      actions.push(actionButton({
+        tone: 'teal',
+        label: card.destination === DESTINATION.LEARNING ? '러닝센터로 다시 보내기' : '러닝센터로 보내기',
+        iconName: 'inbox',
+        onclick: () => sendToLearning(item)
+      }));
+    }
+    if (!card.seed) {
+      actions.push(actionButton({
+        tone: 'indigo',
+        label: state.editing === card.id ? '수정 중' : '수정',
+        iconName: 'edit',
+        onclick: () => (state.editing === card.id ? cancelEdit() : (item && startEdit(item)))
+      }));
+      if (card.url) {
+        actions.push(actionButton({
+          tone: 'teal',
+          label: '다시 분석',
+          iconName: 'retry',
+          onclick: () => reanalyze(item)
+        }));
+      }
     }
     if (card.quote) {
       actions.push(actionButton({
@@ -612,6 +916,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
 
     parts.push(el('div', { class: 'sins-actions' }, actions));
     if (state.editingNote === card.id && item) parts.push(noteEditor(item));
+    if (state.editing === card.id && item && state.editDraft) parts.push(editForm(item));
 
     return el('article', {
       class: 'sins-card',
@@ -650,7 +955,10 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     paintList();
     paintStorage();
     paintTypePicker();
+    paintDestination();
+    paintMeta();
     paintAttach();
+    paintOcr();
   }
 
   function rebuild() {
@@ -665,6 +973,276 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       error: state.error
     });
     paint();
+  }
+
+  /* ------------------------------------------------- 링크·캡처 분석 --- */
+  let analyzeTimer = null;
+
+  /** 입력이 멈추면 한 번 — 확인된 제목이 있으면 가져오고, 없으면 주소 규칙만. */
+  function scheduleAnalysis() {
+    if (state.destroyed) return;
+    const text = composerInput.value.trim();
+    const link = extractUrl(text);
+    const token = ++state.analysisToken;
+    if (analyzeTimer) clearTimeout(analyzeTimer);
+    if (!link || typeof source.analyze !== 'function') {
+      state.analysis = null;
+      state.analyzing = false;
+      paintDetection();
+      paintDestination();
+      paintMeta();
+      return;
+    }
+    state.analyzing = true;
+    paintDetection();
+    analyzeTimer = setTimeout(async () => {
+      let result = null;
+      try {
+        result = await source.analyze({ url: link, text });
+      } catch (error) {
+        result = null;
+      }
+      if (token !== state.analysisToken || state.destroyed) return;
+      state.analyzing = false;
+      state.analysis = result && result.ok ? result : null;
+      paintDetection();
+      paintDestination();
+      paintMeta();
+    }, 280);
+  }
+
+  function analysisPayload() {
+    const analysis = currentAnalysis();
+    if (!analysis) return null;
+    return {
+      source: analysis.metaSource || 'rules',
+      verified: Boolean(analysis.verified),
+      platform: analysis.platform || '',
+      needsTitle: Boolean(analysis.needsTitle),
+      at: new Date(clock()).toISOString()
+    };
+  }
+
+  /** 캡처에서 글자 읽기 — 사용자가 누를 때만. 사진은 브라우저 밖으로 나가지 않습니다. */
+  async function readCapture(photo = null) {
+    const target = photo || state.attachments[0];
+    if (!target) {
+      composerStatus.textContent = '먼저 사진을 붙여 주세요.';
+      return;
+    }
+    if (!source.ocr || typeof source.ocr.readText !== 'function') {
+      composerStatus.textContent = '이 화면에서는 캡처 글자 읽기를 쓸 수 없습니다. 유형을 직접 골라 주세요.';
+      return;
+    }
+    if (state.ocr.state === 'busy') return;
+    state.ocr = { ...state.ocr, state: 'busy', progress: 0 };
+    paintOcr();
+    composerStatus.textContent = '캡처 글자를 읽는 중… (처음 한 번은 내려받느라 조금 걸립니다)';
+    let result = null;
+    try {
+      result = await source.ocr.readText({
+        image: target.blob || target.dataUrl,
+        onProgress: message => {
+          if (message && typeof message.progress === 'number') {
+            state.ocr.progress = message.progress;
+            paintOcr();
+          }
+        }
+      });
+    } catch (error) {
+      result = { ok: false, code: (error && error.message) || 'OCR_FAILED', seconds: 0 };
+    }
+    if (!result || !result.ok) {
+      state.ocr = { state: 'error', text: '', code: (result && result.code) || '', seconds: (result && result.seconds) || 0, progress: 0 };
+      composerStatus.textContent = ocrErrorText(state.ocr.code);
+      paintOcr();
+      return;
+    }
+    state.ocr = { state: 'done', text: result.text, code: '', seconds: result.seconds || 0, progress: 1 };
+    if (!composerInput.value.trim()) composerInput.value = result.text.slice(0, 1500);
+    composerStatus.textContent = `캡처에서 ${result.text.length}자를 읽었습니다. 다르면 고친 뒤 저장하세요.`;
+    paintOcr();
+    scheduleAnalysis();
+    paintDetection();
+  }
+
+  function captureProbe() {
+    if (!state.attachments.length) return null;
+    return analyzeCapture({
+      filename: state.attachments[0].name || '',
+      note: '',
+      ocrText: state.ocr.text || '',
+      text: composerInput.value.trim()
+    });
+  }
+
+  /* --------------------------------------------------------- 러닝센터 --- */
+  async function sendToLearning(item) {
+    if (!item) return null;
+    if (!learningAvailable()) {
+      composerStatus.textContent = '로그인하면 러닝센터로 보낼 수 있습니다. 지금은 자료 아카이브에 보관합니다.';
+      return null;
+    }
+    if (typeof source.learning.build !== 'function') {
+      composerStatus.textContent = '러닝센터 항목을 만들 정보가 없습니다.';
+      return null;
+    }
+    if (!item.url) {
+      composerStatus.textContent = '링크가 있는 자료만 러닝센터로 보냅니다.';
+      return null;
+    }
+    if (state.learningBusy) return null;
+    state.learningBusy = true;
+    try {
+      let learningItem = null;
+      try {
+        learningItem = await source.learning.build(item);
+      } catch (error) {
+        learningItem = null;
+      }
+      if (!learningItem) {
+        composerStatus.textContent = '러닝센터로 보낼 주소가 없습니다.';
+        return null;
+      }
+      let result = null;
+      try {
+        result = await source.learning.publish(learningItem);
+      } catch (error) {
+        result = { ok: false, status: 'failed', code: (error && error.message) || 'PUBLISH_FAILED' };
+      }
+      const status = !result || result.ok === false
+        ? (result && result.status === 'denied' ? 'denied' : result && result.status === 'no-session' ? 'no-session' : 'failed')
+        : result.status;
+      const patch = {
+        learning: {
+          id: learningItem.id,
+          status,
+          at: new Date(clock()).toISOString(),
+          title: (result && result.existing && result.existing.title) || learningItem.title
+        }
+      };
+      await updateItem(item.id, patch);
+      composerStatus.textContent = status === 'created'
+        ? `러닝센터로 보냈습니다: ${learningItem.title}`
+        : status === 'exists'
+          ? `러닝센터에 이미 있습니다: ${patch.learning.title}`
+          : status === 'denied'
+            ? '러닝센터 권한이 없어 보내지 못했습니다(허용 계정으로 로그인했는지 확인).'
+            : '러닝센터로 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+      return status;
+    } finally {
+      state.learningBusy = false;
+    }
+  }
+
+  async function takeBackFromLearning(item, learningId) {
+    if (!learningAvailable() || !learningId) return null;
+    const ok = typeof window.confirm === 'function'
+      ? window.confirm('보낼 곳을 아카이브로 바꿉니다. 러닝센터에 보낸 항목도 뺄까요?\n(러닝센터에 메모·상태·적용 기록이 있으면 지우지 않습니다.)')
+      : true;
+    if (!ok) return null;
+    let result = null;
+    try {
+      result = await source.learning.unpublish({ id: learningId, insightId: item.id });
+    } catch (error) {
+      result = { ok: false, code: (error && error.message) || 'UNPUBLISH_FAILED' };
+    }
+    const status = result && result.ok ? 'removed' : (result && result.code) || 'kept';
+    await updateItem(item.id, { learning: { id: learningId, status, at: new Date(clock()).toISOString() } });
+    composerStatus.textContent = status === 'removed'
+      ? '러닝센터에서도 뺐습니다.'
+      : status === 'HAS_PROGRESS'
+        ? '러닝센터에 학습 기록이 남아 있어 목록에는 그대로 두었습니다.'
+        : '러닝센터 항목은 그대로 두었습니다.';
+    return status;
+  }
+
+  const STATUS_LABEL = {
+    created: '러닝센터로 보냄',
+    exists: '러닝센터에 있음',
+    denied: '러닝센터 권한 없음',
+    failed: '러닝센터 전송 실패',
+    'no-session': '로그인 필요',
+    removed: '러닝센터에서 뺌',
+    HAS_PROGRESS: '러닝센터에 남겨 둠'
+  };
+
+  /* ------------------------------------------------------------- 수정 --- */
+  function startEdit(item) {
+    state.editing = item.id;
+    state.editDraft = {
+      type: item.type,
+      title: item.title || '',
+      summary: item.summary || '',
+      tags: (item.tags || []).join(', '),
+      url: item.url || '',
+      note: item.note || '',
+      destination: item.destination || DESTINATION.ARCHIVE
+    };
+    state.editingNote = null;
+    paintList();
+  }
+
+  function cancelEdit() {
+    state.editing = null;
+    state.editDraft = null;
+    paintList();
+  }
+
+  async function saveEdit(item) {
+    const draft = state.editDraft;
+    if (!draft) return;
+    const tags = String(draft.tags || '').split(/[,#\s]+/).map(tag => tag.trim()).filter(Boolean);
+    const next = applyEdits(item, {
+      type: draft.type,
+      title: draft.title,
+      summary: draft.summary,
+      tags,
+      url: draft.url,
+      note: draft.note,
+      destination: draft.destination
+    }, { now: clock() });
+    const wasLearning = item.destination === DESTINATION.LEARNING;
+    const learningId = item.learning && item.learning.id;
+    state.editing = null;
+    state.editDraft = null;
+    const saved = await updateItem(item.id, next);
+    if (saved && saved.destination === DESTINATION.LEARNING) {
+      if (saved.learning && saved.learning.status === 'created' && typeof source.learning.update === 'function') {
+        try {
+          await source.learning.update({ id: saved.learning.id, insightId: saved.id, title: saved.title, summary: saved.summary || '' });
+        } catch (error) { /* 러닝센터 쪽 제목 맞추기는 실패해도 수정 자체는 살립니다 */ }
+      } else {
+        await sendToLearning(saved);
+      }
+    } else if (wasLearning && learningId) {
+      await takeBackFromLearning(saved, learningId);
+    }
+    announce('수정했습니다.');
+  }
+
+  async function reanalyze(item) {
+    if (!item) return;
+    let result = null;
+    if (typeof source.analyze === 'function' && item.url) {
+      try { result = await source.analyze({ url: item.url, text: item.body || '' }); } catch (error) { result = null; }
+    }
+    if (!result || !result.ok) result = classifyByUrl({ url: item.url, text: item.body || '' });
+    const patch = {
+      type: result.type,
+      classification: { type: result.type, confidence: result.confidence, reasons: result.reasons || [] },
+      destination: result.destination,
+      analysis: { source: result.metaSource || 'rules', verified: Boolean(result.verified), platform: result.platform || '', needsTitle: Boolean(result.needsTitle), at: new Date(clock()).toISOString() }
+    };
+    if (item.titleSource !== TITLE_SOURCE.MANUAL && result.title) {
+      patch.title = result.title;
+      patch.titleSource = result.titleSource || TITLE_SOURCE.URL;
+      patch.needsTitle = Boolean(result.needsTitle);
+    }
+    if (!item.summary && result.summary) patch.summary = result.summary;
+    const saved = await updateItem(item.id, patch);
+    if (saved && saved.destination === DESTINATION.LEARNING && learningAvailable()) await sendToLearning(saved);
+    announce(`${TYPE_META[result.type].label} · ${DESTINATION_META[result.destination].label}로 다시 나눴습니다.`);
   }
 
   /* -------------------------------------------------------------- 동작 --- */
@@ -764,6 +1342,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       composerStatus.textContent = '비공개 저장소 권한이 없어 이 브라우저에 보관했습니다.';
     }
     rebuild();
+    return next;
   }
 
   async function toggleApplied(id) {
@@ -821,9 +1400,20 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     state.attachments = [];
     state.duplicate = null;
     state.dupConfirmed = false;
+    state.analysis = null;
+    state.analyzing = false;
+    state.titleDraft = '';
+    state.titleTouched = false;
+    state.summaryDraft = '';
+    state.showMeta = null;
+    state.destinationOverride = null;
+    state.ocr = { state: 'idle', text: '', code: '', seconds: 0, progress: 0 };
     paintDetection();
     paintTypePicker();
+    paintDestination();
+    paintMeta();
     paintAttach();
+    paintOcr();
   }
 
   /** 사진 1장을 드라이브에 올릴 수 있는 모양으로 바꿉니다(미리보기 data URL + 업로드 blob). */
@@ -867,7 +1457,38 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       paintAttach();
       return;
     }
-    const probe = makeInsight({ text, url: extractUrl(text), type: state.typeOverride }, { now: clock() });
+    const link = extractUrl(text);
+    const analysis = currentAnalysis();
+    const capture = state.attachments.length ? captureProbe() : null;
+    const sync = syncVerdict();
+    const chosenType = state.typeOverride
+      || (analysis && analysis.type)
+      || (link ? sync.type : null)
+      || (capture && !text ? capture.type : null)
+      || null;
+    const classification = state.typeOverride
+      ? null
+      : (analysis
+        ? { type: analysis.type, confidence: analysis.confidence, reasons: analysis.reasons }
+        : (link ? { type: sync.type, confidence: sync.confidence, reasons: sync.reasons } : null));
+    const titleValue = state.titleTouched
+      ? state.titleDraft
+      : (analysis && analysis.title) || (capture && !text ? capture.title : '') || '';
+    const titleSource = state.titleTouched
+      ? TITLE_SOURCE.MANUAL
+      : (analysis ? analysis.titleSource : (capture && !text ? capture.titleSource : null));
+    const summaryValue = state.summaryDraft || (analysis && analysis.summary) || '';
+    const destination = effectiveDestination();
+    const probe = makeInsight({
+      text: text || (capture && capture.body) || '(사진 캡처)',
+      url: link,
+      type: chosenType,
+      destination,
+      title: titleValue,
+      titleSource,
+      summary: summaryValue,
+      classification
+    }, { now: clock() });
     const duplicate = findDuplicate(
       [...state.items, ...state.seeds.filter(seed => !state.dismissed.includes(seed.id))],
       probe
@@ -900,9 +1521,25 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       }
 
       const candidate = makeInsight(
-        { text: text || '(사진 캡처)', url: extractUrl(text), type: state.typeOverride, images: photos },
+        {
+          text: text || (capture && capture.body) || '(사진 캡처)',
+          url: link,
+          type: chosenType,
+          destination,
+          title: titleValue,
+          titleSource,
+          summary: summaryValue,
+          classification,
+          images: photos,
+          analysis: analysisPayload()
+        },
         { now: clock() }
       );
+      let destinationNote = '';
+      if (candidate.destination === DESTINATION.LEARNING && !candidate.url) {
+        candidate.destination = DESTINATION.ARCHIVE;
+        destinationNote = ' · 링크가 없어 아카이브에 보관';
+      }
       const result = await source.put(candidate);
       if (!result || result.ok === false) {
         composerStatus.textContent = result && result.error === 'LOCAL_FULL'
@@ -917,9 +1554,18 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       const photoNote = photos.length ? ` · 사진 ${photos.length}장${useDrive ? '을 드라이브에' : ''}` : '';
       const localPhotoNote = photos.length && !useDrive ? ' (로그인 전이라 이 브라우저에만 보관)' : '';
       const failNote = uploadFailed ? ` (${uploadFailed}장은 올리지 못해 첨부에서 뺐습니다)` : '';
+      const learnStatus = candidate.destination === DESTINATION.LEARNING && candidate.url && learningAvailable()
+        ? await sendToLearning(candidate)
+        : null;
+      const learnNote = learnStatus === 'created'
+        ? ' · 러닝센터로 보냄'
+        : learnStatus === 'exists'
+          ? ' · 러닝센터에 이미 있음'
+          : learnStatus ? ' · 러닝센터 전송 실패'
+            : (candidate.destination === DESTINATION.LEARNING && candidate.url ? ' · 로그인하면 러닝센터로 보냅니다' : '');
       composerStatus.textContent = result.warning === 'PERMISSION_DENIED'
-        ? `${meta.label}로 정리했습니다. 지금은 이 브라우저에만 저장됐습니다(비공개 저장소 권한 확인 필요).`
-        : `${meta.label}로 정리해 저장했습니다${tags}${photoNote}${localPhotoNote}${failNote}`;
+        ? `${meta.label} 항목으로 정리했습니다. 지금은 이 브라우저에만 저장됐습니다(비공개 저장소 권한 확인 필요).`
+        : `${meta.label} 항목으로 정리해 ${DESTINATION_META[candidate.destination].short}에 저장했습니다${learnNote}${destinationNote}${tags}${photoNote}${localPhotoNote}${failNote}`;
       resetComposer();
       rebuild();
       announce(composerStatus.textContent);
@@ -942,6 +1588,8 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     }
     paintAttach();
     paintDetection();
+    paintMeta();
+    paintOcr();
     if (incoming.length > accepted.length) {
       composerStatus.textContent = `사진은 최대 ${MAX_IMAGES}장입니다 — ${accepted.length}장을 붙이고 ${incoming.length - accepted.length}장은 넣지 않았습니다.`;
     } else if (accepted.length) {
@@ -1029,6 +1677,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       state.duplicate = null;
       paintDetection();
     }, 220);
+    scheduleAnalysis();
   });
   composerInput.addEventListener('keydown', event => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -1048,6 +1697,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     }
   });
   attachBtn.addEventListener('click', () => fileInput.click());
+  ocrBtn.addEventListener('click', () => readCapture());
   fileInput.addEventListener('change', () => {
     const files = fileInput.files ? [...fileInput.files] : [];
     attachFiles(files);
@@ -1065,6 +1715,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
   function onKeydown(event) {
     if (event.key === 'Escape') {
       if (!zoom.hidden) { closeZoom(); return; }
+      if (state.editing) { cancelEdit(); return; }
       if (state.editingNote) { state.editingNote = null; paintList(); return; }
       close();
       return;
@@ -1093,6 +1744,8 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
     if (!root.isConnected) document.body.append(root);
     syncDriveState();
     paintAttach();
+    paintDestination();
+    paintOcr();
     refresh().then(() => {
       try { closeBtn.focus({ preventScroll: true }); } catch (error) { /* 무시 */ }
     });

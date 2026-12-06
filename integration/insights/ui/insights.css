@@ -123,6 +123,7 @@
   transition: box-shadow 140ms ease, transform 140ms ease;
 }
 .sins-chip[data-tone='violet'] { background: #f1ebfb; color: #5b3fa8; }
+.sins-chip[data-tone='navy'] { background: #eaeef7; color: #2a3a5c; }
 .sins-chip[data-tone='emerald'] { background: #e8f6ee; color: var(--sins-emerald); }
 .sins-chip[data-tone='sky'] { background: #e9f2fb; color: var(--sins-sky); }
 .sins-chip[data-tone='amber'] { background: #fdf3dd; color: var(--sins-amber); }
@@ -248,6 +249,7 @@
 .sins-typebtn[data-tone='sky'] { border-color: #d3e3f5; }
 .sins-typebtn[data-tone='amber'] { border-color: #f0e0be; }
 .sins-typebtn[data-tone='coral'] { border-color: #f1d5c9; }
+.sins-typebtn[data-tone='navy'] { border-color: #cfd8ea; }
 .sins-typebtn[aria-pressed='true'] { background: var(--sins-navy); border-color: var(--sins-navy); color: #fff; }
 
 .sins-attach {
@@ -363,6 +365,7 @@
 }
 .sins-badge svg { width: 12px; height: 12px; }
 .sins-badge[data-tone='violet'] { background: #f1ebfb; color: #5b3fa8; }
+.sins-badge[data-tone='navy'] { background: #eaeef7; color: #2a3a5c; }
 .sins-badge[data-tone='emerald'] { background: #e8f6ee; color: var(--sins-emerald); }
 .sins-badge[data-tone='sky'] { background: #e9f2fb; color: var(--sins-sky); }
 .sins-badge[data-tone='amber'] { background: #fdf3dd; color: var(--sins-amber); }
@@ -665,3 +668,85 @@
 @media (prefers-reduced-motion: reduce) {
   .sins-chip, .sins-fab { transition: none; }
 }
+
+/* ==========================================================================
+   2026-12-07 — 링크 분석 · 보낼 곳 · 수정
+   - 보낼 곳(아카이브/러닝센터) 배지·버튼은 네이비 계열로 구분합니다.
+   - 수정 폼은 카드 안에서 바로 열립니다(별도 시트 없음).
+   ========================================================================== */
+
+.sins-destpick { margin-top: 6px; }
+.sins-destbtn { font-weight: 800; }
+.sins-typebtn[data-dest='learning'] { border-color: #c3d0ea; }
+.sins-typebtn[data-dest='archive'] { border-color: var(--sins-line); }
+
+.sins-dest,
+.sins-learn,
+.sins-needtitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.sins-dest[data-dest='archive'] { background: #f1efea; color: #6f6a61; }
+.sins-dest[data-dest='learning'] { background: #eaeef7; color: #2a3a5c; }
+.sins-learn[data-status='created'] { background: #e8f6ee; color: var(--sins-emerald); }
+.sins-learn[data-status='exists'] { background: #eef3ec; color: #4c6a4e; }
+.sins-learn[data-status='denied'] { background: #fdeee8; color: var(--sins-coral); }
+.sins-learn[data-status='failed'],
+.sins-learn[data-status='no-session'] { background: #fdf3dd; color: var(--sins-amber); }
+.sins-learn[data-status='removed'],
+.sins-learn[data-status='HAS_PROGRESS'] { background: #f1efea; color: #6f6a61; }
+.sins-needtitle { background: #fdf3dd; color: var(--sins-amber); }
+
+.sins-detect-why[data-dest='learning'] { color: #2a3a5c; font-weight: 700; }
+.sins-detect-why[data-warn='1'] { color: var(--sins-coral); }
+.sins-detect-why[data-ok='1'] { color: var(--sins-emerald); }
+.sins-detect-why[data-busy='1'] { color: var(--sins-teal); }
+
+.sins-meta {
+  display: grid;
+  gap: 7px;
+  margin-top: 9px;
+  padding: 10px;
+  border: 1px solid var(--sins-line);
+  border-radius: 12px;
+  background: #fffdf8;
+}
+.sins-meta[hidden] { display: none; }
+.sins-meta-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sins-meta-head .sins-ghost { min-height: 26px; padding: 0 8px; font-size: 10.5px; }
+
+.sins-field {
+  width: 100%;
+  min-height: 34px;
+  padding: 8px 10px;
+  border: 1px solid var(--sins-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--sins-ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.sins-field:focus { outline: 2px solid #cfe0d6; border-color: #bcd2c6; }
+
+.sins-edit {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--sins-line);
+  border-radius: 14px;
+  background: #fdfaf4;
+}
+.sins-edit-row { display: grid; gap: 5px; }
+.sins-edit-label { font-size: 10.5px; font-weight: 800; color: var(--sins-ink-mute); }
+.sins-edit-types { display: flex; flex-wrap: wrap; gap: 5px; }
+.sins-edit .sins-actions { margin-top: 2px; }

@@ -182,6 +182,21 @@ export const SEED_ITEMS = Object.freeze([
     at: '2026-11-26T02:50:00.000Z'
   }),
   seed({
+    id: 'seed-course-kmooc',
+    type: TYPE.COURSE,
+    title: 'K-MOOC — 대학·기관 AI 공개강좌 (무료)',
+    body: [
+      '교육부·국가평생교육진흥원이 운영하는 한국형 온라인 공개강좌.',
+      'AI·생성형 AI 강좌를 무료로 듣고 이수 기준을 넘기면 이수증을 받습니다.',
+      '이미 러닝센터(`/learningHub`)에 등록해 둔 자료입니다 — 강의 링크는 러닝센터로 보내는 예시.'
+    ].join('\n'),
+    url: 'https://www.kmooc.kr',
+    host: 'kmooc.kr',
+    tags: ['AI', '무료'],
+    source: '러닝센터 등록 자료(2026-11-29)',
+    at: '2026-11-26T03:10:00.000Z'
+  }),
+  seed({
     id: 'seed-idea-vvic',
     type: TYPE.IDEA,
     title: 'VVIC vs 도매시장 사입 비교',
