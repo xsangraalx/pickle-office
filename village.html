@@ -6910,7 +6910,7 @@ function renderMinimap() {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '-39 -39 78 78');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', '마을 미니맵 — 건물 10개');
+  svg.setAttribute('aria-label', `마을 미니맵 — 건물 ${BUILDINGS.length}개`);
   const add = (tag, attrs, parent) => {
     const n = document.createElementNS(NS, tag);
     for (const k in attrs) n.setAttribute(k, attrs[k]);
