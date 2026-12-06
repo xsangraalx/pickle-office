@@ -25,8 +25,8 @@
   <div id="studioHost"></div>
 </main>
 <script type="module">
-  import { mountStudio } from './panel.mjs';
-  import { demoSession } from './demo-fixture.mjs';
+  import { mountStudio } from './panel.mjs?v=20261207d';
+  import { demoSession } from './demo-fixture.mjs?v=20261207d';
   mountStudio(document.getElementById('studioHost'), { win: window, transport: demoSession });</script>
 </body>
 </html>
