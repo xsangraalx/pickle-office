@@ -1,7 +1,7 @@
-import {stages} from './studio-daangn.mjs';
-import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs';
-import {createLedgerClient,ledgerIntent} from './ledger.mjs';
-import {copyText} from './clipboard.mjs';
+import {stages} from './studio-daangn.mjs?v=20261207f';
+import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261207f';
+import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207f';
+import {copyText} from './clipboard.mjs?v=20261207f';
 
 /* 자동화 스튜디오 패널 — 한눈에 보기 / 원고 관리 / 발행 관리 (+ 대행).
  *
