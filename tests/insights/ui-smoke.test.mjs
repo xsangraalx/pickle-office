@@ -36,16 +36,31 @@ if (!JSDOM) {
 
   const { createInsightBoard } = await import('../../integration/insights/ui/mount.mjs');
   const { SEED_ITEMS } = await import('../../integration/insights/seeds.mjs');
-  const { TYPE } = await import('../../integration/insights/insights.mjs');
+  const { TYPE, TYPE_ORDER } = await import('../../integration/insights/insights.mjs');
 
   const tick = () => new Promise(resolve => setTimeout(resolve, 25));
   const NOW = Date.parse('2026-12-06T12:00:00.000Z');
 
-  function createSource({ items = [], dismissed = [] } = {}) {
-    const state = { items: items.slice(), dismissed: dismissed.slice(), puts: [], removed: [] };
+  function createSource({ items = [], dismissed = [], analyze = null, learning = null, ocr = null } = {}) {
+    const state = { items: items.slice(), dismissed: dismissed.slice(), puts: [], removed: [], published: [], unpublished: [] };
     return {
       state,
       seeds: SEED_ITEMS,
+      ...(analyze ? { analyze } : {}),
+      ...(ocr ? { ocr } : {}),
+      ...(learning ? {
+        learning: {
+          build: async item => ({ id: `lh_${String(item.id).slice(-8)}`, title: item.title, url: item.url, fromInsight: { id: item.id } }),
+          publish: async item => {
+            state.published.push(item);
+            return learning.publishResult || { ok: true, status: 'created', id: item.id };
+          },
+          unpublish: async args => {
+            state.unpublished.push(args);
+            return { ok: true, status: 'deleted' };
+          }
+        }
+      } : {}),
       async load() {
         return {
           items: state.items.slice(),
@@ -83,7 +98,7 @@ if (!JSDOM) {
     const root = board.root;
     assert.equal(root.dataset.open, 'true');
     assert.equal(root.querySelectorAll('.sins-metric').length, 3);
-    assert.equal(root.querySelectorAll('.sins-chip').length, 6);
+    assert.equal(root.querySelectorAll('.sins-chip').length, TYPE_ORDER.length + 1);
     assert.equal(root.querySelectorAll('.sins-card').length, SEED_ITEMS.length);
     assert.match(root.querySelector('.sins-metric dd').textContent, new RegExp(String(SEED_ITEMS.length)));
     board.destroy();
@@ -220,6 +235,147 @@ if (!JSDOM) {
     await tick();
     assert.equal(source.state.dismissed.length, 1);
     assert.equal(board.root.querySelectorAll('.sins-card').length, before - 1);
+    board.destroy();
+  });
+
+  /* ------------------------------------------------ 링크 자동 분류·라우팅 */
+  test('강의 링크를 넣으면 러닝센터로 보내고, 저장하면 러닝센터에 올린다', async () => {
+    const source = createSource({
+      analyze: async ({ url }) => ({
+        ok: true,
+        url,
+        host: 'inflearn.com',
+        platform: '인프런',
+        type: TYPE.COURSE,
+        destination: 'learning',
+        destinationLabel: '러닝센터',
+        confidence: 'high',
+        reasons: ['강의 사이트(인프런) 링크입니다.'],
+        title: 'AI 자동화 입문',
+        titleSource: 'remote',
+        needsTitle: false,
+        summary: '',
+        metaSource: '',
+        verified: false,
+        tags: ['AI']
+      }),
+      learning: {}
+    });
+    const board = await openBoard(source);
+    const input = board.root.querySelector('#sins-input');
+    input.value = 'https://www.inflearn.com/course/ai-automation-basic';
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 700));
+    assert.match(board.root.querySelector('.sins-detect').textContent, /러닝센터/);
+    assert.match(board.root.querySelector('.sins-detect').textContent, /AI 자동화 입문/);
+
+    board.root.querySelector('.sins-save').click();
+    await tick();
+    await tick();
+    await tick();
+    assert.ok(source.state.puts.length >= 1);
+    const saved = source.state.puts[0];
+    assert.equal(saved.type, TYPE.COURSE);
+    assert.equal(saved.destination, 'learning');
+    assert.equal(saved.title, 'AI 자동화 입문');
+    assert.equal(source.state.puts.at(-1).learning.status, 'created', '보낸 결과를 항목에 남깁니다');
+    assert.equal(source.state.published.length, 1, '러닝센터로 한 번 올립니다');
+    assert.equal(source.state.published[0].title, 'AI 자동화 입문');
+    assert.match(board.root.querySelector('.sins-status').textContent, /러닝센터/);
+    assert.ok(board.root.querySelector('.sins-card .sins-dest[data-dest="learning"]'));
+    assert.ok(board.root.querySelector('.sins-learn[data-status="created"]'));
+    board.destroy();
+  });
+
+  test('보낼 곳을 직접 아카이브로 바꾸면 러닝센터로 보내지 않는다', async () => {
+    const source = createSource({ learning: {} });
+    const board = await openBoard(source);
+    const input = board.root.querySelector('#sins-input');
+    input.value = 'https://www.inflearn.com/course/ai-automation-basic 자동화 강의';
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 350));
+    const archive = board.root.querySelector('.sins-destpick .sins-typebtn[data-dest="archive"]');
+    assert.ok(archive, '보낼 곳 버튼이 있어야 합니다');
+    archive.click();
+    await tick();
+    board.root.querySelector('.sins-save').click();
+    await tick();
+    await tick();
+    assert.equal(source.state.puts.length, 1);
+    assert.equal(source.state.puts[0].destination, 'archive');
+    assert.equal(source.state.published.length, 0);
+    board.destroy();
+  });
+
+  test('카드에서 유형·제목·보낼 곳을 수정해 저장한다', async () => {
+    const { makeInsight } = await import('../../integration/insights/insights.mjs');
+    const item = makeInsight({ text: '예전 제목 링크 https://example.com/x' }, { now: NOW });
+    const source = createSource({ items: [item] });
+    const board = await openBoard(source);
+    const card = board.root.querySelector('.sins-card');
+    const edit = [...card.querySelectorAll('.sins-act')].find(button => button.textContent.trim() === '수정');
+    assert.ok(edit, '수정 버튼이 있어야 합니다');
+    edit.click();
+    await tick();
+    const form = board.root.querySelector('.sins-edit');
+    assert.ok(form, '수정 폼이 열려야 합니다');
+    const title = form.querySelector('input[aria-label="제목"]');
+    title.value = '고친 제목';
+    title.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    const summary = form.querySelector('textarea[aria-label="요약"]');
+    summary.value = '확인한 요약';
+    summary.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    const lecture = [...form.querySelectorAll('.sins-edit-types .sins-typebtn')].find(button => button.dataset.type === TYPE.COURSE);
+    lecture.click();
+    await tick();
+    const save = [...board.root.querySelectorAll('.sins-edit .sins-act')].find(button => button.textContent.trim() === '저장');
+    save.click();
+    await tick();
+    await tick();
+    const saved = source.state.puts.at(-1);
+    assert.equal(saved.title, '고친 제목');
+    assert.equal(saved.summary, '확인한 요약');
+    assert.equal(saved.type, TYPE.COURSE);
+    assert.equal(saved.destination, 'learning');
+    assert.ok(board.root.querySelector('.sins-card-title').textContent.includes('고친 제목'));
+    board.destroy();
+  });
+
+  test('다시 분석을 누르면 주소 규칙으로 유형·보낼 곳을 다시 정한다', async () => {
+    const { makeInsight } = await import('../../integration/insights/insights.mjs');
+    const item = makeInsight({ text: 'https://www.inflearn.com/course/ai-automation-basic', type: TYPE.KNOWLEDGE }, { now: NOW });
+    assert.equal(item.type, TYPE.KNOWLEDGE);
+    const source = createSource({ items: [item] });
+    const board = await openBoard(source);
+    const again = [...board.root.querySelectorAll('.sins-card .sins-act')].find(button => button.textContent.includes('다시 분석'));
+    assert.ok(again);
+    again.click();
+    await tick();
+    await tick();
+    const saved = source.state.puts.at(-1);
+    assert.equal(saved.type, TYPE.COURSE);
+    assert.equal(saved.destination, 'learning');
+    board.destroy();
+  });
+
+  test('캡처 글자 읽기 — 읽은 글자를 입력창에 넣고 강의로 나눈다', async () => {
+    const source = createSource({
+      ocr: {
+        readText: async () => ({ ok: true, text: '인프런 AI 자동화 강의\n커리큘럼과 수강 기간', confidence: 88, seconds: 1.2 })
+      }
+    });
+    const board = await openBoard(source);
+    board.addAttachments(prepared(1, '캡처'));
+    await tick();
+    const scan = [...board.root.querySelectorAll('.sins-composer-actions .sins-pill')].find(button => button.textContent.includes('글자 읽기'));
+    assert.ok(scan, '캡처 글자 읽기 버튼이 있어야 합니다');
+    scan.click();
+    await tick();
+    await tick();
+    const input = board.root.querySelector('#sins-input');
+    assert.match(input.value, /인프런 AI 자동화 강의/);
+    assert.match(board.root.querySelector('.sins-status').textContent, /자를 읽었습니다/);
+    assert.match(board.root.querySelector('.sins-detect').textContent, /러닝센터/);
     board.destroy();
   });
 
