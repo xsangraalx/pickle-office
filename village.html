@@ -1064,11 +1064,119 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
   .wxday .wxpop{margin:0;flex:none;width:40px;text-align:right;font-size:9px}
   .wxday.is-today{box-shadow:inset 3px 0 0 #7FA377}
 }
+
+/* Flat illustrated village. Browser only: no map asset or data fetch. */
+#flatVillage{position:absolute;inset:55px 0 54px;z-index:1;overflow:auto;display:grid;place-items:center;background:#172943;overscroll-behavior:contain}
+#flatVillage[hidden]{display:none}
+.flat-board{position:relative;isolation:isolate;width:min(100%,calc((100dvh - 110px)*1.65),1260px);aspect-ratio:5/3;margin:auto}
+.flat-board::before{content:'';position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at center,transparent 62%,#10241770),url('./assets/village-map/winter-garden.webp') center/100% 100%;border-radius:18px;pointer-events:none}
+.flat-board::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:18px;box-shadow:inset 0 0 36px #b8e4ff38}
+.flat-art{overflow:hidden;pointer-events:none;clip-path:inset(0)}
+.flat-landmark{position:absolute;transform:translate(-50%,-50%);border:0;background:none;color:#fff7df;display:grid;justify-items:center;gap:0;padding:0;width:19%;cursor:pointer;border-radius:12px;font:inherit}
+.flat-landmark:focus-visible,.flat-character:focus-visible{outline:3px solid #fff1a8;outline-offset:2px}
+.flat-landmark:hover svg{transform:translateY(-3px)}
+.flat-landmark svg{width:100%;display:block;filter:drop-shadow(0 5px 3px #1f302d66);transition:transform .15s}
+.flat-landmark span{position:relative;display:block;max-width:100%;margin-top:-.18em;text-align:center;line-height:1.15;padding:.42em .56em;background:#203e41;border:1px solid #e4c984;border-radius:.58em;font-size:clamp(11px,1.6vw,19px);font-weight:800;box-shadow:0 3px 8px #24352054}
+.flat-landmark[data-flat-b="hq"]{width:31%;z-index:2}
+.flat-landmark[data-flat-b="poniq"],.flat-landmark[data-flat-b="automation"]{width:24%}
+.flat-landmark[data-flat-b="plaza"]{width:18%;min-width:70px}
+.flat-landmark[data-flat-b="hq"] span{background:#24434d;border-color:#ffe6a9}
+.flat-character{position:absolute;left:0;top:0;z-index:3;border-radius:50%;width:25px;height:25px;padding:0;display:grid;place-items:center;border:1px solid #fff2cd;background:var(--avatar,#52466a);color:#fff;font:800 11px system-ui;box-shadow:0 3px 5px #24342875;transition:left .22s linear,top .22s linear;transform:translate(-50%,-50%)}
+.flat-character[hidden]{display:none}
+.flat-character:not(button){pointer-events:none;width:19px;height:19px;background:#fff1b5}
+#app.flat-overview #stage,#app.flat-overview #labels{visibility:hidden;pointer-events:none}
+#app.flat-overview .stage-tools,#app.flat-overview .hint{display:none}
+@media(min-width:601px){
+.flat-landmark[data-flat-b="hq"] span{transform:translateY(-15px)}
+.flat-landmark[data-flat-b="investment"],.flat-landmark[data-flat-b="learning"]{top:15%!important}
+.flat-landmark[data-flat-b="meeting"],.flat-landmark[data-flat-b="revenue"]{top:82%!important;width:17%}
+.flat-landmark[data-flat-b="plaza"]{top:78%!important;width:14%}
+.flat-landmark[data-flat-b="life"]{left:65%!important;top:87%!important;width:13%}
+}
+@media(max-width:600px){
+#flatVillage{inset:68px 0 90px}
+.flat-board{width:100%;aspect-ratio:1/1.48}
+.flat-landmark{width:21%}
+.flat-landmark[data-flat-b="hq"]{width:32%}
+.flat-landmark[data-flat-b="poniq"],.flat-landmark[data-flat-b="automation"]{width:28%}
+.flat-landmark span{font-size:clamp(10px,3vw,13px)}
+.flat-character{width:22px;height:22px}
+}
+@media(prefers-reduced-motion:reduce){.flat-character,.flat-landmark svg{transition:none}}
+/* The village map is unchanged. Buildings have their own illustrated focus view. */
+#buildingScene{--left-room:308px;--right-room:360px;position:absolute;inset:var(--hdr) 0 var(--dock);z-index:1;pointer-events:none;
+ background:linear-gradient(180deg,#305673,#597897 56%,#ccdbe6);overflow:hidden}
+#buildingScene[hidden]{display:none}
+#buildingScene::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#15304d9c,#203b5138 63%,#18344f9e),url('./assets/village-map/winter-garden.webp') center/cover;opacity:.78}
+.scene-window{position:absolute;inset:14px var(--right-room) 14px var(--left-room);display:flex;flex-direction:column;border-radius:22px;overflow:hidden;border:1px solid #d7e7fa6e;box-shadow:0 12px 36px #162f4d63;background:linear-gradient(180deg,#244a7155,#4e77a141 48%,#102b4470)}
+.scene-head{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:20px 19px 0;color:#f6fcff;text-shadow:0 2px 7px #10284188}
+.scene-kicker{font-size:10px;font-weight:800;letter-spacing:.14em;color:#e0eefa;margin-bottom:4px}
+.scene-head h2{font-size:clamp(24px,3vw,40px);line-height:1.08;font-weight:900;letter-spacing:-.045em}
+.scene-jump{display:flex;gap:6px;pointer-events:auto;flex:0 0 auto}
+.scene-jump button,.scene-chip{padding:7px 10px;min-height:33px;font:800 12px system-ui;background:#f4fbf2e8;color:#213a56;border:1px solid #ffffffb2;border-radius:12px;white-space:nowrap;box-shadow:0 2px 9px #203a5d35}
+.scene-jump button{cursor:pointer}
+.scene-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.scene-chip{display:inline-flex;align-items:center;min-height:26px;padding:4px 9px}
+.scene-picture{position:absolute;inset:0;z-index:0;display:flex;align-items:center;padding:115px 9px 32px;justify-content:center}
+.scene-picture svg{display:block;width:100%;height:auto;max-height:100%;overflow:hidden;clip-path:inset(0);filter:drop-shadow(0 12px 13px #0f233768)}
+#buildingScene.scene-hq{--left-room:282px;--right-room:350px}
+#buildingScene.scene-hq .scene-head{display:none}
+#buildingScene.scene-hq .scene-picture{padding:0;background:linear-gradient(180deg,#14233a7a 0,transparent 30%),url('./assets/village-map/hq-detail.webp') center bottom/100% 88% no-repeat,linear-gradient(180deg,#203f6c,#132b47)}
+#buildingScene.scene-hq .scene-window{border-radius:24px}
+.scene-zone-key{position:absolute;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;left:12px;right:12px;bottom:14px}
+.scene-zone-key[hidden]{display:none}
+.scene-zone-key span{border-radius:999px;background:#f1f8fde8;border:1px solid #fff;color:#23405b;padding:4px 10px;font-size:11px;font-weight:850;white-space:nowrap}
+#app.building-scene #stage,#app.building-scene #labels{visibility:hidden;pointer-events:none}
+#app.building-scene .stage-tools,#app.building-scene .hint,#app.building-scene #hqdB{display:none}
+#app.building-scene #panel-right,#app.building-scene #hqdRight{color:#203049;background:#f5f9fdf5;border-color:#fff;box-shadow:0 6px 26px #21395252}
+#app.building-scene #hqdRight .hqd-kpi .k,#app.building-scene #panel-right .staff{background:#fff;border-color:#d7e4ef;border-radius:12px}
+#app.building-scene #hqdRight .hqd-sh{font-size:12px;color:#243851}
+#app.building-scene #hqdLeft,#app.building-scene #panel-left{background:#203942ed;color:#eaf5fa;border:1px solid #abc9d752}
+#app.building-scene #hqdLeft :is(.eyebrow,.bi small,.hqd-mini-h),#app.building-scene #panel-left :is(.eyebrow,.legend,.bt small){color:#c4d9e0}
+#app.building-scene #hqdLeft .hqd-b[aria-current="true"],#app.building-scene #panel-left .brow.is-on{background:#335e61;color:#fff;border-color:#a7f4db;box-shadow:0 0 8px #99eac44f}
+#app.building-scene #hqdLeft .hqd-b:hover:not([aria-current="true"]),#app.building-scene #panel-left .brow:hover:not(.is-on){background:#375660;color:#fff}
+#app.building-scene .hqd-bar{background:#284c70bf;color:#f7fbff;border:1px solid #d4eaff80;box-shadow:none}
+#app.building-scene .hqd-bar :is(.hqd-sub,.xbtn){color:#e3f0ff}
+#app.building-scene #hqDetail .hqd-stat[data-hq-open]{color:#284561;background:#eaf6fde8;border-color:#f2fbff}
+.detail-roster{display:grid;gap:5px;margin:3px 0 12px}
+.detail-member{display:grid;grid-template-columns:29px minmax(0,1fr) auto;gap:7px;align-items:center;border:1px solid #dbe7f1;background:#fff;padding:6px;border-radius:11px;color:#203451;text-align:left;font:inherit;cursor:pointer}
+.detail-member .av{display:grid;place-items:center;border-radius:9px;width:29px;height:29px;background:var(--sc,#5f779d);color:white;font-weight:900}
+.detail-member b{font-size:12px;display:block}
+.detail-member small{font-size:10px;color:#52677d}
+.detail-member .ms{font-size:10px;color:#465f74;padding:0 3px}
+@media(min-width:901px){
+#app.building-scene:not(.hq-open) #panel-left{visibility:visible;pointer-events:auto;width:272px}
+#app.building-scene #panel-left [data-close-sheet="left"]{display:none}
+#app.building-scene #panel-left .brow .bt b{color:#f2f9ff}
+#app.building-scene:not(.hq-open) #buildingScene{--left-room:296px}
+#app.building-scene:not(.hq-open):not(.show-right) #buildingScene{--right-room:18px}
+.scene-jump [data-scene-action="info"]{display:none}
+}
+@media(max-width:900px){
+#buildingScene,#buildingScene.scene-hq{--left-room:10px;--right-room:10px}
+.scene-window{top:52px;bottom:18px;border-radius:19px}
+.scene-head{padding:13px 10px 0}
+.scene-head h2{font-size:24px}
+.scene-kicker{font-size:9px}
+.scene-jump{gap:4px}
+.scene-jump button{padding:5px 6px;font-size:10.5px}
+.scene-picture{padding:106px 0 20px;align-items:center}
+.scene-zone-key{bottom:44px}
+#buildingScene.scene-hq .scene-window{top:107px;bottom:45px}
+#buildingScene.scene-hq .scene-picture{background-size:100% 90%;background-position:50% 0;background-color:#243d57}
+#app.building-scene .hqd-bar .hqd-sub{display:none}
+}
+
 </style>
 </head>
 <body>
 <div id="app">
   <div id="stage" aria-hidden="true"></div>
+  <section id="flatVillage" hidden aria-label="평면 마을 지도"></section><section id="buildingScene" hidden aria-label="건물 상세 장면"><div class="scene-window">
+<div class="scene-head"><div><p class="scene-kicker">PICKLE VILLAGE</p><h2 id="sceneTitle"></h2><div class="scene-chips" id="sceneChips"></div></div>
+<div class="scene-jump"><button type="button" data-scene-action="map">전체 지도</button><button type="button" data-scene-action="info">업무 · 멤버</button></div></div>
+<div id="sceneArt" class="scene-picture" aria-hidden="true"></div><div class="scene-zone-key" id="sceneKey" hidden><span>2층 회의실</span><span>2층 라운지</span><span>1층 업무석</span></div>
+</div></section>
   <div id="labels" aria-hidden="true"></div>
 
   <header id="hud-top">
@@ -1139,11 +1247,11 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <div class="legend">4개 구역 · 10개 건물 · 직원 6명</div>
+    <div class="legend">4개 구역 · 9개 건물 · 직원 6명</div>
     <div class="p-scroll" id="panelScroll">
       <div class="zones" id="zoneList"></div>
       <div class="mini-wrap">
-        <div class="mini-head"><span>미니맵 <span class="mini-n">· 건물 10</span></span><button class="ghost" id="btnOverview" type="button">전체 보기</button></div>
+        <div class="mini-head"><span>미니맵 <span class="mini-n">· 건물 9</span></span><button class="ghost" id="btnOverview" type="button">전체 보기</button></div>
         <div class="minimap" id="minimap"></div>
       </div>
     </div>
@@ -1155,6 +1263,7 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
         <p class="eyebrow" id="rightEyebrow">CEO</p>
         <h2 id="rightTitle">CEO 브리핑</h2>
       </div>
+      <button class="ghost" id="btnPanelOverview" type="button" aria-label="마을 전체 보기로 돌아가기">전체 보기</button>
       <button class="xbtn" type="button" data-close-sheet="right" aria-label="패널 닫기" title="닫기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -1202,9 +1311,6 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
     <button class="tool" id="btnZoomOut" type="button" title="축소" aria-label="축소">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
     </button>
-    <button class="tool" id="btnRotate" type="button" title="자동 회전" aria-label="자동 회전">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg>
-    </button>
     <button class="tool" id="btnOverview2" type="button" title="마을 전체 보기" aria-label="마을 전체 보기">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg>
     </button>
@@ -1214,7 +1320,7 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
 
   <div class="hint" id="hint">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11.5a3 3 0 1 1 4.5 2.6c-.8.5-1.5 1.2-1.5 2.1"/><circle cx="12" cy="19" r=".8" fill="currentColor"/><circle cx="12" cy="12" r="9"/></svg>
-    휠 확대·축소 · 좌드래그 회전 · 우드래그 이동 · 건물 클릭 이동 · 더블클릭 확대 · 0 전체 보기
+    건물 클릭 확대 · 광장 클릭 확대 · 휠 확대·축소 · 우드래그 이동 · 0 전체 보기
   </div>
 
   <footer id="dock">
@@ -1246,14 +1352,14 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
 
     <aside class="hqd-panel" id="hqdLeft" aria-label="빌리지 맵">
       <div class="hqd-ph">
-        <div><p class="eyebrow">Village Map</p><h2>빌리지 맵 <span class="num">10</span></h2></div>
+        <div><p class="eyebrow">Village Map</p><h2>빌리지 맵 <span class="num">9</span></h2></div>
         <button class="xbtn hqd-sheet-x" type="button" data-hqd-sheet-close aria-label="빌리지 맵 접기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
       <div class="hqd-list" id="hqdList"></div>
       <div class="hqd-mini">
-        <div class="hqd-mini-h"><span>미니맵 · 건물 10</span><button class="ghost" id="hqdOverview" type="button">마을 전체로</button></div>
+        <div class="hqd-mini-h"><span>미니맵 · 건물 9</span><button class="ghost" id="hqdOverview" type="button">마을 전체로</button></div>
         <div class="hqd-mini-map" id="hqdMini"></div>
       </div>
     </aside>
@@ -1266,7 +1372,7 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
         </button>
       </div>
       <div class="hqd-scroll">
-        <div class="hqd-kpi" id="hqdKpi"></div>
+        <div class="hqd-sh">이 건물의 멤버</div><div class="detail-roster" id="hqdRoster"></div><div class="hqd-sh">이 건물의 현황</div><div class="hqd-kpi" id="hqdKpi"></div>
         <div class="hqd-sh">업무 요약 <button class="hqd-go" id="hqdGoStaff" type="button">AI 직원 관리 →</button></div>
         <div id="hqdMembers"></div>
         <div class="hqd-status" id="hqdStatus"></div>
@@ -1467,7 +1573,7 @@ const BUILDINGS = [
   },
   {
     id: 'automation', name: '자동화 스튜디오', en: 'Automation Studio', zone: 'biz', kind: 'automation', tier: 1,
-    x: -16.0, z: -20.8, face: 7, w: 8.6, d: 7.4, H: 3.2, color: 0xE7E3D9, accent: 0x128C7E, roof: 'sawtooth',
+    x: 22.0, z: -11.6, face: -7, w: 8.6, d: 7.4, H: 3.2, color: 0xE7E3D9, accent: 0x128C7E, roof: 'sawtooth',
     desc: '콘텐츠 제작과 시스템 관제가 함께 있는 스튜디오입니다. 서버 랙과 작업 데스크, 배포 콘솔이 보입니다.',
     tags: ['콘텐츠 자동화', '시스템 관제', '배포'],
     rooms: [['kkoomi', '콘텐츠 데스크'], ['chati', '대량 제작 (방문)']],
@@ -1491,7 +1597,7 @@ const BUILDINGS = [
   },
   {
     id: 'investment', name: '주식연구소', en: 'Investment Research Lab', zone: 'growth', kind: 'investment', tier: 1,
-    x: 22.0, z: -11.6, face: -7, w: 8.4, d: 7.6, H: 3.2, color: 0xE9E6DE, accent: 0x3D6FD0, roof: 'flat',
+    x: -15.5, z: -21.0, face: 7, w: 8.4, d: 7.6, H: 3.2, color: 0xE9E6DE, accent: 0x3D6FD0, roof: 'flat',
     desc: '투자 리서치와 복기 기록을 다루는 연구소입니다. 매매 권한은 없고, 분석과 기록만 담당합니다.',
     tags: ['투자 리서치', '포트폴리오', '복기 기록'],
     rooms: [['buffett', '리서치 데스크'], ['porori', '기록 · 브리핑 (방문)']],
@@ -1504,14 +1610,6 @@ const BUILDINGS = [
     tags: ['가족 나들이', '아이 동반', '장소 보관함'],
     rooms: [],
     next: ['카페 라운지 열기', '나들이 코스', '지도 보기']
-  },
-  {
-    id: 'residence', name: '기숙사', en: 'Staff Residence', zone: 'life', kind: 'residence', tier: 2,
-    x: -8.8, z: -35.4, face: 4, w: 8.6, d: 7.2, H: 3.0, color: 0xEDE7DE, accent: 0x7A6BD0, roof: 'gable',
-    desc: '교대 근무와 비상 대기를 위한 휴게 공간입니다. 침상과 사물함, 작은 소파가 있습니다.',
-    tags: ['휴게', '교대', '비상 대기'],
-    rooms: [['mungchi', '대기 휴게 (연출)']],
-    next: ['토큰 소진 시 대기']
   },
   {
     id: 'life', name: 'Life House', en: 'Life House', zone: 'life', kind: 'lifehouse', tier: 2,
@@ -1981,8 +2079,7 @@ let ENV_MAP = null;
 /* [FINAL-M04] 기존 포로리 카메라(OrbitControls + flyTo + focusPoint)를 그대로 재사용한다.
    새 카메라를 만들지 않고 입력 배선과 초점 이동만 보완한다.
    · 휠 = 확대·축소 전용, 커서 아래 지점 기준(zoomToCursor)
-   · 왼쪽 드래그 = 회전, 오른쪽 드래그 = 평행 이동, 가운데 = 확대·축소
-   · 터치 1손가락 = 회전, 2손가락 = 핀치 확대 + 평행 이동 */
+   · 고정 시점. 우드래그/한 손가락 = 평행 이동, 휠/핀치 = 확대·축소. */
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
@@ -1990,16 +2087,16 @@ controls.minDistance = 6;
 controls.maxDistance = 460;
 controls.minPolarAngle = 0.14;
 controls.maxPolarAngle = Math.PI * 0.47;
-controls.rotateSpeed = 0.62;
+controls.enableRotate = false;
+controls.autoRotate = false;
 controls.zoomSpeed = 0.9;
 controls.panSpeed = 0.7;
 controls.screenSpacePanning = false;
 controls.enablePan = true;
 controls.enableZoom = true;
-controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
 controls.zoomToCursor = true;
-controls.autoRotateSpeed = 0.32;
 
 const world = new THREE.Group();
 scene.add(world);
@@ -2284,12 +2381,12 @@ const PATHS = [
   { name: '동측 큰길',     w: 2.2, pts: [[7.0, 11.4], [7.3, 6.0], [7.8, 0.6], [9.0, -3.2], [9.4, -9.0], [9.4, -14.0], [8.6, -18.3]] },
   /* [V1.6] 중간 언덕 위 건물 — 큰길이 3.0m 단까지 올라온 뒤 언덕 마루를 따라 앞길이 난다 */
   { name: '포니크 앞길',   w: 1.9, pts: [[-9.4, -12.6], [-11.6, -11.2], [-14.4, -9.2], [-17.6, -7.2], [-19.8, -6.6]] },
-  { name: '주식연구소 앞길', w: 1.9, pts: [[9.4, -12.6], [11.6, -11.2], [14.4, -9.2], [17.6, -7.2], [19.8, -6.6]] },
-  { name: '자동화 앞길',   w: 1.9, pts: [[-9.4, -13.6], [-12.4, -12.8], [-14.8, -13.8], [-15.5, -15.4]] },
+  { name: '자동화 앞길', w: 1.9, pts: [[9.4, -12.6], [11.6, -11.2], [14.4, -9.2], [17.6, -7.2], [19.8, -6.6]] },
+  { name: '주식연구소 앞길', w: 1.9, pts: [[-9.4, -13.6], [-12.4, -12.8], [-14.8, -13.8], [-15.5, -15.4]] },
   { name: '수익관리 앞길', w: 1.9, pts: [[9.4, -13.6], [12.4, -12.8], [14.8, -13.8], [15.4, -15.4]] },
   { name: '뒷길',          w: 2.2, pts: [[-8.6, -18.3], [-4.4, -18.7], [0, -18.8], [4.4, -18.7], [8.6, -18.3]] },
   /* [V1.6] 상단 언덕(5.8m) 세 동 — 뒷길에서 단차를 올라 문 앞까지 계단형 경사로 */
-  { name: '기숙사 앞길',   w: 2.0, pts: [[-0.6, -18.7], [-4.2, -20.4], [-7.0, -23.6], [-8.2, -26.8], [-8.5, -29.8]] },
+  { name: '숲 산책길',   w: 2.0, pts: [[-0.6, -18.7], [-4.2, -20.4], [-7.0, -23.6], [-8.2, -26.8], [-8.5, -29.8]] },
   { name: 'Life House 앞길', w: 2.0, pts: [[0.2, -18.7], [0.8, -21.2], [1.0, -25.4], [1.0, -28.2], [1.0, -30.3]] },
   { name: '카페 앞길',     w: 2.0, pts: [[4.8, -18.7], [7.8, -20.8], [9.6, -24.4], [10.4, -27.6], [10.5, -29.8]] }
 ];
@@ -5334,7 +5431,7 @@ function buildLifeHouse(def) {
 const BUILDERS = {
   hq: buildHq, meeting: buildMeeting, poniq: buildPoniq, automation: buildAutomation,
   revenue: buildRevenue, learning: buildLearning, investment: buildInvestment,
-  cafe: buildCafe, residence: buildResidence, lifehouse: buildLifeHouse
+  cafe: buildCafe, lifehouse: buildLifeHouse
 };
 const pickables = [];
 const labelEls = {};
@@ -5438,6 +5535,7 @@ BUILDINGS.forEach(b => {
   const el2 = document.createElement('button');
   el2.type = 'button';
   el2.className = 'blabel';
+  if (['hq', 'poniq', 'automation'].includes(b.id)) el2.classList.add('blabel-primary');
   el2.style.setProperty('--bc', accentHex(b));
   el2.innerHTML = '<span class="ld"></span>' + b.name;
   el2.addEventListener('click', (ev) => { ev.stopPropagation(); selectBuilding(b.id, { fly: true, view: 'INTERIOR', openPanel: true }); });
@@ -5483,7 +5581,7 @@ function focusPoint(b, close = 1) {
   const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
   const hHalf = Math.atan(Math.tan(vHalf) * aspect);
   const tgt = new THREE.Vector3(b.x, GROUND_Y + (b.y || 0) + b.H * 0.5, b.z);
-  const dir = new THREE.Vector3(b.front.x * 0.9, 0.5, b.front.z * 0.9).normalize();
+  const dir = fixedVillageDirection(aspect);
   const radius = Math.hypot(b.w / 2, b.d / 2, b.H / 2 + 1.2);
   const mobile = aspect < 0.9;
   const margin = mobile ? 1.18 : 1.08;
@@ -5567,11 +5665,14 @@ function fitOverviewDistance(tgt, dir, aspect, margin) {
   }
   return hi;
 }
+function fixedVillageDirection(aspect) {
+  const elev = THREE.MathUtils.degToRad(aspect < 0.9 ? OVERVIEW.elevMobile : OVERVIEW.elevPC);
+  return new THREE.Vector3(0, Math.sin(elev), Math.cos(elev));
+}
 function overviewPose() {
   const aspect = Math.max(0.2, camera.aspect);
   const portrait = aspect < 0.9;
-  const elev = THREE.MathUtils.degToRad(portrait ? OVERVIEW.elevMobile : OVERVIEW.elevPC);
-  const dir = new THREE.Vector3(0, Math.sin(elev), Math.cos(elev));
+  const dir = fixedVillageDirection(aspect);
   const margin = portrait ? OVERVIEW.marginMobile : OVERVIEW.marginPC;
   const tgt = new THREE.Vector3(OVERVIEW.target[0], OVERVIEW.target[1], OVERVIEW.target[2]);
   /* ① 거리 맞춤 → ② 화면 중심으로 이동 → ③ 다시 거리 맞춤 */
@@ -5641,14 +5742,14 @@ function selectBuilding(id, opts = {}) {
   // [P08-02] 목록·미니맵에서 고를 때는 PC에서 탐색 패널을 닫지 않는다(연속 탐색).
   // [V1.7] 본사 상세 뷰는 자체 우측 패널을 쓰므로 앱 정보 패널을 겹쳐 열지 않는다.
   const hqDetailOn = id === 'hq' && opts.fly !== false && opts.detail !== false;
-  if ((opts.fly !== false || opts.openPanel) && !hqDetailOn) openSheet('right', opts);
+  if ((opts.fly !== false || opts.openPanel) && !hqDetailOn) { if (opts.sceneDetail && window.innerWidth <= 900) closeSheets(); else openSheet('right', opts); }
   /* 카페를 직접 고르면 라운지를 연다 — 데이터·지도는 이 순간에만 내려받는다. */
   if (id === 'cafe' && opts.fly !== false && opts.lounge !== false) openCafeLoungePanel();
   // VILLAGE-FINAL-INTEGRATION — 선택한 건물의 부서를 업무 지시 대상으로 자동 선택한다.
   /* VILLAGE-V1.1-P — 사용자가 고른 건물일 때만 지시 대상 자동 선택(user). 첫 진입 자동 선택은 대상 없음. */
   try { document.dispatchEvent(new CustomEvent('pav:building-select', { detail: { id, user: opts.fly !== false } })); } catch (e) { }
   /* [V1.7] 본사를 고르면 3단 상세 뷰로 들어간다 — 초기 화면·설정 복귀는 opts.detail=false */
-  if (id === 'hq' && opts.fly !== false && opts.detail !== false) openHqDetail({ dur: opts.dur ?? 1.05 });
+  if (id === 'hq' && opts.fly !== false && opts.detail !== false) openHqDetail({ dur: opts.dur ?? 1.05, sceneDetail: opts.sceneDetail });
 }
 
 /* ============================================================
@@ -5916,7 +6017,7 @@ function hqDetailPose() {
   const W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
   const pads = hqViewPads();
   const portrait = pads.portrait;
-  const az = THREE.MathUtils.degToRad(portrait ? -12 : -10);
+  const az = 0;
   const elv = THREE.MathUtils.degToRad(portrait ? 17 : 10.5);
   const dir = new THREE.Vector3(Math.sin(az) * Math.cos(elv), Math.sin(elv), Math.cos(az) * Math.cos(elv)).normalize();
   const tgt = new THREE.Vector3(b.x - (portrait ? 0.7 : 0), GROUND_Y + (b.y || 0) + (portrait ? 1.9 : 2.55), b.z);
@@ -6062,6 +6163,17 @@ function renderHqDetail() {
   }
   const mem = el('hqdMembers');
   if (mem) {
+    const roster = el('hqdRoster');
+    if (roster) {
+      roster.replaceChildren();
+      for (const m of d.roster) {
+        const row = document.createElement('button');
+        row.type='button'; row.className='detail-member'; row.dataset.detailStaff=m.id;
+        row.innerHTML = `<span class="av" style="--sc:${m.color}">${plX(m.initial)}</span><span><b>${plX(m.name)}</b><small>${plX(m.dept)}</small></span><span class="ms">${plX(m.kind==='unknown'?'미확인':m.label)}</span>`;
+        row.addEventListener('click',()=>openStaffModal(m.id));
+        roster.append(row);
+      }
+    }
     const digest = hqTaskDigest(d.roster, d.tasks, 3);
     mem.innerHTML = digest.length
       ? digest.map(t => {
@@ -6099,7 +6211,7 @@ function openHqDetail(opts = {}) {
   if (!root || !buildingById.hq) return;
   if (!HQD.open) {
     HQD.open = true;
-    HQD.sheet = window.innerWidth <= 900 ? 'right' : null;
+    HQD.sheet = window.innerWidth <= 900 && !opts.sceneDetail ? 'right' : null;
     const shortcuts = el('hqQuick');
     const workspace = el('hqdRight').querySelector('.hqd-scroll');
     if (shortcuts && workspace) workspace.prepend(shortcuts);
@@ -6161,7 +6273,7 @@ function closeHqDetail() {
   const shortcuts = el('hqQuick');
   if (shortcuts) el('hud-top').after(shortcuts);
   controls.enabled = true;
-  controls.autoRotate = prefs.autoRotate;
+  controls.autoRotate = false;
   try {
     const x = window.PAV_XMAS;
     const g = x && typeof x.group === 'function' ? x.group() : null;
@@ -6223,12 +6335,14 @@ function updateLabels() {
     _v.project(camera);
     const x = (_v.x * 0.5 + 0.5) * w;
     const y = (-_v.y * 0.5 + 0.5) * h;
-    const edge = x > 30 && x < w - 30 && y > 70 && y < h - 90;
-    if (!inFront || !edge || d > 150) { node.style.opacity = '0'; node.style.pointerEvents = 'none'; return; }
+    const primary = camMode === 'WORLD' && w < 650 && node.classList.contains('blabel-primary');
+    const edge = y > 70 && y < h - 90 && (primary ? x > -5 && x < w + 5 : x > 30 && x < w - 30);
+    if (!inFront || !edge || (!primary && d > 150)) { node.style.opacity = '0'; node.style.pointerEvents = 'none'; return; }
     const near = d < 26;
     node.style.opacity = selectedId === b.id ? '1' : (near ? '0' : '0.92');
     node.style.pointerEvents = selectedId === b.id ? 'auto' : (near ? 'none' : 'auto');
-    node.style.left = x + 'px';
+    node.style.left = (primary ? clamp(x, 64, w - 64) : x) + 'px';
+    node.style.zIndex = primary ? '2' : '';
     node.style.top = (y - (d < 40 ? 6 : 0)) + 'px';
     node.style.fontSize = d < 60 ? '10px' : '9.5px';
   });
@@ -6318,6 +6432,14 @@ dom.addEventListener('pointerup', (e) => {
   const hits = raycaster.intersectObjects(pickables, false);
   if (hits.length) {
     selectBuilding(hits[0].object.userData.building, { fly: true, close: 0.95, view: 'INTERIOR', openPanel: true });
+    return;
+  }
+  if (camMode === 'WORLD') {
+    const p = groundPointAt(e.clientX, e.clientY);
+    if (p && Math.hypot(p.x - PLAZA.x, p.z - PLAZA.z) <= PLAZA.r + 0.8) {
+      hideHint();
+      zoomToGround(p, 0.72);
+    }
   }
 });
 dom.addEventListener('wheel', cancelFlight, { passive: true });
@@ -6365,15 +6487,10 @@ function zoomToGround(point, factor) {
   if (nowT - lastGroundZoomAt < 450) return false;
   lastGroundZoomAt = nowT;
   const tgt = new THREE.Vector3(point.x, GROUND_Y + terrainHeight(point.x, point.z) + 0.4, point.z);   // target.y >= 0
-  const dir = camera.position.clone().sub(controls.target);
-  if (dir.lengthSq() < 1e-4) dir.set(0.35, 0.8, 0.45);
-  dir.normalize();
+  const dir = fixedVillageDirection(camera.aspect);
   const cur = camera.position.distanceTo(controls.target);
   const next = clamp(Math.max(CAM_ZOOM_MIN, cur * (factor || 0.6)), controls.minDistance, controls.maxDistance);
-  /* 바라보는 방향은 유지하고 고도만 남긴다(지면 관통·수평 시점 방지) */
-  dir.y = Math.max(0.5, Math.abs(dir.y));
-  dir.normalize();
-  camMode = 'BUILDING';
+  camMode = 'PLAZA';
   flyTo(tgt.clone().addScaledVector(dir, next), tgt, 0.62);
   return true;
 }
@@ -6399,7 +6516,7 @@ function groundDoubleTap(clientX, clientY) {
    6. UI — 헤더 · 패널 · 미니맵 · 독 · 드로어
    ------------------------------------------------------------ */
 const prefs = Object.assign({
-  autoRotate: false, labels: true, shadows: true,
+  labels: true, shadows: true,
   quality: 'medium', timePreset: 'DAY', view: 'INTERIOR', exposure: 1.0, tone: 'ACES', ao: true, contact: true
 }, JSON.parse(localStorage.getItem('pav.prefs') || '{}'));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -6712,7 +6829,7 @@ function renderZones() {
    ------------------------------------------------------------ */
 const MM_SHORT = {
   hq: '본사', meeting: '회의', poniq: '포니크', automation: '자동화', revenue: '수익',
-  learning: '러닝', investment: '주식', cafe: '카페', residence: '기숙사', life: 'Life'
+  learning: '러닝', investment: '주식', cafe: '카페', life: 'Life'
 };
 /* 용도별 아이콘 — 24×24 스트로크 선만 쓴다(외부 이미지 0) */
 const MM_ICONS = {
@@ -6724,7 +6841,6 @@ const MM_ICONS = {
   learning: 'M4.6 6.2h5.1A2.3 2.3 0 0 1 12 8.5V20a2.8 2.8 0 0 0-2.3-1.9H4.6zM19.4 6.2h-5.1A2.3 2.3 0 0 0 12 8.5V20a2.8 2.8 0 0 1 2.3-1.9h5.1z',
   investment: 'M4 20V4M4 20h16M7 16.4l4.2-5 3.2 2.6L19.6 7M16.6 7h3v3',
   cafe: 'M5.4 8.2h10v6.2a4.2 4.2 0 0 1-4.2 4.2H9.6a4.2 4.2 0 0 1-4.2-4.2zM15.4 9.4h1.9a2.6 2.6 0 0 1 0 5.2h-1.9M4.4 21.2h13.2M8.4 4.6v1.6M11.6 4.2v2',
-  residence: 'M4 18.6V10h16v8.6M4 15.2h16M7.2 10V7.6h4.4V10',
   life: 'M12 20S5 15.6 5 10.8A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7 3.2C19 15.6 12 20 12 20z'
 };
 let miniCam = null;
@@ -7361,11 +7477,6 @@ function buildingKpiSection(b) {
       ];
       break;
     }
-    case 'residence': {
-      const delayed = (() => { try { const f = window.PAV_FINAL; return f && f.watch ? f.watch().delayedCount : null; } catch (e) { return null; } })();
-      cards = [kpiCard('직원 활동', kpiValue(board ? board.length : null, '명')), kpiCard('응답 지연', kpiValue(delayed, '건')), kpiCard('교대', '<b class="none">미확인</b>'), kpiCard('비상 대기', '<b class="none">미확인</b>')];
-      break;
-    }
     default:
       cards = [kpiCard('상태', '<b class="none">미연동</b>')];
   }
@@ -7400,7 +7511,6 @@ function renderInfo(id) {
       <div><h2>${b.name}</h2><p class="en">${b.en}</p></div>
       <span class="zc">${z.name}</span>
     </div>
-    <p class="b-desc">${b.desc}</p>
     <div class="tags">${b.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
     <div class="sec-h">핵심 기능 · 바로가기</div>
     <div class="pl-links">${(b.next || []).slice(0, 4).map(label => `<button class="btn" type="button" data-bin-next="${plX(label)}">${plX(label)}</button>`).join('')}</div>
@@ -8999,7 +9109,6 @@ function openDrawer(kind) {
   const root = el('drawer');
   const settings = `
     ${setAcctHtml()}
-    <div class="set-row"><div class="sl"><b>자동 회전</b><small>마을 전체 보기에서 천천히 회전합니다.</small></div><button class="switch ${prefs.autoRotate ? 'is-on' : ''}" data-pref="autoRotate" type="button" aria-label="자동 회전"></button></div>
     <div class="set-row"><div class="sl"><b>건물 라벨</b><small>3D 위에 건물 이름표를 표시합니다.</small></div><button class="switch ${prefs.labels ? 'is-on' : ''}" data-pref="labels" type="button" aria-label="건물 라벨"></button></div>
     <div class="set-row"><div class="sl"><b>그림자</b><small>끄면 저사양 기기에서 더 부드럽게 동작합니다.</small></div><button class="switch ${prefs.shadows ? 'is-on' : ''}" data-pref="shadows" type="button" aria-label="그림자"></button></div>
     <div class="set-row"><div class="sl"><b>기본 화면으로</b><small>본사 CEO실 + CEO 브리핑으로 돌아갑니다.</small></div><button class="btn" id="resetView" type="button">초기화</button></div>
@@ -9049,7 +9158,7 @@ function openDrawer(kind) {
     });
     const rv = el('resetView');
     if (rv) rv.addEventListener('click', () => {
-      prefs.autoRotate = false; prefs.labels = true; prefs.shadows = true;
+      prefs.labels = true; prefs.shadows = true;
       localStorage.setItem('pav.prefs', JSON.stringify(prefs));
       applyPrefs(); closeDrawer();
       selectBuilding('hq', { fly: true, tab: 'brief', dur: 1.2, detail: false });
@@ -9066,8 +9175,7 @@ function closeDrawer() {
   scrimOff('drawer');
 }
 function applyPrefs() {
-  controls.autoRotate = prefs.autoRotate;
-  el('btnRotate').classList.toggle('is-on', prefs.autoRotate);
+  controls.autoRotate = false;
   el('labels').style.display = prefs.labels ? '' : 'none';
   if (renderer.shadowMap.enabled !== prefs.shadows) {
     renderer.shadowMap.enabled = prefs.shadows;
@@ -9514,8 +9622,13 @@ if (exploreEl) exploreEl.addEventListener('click', () => {
 const staffCloseEl = el('staffClose');
 if (staffCloseEl) staffCloseEl.addEventListener('click', closeStaffBoard);
 el('btnSettings').addEventListener('click', () => openDrawer('settings'));
-el('btnOverview').addEventListener('click', () => setView('WORLD'));
-el('btnOverview2').addEventListener('click', () => setView('WORLD'));
+function returnToVillage() {
+  closeSheets();
+  setView('WORLD');
+}
+el('btnOverview').addEventListener('click', returnToVillage);
+el('btnOverview2').addEventListener('click', returnToVillage);
+el('btnPanelOverview').addEventListener('click', returnToVillage);
 /* 전체 마을 보기 단축키 — 0 / Home (기존 버튼과 같은 경로로 복귀한다) */
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -9523,16 +9636,11 @@ document.addEventListener('keydown', (e) => {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
   if (e.key === '0' || e.key === 'Home') {
     e.preventDefault();
-    setView('WORLD');
+    returnToVillage();
   }
 });
 el('btnViewInterior').addEventListener('click', () => setView('INTERIOR'));
 el('btnViewExterior').addEventListener('click', () => setView('EXTERIOR'));
-el('btnRotate').addEventListener('click', () => {
-  prefs.autoRotate = !prefs.autoRotate;
-  localStorage.setItem('pav.prefs', JSON.stringify(prefs));
-  applyPrefs();
-});
 el('btnZoomIn').addEventListener('click', () => zoomBy(0.78));
 el('btnZoomOut').addEventListener('click', () => zoomBy(1.28));
 function zoomBy(f) {
@@ -9554,7 +9662,7 @@ document.querySelectorAll('[data-close-sheet]').forEach(b => {
   if (!(window.innerWidth <= 900 || (navigator.maxTouchPoints || 0) > 1)) return;
   const textNodes = Array.from(h.childNodes).filter((n) => n.nodeType === 3);
   const node = textNodes[textNodes.length - 1];
-  if (node) node.nodeValue = ' 한 손가락 회전 · 두 손가락 확대·이동 · 건물 탭 이동 · 더블 탭 확대 ';
+  if (node) node.nodeValue = ' 건물·광장 탭 확대 · 두 손가락 확대·이동 · 전체 보기로 복귀 ';
 })();
 let hintTimer = setTimeout(hideHint, 8000);
 function hideHint() {
@@ -9979,8 +10087,7 @@ const ANCHORS = [];
   /* 포니크 사업관 */
   seat('poniq.desk.1', 'poniq', 2.0, -1.08, Math.PI, 'SIT', [2.0, -0.3]);
   seat('poniq.pack.1', 'poniq', 2.7, -1.35, Math.PI, 'STAND', [2.7, -0.5]);
-  /* 기숙사 · Life House */
-  seat('residence.sofa.1', 'residence', 0.8, 1.65, Math.PI, 'SIT', [0.8, 2.4]);
+  /* Life House */
   seat('life.sofa.1', 'life', 1.6, 1.2, Math.PI, 'SIT', [1.6, 2.0]);
   seat('life.deck.1', 'life', -1.6, 4.9, 0, 'SIT', [-1.6, 3.4]);
   /* 문 앵커 (ENTER/EXIT) — 캐릭터 경로의 기준점 */
@@ -10234,6 +10341,7 @@ function setView(v, opts = {}) {
     flyTo(pos, tgt, opts.dur ?? 1.0);
   } else {
     const { pos, tgt } = focusPoint(b, 0.86);
+    camMode = 'BUILDING';
     flyTo(pos, tgt, opts.dur ?? 1.0);
   }
   applyShadowFocus();
@@ -10437,7 +10545,7 @@ const ACTOR_ROUTINE = {
     { a: 'hq.lobby.sofa.1', act: 'SIT', label: '운영 점검' },
     { a: 'automation.console.1', act: 'SIT', label: '시스템 관제' },
     { a: 'revenue.desk.1', act: 'SIT', label: '정산 확인' },
-    { a: 'residence.sofa.1', act: 'SIT', label: '대기 휴게' }
+    { a: 'cafe.sofa.1', act: 'SIT', label: '카페 · 휴게' }
   ],
   chati: [
     { a: 'hq.meeting.seat.1', act: 'MEET', label: '전략 회의' },
@@ -10901,6 +11009,12 @@ function onResize() {
       flyTo(pos, tgt, 0.35);
       return;
     }
+    if (camMode === 'PLAZA') {
+      const tgt = (flight.active ? flight.toT : controls.target).clone();
+      const dist = flight.active ? flight.toP.distanceTo(tgt) : camera.position.distanceTo(tgt);
+      flyTo(tgt.clone().addScaledVector(fixedVillageDirection(camera.aspect), dist), tgt, 0.35);
+      return;
+    }
     const b = buildingById[selectedId || 'hq'];
     if (!b) return;
     const close = S0.view === 'EXTERIOR' ? 1.55 : 1;
@@ -10973,6 +11087,118 @@ if (pageFlag('hq') === '1') {
   setTimeout(() => { try { openHqDetail({ dur: 0.6 }); } catch (e) { } }, 700);
 }
 
+/* 2D illustrated map; building detail still uses the existing interaction paths. */
+const flatHost = el('flatVillage');
+const flatLayouts = {
+  investment: [36,17], learning: [64,17], cafe: [85,21],
+  poniq: [17,50], hq: [50,49], automation: [83,50],
+  meeting: [20,77], plaza: [50,73], revenue: [80,77], life: [50,88],
+};
+/* Shared WebP atlases, same-origin and decoded once. SVG viewboxes crop an individual building without adapting hit targets to image pixels. */
+const flatArtwork = {
+  poniq:[0,0,470,350],hq:[470,0,506,350],automation:[976,0,472,350],
+  cafe:[470,360,506,325],learning:[976,360,472,325],
+  meeting:[0,693,470,358],plaza:[470,693,506,358],investment:[976,693,472,358],
+  life:[0,0,600,468,'extra'],revenue:[600,0,600,468,'extra'],
+};
+const flatSprite = id => {
+  const [x,y,w,h,extra] = flatArtwork[id];
+  return `<svg class="flat-art" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true" focusable="false"><image width="${extra?1200:1448}" height="${extra?468:1086}" href="./assets/village-map/${extra?'winter-extra':'winter-buildings'}.webp"/></svg>`;
+};
+flatHost.innerHTML = '<div class="flat-board"></div>';
+const flatBoard = flatHost.firstElementChild;
+for (const [id,[x,y]] of Object.entries(flatLayouts)) {
+  const button = document.createElement('button');
+  button.type='button'; button.className='flat-landmark'; button.dataset.flatB=id;
+  button.style.left=x+'%'; button.style.top=y+'%';
+  button.innerHTML=flatSprite(id);
+  const label=document.createElement('span'); label.textContent=id==='plaza'?'광장':buildingById[id].name; button.append(label);
+  if(id==='plaza') button.setAttribute('aria-label','크리스마스 트리가 있는 광장');
+  button.addEventListener('click', () => {
+    if (id === 'plaza') { zoomToGround(new THREE.Vector3(PLAZA.x,GROUND_Y,PLAZA.z),0.72); }
+    else selectBuilding(id,{fly:true,close:.95,view:'INTERIOR',openPanel:true,sceneDetail:true,lounge:false});
+  });
+  flatBoard.append(button);
+}
+const flatAvatars = new Map();
+let flatLastPaint = -Infinity;
+function flatPosition(x,z) {
+  return [clamp(50+x*1.48,6,94),clamp(52+z*1.44,10,91)];
+}
+function updateFlatVillage(now) {
+  const show = camMode === 'WORLD' && !HQD.open;
+  if (flatHost.hidden === show) {
+    flatHost.hidden = !show;
+    app.classList.toggle('flat-overview', show);
+  }
+  if (!show || now-flatLastPaint<160) return show;
+  flatLastPaint=now;
+  const mark = (id,text,x,y,color,staff) => {
+    let item = flatAvatars.get(id);
+    if (!item) {
+      item=document.createElement(staff?'button':'span'); item.className='flat-character';
+      item.dataset.flatActor=id; item.textContent=text;
+      if(staff){item.type='button'; item.setAttribute('aria-label',staff.name+' 프로필 열기');item.addEventListener('click',()=>openStaffModal(staff.id));}
+      else item.setAttribute('aria-hidden','true');
+      item.style.setProperty('--avatar',color);
+      flatBoard.append(item); flatAvatars.set(id,item);
+    }
+    item.style.left=x+'%';item.style.top=y+'%';item.hidden=false;
+  };
+  for (const actor of ACTORS) {
+    if (!actorsVisible) { const pin=flatAvatars.get(actor.id); if(pin) pin.hidden=true; continue; }
+    const [x,y]=flatPosition(actor.pos.x,actor.pos.z);
+    const room = !actor.walking && flatLayouts[actor.insideId];
+    if (room) { mark(actor.id,actor.staff.initial,room[0]+(ACTORS.indexOf(actor)%3-1)*5,room[1]-4,actor.staff.color,actor.staff); continue; }
+    mark(actor.id,actor.staff.initial,x,y,actor.staff.color,actor.staff);
+  }
+  const pal = flatAvatars.get('plaza-pal');
+  if (PALS.on && PALS.group?.visible) {
+    const t = reduceMotion ? 0 : now/3300;
+    mark('plaza-pal','✦',50+11*Math.cos(t),73+6*Math.sin(t),'#ffe18d');
+  } else if (pal) pal.hidden=true;
+  return show;
+}
+
+const sceneLayer = el('buildingScene');
+const sceneTitle = el('sceneTitle');
+const sceneArt = el('sceneArt');
+const sceneChips = el('sceneChips');
+const sceneKey = el('sceneKey');
+let sceneBuildingId = null;
+function sceneBuildingNow() {
+  if (camMode === 'HQ' && HQD.open) return 'hq';
+  if (camMode === 'BUILDING' && buildingById[selectedId]) return selectedId;
+  return null;
+}
+function paintBuildingScene() {
+  const id = sceneBuildingNow();
+  if (id === sceneBuildingId) return !!id;
+  sceneBuildingId = id;
+  sceneLayer.hidden = !id;
+  app.classList.toggle('building-scene', Boolean(id));
+  sceneLayer.classList.toggle('scene-hq', id === 'hq');
+  if (!id) { sceneArt.innerHTML = ''; return false; }
+  const b=buildingById[id];
+  sceneTitle.textContent=b.name;
+  sceneArt.innerHTML=id==='hq'?'':flatSprite(id);
+  sceneKey.hidden = id !== 'hq';
+  sceneChips.replaceChildren();
+  if(b.rooms.length){
+    const n=document.createElement('span');
+    n.className='scene-chip'; n.textContent='담당 멤버 '+new Set(b.rooms.map(([sid])=>sid)).size+'명';
+    sceneChips.append(n);
+  }
+  const infoBtn=sceneLayer.querySelector('[data-scene-action="info"]');
+  infoBtn.textContent=id==='cafe'?'라운지 열기':'업무 · 멤버';
+  return true;
+}
+sceneLayer.querySelector('[data-scene-action="map"]').addEventListener('click', returnToVillage);
+sceneLayer.querySelector('[data-scene-action="info"]').addEventListener('click', () => {
+  if (selectedId==='cafe') return openCafeLoungePanel();
+  showTab('info'); openSheet('right');
+});
+
 /* 루프 */
 let lastT = performance.now();
 let frame = 0;
@@ -11008,8 +11234,8 @@ function tick(now) {
   /* 개인 커스텀 NPC — 등록한 브라우저에서만 도는 산책·휴식 연출(실패해도 마을 루프는 계속) */
   try { if (window.PAV_CUSTOM_NPC && window.PAV_CUSTOM_NPC.tick) window.PAV_CUSTOM_NPC.tick(dt, now); } catch (customNpcError) { }
   if (frame % 30 === 0) refreshActorPanel();
-  updateDistanceFog();
-  renderer.render(scene, camera);
+  const flatShown = updateFlatVillage(now), detailShown = paintBuildingScene();
+  if (!flatShown && !detailShown) { updateDistanceFog(); renderer.render(scene, camera); }
   if (_s0Frame % 20 === 0) { updateS0UI(); updateS0Stats(); }
   if (_s0Frame % 30 === 0) captureMetrics();
 
