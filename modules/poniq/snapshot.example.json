@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "poniq-public-1.0",
+  "observedAt": "2026-12-07T16:52:00+09:00",
+  "source": {
+    "title": "[소싱] 마그네틱속눈썹",
+    "tabs": ["1. 진행현황", "4. 제품 확정", "5. 마진 계산"],
+    "updatedAt": "2026-12-06T10:59:00+09:00",
+    "note": "공개 가능한 요약만. 단가·잔금·운송장·수취인·시트 ID는 이 스냅샷에 넣지 않는다."
+  },
+  "products": [
+    {
+      "id": "CT10-2",
+      "model": "CT10-2",
+      "name": "마그네틱 속눈썹 CT10-2",
+      "track": "launch",
+      "orderedQty": 500,
+      "producedQty": 500,
+      "forwarderOutQty": 500,
+      "receivedQty": 0,
+      "soldQty": 0,
+      "shippedAt": "2026-12-06",
+      "listing": { "registered": false }
+    },
+    {
+      "id": "CT10-6",
+      "model": "CT10-6",
+      "name": "마그네틱 속눈썹 CT10-6",
+      "track": "launch",
+      "orderedQty": 500,
+      "producedQty": 500,
+      "forwarderOutQty": 500,
+      "receivedQty": 0,
+      "soldQty": 0,
+      "shippedAt": "2026-12-06",
+      "listing": { "registered": false }
+    },
+    {
+      "id": "CT10-7",
+      "model": "CT10-7",
+      "name": "마그네틱 속눈썹 CT10-7",
+      "track": "launch",
+      "orderedQty": 500,
+      "producedQty": 500,
+      "forwarderOutQty": 500,
+      "receivedQty": 0,
+      "soldQty": 0,
+      "shippedAt": "2026-12-06",
+      "listing": { "registered": false }
+    },
+    {
+      "id": "CT10-9",
+      "model": "CT10-9",
+      "name": "마그네틱 속눈썹 CT10-9",
+      "track": "launch",
+      "orderedQty": 500,
+      "producedQty": 500,
+      "forwarderOutQty": 500,
+      "receivedQty": 0,
+      "soldQty": 0,
+      "shippedAt": "2026-12-06",
+      "listing": { "registered": false }
+    },
+    {
+      "id": "viewer-silver",
+      "model": "VIEWER-SILVER",
+      "name": "속눈썹 뷰러 (실버, 사은품 겸 단품)",
+      "track": "gift",
+      "orderedQty": 2000,
+      "producedQty": null,
+      "forwarderOutQty": 0,
+      "receivedQty": 0,
+      "soldQty": 0,
+      "orderedAt": "2026-12-04",
+      "listing": { "registered": false }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "dp-rev1",
+      "title": "상세페이지 1차 수정",
+      "owner": "외주 디자이너",
+      "due": "2026-12-08",
+      "state": "진행 중",
+      "nextAction": "피그마 메모 15건 전달·수정 반영 확인"
+    }
+  ],
+  "notes": [
+    "속눈썹 2,000개는 2026-12-06 배대지 출고(10박스·127kg). 입항·통관·3PL 입고 예정일 미확정.",
+    "잔금 미납 상태(금액은 비공개). 출고 당일 이체 조건.",
+    "뷰러 2,000개는 2026-12-04 1688 발주. 배대지 도착 시 배송비 입금 후 3PL 별도 입고.",
+    "3PL(3PL 업체) 계약 서명 2026-12-04 완료 · 아직 입고 전."
+  ]
+}
