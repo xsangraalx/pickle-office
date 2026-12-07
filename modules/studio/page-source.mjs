@@ -12,9 +12,9 @@
  *   · 원고 본문·폴더는 다른 화면으로 옮기지 않고, 이 패널 안에서만 읽습니다.
  */
 import {FIREBASE_PUBLIC_CONFIG as config} from '../../integration/access-control/config.mjs';
-import {snsOwnerUid} from './owner.mjs?v=20261207g';
-import {folderLink,folderName} from './studio-daangn.mjs?v=20261207g';
-import {draftBody} from './source.mjs?v=20261207g';
+import {snsOwnerUid} from './owner.mjs?v=20261207h';
+import {folderLink,folderName} from './studio-daangn.mjs?v=20261207h';
+import {draftBody} from './source.mjs?v=20261207h';
 
 /* 채널 레코드 id → 블로그 계정. 지표 파일(office-data/data/metrics/*)과 같은 id를 씁니다. */
 export const CHANNEL_ACCOUNTS=Object.freeze({
@@ -24,6 +24,25 @@ export const CHANNEL_NAMES=Object.freeze({'beauty-main':'뷰티','living-main':'
 const DAY=86400000, KST=9*3600000;
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:null;
 const iso=ms=>new Date(ms).toISOString().slice(0,10);
+
+/* 화면에 쓰는 시각 표기 — KST 'MM-DD HH:MM'.
+ * 값이 ISO(+09:00/Z)든 epoch(ms)든 같은 표기로 맞춥니다. 해석할 수 없으면 null(추측 금지). */
+export function kstStamp(value){
+  if(typeof value==='number'&&Number.isFinite(value)&&value>0)value=new Date(value).toISOString();
+  if(typeof value!=='string')return null;
+  const text=value.trim();
+  if(!text)return null;
+  /* 날짜만 있는 값은 시각을 지어내지 않습니다. */
+  if(/^\d{4}-\d{2}-\d{2}$/.test(text))return `${text.slice(5)} --:--`;
+  const ms=Date.parse(text);
+  if(Number.isFinite(ms)){
+    const stamp=new Date(ms+KST).toISOString();
+    return stamp.slice(5,10)+' '+stamp.slice(11,16);
+  }
+  const loose=/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(text);
+  return loose?`${loose[2]}-${loose[3]} ${loose[4]||'--:--'}`:null;
+}
+const dateText=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
 
 /* 주간 슬롯(월요일 시작 7칸) — start와 dates가 서로 맞을 때만 날짜를 믿습니다. */
 export function weekDates(week){
@@ -123,21 +142,58 @@ export function manuscriptView(office){
     note:typeof entry?.note==='string'?entry.note.slice(0,160):null
   })).filter(entry=>entry.name);
   if(!series.length)return null;
-  return {series,note:typeof source.note==='string'?source.note.slice(0,240):null};
+  /* 숫자의 기준 — '시트 집계'가 언제 계산된 값인지 화면에 같이 적습니다. */
+  return {series,asOf:kstStamp(office?.generated_at),source:'시트 집계',
+    note:typeof source.note==='string'?source.note.slice(0,240):null};
 }
 
-/* 시트 탭 링크 — 다른 화면이 쓰는 것과 같은 노드(/officeData/office/links/sheets). */
+/* 시트 바로가기 — 다른 화면이 쓰는 것과 같은 노드(/officeData/office/links/sheets).
+ *
+ * 노드 실제 모양은 `{id, label, tabs:[{gid,name}]}` 이고 url 이 없습니다.
+ * (2026-12-07 감사: url 만 찾던 코드가 항상 null 을 내 버튼이 0개였습니다.)
+ * 그래서 url 이 있으면 그대로 쓰고, 없으면 문서 id + 첫 탭 gid 로 만듭니다.
+ *   https://docs.google.com/spreadsheets/d/{id}/edit#gid={tabs[0].gid}
+ * id 는 Google 문서 id 문자만 허용하고, 없거나 이상하면 그 링크는 버립니다. */
 export function sheetLinks(office){
   const sheets=office?.links?.sheets;
   if(!sheets||typeof sheets!=='object')return null;
   const out={};
   for(const [key,value] of Object.entries(sheets)){
     if(!value||typeof value!=='object')continue;
-    const url=typeof value.url==='string'&&/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(value.url)?value.url:null;
+    const tabs=Array.isArray(value.tabs)?value.tabs:[];
+    const first=tabs.find(tab=>tab&&Number.isSafeInteger(tab.gid)&&tab.gid>=0)||null;
+    const id=typeof value.id==='string'&&/^[A-Za-z0-9_-]{20,80}$/.test(value.id)?value.id:null;
+    const url=typeof value.url==='string'&&/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(value.url)
+      ? value.url
+      : id ? `https://docs.google.com/spreadsheets/d/${id}/edit${first?'#gid='+first.gid:''}` : null;
     if(!url)continue;
     out[key]={label:typeof value.label==='string'?value.label.slice(0,40):key,url,
-      tab:typeof value.tab==='string'?value.tab.slice(0,40):null};
+      tab:first&&typeof first.name==='string'?first.name.slice(0,40)
+        :typeof value.tab==='string'?value.tab.slice(0,40):null};
   }
+  return Object.keys(out).length?out:null;
+}
+
+/* 신선도 — 화면의 '실데이터' 칩이 시트 점검 시각과 지표 수집 시각을 섞지 않게 따로 옮깁니다.
+ *
+ *   sheetAt     시트 점검·빌드 시각(office.generated_at → sns.generated_at)
+ *   feedAt      공개 지표(발행·방문자) 수집 시각 (sns.channel_board.as_of.feed)
+ *   challengeAt 키워드 챌린지 수집 시각 (sns.channel_board.as_of.keyword_challenge)
+ *   feedThrough feedAt 의 날짜 — 이 날짜 뒤의 발행 칸은 '0'이 아니라 '미확인'입니다.
+ * 값이 없는 항목은 넣지 않고, 아무것도 없으면 null 입니다. */
+export function freshnessView(sns,office){
+  const board=sns?.channel_board?.as_of||{};
+  const sheetAt=kstStamp(office?.generated_at)||kstStamp(sns?.generated_at);
+  const feedRaw=typeof board.feed==='string'?board.feed.trim():'';
+  const challengeRaw=typeof board.keyword_challenge==='string'?board.keyword_challenge.trim():'';
+  const feedMs=feedRaw?Date.parse(feedRaw):NaN;
+  const out={};
+  if(sheetAt)out.sheetAt=sheetAt;
+  const feedAt=kstStamp(feedRaw);
+  if(feedAt)out.feedAt=feedAt;
+  const challengeAt=kstStamp(challengeRaw);
+  if(challengeAt)out.challengeAt=challengeAt;
+  if(Number.isFinite(feedMs))out.feedThrough=iso(feedMs+KST).slice(0,10);
   return Object.keys(out).length?out:null;
 }
 
@@ -189,6 +245,7 @@ export function mergeStudioNodes(primary,legacy){
 
 /* Studio 가 읽는 raw — 기존 노드에서 옮긴 값 + 한 건 단위 기록. */
 export function buildStudioRaw({sns=null,office=null,studio=null,now=Date.now(),sample=false}={}){
+  const fresh=freshnessView(sns||{},office||{});
   const raw={
     sample,
     publicationDays:publicationDays(sns||{}),
@@ -198,6 +255,9 @@ export function buildStudioRaw({sns=null,office=null,studio=null,now=Date.now(),
     challenge:challengeView(sns||{}),
     manuscripts:manuscriptView(office||{}),
     sheetLinks:sheetLinks(office||{}),
+    freshness:fresh,
+    feedThrough:fresh?.feedThrough||null,
+    weekEnd:dateText(sns?.week?.end),
     observedAt:sns?.generated_at||office?.generated_at||null
   };
   if(studio){

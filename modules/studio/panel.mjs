@@ -1,7 +1,7 @@
-import {stages} from './studio-daangn.mjs?v=20261207g';
-import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261207g';
-import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207g';
-import {copyText} from './clipboard.mjs?v=20261207g';
+import {stages} from './studio-daangn.mjs?v=20261207h';
+import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261207h';
+import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
+import {copyText} from './clipboard.mjs?v=20261207h';
 
 /* 자동화 스튜디오 패널 — 한눈에 보기 / 원고 관리 / 발행 관리 (+ 대행).
  *
@@ -12,11 +12,28 @@ import {copyText} from './clipboard.mjs?v=20261207g';
  * 값이 없으면 0을 만들지 않고 `미확인`으로 적습니다.
  */
 const TAB_LABELS=['한눈에 보기','원고 관리','발행 관리'];
+
+/* 소스 칩 문구 — 시트 점검 시각과 지표 수집 시각을 섞지 않습니다.
+ * 한 시각으로 합치면 12-07 09:06 칩 아래에 12-04 지표가 최신처럼 보입니다(감사 ①). */
+export function freshnessChip(freshness,{sample=false,observedAt=null}={}){
+  if(sample)return {text:'합성 데모 · 실제 값 아님',tone:'sample',title:'합성 자료입니다 — 실제 원고·시트 값을 쓰지 않았습니다.'};
+  const view=freshness&&typeof freshness==='object'?freshness:null;
+  const sheet=typeof view?.sheetAt==='string'?view.sheetAt:null;
+  const feed=typeof view?.feedAt==='string'?view.feedAt:null;
+  const parts=[];
+  if(sheet)parts.push('시트 '+sheet);
+  if(feed&&feed!==sheet)parts.push('지표 '+feed);
+  const title=['시트 점검 '+(sheet||'미확인'),'공개 지표 '+(feed||'미확인')];
+  if(typeof view?.challengeAt==='string')title.push('키챌 '+view.challengeAt);
+  if(parts.length)return {text:'실데이터 · '+parts.join(' / '),tone:'live',title:title.join(' · ')};
+  if(observedAt)return {text:'실데이터 · '+String(observedAt).slice(0,16).replace('T',' '),tone:'live',title:title.join(' · ')};
+  return {text:'실데이터',tone:'live',title:title.join(' · ')};
+}
 const COPY_FAILED='원고를 복사하지 못했습니다. 본문을 직접 선택해 주세요.';
 const COPY_EMPTY='복사할 원고 본문이 연결되지 않았습니다.';
 const COPY_DONE='원고 본문을 클립보드에 복사했습니다.';
 
-export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null}={}){
+export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null,now=Date.now}={}){
   let limit=10, menu='한눈에 보기',channel='리빙',source=null,status='',version=0,stopped=false,session;
   let ledger;
   const outcomes=new Map();
@@ -54,10 +71,11 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     return box;
   }
   function sourceChip(){
-    if(source?.sample)return pill(root,'span','합성 데모 · 실제 값 아님','sample');
-    if(source&&source.observedAt)return pill(root,'span','실데이터 · '+String(source.observedAt).slice(0,16).replace('T',' '),'live');
-    if(source)return pill(root,'span','실데이터','live');
-    return null;
+    if(!source)return null;
+    const chip=freshnessChip(source.freshness,{sample:source.sample===true,observedAt:source.observedAt});
+    const el=pill(root,'span',chip.text,chip.tone);
+    if(chip.title)el.title=chip.title;
+    return el;
   }
   function challengeBlock(){
     const view=source?.challenge;
@@ -83,7 +101,8 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     });
     if(!mine.length)return;
     const box=node(root,'section');box.className='st-block';
-    node(box,'h4','원고 현황 · 시트 집계');
+    const asOf=typeof source?.manuscripts?.asOf==='string'?source.manuscripts.asOf:null;
+    node(box,'h4','원고 현황 · 시트 집계'+(asOf?' · '+asOf+' 기준':''));
     for(const entry of mine){
       const line=node(box,'div');
       line.className='st-ms';
@@ -185,17 +204,25 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   function works(view){
     const publication=menu==='발행 관리';
     node(root,'h4',publication?'발행 목록':'원고 목록');
-    const rows=blogItems(source,channel,view).filter(r=>!publication || ['검수 완료','발행 준비 완료','발행 예정','발행 완료'].includes(r.state));
+    const rows=blogItems(source,channel,view,typeof now==='function'?now():now).filter(r=>!publication || ['검수 완료','발행 준비 완료','발행 예정','발행 완료'].includes(r.state));
     if(!rows.length){
-      node(root,'p',publication
-        ? '발행 단계로 확인된 개별 원고가 아직 없습니다 — 원고 한 건 단위 기록(/officeData/sns/studio)이 연결되면 여기에 카드가 나옵니다.'
-        : '연결된 개별 원고가 아직 없습니다 — 원고 한 건 단위 기록(/officeData/sns/studio)이 필요합니다.');
+      /* '재고 63건 vs 카드 0건'이 모순으로 읽히지 않게, 0건의 뜻(원고 없음이 아니라 기록 미적재)을 적는다. */
+      const gap=node(root,'p');gap.className='st-empty';
+      node(gap,'strong','원고 단위 기록 0건(미적재)');
+      node(gap,'small',publication
+        ? ' — /officeData/sns/studio 가 비어 있어 발행 단계 개별 카드가 없습니다. 위 원고 현황 숫자는 시트 집계입니다.'
+        : ' — /officeData/sns/studio 가 비어 있어 개별 원고 카드가 없습니다. 위 원고 현황 숫자는 시트 집계이며, 카드 0건은 원고가 없다는 뜻이 아닙니다.');
       return;
     }
     for(const row of rows)workCard(row);
   }
   function daily(view){
-    const figure=node(root,'figure');node(figure,'figcaption','최근 5일 · KST · 발행(RSS) · 방문자(확정일)');
+    const figure=node(root,'figure');
+    /* 지표 수집이 멈춘 채 지난 칸을 '0건'으로 그리지 않는다는 것을 화면에 적는다. */
+    const stale=!view.metricDelayed ? ''
+      : view.feedThrough ? ` · 지표 ${String(view.feedThrough).slice(5)} 이후 미수집(빈 칸은 0이 아니라 미확인)`
+      : ` · 지표 수집 시각 미확인 · 주간 창 ${String(view.weekEnd||'').slice(5)} 종료(지난 주 0은 미확인)`;
+    node(figure,'figcaption','최근 5일 · KST · 발행(RSS) · 방문자(확정일)'+stale);
     const max=Math.max(1,...view.days.map(d=>d.visitors??0));
     for(const d of view.days){
       const line=node(figure,'div');node(line,'time',d.date);
@@ -233,8 +260,9 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       const action={'미요청':'보완 요청 검토','접수':'실행 확인','실행 중':'회신 확인','회신':'결과 검수'};
       node(next,'strong',action[r.requestState]||'요청 이력 확인');
       node(next,'small','원본 요청 상태 · '+(r.requestState||'미확인'));
-      const intent=ledgerIntent(r);
-      const prior=intent && outcomes.get(intent.key);
+      const intent=ledgerIntent(r,channel);
+      const outcomeKey=intent && (intent.requestId||intent.key);
+      const prior=intent && outcomes.get(outcomeKey);
       const button=node(next,'button',prior?'기존 기록 조회':'보완 요청');
       button.disabled=!intent || !ledger?.available();
       if(button.disabled){
@@ -242,14 +270,15 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
         if(intent){
           const manual=node(next,'details');
           node(manual,'summary','비공개 원장 수동 확인');
-          node(manual,'code',intent.key);
+          const code=node(manual,'code',intent.requestId||intent.key);
+          if(intent.requestId)code.title='기존 원장 키 '+intent.key;
           node(manual,'small','담당자가 기존 기록을 확인하세요. 자동 접수 전입니다.');
         }
       }else button.onclick=async()=>{
         const seq=version;
         button.disabled=true;
-        const result=await ledger.perform(r,Boolean(prior));
-        if(seq===version && session.active()){outcomes.set(intent.key,result);draw();}
+        const result=await ledger.perform(r,Boolean(prior),channel);
+        if(seq===version && session.active()){outcomes.set(outcomeKey,result);draw();}
       };
       if(prior)node(next,'small',prior);
       node(tr,'td',r.event?r.event.at+' · '+r.event.kind:'미확인');
@@ -277,7 +306,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     }
     if(status){node(root,'p',status);return;}
     if(channel==='대행'){sourceChip();agency();return;}
-    const view=channelView(source,channel);
+    const view=channelView(source,channel,typeof now==='function'?now():now);
     const head=node(root,'div');head.className='st-title';
     node(head,'h3',channel+' · '+view.account);
     sourceChip();

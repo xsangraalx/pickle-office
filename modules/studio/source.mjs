@@ -1,10 +1,11 @@
 import {FIREBASE_PUBLIC_CONFIG as config} from '../../integration/access-control/config.mjs';
-import {snsOwnerUid} from './owner.mjs?v=20261207g';
-import {normalizeTop3} from './keyword-top3.mjs?v=20261207g';
-import {snapshot,draftLink,imageLink,sheetLink,folderLink,folderName} from './studio-daangn.mjs?v=20261207g';
+import {snsOwnerUid} from './owner.mjs?v=20261207h';
+import {normalizeTop3} from './keyword-top3.mjs?v=20261207h';
+import {snapshot,draftLink,imageLink,sheetLink,folderLink,folderName} from './studio-daangn.mjs?v=20261207h';
 
 export const channels = {리빙:'mirca1004',뷰티:'xsangraalx',생건:'tatu1545'};
 const day = 86400000;
+const dateText=v=>typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
 function measurement(rows,date,field) {
   const matches=Array.isArray(rows)?rows.filter(r=>r?.date===date):[];
   const value=matches.length===1 ? matches[0][field] : null;
@@ -13,6 +14,23 @@ function measurement(rows,date,field) {
 export function channelView(raw,name,now=Date.now()) {
   const account=channels[name];
   const tracking=name==='생건'?'mirca1004':account;
+  /* 발행 칸을 '확정'으로 그릴 수 있는 마지막 날.
+   * 공개 지표 수집 시각(channel_board.as_of.feed)보다 뒤의 날은 수집되지 않은 칸이라
+   * 수집기가 채워 둔 0을 확정 0으로 그리면 '12/5 0건' 같은 거짓이 생깁니다(2026-12-07 감사).
+   * 수집 시각이 없으면 주간 창 끝(week.end)까지만 믿고, 그 뒤는 미확인으로 둡니다. */
+  const todayKst=new Date(now+9*3600000).toISOString().slice(0,10);
+  const feedThrough=dateText(raw?.feedThrough), weekEnd=dateText(raw?.weekEnd);
+  const staleWeek=!!weekEnd && weekEnd<todayKst && !feedThrough;
+  /* 발행 칸 하나의 값.
+   *   수집 시각을 알면 그 날짜까지만 확정 → 그 뒤는 null
+   *   수집 시각을 모르는데 주간 창이 지난 주라면, 0은 '그날 글이 없었다'와 '아직 수집 전'을
+   *   구분할 수 없으므로 0만 null로 내립니다(0이 아닌 값은 실제 글이 있어 확정). */
+  const published=(account,date)=>{
+    const value=measurement(raw?.publicationDays?.[account],date,'count');
+    if(feedThrough)return date<=feedThrough?value:null;
+    if(staleWeek)return value===0?null:value;
+    return value;
+  };
   const ranking=normalizeTop3(raw?.keyword_top3).find(r=>r.account===tracking);
   const rows=[], recovered=[];
   for(const [group,entries] of Object.entries(ranking?.groups||{})){
@@ -25,11 +43,14 @@ export function channelView(raw,name,now=Date.now()) {
   rows.sort((a,b)=>priority(a)-priority(b)||a.exitAt.localeCompare(b.exitAt)||a.keyword.localeCompare(b.keyword,'ko'));
   const days=Array.from({length:5},(_,i)=>{
     const date=new Date(now+9*3600000-(5-i)*day).toISOString().slice(0,10);
-    return {date,published:measurement(raw?.publicationDays?.[account],date,'count'),
+    return {date,published:published(account,date),
       visitors:measurement(raw?.visitorDays?.[account],date,'visitors')};
   });
   const classified=name!=='생건'||rows.length+recovered.length>0;
-  return {account,ranking:classified?ranking:null,rows,recovered,days};
+  return {account,ranking:classified?ranking:null,rows,recovered,days,
+    feedThrough:feedThrough||null,
+    weekEnd:weekEnd||null,
+    metricDelayed:(!!feedThrough && feedThrough<todayKst)||staleWeek};
 }
 /* 원고 본문 — 클립보드로 복사할 텍스트. 길이만 제한하고 태그를 해석하지 않는다(화면은 textContent). */
 export function draftBody(value){
