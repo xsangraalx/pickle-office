@@ -79,10 +79,10 @@ export function blogItems(raw,name,view,now=Date.now()){
     const published=post && Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10)===date &&
       date<=new Date(now+9*3600000).toISOString().slice(0,10);
     const state=['작성 중','검수 대기','검수 완료','발행 예정','발행 준비 완료'].includes(r.draftState)?r.draftState:null;
-    if(!draft && !state && !published)return;
-    const body=draftBody(r.body ?? r.draftBody);
+    const body=draftBody(r.body ?? r.draftBody), folder=draftFolder(r);
+    if(!draft && !state && !published && !body && !folder?.url && !sheet && !image)return;
     const item={title:r.title.trim().slice(0,180),draft,image,sheet,state:published?'발행 완료':state||'원고 확인',
-      post:published?post:null,date:published?date:null,body,folder:draftFolder(r),workId:r.workId};
+      post:published?post:null,date:published?date:null,body,folder,workId:r.workId};
     if(records.has(r.workId) && JSON.stringify(records.get(r.workId))!==JSON.stringify(item))ambiguous.add(r.workId);
     records.set(r.workId,item);
   }

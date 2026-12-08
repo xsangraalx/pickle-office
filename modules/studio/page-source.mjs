@@ -14,7 +14,7 @@
 import {FIREBASE_PUBLIC_CONFIG as config} from '../../integration/access-control/config.mjs';
 import {snsOwnerUid} from './owner.mjs?v=20261207h';
 import {folderLink,folderName} from './studio-daangn.mjs?v=20261207h';
-import {draftBody} from './source.mjs?v=20261207h';
+import {draftBody} from './source.mjs?v=20261209-status';
 
 /* 채널 레코드 id → 블로그 계정. 지표 파일(office-data/data/metrics/*)과 같은 id를 씁니다. */
 export const CHANNEL_ACCOUNTS=Object.freeze({
@@ -263,6 +263,41 @@ export function buildStudioRaw({sns=null,office=null,studio=null,now=Date.now(),
   return raw;
 }
 
+/* Stable per-feed status; a missing or malformed snapshot is not a zero count. */
+function detailState(slots,key,extract){
+  let unavailable=false,invalid=false,empty=false,unknown=false;
+  for(const slot of slots){
+    if(slot.status==='rejected'){unavailable=true;continue;}
+    const node=slot.value;
+    if(!node)continue;
+    const feed=extract(node);
+    if(feed===null)continue;
+    if(feed===false || !Array.isArray(feed.rows)){invalid=true;continue;}
+    if(feed.rows.length){
+      if(key(feed.rows,node))return 'available';
+      invalid=true;
+    }else if(feed.complete)empty=true;
+    else unknown=true;
+  }
+  return invalid?'invalid':unavailable?'error':empty&&!unknown?'empty':'unlinked';
+}
+function detailStatus(slots){
+  const blog=Object.fromEntries(Object.values(CHANNEL_ACCOUNTS).map(account=>[
+    account,detailState(slots,(_,node)=>!!studioItems(node)[account],node=>{
+      if(node.items==null)return null;
+      if(node.version!==1||typeof node.items!=='object'||Array.isArray(node.items))return false;
+      if(!Object.hasOwn(node.items,account))return null;
+      return {rows:node.items[account],complete:node.partial===false};
+    })
+  ]));
+  const agency=detailState(slots,(_,node)=>!!daangnNode(node),node=>{
+    if(node.daangn==null)return null;
+    const feed=node.daangn;
+    return feed.version===1?{rows:feed.rows,complete:feed.partial===false}:false;
+  });
+  return {blog,agency};
+}
+
 const MAX_BYTES=262144, TIMEOUT=9000;
 async function readNode(win,path,token){
   const url=new URL(path,config.databaseURL);
@@ -272,7 +307,8 @@ async function readNode(win,path,token){
   const text=await res.text();
   if(new TextEncoder().encode(text).length>MAX_BYTES)throw Error('원본 확인 필요');
   const value=JSON.parse(text||'null');
-  return value&&typeof value==='object'?value:null;
+  if(value!==null&&(typeof value!=='object'||Array.isArray(value)))throw Error('원본 형식 확인 필요');
+  return value;
 }
 
 /* 화면 안에서만 쓰는 읽기 전용 세션 — 소유자로 확인된 동안에만 노드를 읽습니다. */
@@ -291,7 +327,8 @@ export function createPageTransport(win,{now=Date.now()}={}){
     if(!active())throw Error('세션 변경');
     const [sns,office,studio,legacy]=settled.map(result=>result.status==='fulfilled'?result.value:null);
     if(!sns&&!office&&!studio&&!legacy)throw Error('원본 조회 불가');
-    return buildStudioRaw({sns,office,studio:studio||legacy?mergeStudioNodes(studio,legacy):null,now:typeof now==='function'?now():now});
+    const raw=buildStudioRaw({sns,office,studio:studio||legacy?mergeStudioNodes(studio,legacy):null,now:typeof now==='function'?now():now});
+    return {...raw,detailStatus:detailStatus(settled.slice(2))};
   }
   return {active,read};
 }

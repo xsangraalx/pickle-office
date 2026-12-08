@@ -1,5 +1,5 @@
 import {stages} from './studio-daangn.mjs?v=20261207h';
-import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261207h';
+import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261209-status';
 import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
 import {copyText} from './clipboard.mjs?v=20261207h';
 
@@ -157,17 +157,23 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     if(row.body)node(line,'small',` · 본문 ${row.body.length.toLocaleString('ko-KR')}자`);
     return line;
   }
+  function missingDetail(state,label){
+    if(state==='error')return label+' 원본 조회 오류 · 권한 또는 연결 상태 확인 필요';
+    if(state==='invalid'||state==='available')return label+' 원본 형식 확인 필요 · 유효한 기록을 표시할 수 없습니다';
+    if(state==='empty')return label+' 원본에서 확인된 기록 없음';
+    return label+' 개별 기록 미연결 · 시트 집계와 별개입니다';
+  }
   function agency(){
     const rows=agencyRows(source);
     const details=node(root,'details');node(details,'summary','대행 5단계');
     const ol=node(details,'ol');
     for(const step of stages){
-      const count=rows?.filter(r=>r.stage===step).length;
+      const count=rows?.length||source?.detailStatus?.agency==='empty'||(rows&&source?.daangnStudio?.partial===false)?rows?.filter(r=>r.stage===step).length:null;
       node(ol,'li',step+' · '+(count==null?'미확인':(source.daangnStudio.partial===false?'':'확인분 ')+count+'건'));
     }
     const visible=(rows||[]).filter(row=>menu==='한눈에 보기' ||
       (menu==='발행 관리'?stages.indexOf(row.stage)>=3:stages.indexOf(row.stage)<3));
-    if(!visible.length)node(root,'p',rows?'이 메뉴에서 확인된 대행 업무 없음':'대행 원본 미확인 · /officeData/sns/studio 의 daangn 행이 필요합니다');
+    if(!visible.length)node(root,'p',rows?.length?'이 메뉴에서 확인된 대행 업무 없음':missingDetail(source?.detailStatus?.agency??(rows&&source?.daangnStudio?.partial===false?'empty':null),'대행'));
     for(const row of visible){
       const card=node(root,'article');
       card.className='st-card';
@@ -200,19 +206,37 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     folderLine(card,row);
     if(row.date)node(card,'time',row.date);
   }
+  function selectedSheet(publication){
+    const key={리빙:'living',뷰티:'beauty',생건:'health'}[channel];
+    const sourceSheet=key?source?.sheetLinks?.[key]:null;
+    if(!sourceSheet)return null;
+    const target=publication?'발행글_아카이브':'콘텐츠관리';
+    const tab=Array.isArray(sourceSheet.tabs)?sourceSheet.tabs.find(entry=>entry?.name===target):null;
+    for(const value of [tab?.url,sourceSheet.url]){
+      if(typeof value!=='string')continue;
+      try{
+        const url=new URL(value);
+        if(url.origin!=='https://docs.google.com'||url.username||url.password||
+          !/^\/spreadsheets\/d\/[\w-]+\/edit$/.test(url.pathname)||
+          !/^(?:\?gid=\d+)?$/.test(url.search)||!/^(?:#gid=\d+)?$/.test(url.hash)||
+          (url.search&&url.hash))continue;
+        return url.href;
+      }catch{}
+    }
+    return null;
+  }
   function works(view){
     const publication=menu==='발행 관리';
     node(root,'h4',publication?'발행 목록':'원고 목록');
+    const original=selectedSheet(publication);
+    if(original)file(root,channel+' 원본 시트',original);
     const items=blogItems(source,channel,view,typeof now==='function'?now():now);
     const rows=items.filter(r=>!publication || ['검수 완료','발행 준비 완료','발행 예정','발행 완료'].includes(r.state));
     if(!rows.length && items.length){node(root,'p','이 단계에서 확인된 원고 없음');return;}
     if(!rows.length){
 
       const gap=node(root,'p');gap.className='st-empty';
-      node(gap,'strong','원고 단위 기록 0건(미적재)');
-      node(gap,'small',publication
-        ? ' — 개별 원고 원본을 확인할 수 없어 발행 단계 개별 카드가 없습니다. 위 원고 현황 숫자는 시트 집계입니다.'
-        : ' — 개별 원고 원본을 확인할 수 없어 개별 원고 카드가 없습니다. 위 원고 현황 숫자는 시트 집계이며, 카드 0건은 원고가 없다는 뜻이 아닙니다.');
+      node(gap,'strong',missingDetail(source?.detailStatus?.blog?.[view.account],publication?'발행':'원고'));
       return;
     }
     for(const row of rows)workCard(row);

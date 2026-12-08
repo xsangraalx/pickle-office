@@ -1566,10 +1566,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
 /* Lightweight home: preserve existing board and authentication */
 #office-home-links{display:none} body.office-home #office-home-links{display:block;margin:16px 0} body.office-home #tabbar,body.office-home #view-board .quicknav,body.office-home #filterbar,body.office-home #view-board .hero-side,body.office-home #view-board .board{display:none!important} body.office-home #view-board .hero{grid-template-columns:minmax(0,1fr)} body.office-home #view-board .stage-card{max-width:960px;width:100%;margin:auto} .oh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.oh-card{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);text-decoration:none;box-shadow:var(--shadow-1)}.oh-card b{font-size:15px}.oh-card small{color:var(--ink-2)}.oh-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--sage-l);font-size:23px}.oh-chat{display:block;background:var(--sage-d);color:white;border-radius:16px;padding:15px;text-decoration:none;font-weight:800;margin-bottom:14px}.oh-title{margin:14px 0 8px;font-size:17px}.oh-back{color:var(--sage-d);font-weight:800;text-decoration:none}@media(max-width:700px){.oh-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.oh-card{padding:12px}.oh-card b{font-size:14px}}
-.asset-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.asset-tabs button{border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:var(--paper);color:var(--ink);cursor:pointer}.asset-tabs button[aria-pressed="true"]{background:#365542;color:white}.asset-tier{display:block;margin-top:9px;max-width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}#asset-overview h3,#asset-management h3,#asset-growth h3{margin:16px 0 9px}#view-sns [hidden]{display:none!important}
+.asset-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.asset-tabs button{border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:var(--paper);color:var(--ink);cursor:pointer}.asset-tabs button[aria-pressed="true"]{background:#365542;color:white}#asset-overview h3,#asset-management h3,#asset-growth h3{margin:16px 0 9px}#view-sns [hidden]{display:none!important}
 /* SNS compact presentation, scoped to this view only */
 #view-sns .sns-lead,#view-sns .sns-foot,#view-sns .foot-note,#view-sns .sc-need,#view-sns .sns-bsub,#view-sns .chat-gate-sub,#view-sns .sc-own em{display:none!important}#view-sns .sns-ch{gap:4px;padding:10px}#view-sns .sc-topic{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#view-sns .sns-card{padding:12px}#view-sns .asset-tabs{gap:6px;margin:10px 0}#view-sns .asset-tabs button{padding:7px 10px;font-size:12px}#view-sns .sect-sub{display:none}#view-sns .sc-none{font-size:11px}#view-sns .sns-board[hidden],#view-sns [hidden]{display:none!important}
-#ws-home-slot{margin:12px 0}#ws-original-slot{grid-column:1/-1}#ws-original-slot:empty{display:none}.ws-filters{display:flex;gap:6px;margin:8px 0}.ws-filters button{flex:1;padding:8px;border:1px solid #ddd8ca;border-radius:10px;background:#faf7ee;color:#405443;font-weight:700}.ws-filters button[aria-pressed="true"]{background:#42604b;color:white}.ws-review[data-kind="뷰티"]{background:#f3e4e9;color:#92536b}.ws-review[data-kind="리빙"]{background:#e5eee0;color:#4b7450}.ws-chip.ws-poniq{background:#eee5f5;color:#72548c}.ws-urgent{color:#ad453e!important}.ws-review b{margin-left:6px;white-space:nowrap}.oh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.oh-grid .oh-card:last-child{grid-column:1/-1}
+#ws-home-slot{margin:12px 0}#ws-original-slot{grid-column:1/-1}#ws-original-slot:empty{display:none}.ws-filters{display:flex;gap:6px;margin:8px 0}.ws-filters button{flex:1;padding:8px;border:1px solid #ddd8ca;border-radius:10px;background:#faf7ee;color:#405443;font-weight:700}.ws-filters button[aria-pressed="true"]{background:#42604b;color:white}.ws-review[data-kind="뷰티"]{background:#f3e4e9;color:#92536b}.ws-review[data-kind="리빙"]{background:#e5eee0;color:#4b7450}.ws-chip.ws-poniq{background:#eee5f5;color:#72548c}.ws-urgent{color:#ad453e!important}.ws-due.ws-poniq{background:#eee5f5;color:#72548c;border-color:#d9cae8}.ws-due.ws-home-due{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;text-align:left}.ws-home-due .ws-due-title{min-width:0;overflow:hidden;text-overflow:ellipsis}.ws-home-due b{flex:none;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}.ws-home-due.is-overdue{border-color:#d2938c}.oh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.oh-grid .oh-card:last-child{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -1890,7 +1890,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       <p class="chat-gate-sub">채널 ID·핸들은 공개 저장소·공개 JSON에 두지 않고, 로그인 뒤 Firebase 에서만 읽습니다.</p>
     </div>
 
-    <div class="sns-body" id="sns-body" hidden><div class="asset-tabs" role="group" aria-label="SNS 화면"><button type="button" data-asset-tab="overview" aria-pressed="true">한눈에 보기</button><button type="button" data-asset-tab="channels" aria-pressed="false">채널 관리</button><button type="button" data-asset-tab="growth" aria-pressed="false">성장 분석</button></div><section id="asset-overview"><div class="sns-sum" id="asset-counts"></div><h3>핵심 운영 채널</h3><div class="sns-grid" id="asset-core"></div><h3>채널 관리 알림</h3><div id="asset-alerts"></div><button type="button" class="qlink" data-asset-tab="channels">전체 채널 보기 →</button></section><section id="asset-management" hidden><h3>운영 등급별 관리</h3><p class="sns-foot">등급은 이 브라우저에만 저장됩니다. 미분류 채널은 직접 지정할 수 있습니다. 수집 상태와 운영 등급은 별개입니다.</p><div class="asset-tabs" id="asset-filters"></div><div id="asset-list"></div></section><section id="asset-growth" hidden><h3>블로그 방문자 · 지수</h3><p class="sns-foot">기존 수집 자료 기준. 장기 이력이 없는 지표는 별도 성장률을 만들지 않습니다.</p></section>
+    <div class="sns-body" id="sns-body" hidden><div class="asset-tabs" role="group" aria-label="SNS 화면"><button type="button" data-asset-tab="overview" aria-pressed="true">한눈에 보기</button><button type="button" data-asset-tab="channels" aria-pressed="false">채널 관리</button><button type="button" data-asset-tab="growth" aria-pressed="false">성장 분석</button></div><section id="asset-overview"><div class="sns-sum" id="asset-counts"></div><h3>핵심 운영 채널</h3><div class="sns-grid" id="asset-core"></div><h3>채널 관리 알림</h3><div id="asset-alerts"></div><button type="button" class="qlink" data-asset-tab="channels">전체 채널 보기 →</button></section><section id="asset-management" hidden><h3>채널 운영 분류</h3><p id="asset-classification" role="status"></p><div class="asset-tabs" id="asset-filters" role="group" aria-label="채널 분류"></div><div id="asset-list"></div></section><section id="asset-growth" hidden><h3>성장 분석</h3><p>기존 수집 자료의 확정값만 표시합니다. 이력이 부족한 지표에는 성장률을 표시하지 않습니다.</p></section>
       <!-- 플랫폼별 채널 현황판 — 2026-12-01 대표님 지시로 04·05 위(최상단)로 올렸습니다 (블로그 카드만 자리 고정, 나머지는 할당이 없어 먼저 보이는 편이 읽기 좋음) -->
       <section class="sns-board" aria-labelledby="sns-board-t">
         <div class="sns-bhead">
@@ -1924,10 +1924,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         <div class="sect-head">
           <span class="sect-num">05</span>
           <div>
-            <h2 class="sect-title" id="s5t">키워드 챌린지 · 키챌 레이더</h2>
-            <p class="sect-sub">주제별 키챌 참여 수량 · Top3 이탈 키워드 · 채널별 순위</p>
+            <h2 class="sect-title" id="s5t">키워드 챌린지 참여</h2>
+            <p class="sect-sub">주제별 키워드 챌린지 참여 수량</p>
           </div>
-          <div class="sect-tags"><span class="tag sample" id="ket-tag">샘플</span><span class="tag live" id="radar-tag">실데이터</span></div>
+          <div class="sect-tags"><span class="tag sample" id="ket-tag">샘플</span></div>
         </div>
         <div class="merge-grid">
           <div class="panel" aria-labelledby="s5a">
@@ -1935,12 +1935,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
             <div class="ket-total"><b id="ket-total">—</b><span id="ket-target"></span></div>
             <ul class="ket" id="ket-list"></ul>
           </div>
-          <div class="panel" aria-labelledby="s5b">
-            <h3 id="s5b">키챌 레이더<span class="tag live" id="dep-tag">실데이터</span></h3>
-            <div class="rboards" id="radar-boards"></div>
-          </div>
         </div>
-        <p class="foot-note">주제별 참여 수량은 주간 집계 · 레이더는 채널별 담당(뷰티 · 곰뎅 / 리빙 · 꼬미)으로 나뉩니다. 캐릭터 상세에서 <b>05</b> 를 누르면 이 섹션으로 바로 옵니다.</p>
+        <p class="foot-note">주제별 참여 수량은 주간 집계입니다. 이탈 키워드는 자동화 스튜디오에서 관리합니다.</p>
       </section>
 
     </div>
@@ -3243,7 +3239,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     { no: "02", label: "루틴", title: "오전 9시 전 정기 루틴 신호등" },
     { no: "03", label: "체험단", title: "체험단 마감일 · 신규 체험단" },
     { no: "04", label: "지수·방문자", title: "블로그별 블로그 지수 + 방문자수" },
-    { no: "05", label: "키챌·레이더", title: "키워드 챌린지 · 레이더" },
+    { no: "05", label: "키챌 참여", title: "키워드 챌린지 참여" },
     { no: "06", label: "발행·원고", title: "발행 수량 · 원고 누적" }
   ];
   /* 섹션마다 그 담당자의 항목이 몇 건인지 — 각 섹션 렌더러와 같은 담당자 기준을 씁니다 */
@@ -3275,9 +3271,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }
     if (no === "05") {
       const t = (((sns.keyword_challenge || {}).topics) || []).filter((x) => mine(x.owner)).length;
-      const r = ["departure", "living"].filter((k) => mine(((office.radar || {})[k] || {}).owner)).length;
-      const n = t + r;
-      return { n: n, txt: n ? n + "개" : "없음" };
+      return { n: t, txt: t ? t + "개" : "없음" };
     }
     const series = ((office.manuscripts || {}).series || []).filter((x) => mine(x.owner));
     const n = series.reduce((a, x) => a + (Number(x.count) || 0), 0);
@@ -3313,8 +3307,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const toSns = no === "04" || no === "05";
     const tab = document.querySelector('.modetab[data-view="' + (toSns ? "sns" : "board") + '"]');
     if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
-    if (toSns) markSnsHits(agentId);
-    else if (agentId) setFilter(agentId);
+    if (toSns) {
+      assetTab = "growth";
+      assetShow();
+      if (no === "04") markSnsHits(agentId);
+    } else if (agentId) setFilter(agentId);
     sec.setAttribute("tabindex", "-1");
     const go = () => {
       sec.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -3624,6 +3621,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   /* ---------------- 05 radar ---------------- */
   function renderRadar() {
+    if (!$("#radar-boards")) return;
     const r = office.radar || {};
     const dep = r.departure || {};
     const liv = r.living || {};
@@ -4113,6 +4111,21 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       btn.addEventListener("click", (e) => { e.preventDefault(); wsRestoreAll(); });
     }
   }
+  function wsDeadlineGroup(d) {
+    const explicit = [d.kind, d.type, d.category, d.categoryTag, d.project, d.platform];
+    const title = String(d.campaign || d.title || "");
+    const prefix = (title.match(/^\s*\[([^\]]+)\]/) || [])[1] || "";
+    if (/포니크|\bponiq\b/i.test([...explicit, prefix, title].join(" "))) return { filter: "poniq", label: "포니크" };
+    const tags = [...explicit, prefix].join(" ");
+    if (/공동\s*구매|그룹바이|공구|\bgroupbuy\b|대행|\bagency\b/i.test(tags)) return { filter: "all", label: "" };
+    const identity = [d.account, d.channel, d.owner, d.platform].join(" ");
+    const beauty = /뷰티|곰뎅|\bbeauty\b/i;
+    const living = /리빙|꼬미|\bliving\b/i;
+    const label = beauty.test(tags) ? "뷰티" : living.test(tags) ? "리빙"
+      : beauty.test(identity) ? "뷰티" : living.test(identity) ? "리빙" : "";
+    return label || /체험단|리뷰|\breview\b/i.test(tags)
+      ? { filter: "review", label: label || "미분류" } : { filter: "all", label: "" };
+  }
   let wsFilter="all";
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ws-filter]");if(!b)return;wsFilter=b.dataset.wsFilter;document.querySelectorAll("[data-ws-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderWeeklySchedule();});
   function renderWeeklySchedule() {
@@ -4128,7 +4141,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       return;
     }
     const today = kstTodayISO();
-    const reviewItems=(office.deadlines||[]).filter(d=>d&&!deadlineDone(d));
+    const openDeadlines = (Array.isArray(office.deadlines) ? office.deadlines : []).flatMap(d => {
+      if (!d || d.sample === true || d.done === true || deadlineDone(d)) return [];
+      const due = String(d.due || "").slice(0, 10);
+      const dd = /^\d{4}-\d{2}-\d{2}$/.test(due) ? daysUntil(due) : null;
+      return Number.isFinite(dd) ? [{ d, due, dd, group: wsDeadlineGroup(d) }] : [];
+    });
     const todayOk = /^\d{4}-\d{2}-\d{2}$/.test(today);
     const days = plan.days
       .map((d) => ({ date: String((d && d.date) || "").slice(0, 10), events: (d && Array.isArray(d.events)) ? d.events : [] }))
@@ -4154,7 +4172,23 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         chips.push('<button type="button" class="ws-chip'+(isPoniq?' ws-poniq':'')+'" data-ws-hide="' + esc(key) + '" data-ws-label="' + esc(short) +
           '" title="' + esc(full) + ' · 클릭하면 완료 숨김">' + esc(short) + (time ? " " + time : "") + "</button>");
       });
-      if(wsFilter!=="poniq")reviewItems.filter(x=>String(x.due||"").slice(0,10)===d.date||(isToday&&daysUntil(x.due)<0)).forEach(x=>{const account=String(x.account||x.channel||x.owner||"");const kind=/뷰티|곰뎅/i.test(account)?"뷰티":/리빙|꼬미/i.test(account)?"리빙":"미분류";const name="["+kind+"] "+String(x.campaign||"리뷰 마감");const dd=daysUntil(x.due);const key=wsSafeKey("review|"+String(x.due).slice(0,10)+"|"+String(x.id||[x.campaign,x.owner,x.platform].join("|")));if(wsHidden[key])return;chips.push('<button type="button" class="ws-due ws-review" data-kind="'+esc(kind)+'" data-ws-hide="'+esc(key)+'" data-ws-label="'+esc(name)+'">'+esc(name)+' <b class="'+(dd<=0?'ws-urgent':'')+'">'+esc(dd<0?"D+"+Math.abs(dd):dd===0?"D-DAY":"D-"+dd)+'</b></button>');});
+      for (const { d: deadline, due, dd, group } of openDeadlines) {
+        if (wsFilter !== "all" && group.filter !== wsFilter) continue;
+        if (due !== d.date && !(isToday && dd < 0)) continue;
+        const title = String(deadline.campaign || deadline.title || "마감");
+        const name = group.label && !title.startsWith("[" + group.label + "]")
+          ? "[" + group.label + "] " + title : title;
+        /* Keep legacy hide keys stable for previously dismissed rows. */
+        const key = wsSafeKey("review|" + due + "|" + String(deadline.id || [deadline.campaign, deadline.owner, deadline.platform].join("|")));
+        if (wsHidden[key]) continue;
+        const cls = "ws-due ws-home-due" + (group.filter === "review" ? " ws-review" : group.filter === "poniq" ? " ws-poniq" : "") + (dd < 0 ? " is-overdue" : "");
+        const label = dd < 0 ? "D+" + Math.abs(dd) : dd === 0 ? "D-DAY" : "D-" + dd;
+        const content = '<span class="ws-due-title">' + esc(name) + '</span><b class="' + (dd < 0 ? "ws-urgent" : "") + '">' + esc(label) + '</b>';
+        const attrs = ' class="' + cls + '" data-kind="' + esc(group.label) + '" title="' + esc(name) + '"';
+        chips.push(group.filter === "review"
+          ? '<button type="button"' + attrs + ' data-ws-hide="' + esc(key) + '" data-ws-label="' + esc(name) + '">' + content + '</button>'
+          : '<span' + attrs + '>' + content + '</span>');
+      }
       if(wsFilter!=="all"&&!chips.length)return "";
       if (chips.length) shownDays++;
       return '<li class="ws-row' + (isToday ? " is-today" : "") + '"' + (wk == null ? "" : ' data-wk="' + wk + '"') + '>' +
@@ -4344,8 +4378,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const hasIdx = idx.score != null;
       const vis = Array.isArray(c.visitors_7d) ? c.visitors_7d : [];
       const known = vis.filter((v) => v != null);
-      const max = known.length ? Math.max.apply(null, known) : 0;
-      const min = known.length ? Math.min.apply(null, known) : 0;
       /* 일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만으로 계산합니다. */
       const done = vis.filter((v, i) => v != null && weekDayYmd(i) && weekDayYmd(i) < todayYmd);
       /* 수집 스크립트가 요일 위치를 알고 계산한 일평균(visitors_avg_done)을 먼저 씁니다.
@@ -4354,12 +4386,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         ? { avg: c.visitors_avg_done, days: c.visitor_done_days }
         : (done.length ? { avg: Math.round(done.reduce((a, b) => a + b, 0) / done.length), days: done.length } : null);
       const sum = c.visitors_total != null ? c.visitors_total : null;
-      const slots = vis.concat([null, null, null, null, null, null, null]).slice(0, 7);   /* 요일 7칸 고정 */
-      const bars = slots.map((v) => {
-        if (v == null) return '<i class="na" title="미동기화"></i>';
-        const h = max === min ? 60 : Math.max(12, Math.round(14 + ((v - min) / (max - min)) * 86));
-        return '<i style="height:' + h + '%" title="' + num(v) + '명"></i>';
-      }).join("");
       const status = String(c.status || "");
       const badge = status && status !== "운영중" ? '<span class="bc-st">' + esc(status) + "</span>" : "";
       const avatar = c.avatar
@@ -4383,8 +4409,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
             '<div class="idx-bar' + (hasIdx ? "" : " na") + '"><i style="width:' + (hasIdx ? idx.score : 0) + '%"></i></div></div>' +
           "<div><div class=\"vis-top\"><span>방문자 일평균</span>" +
             '<b class="' + (agg ? "" : "na") + '">' + esc(visVal) + "</b></div>" +
-            '<div class="vis-sub">' + esc(visSub) + "</div>" +
-            '<div class="spark" aria-hidden="true">' + bars + "</div></div>" +
+            '<div class="vis-sub">' + esc(visSub) + "</div></div>" +
         "</div>" +
         (idxDetail(idx) || idxEmpty()) +
       "</article>";
@@ -4442,7 +4467,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '<span class="sc-own">담당 <b>' + esc(c.owner || "미지정") + "</b>" +
         (c.owner_note ? "<em>· " + esc(c.owner_note) + "</em>" : "") + esc(latest) + "</span>" +
       (mets ? '<div class="sc-mets">' + mets + "</div>"
-            : '<div class="sc-none">수치 미연동</div>") +
+            : '<div class="sc-none">수치 미연동</div>') +
       (c.note ? '<div class="sc-need">' + esc(c.note) + "</div>" : "") +
       (c.need ? '<div class="sc-need">→ ' + esc(c.need) + "</div>" : "") +
       "</article>";
@@ -4457,25 +4482,63 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   }
 
  
-  const assetTiers=["핵심 운영","육성 운영","보유 자산","미분류"];
-  let assetTab="overview",assetFilter="전체",assetData=[];
-  function assetKey(c,g){return String(g.id||"")+":"+String(c.id||c.handle||c.name||"");}
-  function assetTier(c,g){try{const x=localStorage.getItem("pickle.asset.tier."+assetKey(c,g));if(assetTiers.includes(x))return x;}catch(e){} return "미분류";}
-  function assetRender(board){
-    assetData=(board&&board.groups||[]).flatMap(g=>(g.channels||[]).map(c=>({c,g,t:assetTier(c,g)})));
-    const counts=$("#asset-counts"),core=$("#asset-core"),alerts=$("#asset-alerts"),list=$("#asset-list"),filters=$("#asset-filters");
-    if(!counts)return;
-    const tile=(n,v)=>'<div class="sns-tile"><span>'+esc(n)+'</span><b>'+v+'</b></div>';
-    counts.innerHTML=tile("전체 채널",assetData.length)+assetTiers.map(t=>tile(t,assetData.filter(x=>x.t===t).length)).join("");
-    core.innerHTML=assetData.filter(x=>x.t==="핵심 운영").map(x=>snsCard(x.c)).join("")||emptyNote("핵심 채널 미지정");
-    alerts.textContent=assetData.filter(x=>x.t==="미분류").length+"개 미분류 · "+assetData.filter(x=>x.c.status!=="운영중").length+"개 수집 확인 필요";
-    filters.innerHTML=["전체",...assetTiers].map(t=>'<button type="button" data-asset-filter="'+esc(t)+'" aria-pressed="'+(assetFilter===t)+'">'+esc(t)+'</button>').join("");
-    list.innerHTML=assetTiers.filter(t=>assetFilter==="전체"||assetFilter===t).map(t=>{const rows=assetData.map((x,i)=>({...x,i})).filter(x=>x.t===t);return '<h3>'+esc(t)+' · '+rows.length+'</h3><div class="sns-grid">'+rows.map(x=>'<div>'+snsCard(x.c)+'<label>운영 등급 <select class="asset-tier" data-asset-index="'+x.i+'">'+assetTiers.map(v=>'<option'+(v===x.t?' selected':'')+'>'+esc(v)+'</option>').join("")+'</select></label></div>').join("")+'</div>';}).join("");
+  const assetTiers = ["핵심 운영", "육성 운영", "보유 자산"];
+  let assetTab = "overview", assetFilter = "전체";
+
+  function assetRender(board) {
+    const counts = $("#asset-counts"), core = $("#asset-core"), alerts = $("#asset-alerts"),
+      list = $("#asset-list"), filters = $("#asset-filters"), status = $("#asset-classification");
+    if (!counts) return;
+    // The authenticated board exposes collection status, not a Sheets-backed operating tier.
+    // Keep the loaded channel list usable without fabricating tiers or using per-device data.
+    const groups = Array.isArray(board?.groups) ? board.groups : null;
+    const rows = groups?.flatMap(g => Array.isArray(g?.channels) ? g.channels.filter(c => c && typeof c === "object") : []) || [];
+    const tile = (label, value) => '<div class="sns-tile"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
+    counts.innerHTML = tile("전체 채널", groups ? String(rows.length) : "미확인") +
+      assetTiers.map(t => tile(t, "미확인")).join("");
+    core.innerHTML = emptyNote("분류 원장 미연동 · 핵심 채널을 확인할 수 없습니다");
+    alerts.textContent = "대표 확인 항목 미연동";
+    status.textContent = "분류 원장 미연동 · 수집 상태는 운영 분류와 다릅니다.";
+    filters.innerHTML = ["전체", ...assetTiers].map(t =>
+      '<button type="button" data-asset-filter="' + esc(t) + '" aria-pressed="' + (assetFilter === t) +
+      '" title="' + (t === "전체" ? "연결된 채널 목록" : "분류 원장 미연동") + '">' + esc(t) + '</button>').join("");
+    if (assetFilter !== "전체") {
+      list.innerHTML = emptyNote("분류 원장이 연결되면 이 분류의 채널을 확인할 수 있습니다");
+    } else if (!groups) {
+      list.innerHTML = emptyNote("채널 목록 미연동");
+    } else {
+      list.innerHTML = rows.length ? '<div class="sns-grid">' + rows.map(snsCard).join("") + "</div>"
+        : emptyNote("연결된 채널 목록에 등록된 채널이 없습니다");
+    }
     assetShow();
   }
-  function assetShow(){const b=$("#sns-body");if(!b)return;["overview","management","growth"].forEach((id,i)=>{const el=$("#asset-"+id);if(el)el.hidden=assetTab!==["overview","channels","growth"][i];});const board=b.querySelector(".sns-board");if(board)board.hidden=true;const s4=$("#s4"),s5=$("#s5");if(s4)s4.hidden=assetTab!=="growth";if(s5)s5.hidden=assetTab!=="growth";b.querySelectorAll(".asset-tabs [data-asset-tab]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.assetTab===assetTab)));}
-  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#sns-body [data-asset-tab],#sns-body [data-asset-filter]");if(!b)return;if(b.dataset.assetTab){assetTab=b.dataset.assetTab;assetShow();}else{assetFilter=b.dataset.assetFilter;assetRender(sns.channel_board);}});
-  document.addEventListener("change",e=>{const el=e.target;if(!el.matches||!el.matches("#sns-body [data-asset-index]"))return;const x=assetData[Number(el.dataset.assetIndex)];if(!x||!assetTiers.includes(el.value))return;try{localStorage.setItem("pickle.asset.tier."+assetKey(x.c,x.g),el.value);}catch(err){alert("등급 저장 실패");return;}assetRender(sns.channel_board);});
+
+  function assetShow() {
+    const body = $("#sns-body");
+    if (!body) return;
+    Object.entries({ overview: "overview", management: "channels", growth: "growth" }).forEach(([section, tab]) => {
+      const el = $("#asset-" + section);
+      if (el) el.hidden = assetTab !== tab;
+    });
+    const board = body.querySelector(".sns-board");
+    if (board) board.hidden = true;
+    ["#s4", "#s5"].forEach(sel => { const el = $(sel); if (el) el.hidden = assetTab !== "growth"; });
+    body.querySelectorAll(".asset-tabs [data-asset-tab]").forEach(el =>
+      el.setAttribute("aria-pressed", String(el.dataset.assetTab === assetTab)));
+  }
+
+  document.addEventListener("click", e => {
+    const button = e.target.closest && e.target.closest("#sns-body [data-asset-tab], #sns-body [data-asset-filter]");
+    if (!button) return;
+    if (button.dataset.assetTab) {
+      assetTab = button.dataset.assetTab;
+      assetShow();
+    } else {
+      assetFilter = button.dataset.assetFilter;
+      assetRender(sns.channel_board);
+      $("#asset-filters")?.querySelector('button[aria-pressed="true"]')?.focus();
+    }
+  });
 
   function renderSns() {
     const board = (sns && sns.channel_board) || null;
@@ -4614,7 +4677,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     ["#pins", "#desk-list", "#hs-sum", "#hero-foot", "#approval-stats", "#approval-list", "#block-list",
       "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
       "#week-head", "#week-body", "#ms-top", "#ms-body", "#ms-more-wrap", "#ms-signal", "#ms-basis", "#prov-live", "#stage-note", "#ws-body",
-      "#sns-sum", "#sns-chips", "#sns-groups"].forEach((sel) => {
+      "#sns-sum", "#sns-chips", "#sns-groups", "#asset-counts", "#asset-core", "#asset-alerts", "#asset-list",
+      "#asset-filters", "#asset-classification"].forEach((sel) => {
       const el = $(sel);
       if (el) el.innerHTML = "";
     });
