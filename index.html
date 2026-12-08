@@ -1567,6 +1567,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 /* Lightweight home: preserve existing board and authentication */
 #office-home-links{display:none} body.office-home #office-home-links{display:block;margin:16px 0} body.office-home #tabbar,body.office-home #view-board .quicknav,body.office-home #filterbar,body.office-home #view-board .hero-side,body.office-home #view-board .board{display:none!important} body.office-home #view-board .hero{grid-template-columns:minmax(0,1fr)} body.office-home #view-board .stage-card{max-width:960px;width:100%;margin:auto} .oh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.oh-card{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);text-decoration:none;box-shadow:var(--shadow-1)}.oh-card b{font-size:15px}.oh-card small{color:var(--ink-2)}.oh-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--sage-l);font-size:23px}.oh-chat{display:block;background:var(--sage-d);color:white;border-radius:16px;padding:15px;text-decoration:none;font-weight:800;margin-bottom:14px}.oh-title{margin:14px 0 8px;font-size:17px}.oh-back{color:var(--sage-d);font-weight:800;text-decoration:none}@media(max-width:700px){.oh-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.oh-card{padding:12px}.oh-card b{font-size:14px}}
 .asset-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.asset-tabs button{border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:var(--paper);color:var(--ink);cursor:pointer}.asset-tabs button[aria-pressed="true"]{background:#365542;color:white}.asset-tier{display:block;margin-top:9px;max-width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}#asset-overview h3,#asset-management h3,#asset-growth h3{margin:16px 0 9px}#view-sns [hidden]{display:none!important}
+/* SNS compact presentation, scoped to this view only */
+#view-sns .sns-lead,#view-sns .sns-foot,#view-sns .foot-note,#view-sns .sc-need,#view-sns .sns-bsub,#view-sns .chat-gate-sub,#view-sns .sc-own em{display:none!important}#view-sns .sns-ch{gap:4px;padding:10px}#view-sns .sc-topic{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#view-sns .sns-card{padding:12px}#view-sns .asset-tabs{gap:6px;margin:10px 0}#view-sns .asset-tabs button{padding:7px 10px;font-size:12px}#view-sns .sect-sub{display:none}#view-sns .sc-none{font-size:11px}#view-sns .sns-board[hidden],#view-sns [hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -1881,7 +1883,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     <div class="chat-gate learn-gate sns-gate" id="sns-gate">
       <span class="chat-gate-ico" aria-hidden="true">🔒</span>
       <b>지정된 계정만 볼 수 있는 채널 현황판입니다</b>
-      <p>Google 계정으로 로그인하면 네이버 블로그 8개 카드와 27개 채널의 플랫폼별 현황·연동 상태가 열립니다. 실시간 지시 방과 같은 로그인을 씁니다.</p>
+      <p>Google 로그인 후 채널 현황을 확인하세요.</p>
       <button class="chat-google" id="sns-signin" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
       <p class="chat-gate-note" id="sns-gate-note" hidden></p>
       <p class="chat-gate-sub">채널 ID·핸들은 공개 저장소·공개 JSON에 두지 않고, 로그인 뒤 Firebase 에서만 읽습니다.</p>
@@ -4438,7 +4440,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       '<span class="sc-own">담당 <b>' + esc(c.owner || "미지정") + "</b>" +
         (c.owner_note ? "<em>· " + esc(c.owner_note) + "</em>" : "") + esc(latest) + "</span>" +
       (mets ? '<div class="sc-mets">' + mets + "</div>"
-            : '<div class="sc-none">수치 미연동 · ' + esc(c.collect || "지표 수집 전") + "</div>") +
+            : '<div class="sc-none">수치 미연동</div>") +
       (c.note ? '<div class="sc-need">' + esc(c.note) + "</div>" : "") +
       (c.need ? '<div class="sc-need">→ ' + esc(c.need) + "</div>" : "") +
       "</article>";
@@ -4463,13 +4465,13 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     if(!counts)return;
     const tile=(n,v)=>'<div class="sns-tile"><span>'+esc(n)+'</span><b>'+v+'</b></div>';
     counts.innerHTML=tile("전체 채널",assetData.length)+assetTiers.map(t=>tile(t,assetData.filter(x=>x.t===t).length)).join("");
-    core.innerHTML=assetData.filter(x=>x.t==="핵심 운영").map(x=>snsCard(x.c)).join("")||emptyNote("채널 관리에서 핵심 운영 채널을 지정하세요.");
-    alerts.textContent=assetData.filter(x=>x.t==="미분류").length+"개 미분류 · "+assetData.filter(x=>x.c.status!=="운영중").length+"개 자동 수집 정상 외 상태 (부분 연동·수동 포함)";
+    core.innerHTML=assetData.filter(x=>x.t==="핵심 운영").map(x=>snsCard(x.c)).join("")||emptyNote("핵심 채널 미지정");
+    alerts.textContent=assetData.filter(x=>x.t==="미분류").length+"개 미분류 · "+assetData.filter(x=>x.c.status!=="운영중").length+"개 수집 확인 필요";
     filters.innerHTML=["전체",...assetTiers].map(t=>'<button type="button" data-asset-filter="'+esc(t)+'" aria-pressed="'+(assetFilter===t)+'">'+esc(t)+'</button>').join("");
     list.innerHTML=assetTiers.filter(t=>assetFilter==="전체"||assetFilter===t).map(t=>{const rows=assetData.map((x,i)=>({...x,i})).filter(x=>x.t===t);return '<h3>'+esc(t)+' · '+rows.length+'</h3><div class="sns-grid">'+rows.map(x=>'<div>'+snsCard(x.c)+'<label>운영 등급 <select class="asset-tier" data-asset-index="'+x.i+'">'+assetTiers.map(v=>'<option'+(v===x.t?' selected':'')+'>'+esc(v)+'</option>').join("")+'</select></label></div>').join("")+'</div>';}).join("");
     assetShow();
   }
-  function assetShow(){const b=$("#sns-body");if(!b)return;["overview","management","growth"].forEach((id,i)=>{const el=$("#asset-"+id);if(el)el.hidden=assetTab!==["overview","channels","growth"][i];});const board=b.querySelector(".sns-board");if(board)board.hidden=true;const s4=$("#s4"),s5=$("#s5");if(s4)s4.hidden=assetTab!=="growth";if(s5)s5.hidden=assetTab==="channels";b.querySelectorAll(".asset-tabs [data-asset-tab]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.assetTab===assetTab)));}
+  function assetShow(){const b=$("#sns-body");if(!b)return;["overview","management","growth"].forEach((id,i)=>{const el=$("#asset-"+id);if(el)el.hidden=assetTab!==["overview","channels","growth"][i];});const board=b.querySelector(".sns-board");if(board)board.hidden=true;const s4=$("#s4"),s5=$("#s5");if(s4)s4.hidden=assetTab!=="growth";if(s5)s5.hidden=assetTab!=="growth";b.querySelectorAll(".asset-tabs [data-asset-tab]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.assetTab===assetTab)));}
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#sns-body [data-asset-tab],#sns-body [data-asset-filter]");if(!b)return;if(b.dataset.assetTab){assetTab=b.dataset.assetTab;assetShow();}else{assetFilter=b.dataset.assetFilter;assetRender(sns.channel_board);}});
   document.addEventListener("change",e=>{const el=e.target;if(!el.matches||!el.matches("#sns-body [data-asset-index]"))return;const x=assetData[Number(el.dataset.assetIndex)];if(!x||!assetTiers.includes(el.value))return;try{localStorage.setItem("pickle.asset.tier."+assetKey(x.c,x.g),el.value);}catch(err){alert("등급 저장 실패");return;}assetRender(sns.channel_board);});
 
