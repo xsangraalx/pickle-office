@@ -1563,6 +1563,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 .sync-line[data-state="success"]{background:var(--green-l);border-color:#D3E7D7;color:#2E6B46}
 .sync-line[hidden]{display:none!important}
 .sync-line button{margin-left:auto;font:inherit;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+
+/* Lightweight home: preserve existing board and authentication */
+#office-home-links{display:none} body.office-home #office-home-links{display:block;margin:16px 0} body.office-home #tabbar,body.office-home #view-board .quicknav,body.office-home #filterbar,body.office-home #view-board .hero-side,body.office-home #view-board .board{display:none!important} body.office-home #view-board .hero{grid-template-columns:minmax(0,1fr)} body.office-home #view-board .stage-card{max-width:960px;width:100%;margin:auto} .oh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.oh-card{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);text-decoration:none;box-shadow:var(--shadow-1)}.oh-card b{font-size:15px}.oh-card small{color:var(--ink-2)}.oh-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--sage-l);font-size:23px}.oh-chat{display:block;background:var(--sage-d);color:white;border-radius:16px;padding:15px;text-decoration:none;font-weight:800;margin-bottom:14px}.oh-title{margin:14px 0 8px;font-size:17px}.oh-back{color:var(--sage-d);font-weight:800;text-decoration:none}@media(max-width:700px){.oh-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.oh-card{padding:12px}.oh-card b{font-size:14px}}
 </style>
 </head>
 <body>
@@ -1585,8 +1588,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       </div>
     </div>
     <div class="top-right">
-      <a class="village-link" href="village.html" title="Pickle AI Village — 3D 마을 열기">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l7.5 8H16v8H8v-8H4.5z"/><path d="M10 19.5v-4h4v4"/></svg><span>AI Village</span>
+      <a class="village-link" href="./" title="Pickle Office 홈">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l7.5 8H16v8H8v-8H4.5z"/><path d="M10 19.5v-4h4v4"/></svg><span>홈</span>
       </a>
       <span class="pill" id="sync-pill"><span class="led"></span><span id="sync-text">동기화 확인 중</span></span>
       <button class="sync-all" id="sync-all" type="button" hidden>🔄 전체 동기화</button>
@@ -1669,6 +1672,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       </aside>
     </section>
 
+<section id="office-home-links" aria-label="업무 공간"><a class="oh-chat" href="#chat">💬 AI 비서 단톡방 · 실시간 업무 지시 →</a><h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>업무 · 일정 · 직원 현황</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 판매 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>종목 · 거래 · 손익</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">💼</span><b>CEO 전략실</b><small>경영 전략 · 기존 본사</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 지식 · 트렌드</small></a><a class="oh-card" href="village.html?building=life"><span class="oh-icon" aria-hidden="true">🏡</span><b>Life House</b><small>만다라트 · 비전보드</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p></section>
     <!-- 로그인 전 — 디오라마·캐릭터만 보이고 업무 데이터 영역은 이 잠금판으로 대신합니다 -->
     <section class="card gateboard" id="gate-board" hidden aria-labelledby="gate-board-title">
       <span class="gb-ico" aria-hidden="true">🔒</span>
@@ -6931,7 +6935,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       if (!opts.keepHash) { try { history.replaceState(null, "", "#sns"); } catch (e) { /* 무시 */ } }
     } else {
       if (!(authCfg.enabled && !authCfg.user)) startPoll();
-      if (!opts.keepHash) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* 무시 */ } }
+      if (!opts.keepHash) { try { history.replaceState(null, "", location.pathname + location.search + "#board"); } catch (e) { /* 무시 */ } }
     }
   }
 
@@ -7141,13 +7145,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     const hash = (location.hash || "").replace(/^#/, "");
     const view0 = hash === "chat" ? "chat" : hash === "learning" ? "learning" : hash === "sns" ? "sns" : "board";
-    setView(view0, { focus: hash === "chat", keepHash: hash === "chat" || hash === "learning" || hash === "sns" || hash === "s1" || hash === "s3" });
+    setView(view0, { focus: hash === "chat", keepHash: hash === "chat" || hash === "learning" || hash === "sns" || hash === "board" || hash === "s1" || hash === "s3" });
 
     window.addEventListener("hashchange", () => {
       const h = (location.hash || "").replace(/^#/, "");
       if (h === "chat") setView("chat", { keepHash: true });
       else if (h === "learning") setView("learning", { keepHash: true });
-      else if (h === "" || /^s\d+$/.test(h)) setView("board", { keepHash: true });
+      else if (h === "sns") setView("sns", { keepHash: true });
+      else if (h === "" || h === "board" || /^s\d+$/.test(h)) setView("board", { keepHash: true });
     });
 
     document.addEventListener("visibilitychange", () => {
@@ -8224,5 +8229,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   else init();
 })();
 </script>
+<script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
 </body>
 </html>
