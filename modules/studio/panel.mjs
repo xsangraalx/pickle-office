@@ -231,19 +231,10 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       node(line,'span','방문자 '+(d.visitors===null?'미확인':d.visitors.toLocaleString('ko-KR')+'명'));
       
     }
-    const links=source?.sheetLinks;
-    if(links){
-      const box=node(root,'div');box.className='st-actions';
-      for(const entry of Object.values(links)){
-        if(!entry?.url)continue;
-        if(entry.tabs?.length){
-          for(const tab of entry.tabs)file(box,(entry.label||'시트')+' · '+tab.name,tab.url);
-        }else file(box,entry.label||'시트',entry.url);
-      }
-    }
   }
+
   function ranks(view){
-    if(!view.ranking){node(root,'p','순위 원본 미연결');return;}
+    if(!view.ranking){const box=node(root,'section');box.className='st-block';node(box,'h4','TOP 3 이탈 키워드');node(box,'p','순위 데이터 미연결 · 신규 원고 필요 여부 확인 불가');return;}
     const items=blogItems(source,channel,view,typeof now==='function'?now():now);
     const match=r=>items.find(x=>x.workId===(r.item?.workId||r.workId)&&x.state!=='발행 완료');
     const missing=view.rows.filter(r=>r.draftState==='원고 없음'&&!match(r));
