@@ -1569,6 +1569,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 .asset-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.asset-tabs button{border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:var(--paper);color:var(--ink);cursor:pointer}.asset-tabs button[aria-pressed="true"]{background:#365542;color:white}.asset-tier{display:block;margin-top:9px;max-width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}#asset-overview h3,#asset-management h3,#asset-growth h3{margin:16px 0 9px}#view-sns [hidden]{display:none!important}
 /* SNS compact presentation, scoped to this view only */
 #view-sns .sns-lead,#view-sns .sns-foot,#view-sns .foot-note,#view-sns .sc-need,#view-sns .sns-bsub,#view-sns .chat-gate-sub,#view-sns .sc-own em{display:none!important}#view-sns .sns-ch{gap:4px;padding:10px}#view-sns .sc-topic{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#view-sns .sns-card{padding:12px}#view-sns .asset-tabs{gap:6px;margin:10px 0}#view-sns .asset-tabs button{padding:7px 10px;font-size:12px}#view-sns .sect-sub{display:none}#view-sns .sc-none{font-size:11px}#view-sns .sns-board[hidden],#view-sns [hidden]{display:none!important}
+#ws-home-slot{margin:12px 0}#ws-original-slot{grid-column:1/-1}#ws-original-slot:empty{display:none}.ws-filters{display:flex;gap:6px;margin:8px 0}.ws-filters button{flex:1;padding:8px;border:1px solid #ddd8ca;border-radius:10px;background:#faf7ee;color:#405443;font-weight:700}.ws-filters button[aria-pressed="true"]{background:#42604b;color:white}.ws-review[data-kind="뷰티"]{background:#f3e4e9;color:#92536b}.ws-review[data-kind="리빙"]{background:#e5eee0;color:#4b7450}.ws-chip.ws-poniq{background:#eee5f5;color:#72548c}.ws-urgent{color:#ad453e!important}.ws-review b{margin-left:6px;white-space:nowrap}.oh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.oh-grid .oh-card:last-child{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -1675,7 +1676,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       </aside>
     </section>
 
-<section id="office-home-links" aria-label="업무 공간"><a class="oh-chat" href="#chat">💬 AI 비서 단톡방 · 실시간 업무 지시 →</a><h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>피클 현황 · 업무 · 일정</small></a><a class="oh-card" href="village.html?building=automation"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📊</span><b>SNS 자산관리센터</b><small>채널 · 지수 · 성장 · 성과</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 사업 운영 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>보유 종목 · 거래 · 리서치</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">🎯</span><b>CEO 전략실</b><small>경영 전략 · 만다라트 · 비전</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 세컨드 브레인</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이 · 여가</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p></section>
+<section id="office-home-links" aria-label="업무 공간"><a class="oh-chat" href="#chat">💬 AI 비서 단톡방 · 실시간 업무 지시 →</a><div id="ws-home-slot"></div><h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>피클 현황 · 업무 · 일정</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">🎯</span><b>CEO 전략실</b><small>경영 전략 · 만다라트 · 비전</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📊</span><b>SNS 자산관리센터</b><small>채널 · 지수 · 성장 · 성과</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 사업 운영 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>보유 종목 · 거래 · 리서치</small></a><a class="oh-card" href="village.html?building=automation"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 세컨드 브레인</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이 · 여가</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p></section>
     <!-- 로그인 전 — 디오라마·캐릭터만 보이고 업무 데이터 영역은 이 잠금판으로 대신합니다 -->
     <section class="card gateboard" id="gate-board" hidden aria-labelledby="gate-board-title">
       <span class="gb-ico" aria-hidden="true">🔒</span>
@@ -1689,7 +1690,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     <div class="board">
       <!-- 주간 일정 스트립 — 구글 캘린더(키즈노트 일정 포함) 7일 · 로그인 후에만 -->
-      <section class="card col-12 ws-card" id="ws" aria-labelledby="wst" hidden>
+      <div id="ws-original-slot"><section class="card col-12 ws-card" id="ws" aria-labelledby="wst" hidden>
         <div class="ws-head">
           <h2 id="wst"><span aria-hidden="true">📅</span> 이번 주 일정 <span class="ws-range" id="ws-range">7일</span></h2>
           <span class="ws-tools">
@@ -1697,8 +1698,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
             <span class="ws-count" id="ws-count">일정 —</span>
           </span>
         </div>
-        <ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
-      </section>
+        <div class="ws-filters" role="group" aria-label="일정 구분"><button type="button" data-ws-filter="all" aria-pressed="true">전체</button><button type="button" data-ws-filter="poniq" aria-pressed="false">포니크 사업</button><button type="button" data-ws-filter="review" aria-pressed="false">리뷰 마감</button></div><ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
+      </section></div>
 
       <!-- AI 역량 개발 — AI Learning Hub 요약 위젯 (실데이터 /learningHub · 로그인 후 표시) -->
       <section class="card col-12 comp-card" id="ai-comp" aria-labelledby="ai-comp-t" hidden>
@@ -4112,6 +4113,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       btn.addEventListener("click", (e) => { e.preventDefault(); wsRestoreAll(); });
     }
   }
+  let wsFilter="all";
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ws-filter]");if(!b)return;wsFilter=b.dataset.wsFilter;document.querySelectorAll("[data-ws-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderWeeklySchedule();});
   function renderWeeklySchedule() {
     const sec = $("#ws"), list = $("#ws-body");
     if (!sec || !list) return;
@@ -4125,7 +4128,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       return;
     }
     const today = kstTodayISO();
-    const dueByDate = dueCountByDate();
+    const reviewItems=(office.deadlines||[]).filter(d=>d&&!deadlineDone(d));
     const todayOk = /^\d{4}-\d{2}-\d{2}$/.test(today);
     const days = plan.days
       .map((d) => ({ date: String((d && d.date) || "").slice(0, 10), events: (d && Array.isArray(d.events)) ? d.events : [] }))
@@ -4144,23 +4147,22 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         if (wsHidden[key]) return;   /* 완료로 눌러 숨긴 일정 — 다시 그릴 때도 나오지 않습니다 */
         const full = String((ev && (ev.summary || ev.short)) || "");
         const short = String((ev && (ev.short || ev.summary)) || full);
+        const isPoniq=/포니크|poniq/i.test([full,ev.category,ev.calendar,ev.calendarName,ev.source].join(" "));
+        if(wsFilter==="review"||(wsFilter==="poniq"&&!isPoniq))return;
         const time = ev && ev.time ? '<b>' + esc(ev.time) + "</b>"
           : (ev && ev.allDay ? '<b class="ws-allday">종일</b>' : "");
-        chips.push('<button type="button" class="ws-chip" data-ws-hide="' + esc(key) + '" data-ws-label="' + esc(short) +
+        chips.push('<button type="button" class="ws-chip'+(isPoniq?' ws-poniq':'')+'" data-ws-hide="' + esc(key) + '" data-ws-label="' + esc(short) +
           '" title="' + esc(full) + ' · 클릭하면 완료 숨김">' + esc(short) + (time ? " " + time : "") + "</button>");
       });
-      const dueKey = wsDueKey(d.date);
-      const due = dueByDate[d.date] || 0;
-      if (due && !wsHidden[dueKey]) {
-        chips.push('<button type="button" class="ws-due" data-ws-hide="' + esc(dueKey) + '" data-ws-label="리뷰 마감 ' + due +
-          '건" title="클릭하면 완료 숨김">리뷰 마감 ' + due + "건</button>");
-      }
+      if(wsFilter!=="poniq")reviewItems.filter(x=>String(x.due||"").slice(0,10)===d.date||(isToday&&daysUntil(x.due)<0)).forEach(x=>{const account=String(x.account||x.channel||x.owner||"");const kind=/뷰티|곰뎅/i.test(account)?"뷰티":/리빙|꼬미/i.test(account)?"리빙":"미분류";const name="["+kind+"] "+String(x.campaign||"리뷰 마감");const dd=daysUntil(x.due);const key=wsSafeKey("review|"+String(x.due).slice(0,10)+"|"+String(x.id||[x.campaign,x.owner,x.platform].join("|")));if(wsHidden[key])return;chips.push('<button type="button" class="ws-due ws-review" data-kind="'+esc(kind)+'" data-ws-hide="'+esc(key)+'" data-ws-label="'+esc(name)+'">'+esc(name)+' <b class="'+(dd<=0?'ws-urgent':'')+'">'+esc(dd<0?"D+"+Math.abs(dd):dd===0?"D-DAY":"D-"+dd)+'</b></button>');});
+      if(wsFilter!=="all"&&!chips.length)return "";
       if (chips.length) shownDays++;
       return '<li class="ws-row' + (isToday ? " is-today" : "") + '"' + (wk == null ? "" : ' data-wk="' + wk + '"') + '>' +
         '<span class="ws-day">' + (isToday ? "<b>오늘</b>" : "") +
           "<small>" + esc(mmdd(d.date)) + " " + esc(wk == null ? "" : KO_DOW[wk]) + "</small></span>" +
         '<span class="ws-in">' + (chips.join("") || '<span class="ws-none">일정 없음</span>') + "</span></li>";
     }).join("");
+    if(!list.innerHTML.trim())list.innerHTML='<li class="ws-none">일정 없음</li>';
     const first = days[0], last = days[days.length - 1];
     const when = $("#ws-range");
     if (when) {
@@ -7171,7 +7173,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     const hash = (location.hash || "").replace(/^#/, "");
     const view0 = hash === "chat" ? "chat" : hash === "learning" ? "learning" : hash === "sns" ? "sns" : "board";
-    setView(view0, { focus: hash === "chat", keepHash: hash === "chat" || hash === "learning" || hash === "sns" || hash === "board" || hash === "s1" || hash === "s3" });
+    setView(view0, { focus: hash === "chat", keepHash: hash === "" || hash === "chat" || hash === "learning" || hash === "sns" || hash === "board" || hash === "s1" || hash === "s3" });
 
     window.addEventListener("hashchange", () => {
       const h = (location.hash || "").replace(/^#/, "");
@@ -8255,6 +8257,6 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   else init();
 })();
 </script>
-<script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
+<script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash);const ws=document.getElementById('ws'),slot=document.getElementById(location.hash?'ws-original-slot':'ws-home-slot');if(ws&&slot&&ws.parentNode!==slot)slot.appendChild(ws);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
 </body>
 </html>
