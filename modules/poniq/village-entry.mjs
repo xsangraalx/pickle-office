@@ -23,7 +23,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     requestAnimationFrame(() => requestAnimationFrame(() => control?.focus({ preventScroll: true })));
   }
 
-  function drawUnavailable(index = 0) {
+  function drawUnavailable(index = 0, filter = '전체') {
     body.replaceChildren();
     const doc = dialog.ownerDocument;
     const nav = doc.createElement('nav');
@@ -45,7 +45,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     message.setAttribute('role', 'status');
     const make=(tag,txt,parent,cls)=>{const e=doc.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e;};
     body.append(nav);
-    const refresh=make('button','새로고침',body,'pq-refresh');refresh.type='button';refresh.onclick=()=>{if(session())drawUnavailable(index);else goBack();};
+    const refresh=make('button','새로고침',body,'pq-refresh');refresh.type='button';refresh.disabled=true;refresh.title='구글시트 연결 후 사용 가능';
     const section=(title)=>{const el=make('section','',body,'pq-card');make('h3',title,el);return el;};
     const row=(parent,label,value)=>{const el=make('div','',parent,'pq-row');make('span',label,el);make('strong',value,el);};
     if(index===0){
@@ -53,15 +53,15 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
       const pipeline=section('출시 파이프라인');const steps=make('div','',pipeline,'pq-steps');
       ['발주·생산','배대지·수입','3PL','상세·등록','판매·리뷰'].forEach(label=>make('span',label,steps));
       row(pipeline,'선적 상태','미확인');row(pipeline,'3PL 상태','미확인');
-      const products=section('입고 예정 제품');make('p','제품별 수량·입고·판매 상태 미확인',products);
+      const products=section('입고 예정 제품');row(products,'제품명 / 수량 / 입고 상태','미확인');row(products,'총 입고 예정 수량','미확인');
     }else if(index===1){
       const summary=section('제품 운영 현황');['판매 제품','입고 예정','판매 가능 재고','리뷰 목표'].forEach(label=>row(summary,label,'미확인'));
-      ['발주·생산','선적·통관·입고','3PL 물류','상세페이지·상품 등록','판매·재고·리뷰'].forEach(label=>{const el=section(label);make('p','미확인',el);});
+      Object.entries({'발주·생산':['제품별 발주 수량','생산 상태','잔금 일정'],'선적·통관·입고':['출고일','입항일','통관 상태','입고 예정일'],'3PL 물류':['계약 상태','입고 수량','출고 가능 여부'],'상세페이지·상품 등록':['디자인 진행 상태','스마트스토어 등록'],'판매·재고·리뷰':['판매량','가용 재고','리뷰 달성률']}).forEach(([label,fields])=>{const el=section(label);fields.forEach(f=>row(el,f,'미확인'));});
     }else{
       const summary=section('소싱 현황');['검토 중','샘플 확인','도입 확정'].forEach(label=>row(summary,label,'미확인'));
-      const candidates=section('소싱 후보 제품');make('p','소싱 원본 미연결',candidates);
+      const candidates=section('소싱 후보 제품');const filters=make('div','',candidates,'pq-steps');['전체','검토 중','샘플 확인','도입 확정'].forEach(label=>{const b=make('button',label,filters,'pq-filter');b.type='button';b.setAttribute('aria-pressed',String(filter===label));b.onclick=()=>session()?drawUnavailable(index,label):goBack();});make('p','구글시트 연결 후 제품별 카드 표시',candidates);['공급업체','제품 단가','최소 발주 수량','예상 판매가','예상 마진율','샘플 진행 상태','다음 할 일'].forEach(f=>row(candidates,f,'미확인'));const actions=make('div','',candidates,'pq-steps');['견적서','제품 자료','원본 시트'].forEach(label=>{const b=make('button',label,actions,'pq-filter');b.disabled=true;});
     }
-    message.textContent='원본 미연결 · 실제 현황 확인 불가';
+    message.textContent='구글시트 미연결 · 실제 현황 확인 불가';
     body.append(message);
   }
 
