@@ -1,7 +1,7 @@
-import {stages} from './studio-daangn.mjs?v=20261207g';
-import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261207g';
-import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207g';
-import {copyText} from './clipboard.mjs?v=20261207g';
+import {stages} from './studio-daangn.mjs?v=20261207h';
+import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261207h';
+import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
+import {copyText} from './clipboard.mjs?v=20261207h';
 
 /* 자동화 스튜디오 패널 — 한눈에 보기 / 원고 관리 / 발행 관리 (+ 대행).
  *
@@ -12,11 +12,27 @@ import {copyText} from './clipboard.mjs?v=20261207g';
  * 값이 없으면 0을 만들지 않고 `미확인`으로 적습니다.
  */
 const TAB_LABELS=['한눈에 보기','원고 관리','발행 관리'];
+
+
+export function freshnessChip(freshness,{sample=false,observedAt=null}={}){
+  if(sample)return {text:'합성 데모 · 실제 값 아님',tone:'sample',title:'합성 자료입니다 — 실제 원고·시트 값을 쓰지 않았습니다.'};
+  const view=freshness&&typeof freshness==='object'?freshness:null;
+  const sheet=typeof view?.sheetAt==='string'?view.sheetAt:null;
+  const feed=typeof view?.feedAt==='string'?view.feedAt:null;
+  const parts=[];
+  parts.push('시트 '+(sheet||'미확인'));
+  if(feed&&feed!==sheet)parts.push('지표 '+feed);
+  const title=['시트 점검 '+(sheet||'미확인'),'공개 지표 '+(feed||'미확인')];
+  if(typeof view?.challengeAt==='string')title.push('키챌 '+view.challengeAt);
+  if(sheet||feed)return {text:'실데이터 · '+parts.join(' / '),tone:'live',title:title.join(' · ')};
+
+  return {text:'원본 갱신 시각 미확인',tone:'live',title:title.join(' · ')};
+}
 const COPY_FAILED='원고를 복사하지 못했습니다. 본문을 직접 선택해 주세요.';
 const COPY_EMPTY='복사할 원고 본문이 연결되지 않았습니다.';
 const COPY_DONE='원고 본문을 클립보드에 복사했습니다.';
 
-export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null}={}){
+export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null,now=Date.now}={}){
   let limit=10, menu='한눈에 보기',channel='리빙',source=null,status='',version=0,stopped=false,session;
   let ledger;
   const outcomes=new Map();
@@ -54,10 +70,11 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     return box;
   }
   function sourceChip(){
-    if(source?.sample)return pill(root,'span','합성 데모 · 실제 값 아님','sample');
-    if(source&&source.observedAt)return pill(root,'span','실데이터 · '+String(source.observedAt).slice(0,16).replace('T',' '),'live');
-    if(source)return pill(root,'span','실데이터','live');
-    return null;
+    if(!source)return null;
+    const chip=freshnessChip(source.freshness,{sample:source.sample===true,observedAt:source.observedAt});
+    const el=pill(root,'span',chip.text,chip.tone);
+    if(chip.title)el.title=chip.title;
+    return el;
   }
   function challengeBlock(){
     const view=source?.challenge;
@@ -83,7 +100,8 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     });
     if(!mine.length)return;
     const box=node(root,'section');box.className='st-block';
-    node(box,'h4','원고 현황 · 시트 집계');
+    const asOf=typeof source?.manuscripts?.asOf==='string'?source.manuscripts.asOf:null;
+    node(box,'h4','원고 현황 · 시트 집계'+(asOf?' · '+asOf+' 기준':''));
     for(const entry of mine){
       const line=node(box,'div');
       line.className='st-ms';
@@ -185,17 +203,27 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   function works(view){
     const publication=menu==='발행 관리';
     node(root,'h4',publication?'발행 목록':'원고 목록');
-    const rows=blogItems(source,channel,view).filter(r=>!publication || ['검수 완료','발행 준비 완료','발행 예정','발행 완료'].includes(r.state));
+    const items=blogItems(source,channel,view,typeof now==='function'?now():now);
+    const rows=items.filter(r=>!publication || ['검수 완료','발행 준비 완료','발행 예정','발행 완료'].includes(r.state));
+    if(!rows.length && items.length){node(root,'p','이 단계에서 확인된 원고 없음');return;}
     if(!rows.length){
-      node(root,'p',publication
-        ? '발행 단계로 확인된 개별 원고가 아직 없습니다 — 원고 한 건 단위 기록(/officeData/sns/studio)이 연결되면 여기에 카드가 나옵니다.'
-        : '연결된 개별 원고가 아직 없습니다 — 원고 한 건 단위 기록(/officeData/sns/studio)이 필요합니다.');
+
+      const gap=node(root,'p');gap.className='st-empty';
+      node(gap,'strong','원고 단위 기록 0건(미적재)');
+      node(gap,'small',publication
+        ? ' — 개별 원고 원본을 확인할 수 없어 발행 단계 개별 카드가 없습니다. 위 원고 현황 숫자는 시트 집계입니다.'
+        : ' — 개별 원고 원본을 확인할 수 없어 개별 원고 카드가 없습니다. 위 원고 현황 숫자는 시트 집계이며, 카드 0건은 원고가 없다는 뜻이 아닙니다.');
       return;
     }
     for(const row of rows)workCard(row);
   }
   function daily(view){
-    const figure=node(root,'figure');node(figure,'figcaption','최근 5일 · KST · 발행(RSS) · 방문자(확정일)');
+    const figure=node(root,'figure');
+
+    const stale=!view.metricDelayed ? ''
+      : view.feedThrough ? ` · 지표 ${String(view.feedThrough).slice(5)} 이후 미수집(빈 칸은 0이 아니라 미확인)`
+      : ` · 지표 수집 시각 미확인 · 주간 창 ${String(view.weekEnd||'').slice(5)} 종료(지난 주 0은 미확인)`;
+    node(figure,'figcaption','최근 5일 · KST · 발행(RSS) · 방문자(확정일)'+stale);
     const max=Math.max(1,...view.days.map(d=>d.visitors??0));
     for(const d of view.days){
       const line=node(figure,'div');node(line,'time',d.date);
@@ -208,7 +236,9 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       const box=node(root,'div');box.className='st-actions';
       for(const entry of Object.values(links)){
         if(!entry?.url)continue;
-        file(box,entry.label||'시트',entry.url);
+        if(entry.tabs?.length){
+          for(const tab of entry.tabs)file(box,(entry.label||'시트')+' · '+tab.name,tab.url);
+        }else file(box,entry.label||'시트',entry.url);
       }
     }
   }
@@ -275,9 +305,17 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       node(root,'small','마을 로그인(대표 계정)으로 소유자 확인이 끝나면 기존 실데이터 노드를 읽습니다.');
       return;
     }
+    const refresh=node(root,'button','원본 새로고침');
+    refresh.type='button';refresh.disabled=loading;
+    refresh.onclick=()=>{if(!stopped && !loading && session.active())reset(true);};
+    if(loading){node(root,'p','원본 조회 중');return;}
     if(status){node(root,'p',status);return;}
-    if(channel==='대행'){sourceChip();agency();return;}
-    const view=channelView(source,channel);
+    if(channel==='대행'){
+      if(source?.sample)sourceChip();
+      node(root,'small','대행 원본 갱신 · '+(source?.daangnStudio?.observedLabel||'미확인'));
+      agency();return;
+    }
+    const view=channelView(source,channel,typeof now==='function'?now():now);
     const head=node(root,'div');head.className='st-title';
     node(head,'h3',channel+' · '+view.account);
     sourceChip();
@@ -287,15 +325,15 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       manuscriptBlock();works(view);
     }
   }
-  let timer;
-  function reset(){
-    const seq=++version;clearTimeout(timer);source=null;status='';session=transport(win);outcomes.clear();
-    const current=session;
-    ledger=createLedgerClient(()=>seq===version && current.active(),verifiedLedger);draw();
+  let timer,loading=false;
+  function reset(refreshOnly=false){
+    const seq=++version;clearTimeout(timer);source=null;status='';if(refreshOnly!==true){session=transport(win);outcomes.clear();}
+    const current=session;loading=current.active();
+    if(refreshOnly!==true)ledger=createLedgerClient(()=>!stopped && session===current && current.active(),verifiedLedger);draw();
     if(session.active())timer=setTimeout(async()=>{
       try{const data=await session.read();if(seq===version && session.active())source=data;}
       catch{if(seq===version)status='원본 조회 불가 · 소유자 확인과 /officeData/sns 연결을 확인해 주세요';}
-      if(seq===version)draw();
+      if(seq===version){loading=false;draw();}
     },0);
   }
   reset();

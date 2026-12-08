@@ -1,10 +1,11 @@
 import {FIREBASE_PUBLIC_CONFIG as config} from '../../integration/access-control/config.mjs';
-import {snsOwnerUid} from './owner.mjs?v=20261207g';
-import {normalizeTop3} from './keyword-top3.mjs?v=20261207g';
-import {snapshot,draftLink,imageLink,sheetLink,folderLink,folderName} from './studio-daangn.mjs?v=20261207g';
+import {snsOwnerUid} from './owner.mjs?v=20261207h';
+import {normalizeTop3} from './keyword-top3.mjs?v=20261207h';
+import {snapshot,draftLink,imageLink,sheetLink,folderLink,folderName} from './studio-daangn.mjs?v=20261207h';
 
 export const channels = {리빙:'mirca1004',뷰티:'xsangraalx',생건:'tatu1545'};
 const day = 86400000;
+const dateText=v=>typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
 function measurement(rows,date,field) {
   const matches=Array.isArray(rows)?rows.filter(r=>r?.date===date):[];
   const value=matches.length===1 ? matches[0][field] : null;
@@ -13,6 +14,17 @@ function measurement(rows,date,field) {
 export function channelView(raw,name,now=Date.now()) {
   const account=channels[name];
   const tracking=name==='생건'?'mirca1004':account;
+
+  const todayKst=new Date(now+9*3600000).toISOString().slice(0,10);
+  const feedThrough=dateText(raw?.feedThrough), weekEnd=dateText(raw?.weekEnd);
+  const staleWeek=!!weekEnd && weekEnd<todayKst && !feedThrough;
+
+  const published=(account,date)=>{
+    const value=measurement(raw?.publicationDays?.[account],date,'count');
+    if(feedThrough)return date<=feedThrough?value:null;
+    if(staleWeek)return value===0?null:value;
+    return value;
+  };
   const ranking=normalizeTop3(raw?.keyword_top3).find(r=>r.account===tracking);
   const rows=[], recovered=[];
   for(const [group,entries] of Object.entries(ranking?.groups||{})){
@@ -25,11 +37,14 @@ export function channelView(raw,name,now=Date.now()) {
   rows.sort((a,b)=>priority(a)-priority(b)||a.exitAt.localeCompare(b.exitAt)||a.keyword.localeCompare(b.keyword,'ko'));
   const days=Array.from({length:5},(_,i)=>{
     const date=new Date(now+9*3600000-(5-i)*day).toISOString().slice(0,10);
-    return {date,published:measurement(raw?.publicationDays?.[account],date,'count'),
+    return {date,published:published(account,date),
       visitors:measurement(raw?.visitorDays?.[account],date,'visitors')};
   });
   const classified=name!=='생건'||rows.length+recovered.length>0;
-  return {account,ranking:classified?ranking:null,rows,recovered,days};
+  return {account,ranking:classified?ranking:null,rows,recovered,days,
+    feedThrough:feedThrough||null,
+    weekEnd:weekEnd||null,
+    metricDelayed:(!!feedThrough && feedThrough<todayKst)||staleWeek};
 }
 /* 원고 본문 — 클립보드로 복사할 텍스트. 길이만 제한하고 태그를 해석하지 않는다(화면은 textContent). */
 export function draftBody(value){

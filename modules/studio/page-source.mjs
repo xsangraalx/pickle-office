@@ -12,9 +12,9 @@
  *   · 원고 본문·폴더는 다른 화면으로 옮기지 않고, 이 패널 안에서만 읽습니다.
  */
 import {FIREBASE_PUBLIC_CONFIG as config} from '../../integration/access-control/config.mjs';
-import {snsOwnerUid} from './owner.mjs?v=20261207g';
-import {folderLink,folderName} from './studio-daangn.mjs?v=20261207g';
-import {draftBody} from './source.mjs?v=20261207g';
+import {snsOwnerUid} from './owner.mjs?v=20261207h';
+import {folderLink,folderName} from './studio-daangn.mjs?v=20261207h';
+import {draftBody} from './source.mjs?v=20261207h';
 
 /* 채널 레코드 id → 블로그 계정. 지표 파일(office-data/data/metrics/*)과 같은 id를 씁니다. */
 export const CHANNEL_ACCOUNTS=Object.freeze({
@@ -24,6 +24,24 @@ export const CHANNEL_NAMES=Object.freeze({'beauty-main':'뷰티','living-main':'
 const DAY=86400000, KST=9*3600000;
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:null;
 const iso=ms=>new Date(ms).toISOString().slice(0,10);
+
+
+function sourceMillis(value){
+  if(typeof value==='number')return Number.isFinite(value) && value>0 && value<8e15 ? value : NaN;
+  if(typeof value!=='string')return NaN;
+  const match=/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?)(Z|[+-]\d{2}:\d{2})?)?$/.exec(value.trim());
+  if(!match)return NaN;
+  const day=Date.parse(match[1]+'T00:00:00Z');
+  if(!Number.isFinite(day)||iso(day).slice(0,10)!==match[1])return NaN;
+  return Date.parse(match[1]+'T'+(match[2]||'00:00')+(match[3]||'+09:00'));
+}
+export function kstStamp(value){
+  const ms=sourceMillis(value);
+  if(!Number.isFinite(ms))return null;
+  const stamp=new Date(ms+KST).toISOString();
+  return stamp.slice(5,10)+' '+(typeof value==='string' && value.trim().length===10?'--:--':stamp.slice(11,16));
+}
+const dateText=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
 
 /* 주간 슬롯(월요일 시작 7칸) — start와 dates가 서로 맞을 때만 날짜를 믿습니다. */
 export function weekDates(week){
@@ -123,21 +141,54 @@ export function manuscriptView(office){
     note:typeof entry?.note==='string'?entry.note.slice(0,160):null
   })).filter(entry=>entry.name);
   if(!series.length)return null;
-  return {series,note:typeof source.note==='string'?source.note.slice(0,240):null};
+
+  return {series,asOf:kstStamp(office?.generated_at),source:'시트 집계',
+    note:typeof source.note==='string'?source.note.slice(0,240):null};
 }
 
-/* 시트 탭 링크 — 다른 화면이 쓰는 것과 같은 노드(/officeData/office/links/sheets). */
+
 export function sheetLinks(office){
   const sheets=office?.links?.sheets;
   if(!sheets||typeof sheets!=='object')return null;
   const out={};
   for(const [key,value] of Object.entries(sheets)){
     if(!value||typeof value!=='object')continue;
-    const url=typeof value.url==='string'&&/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(value.url)?value.url:null;
+    const tabs=Array.isArray(value.tabs)?value.tabs:[];
+    const validTabs=tabs.filter(tab=>tab&&Number.isSafeInteger(tab.gid)&&tab.gid>=0);
+    const first=validTabs[0];
+    const id=typeof value.id==='string'&&/^[A-Za-z0-9_-]{20,80}$/.test(value.id)?value.id:null;
+    const legacy=typeof value.url==='string' &&
+      /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit(?:[?#]gid=\d+)?$/.test(value.url)?value.url:null;
+    const document=id?'https://docs.google.com/spreadsheets/d/'+id+'/edit':null;
+    const url=document && first ? document+'#gid='+first.gid : legacy || document;
     if(!url)continue;
     out[key]={label:typeof value.label==='string'?value.label.slice(0,40):key,url,
-      tab:typeof value.tab==='string'?value.tab.slice(0,40):null};
+      tab:first&&typeof first.name==='string'?first.name.slice(0,40)
+        :typeof value.tab==='string'?value.tab.slice(0,40):null};
+    if(document && first){
+      out[key].tabs=[...new Map(validTabs.map(tab=>[tab.gid,{
+        name:typeof tab.name==='string'?tab.name.slice(0,40):'탭 '+tab.gid,
+        url:document+'#gid='+tab.gid
+      }])).values()];
+    }
   }
+  return Object.keys(out).length?out:null;
+}
+
+
+export function freshnessView(sns,office){
+  const board=sns?.channel_board?.as_of||{};
+  const sheetAt=kstStamp(office?.generated_at);
+  const feedRaw=typeof board.feed==='string'?board.feed.trim():'';
+  const challengeRaw=typeof board.keyword_challenge==='string'?board.keyword_challenge.trim():'';
+  const feedMs=sourceMillis(feedRaw);
+  const out={};
+  if(sheetAt)out.sheetAt=sheetAt;
+  const feedAt=kstStamp(feedRaw);
+  if(feedAt)out.feedAt=feedAt;
+  const challengeAt=kstStamp(challengeRaw);
+  if(challengeAt)out.challengeAt=challengeAt;
+  if(Number.isFinite(feedMs))out.feedThrough=iso(feedMs+KST).slice(0,10);
   return Object.keys(out).length?out:null;
 }
 
@@ -172,7 +223,7 @@ export function studioItems(node){
 export function daangnNode(node){
   const source=node?.daangn;
   if(source?.version!==1||!Array.isArray(source.rows))return null;
-  return {version:1,partial:source.partial===false?false:true,rows:source.rows.slice(0,100)};
+  return {version:1,observedLabel:kstStamp(source.observedAt),partial:source.partial===false?false:true,rows:source.rows.slice(0,100)};
 }
 
 /* 두 노드(예전 /private, 새 /officeData/sns/studio)를 합칩니다. 새 노드가 우선입니다. */
@@ -189,6 +240,7 @@ export function mergeStudioNodes(primary,legacy){
 
 /* Studio 가 읽는 raw — 기존 노드에서 옮긴 값 + 한 건 단위 기록. */
 export function buildStudioRaw({sns=null,office=null,studio=null,now=Date.now(),sample=false}={}){
+  const fresh=freshnessView(sns||{},office||{});
   const raw={
     sample,
     publicationDays:publicationDays(sns||{}),
@@ -198,6 +250,9 @@ export function buildStudioRaw({sns=null,office=null,studio=null,now=Date.now(),
     challenge:challengeView(sns||{}),
     manuscripts:manuscriptView(office||{}),
     sheetLinks:sheetLinks(office||{}),
+    freshness:fresh,
+    feedThrough:fresh?.feedThrough||null,
+    weekEnd:dateText(sns?.week?.end),
     observedAt:sns?.generated_at||office?.generated_at||null
   };
   if(studio){

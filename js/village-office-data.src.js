@@ -159,6 +159,7 @@ export function buildOfficeView(raw, { now = Date.now(), messages = null } = {})
     blockers,
     routines,
     agents,
+    taskLedgerConnected: Array.isArray(raw && raw.tasks),
     tasks: Array.isArray(raw && raw.tasks) ? raw.tasks : [],
     messages: Array.isArray(messages) ? messages : (Array.isArray(raw && raw.messages) ? raw.messages : []),
     hiddenKeys: Object.keys((raw && raw.weeklyScheduleHidden) || {}),
