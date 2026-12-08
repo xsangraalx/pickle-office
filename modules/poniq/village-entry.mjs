@@ -49,11 +49,12 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     const section=(title)=>{const el=make('section','',body,'pq-card');make('h3',title,el);return el;};
     const row=(parent,label,value)=>{const el=make('div','',parent,'pq-row');make('span',label,el);make('strong',value,el);};
     if(index===0){
-      const tasks=section('확인할 업무');make('p','업무 원본 미연결',tasks);
-      const pipeline=section('출시 파이프라인');const steps=make('div','',pipeline,'pq-steps');
-      ['발주·생산','배대지·수입','3PL','상세·등록','판매·리뷰'].forEach(label=>make('span',label,steps));
-      row(pipeline,'선적 상태','미확인');row(pipeline,'3PL 상태','미확인');
-      const products=section('입고 예정 제품');row(products,'제품명 / 수량 / 입고 상태','미확인');row(products,'총 입고 예정 수량','미확인');
+      const tasks=section('지금 할 일');make('p','업무 원본 미연결',tasks);
+      const pipeline=section('출시 진행 현황');const progress=make('div','',pipeline,'pq-progress');make('div','—%',progress,'pq-ring');const info=make('div','',progress);make('strong','— / — 완료',info);make('p','현재 단계 미확인',info);make('p','완료 확인된 업무만 집계',info);
+      const steps=make('div','',pipeline,'pq-steps');['제조·샘플','통관·물류','판매 준비','광고·리뷰','첫 판매'].forEach(label=>{const step=make('span',label,steps);make('small','— / —',step);});
+      const products=section('제품별 재고');const detail=make('button','상세 보기 ›',products,'pq-filter');detail.onclick=()=>drawUnavailable(1);row(products,'제품군 / 입고 예정 / 판매 가능','미확인');make('p','입고 예정은 판매 가능 재고에 포함하지 않습니다.',products);
+      const sourcing=section('신규 소싱 검토');const candidate=make('button','후보 보기 ›',sourcing,'pq-filter');candidate.onclick=()=>drawUnavailable(2);
+      const history=make('details','',body,'pq-card');make('summary','완료 이력 · 건물 정보',history);make('p','구글시트 미연결',history);
     }else if(index===1){
       const summary=section('제품 운영 현황');['판매 제품','입고 예정','판매 가능 재고','리뷰 목표'].forEach(label=>row(summary,label,'미확인'));
       Object.entries({'발주·생산':['제품별 발주 수량','생산 상태','잔금 일정'],'선적·통관·입고':['출고일','입항일','통관 상태','입고 예정일'],'3PL 물류':['계약 상태','입고 수량','출고 가능 여부'],'상세페이지·상품 등록':['디자인 진행 상태','스마트스토어 등록'],'판매·재고·리뷰':['판매량','가용 재고','리뷰 달성률']}).forEach(([label,fields])=>{const el=section(label);fields.forEach(f=>row(el,f,'미확인'));});
