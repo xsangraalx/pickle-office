@@ -229,7 +229,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       const line=node(figure,'div');node(line,'time',d.date);
       node(line,'span','발행 '+(d.published===null?'미확인':d.published+'건'));
       node(line,'span','방문자 '+(d.visitors===null?'미확인':d.visitors.toLocaleString('ko-KR')+'명'));
-      if(d.visitors!==null){const bar=node(line,'meter');bar.max=max;bar.value=d.visitors;bar.setAttribute('aria-label',d.date+' 방문자');}
+      
     }
     const links=source?.sheetLinks;
     if(links){
@@ -243,51 +243,32 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     }
   }
   function ranks(view){
-    if(!view.ranking){
-      node(root,'p','순위 원본(키워드별 이력) 미연결 · 주제별 참여 수량만 표시합니다');
-      return;
+    if(!view.ranking){node(root,'p','순위 원본 미연결');return;}
+    const items=blogItems(source,channel,view,typeof now==='function'?now():now);
+    const match=r=>items.find(x=>x.workId===(r.item?.workId||r.workId)&&x.state!=='발행 완료');
+    const missing=view.rows.filter(r=>r.draftState==='원고 없음'&&!match(r));
+    const existing=view.rows.filter(r=>!missing.includes(r));
+    const box=node(root,'section');box.className='st-block';
+    node(box,'h4','신규 원고 제작 필요 · '+missing.length+'건');
+    if(!missing.length)node(box,'p','확인된 미제작 이탈 없음');
+    for(const r of missing){
+      const card=node(box,'article');card.className='st-card';
+      const head=node(card,'div');head.className='st-card-head';
+      node(head,'strong',r.keyword);pill(head,'span',(r.previous??'미확인')+' → '+r.rank+'위','stage');
+      node(card,'small','이탈 '+r.exitAt+' · '+(r.requestState||'요청 상태 미확인'));
     }
-    node(root,'small','순위 추적 '+view.ranking.account+' · '+view.ranking.measuredAt);
-    const wrap=node(root,'div');wrap.className='rank-scroll';
-    const table=node(wrap,'table'), header=node(node(table,'thead'),'tr');
-    for(const title of ['키워드','이전 → 현재','원고 상태','다음 행동','최근 실제 이벤트'])node(header,'th',title);
-    const body=node(table,'tbody');
-    for(const r of view.rows.slice(0,limit)){
-      const tr=node(body,'tr'),key=node(tr,'td');node(key,'strong',r.keyword);
-      if(r.url)file(key,'원본 글',r.url);
-      const rank=node(tr,'td',(r.previous??'미확인')+' → '+r.rank+'위');
-      node(rank,'small','이탈 '+r.exitAt);
-      const draft=node(tr,'td',r.draftState||'원고 미확인');
-      node(draft,'small',r.group==='new'?'순위 원본 · 신규 이탈':'순위 원본 · 이탈 지속');
-      const next=node(tr,'td');
-      const action={'미요청':'보완 요청 검토','접수':'실행 확인','실행 중':'회신 확인','회신':'결과 검수'};
-      node(next,'strong',action[r.requestState]||'요청 이력 확인');
-      node(next,'small','원본 요청 상태 · '+(r.requestState||'미확인'));
-      const intent=ledgerIntent(r);
-      const prior=intent && outcomes.get(intent.key);
-      const button=node(next,'button',prior?'기존 기록 조회':'보완 요청');
-      button.disabled=!intent || !ledger?.available();
-      if(button.disabled){
-        node(next,'small',intent?'인증된 원장 연결 미확인':'원본 업무 ID·리비전 미확인');
-        if(intent){
-          const manual=node(next,'details');
-          node(manual,'summary','비공개 원장 수동 확인');
-          node(manual,'code',intent.key);
-          node(manual,'small','담당자가 기존 기록을 확인하세요. 자동 접수 전입니다.');
-        }
-      }else button.onclick=async()=>{
-        const seq=version;
-        button.disabled=true;
-        const result=await ledger.perform(r,Boolean(prior));
-        if(seq===version && session.active()){outcomes.set(intent.key,result);draw();}
-      };
-      if(prior)node(next,'small',prior);
-      node(tr,'td',r.event?r.event.at+' · '+r.event.kind:'미확인');
+    if(missing.length){const b=node(box,'button','미제작 키워드 목록 복사');b.className='st-btn';b.onclick=async()=>{const result=await copyText(win,missing.map(r=>r.keyword).join('\n'));toast(result==='copied'?'키워드 목록 복사 완료':'복사 실패',result==='copied'?'ok':'warn');};}
+    node(root,'h4','기존 원고 / 상태 확인 · '+existing.length+'건');
+    for(const r of existing.slice(0,limit)){
+      const card=node(root,'article');card.className='st-card';
+      const head=node(card,'div');head.className='st-card-head';
+      node(head,'strong',r.keyword);pill(head,'span',(r.previous??'미확인')+' → '+r.rank+'위','stage');
+      const row=match(r);
+      node(card,'p',row?.title||r.draftState||'원고 미확인');
+      if(row){node(card,'small',row.state);const actions=node(card,'div');actions.className='st-actions';copyControl(actions,row);file(actions,'이미지 폴더',row.folder?.url);file(actions,'원본 시트',row.sheet);}
+      else node(card,'small','개별 원고 연결 미확인');
     }
-    if(!view.rows.length)node(root,'p','확인된 이탈 없음');
-    if(view.rows.length>limit){const more=node(root,'button','10개 더 보기');more.onclick=()=>{limit+=10;draw();};}
-    const recovered=node(root,'details');node(recovered,'summary','회복 · '+view.recovered.length+'건');
-    for(const r of view.recovered)node(recovered,'p',r.keyword+' · '+r.rank+'위');
+    if(existing.length>limit){const more=node(root,'button','10개 더 보기');more.onclick=()=>{limit+=10;draw();};}
     if(view.ranking.historyUrl)file(root,'순위 원본',view.ranking.historyUrl);
   }
   function draw(){
@@ -320,7 +301,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     node(head,'h3',channel+' · '+view.account);
     sourceChip();
     if(menu==='한눈에 보기'){
-      challengeBlock();manuscriptBlock();daily(view);ranks(view);
+      ranks(view);manuscriptBlock();daily(view);
     } else {
       manuscriptBlock();works(view);
     }
