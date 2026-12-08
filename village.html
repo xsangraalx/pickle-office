@@ -11513,6 +11513,6 @@ window.PICKLE_VILLAGE = {
 <script type="module" src="js/village-insights.js?v=20261207a"></script>
 <!-- 자동화 스튜디오 패널 — `자동화 스튜디오` 건물 클릭 시 modules/studio 패널을 붙인다. ?demo=1 은 합성 자료 -->
 <script type="module" src="js/village-studio.js?v=lite2"></script>
-<script>window.addEventListener('load',function(){const id=new URLSearchParams(location.search).get('building');if(!['poniq','revenue','life'].includes(id))return;let n=0;function open(){const b=document.querySelector('[data-b="'+id+'"]');if(b){b.click();return;}if(n++<30)setTimeout(open,300);}setTimeout(open,600);},{once:true});</script>
+<script>window.addEventListener('load',function(){const id=new URLSearchParams(location.search).get('building');if(!['poniq','revenue','life','automation'].includes(id))return;let n=0;function open(){const b=document.querySelector('[data-flat-b="'+id+'"]')||document.querySelector('[data-b="'+id+'"]');if(b){b.click();return;}if(n++<30)setTimeout(open,300);}setTimeout(open,600);},{once:true});</script>
 </body>
 </html>
