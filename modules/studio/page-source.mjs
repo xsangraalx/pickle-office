@@ -231,7 +231,7 @@ export function mergeStudioNodes(primary,legacy){
   const pick=(key)=>primary?.[key]??legacy?.[key];
   const items={...studioItems(legacy||{}),...studioItems(primary||{})};
   const daangn=daangnNode(primary)||daangnNode(legacy)||null;
-  const out={version:1,items};
+  const out={version:1,items,keyword_top3:pick("keyword_top3")};
   if(daangn)out.daangnStudio=daangn;
   const observed=[primary?.observedAt,legacy?.observedAt].filter(v=>Number.isSafeInteger(v)&&v>0);
   if(observed.length)out.observedAt=Math.max(...observed);
@@ -245,7 +245,7 @@ export function buildStudioRaw({sns=null,office=null,studio=null,now=Date.now(),
     sample,
     publicationDays:publicationDays(sns||{}),
     visitorDays:visitorDays(sns||{},now),
-    keyword_top3:[],
+    keyword_top3:studio?.keyword_top3??sns?.keyword_top3??office?.keyword_top3??[],
     blogItems:{},
     challenge:challengeView(sns||{}),
     manuscripts:manuscriptView(office||{}),
