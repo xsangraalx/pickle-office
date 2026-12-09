@@ -1212,8 +1212,8 @@ html,body,#app{background:#f7f4eb!important}
 html.ceo-route[data-village-access="allowed"] #ceo-strategy{display:block}
 html.ceo-route,html.ceo-route body{height:auto;min-height:100%;overflow:auto;background:#EEEAE4}
 html.ceo-route #app{visibility:hidden;pointer-events:none}
-html.ceo-route #app:has(#planner:not([hidden]),#modal:not([hidden])){visibility:visible;pointer-events:auto;z-index:10002;background:transparent!important}
-html.ceo-route #app:has(#planner:not([hidden]),#modal:not([hidden])) > :not(#planner):not(#modal){visibility:hidden!important;pointer-events:none!important}
+html.ceo-route #app:has(#planner:not([hidden])){visibility:visible;pointer-events:auto;z-index:10002;background:transparent!important}
+html.ceo-route #app:has(#planner:not([hidden])) > :not(#planner):not(#modal){visibility:hidden!important;pointer-events:none!important}
 html.ceo-route #ceo-strategy{margin-left:220px;padding:32px;max-width:1300px;color:#242321;box-sizing:border-box}
 #ceo-strategy .ceo-card{background:#F9F6F2;border:1px solid #DCD6CF;border-radius:16px;padding:24px}
 #ceo-strategy h1{font-size:28px;margin:0 0 8px}#ceo-strategy h2{font-size:22px;margin:8px 0 16px}
@@ -1225,7 +1225,7 @@ html.ceo-route #ceo-strategy{margin-left:220px;padding:32px;max-width:1300px;col
 #ceo-strategy .ceo-head{margin-bottom:24px}
 #ceo-strategy .ceo-vision{margin-top:20px}
 #ceo-strategy .ceo-vision a{color:#A65332}
-@media(max-width:760px){html.ceo-route #ceo-strategy{margin:0;padding:72px 16px 32px}#ceo-strategy .ceo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#ceo-strategy .ceo-card{padding:16px}#ceo-strategy .ceo-grid>:last-child{grid-column:1/-1}}
+@media(max-width:760px){html.ceo-route #ceo-strategy{margin:0;padding:16px 16px 32px}html.ceo-route #village-office-nav{position:sticky;top:0;max-height:none}#ceo-strategy .ceo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#ceo-strategy .ceo-card{padding:16px}#ceo-strategy .ceo-grid>:last-child{grid-column:1/-1}}
 </style><script>if(new URLSearchParams(location.search).get('hq')==='1')document.documentElement.classList.add('ceo-route');</script></head>
 <body><aside id="village-office-nav" class="common-office-nav"><span class="av-window-controls av-window-controls-desktop" aria-hidden="true"><i></i><i></i><i></i></span><details open><summary><span class="av-window-controls av-window-controls-mobile" aria-hidden="true"><i></i><i></i><i></i></span>업무 공간</summary><nav aria-label="업무 공간"><a data-space="home" href="./"><span aria-hidden="true">⌂</span>홈</a><a data-space="board" href="index.html#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="index.html#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="index.html#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a></nav></details></aside>
 <main id="av-stocklab-page" aria-label="주식연구소"><p class="av-stocklab-loading" role="status">주식연구소를 불러오는 중입니다…</p></main>
@@ -11587,6 +11587,7 @@ import {openBoard} from './js/village-insights.js?v=20261207a';
 if(document.documentElement.classList.contains('ceo-route')){
  const status=document.getElementById('ceo-action-status');
  const allowed=()=>document.documentElement.dataset.villageAccess==='allowed';
+ const nav=document.querySelector('#village-office-nav details');if(nav&&matchMedia('(max-width:760px)').matches)nav.open=false;
  const vision=()=>{const d=allowed()?window.PAV_PRIVATE_MANDALART:null;const v=d?.vision;document.getElementById('ceo-vision-title').textContent=typeof v==='string'&&v.trim()?v:'장기 목표';document.getElementById('ceo-vision-status').textContent=typeof v==='string'&&v.trim()?'기존 만다라트 연동':'장기 비전은 기존 Life Planner에서 확인할 수 있습니다.';};
  document.querySelectorAll('[data-ceo-planner]').forEach(b=>b.addEventListener('click',()=>{if(!allowed())return;if(typeof window.PAV_OPEN_CEO_PLANNER==='function'){status.textContent='';window.PAV_OPEN_CEO_PLANNER(b.dataset.ceoPlanner);}else status.textContent='목표 관리 모듈을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.';}));
  document.getElementById('ceo-insights').addEventListener('click',async()=>{if(!allowed())return;try{await openBoard(window);status.textContent='';}catch(e){status.textContent='인사이트를 열지 못했습니다. 다시 시도해 주세요.';}});
