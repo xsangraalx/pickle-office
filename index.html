@@ -1575,6 +1575,25 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 <style>body.office-hq #tabbar,body.office-hq #view-board .quicknav,body.office-hq #filterbar,body.office-hq #view-board .hero,body.office-hq #view-board #ai-comp,body.office-hq #view-board #s2,body.office-hq #view-board #s3,body.office-hq #view-board #s6,body.office-hq #view-board .sect-sub,body.office-hq #view-board .foot-note,body.office-hq #view-board .fg-note,body.office-hq #view-board .sect-num{display:none!important}#hq-lite{display:none}body.office-hq #hq-lite{display:grid;gap:12px;margin:12px 0}body.office-hq #view-board .board{display:flex;flex-direction:column;gap:12px}body.office-hq #s1{order:-2}body.office-hq #ws-original-slot{order:2}.hq-lite-tabs{display:flex;gap:8px}.hq-lite-tabs button{flex:1;padding:10px;border:1px solid #ddd;border-radius:9px;background:white;color:#385441}.hq-lite-tabs button[aria-pressed=true]{background:#385441;color:white}.hq-lite-list{display:grid;gap:8px;margin-top:12px}.hq-lite-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e8e5dc;padding:8px 0}.hq-lite-row small{color:#777}.hq-lite-row b{white-space:nowrap}.hq-lite-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hq-lite-metrics div{background:#f1f5ee;border-radius:10px;padding:10px;text-align:center}.hq-lite-metrics strong{display:block;font-size:22px}.hq-lite-metrics small{font-size:12px}</style><style>
 #hq-review{display:none}body.office-hq #hq-review:not([hidden]){display:block;order:5;padding:18px;background:#faf8f1;border:1px solid #e5e1d6;border-radius:16px}
 .hr-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.hr-head h2{margin:0;font-size:23px}.hr-head button,.hr-filters button{border:1px solid #deded2;border-radius:12px;padding:8px 16px;background:#fff;color:#354435;font:inherit;cursor:pointer}.hr-filters{display:flex;gap:8px;margin:12px 0}.hr-filters button[aria-pressed=true]{background:#537653;color:white}.hr-filters [data-hr-channel=뷰티]:not([aria-pressed=true]){background:#f9e9ed}.hr-filters [data-hr-channel=리빙]:not([aria-pressed=true]){background:#eaf1e2}#hr-channel{border-bottom:1px solid #ddd;padding-bottom:12px}#hr-status{display:block;color:#687267;margin:8px 0}#hr-list{display:grid;gap:8px}.hr-row{display:grid;grid-template-columns:76px minmax(0,1fr) 112px 124px;align-items:center;gap:12px;border:1px solid #e5e1d6;border-radius:14px;padding:12px;background:#fcfaf4;--hr-bg:#edf0e8;--hr-fg:#435644}.hr-row[data-channel=리빙]{--hr-bg:#eaf2df;--hr-fg:#39642d}.hr-row[data-channel=뷰티]{--hr-bg:#fbe8ee;--hr-fg:#a43861}.hr-row.hr-over{--hr-bg:#fce4e0;--hr-fg:#b32323}.hr-dd,.hr-state,.hr-tag{background:var(--hr-bg);color:var(--hr-fg);border-radius:9px;padding:7px;text-align:center;font-weight:700}.hr-title{font-weight:700;overflow-wrap:anywhere}.hr-tag{display:inline-block;font-size:12px;padding:3px 6px;margin-right:6px}.hr-meta,.hr-date small{display:block;color:#6c7066;font-size:12px;margin-top:4px}.hr-date{border-left:1px solid #e5e1d6;padding-left:12px}.hr-state{font-size:12px}.hr-over .hr-date b{color:#b32323}@media(max-width:620px){.hr-row{grid-template-columns:55px minmax(0,1fr) 78px;gap:7px;padding:9px}.hr-state{grid-column:2/4;justify-self:end;padding:4px 8px}.hr-date{padding-left:6px}.hr-head h2{font-size:19px}.hr-head button,.hr-filters button{padding:7px 12px}}
+</style><style>
+body.office-hq #view-board .board{display:flex;flex-direction:column;gap:16px;max-width:1200px;margin:auto}
+body.office-hq #hq-lite{display:contents!important}
+body.office-hq .hq-top{order:-4;display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+body.office-hq .hq-top h2{font-size:25px;margin:0}
+body.office-hq #s1{order:-3;padding:20px}
+body.office-hq #s1 .focus-grid{display:block}
+body.office-hq #s1 .focus-grid>.fg:nth-child(2),body.office-hq #s1 .fg-head,body.office-hq #approval-stats,body.office-hq #s1 .sect-tags,body.office-hq #s1 .row-kind,body.office-hq #s1 .sect-sub,body.office-hq #s1 .foot-note{display:none!important}
+body.office-hq #s1 .focus-grid>.fg{border:0;padding:0}
+body.office-hq #approval-list .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:14px;border:1px solid #e5e1d6;border-radius:12px;margin:8px 0}
+body.office-hq #approval-list .row p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.office-hq #approval-list .row:focus-within p,body.office-hq #approval-list .row:hover p{-webkit-line-clamp:unset}
+body.office-hq .hq-section{order:-2;padding:20px}
+.hq-work-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hq-work{border:1px solid #e5e1d6;border-radius:14px;padding:16px;display:grid;gap:10px;min-width:0}
+.hq-work h3{margin:0;font-size:18px}.hq-work small{color:#74796e}.hq-work-count{display:flex;gap:20px}.hq-work-count b{font-size:22px;margin-left:8px}.hq-work-items{display:grid;gap:6px;overflow-wrap:anywhere}.hq-work a{display:block;text-align:center;background:#e7eddf;color:#426044;padding:10px;border-radius:8px;text-decoration:none}.hq-poniq a{background:#eee7f3;color:#715580}
+body.office-hq #ws-original-slot{display:none!important}
+#hq-review [hidden]{display:none!important}.hr-row[data-channel=포니크]{--hr-bg:#eee7f3;--hr-fg:#715580}
+@media(max-width:650px){body.office-hq #view-board .board{gap:12px}body.office-hq #s1,body.office-hq .hq-section{padding:12px}.hq-work-grid{grid-template-columns:1fr}body.office-hq #approval-list .row{grid-template-columns:minmax(0,1fr) auto;gap:8px}body.office-hq #approval-list .row-act{grid-column:2}body.office-hq .hq-top h2{font-size:21px}.hr-filters{flex-wrap:wrap}}
 </style></head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -1692,9 +1711,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       <p class="chat-gate-sub">허용된 계정만 읽을 수 있으며, 페이지 소스·공개 JSON에는 업무 데이터가 없습니다.</p>
     </section>
 
-    <div class="board"><section id="hq-lite"><div class="card" style="padding:16px"><h2>본사 오피스</h2><a class="oh-chat" href="#chat">AI 비서 단톡방 →</a></div><div class="card" style="padding:16px"><h2>업무 진행 현황</h2><div class="hq-lite-metrics" id="hq-lite-metrics"></div><div class="hq-lite-tabs" style="margin-top:12px"><button type="button" data-hq-period="today" aria-pressed="true">오늘 할 일</button><button type="button" data-hq-period="week" aria-pressed="false">이번 주 할 일</button></div><div class="hq-lite-list" id="hq-lite-list"></div></div></section>
+    <div class="board"><section id="hq-lite"><div class="hq-top"><h2>본사 오피스</h2><a class="oh-chat" href="#chat">비서실 대화 →</a></div><section class="card hq-section"><h2>업무현황</h2><div id="hq-lite-metrics" class="hq-work-grid"></div><div id="hq-lite-list" hidden></div></section></section>
       <!-- 주간 일정 스트립 — 구글 캘린더(키즈노트 일정 포함) 7일 · 로그인 후에만 -->
-      <section id="hq-review" class="card" hidden><div class="hr-head"><h2>리뷰 마감</h2><button type="button" id="hr-refresh">↻ 원본 새로고침</button></div><div class="hr-filters" id="hr-channel"><button data-hr-channel="전체">전체</button><button data-hr-channel="리빙">리빙</button><button data-hr-channel="뷰티">뷰티</button></div><div class="hr-filters" id="hr-kind"><button data-hr-kind="전체">전체</button><button data-hr-kind="제품">제품</button><button data-hr-kind="방문">방문</button></div><small id="hr-status" role="status"></small><div id="hr-list"></div></section><div id="ws-original-slot"><section class="card col-12 ws-card" id="ws" aria-labelledby="wst" hidden>
+      <section id="hq-review" class="card" hidden><div class="hr-head"><h2>일정관리</h2><button type="button" id="hr-refresh">↻ 원본 새로고침</button></div><div class="hr-filters" id="hr-schedule"><button data-hr-schedule="전체">전체</button><button data-hr-schedule="포니크">포니크</button><button data-hr-schedule="리뷰 마감">리뷰 마감</button></div><div class="hr-filters" id="hr-channel"><button data-hr-channel="전체">전체</button><button data-hr-channel="리빙">리빙</button><button data-hr-channel="뷰티">뷰티</button></div><div class="hr-filters" id="hr-kind"><button data-hr-kind="전체">전체</button><button data-hr-kind="제품">제품</button><button data-hr-kind="방문">방문</button></div><small id="hr-status" role="status"></small><div id="hr-list"></div></section><div id="ws-original-slot"><section class="card col-12 ws-card" id="ws" aria-labelledby="wst" hidden>
         <div class="ws-head">
           <h2 id="wst"><span aria-hidden="true">📅</span> 이번 주 일정 <span class="ws-range" id="ws-range">7일</span></h2>
           <span class="ws-tools">
@@ -4292,24 +4311,26 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ws-filter]");if(!b)return;wsFilter=b.dataset.wsFilter;document.querySelectorAll("[data-ws-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderWeeklySchedule();});
   let hqPeriod="today";
   function renderHqLite(){
-    const list=$("#hq-lite-list"), metrics=$("#hq-lite-metrics");if(!list||!metrics)return;
-    if(!officeLoaded){list.textContent="원본 미연결";metrics.textContent="미확인";return;}
-    const raw=currentDeadlineRows();
-    const ap=Array.isArray(office.approvals?.items)?office.approvals.items:null;
-    const counts=[["확인 필요",ap?ap.filter(x=>!isApproved(x)).length:null],["미완료 마감",raw?raw.filter(x=>!deadlineDone(x)&&x.sample!==true).length:null],["완료 마감",raw?raw.filter(x=>deadlineDone(x)&&x.sample!==true).length:null]];
-    metrics.innerHTML=counts.map(([k,v])=>'<div><strong>'+ (v??"—")+'</strong><small>'+esc(k)+'</small></div>').join("");
-    const rows=(raw||[]).filter(x=>x.sample!==true&&!deadlineDone(x)).map(x=>({title:directReviewTitle(x),owner:x.owner||"",dd:daysUntil(x.due),unknown:x.directReview&&!x.due})).filter(x=>x.unknown||Number.isFinite(x.dd)&&x.dd<=(hqPeriod==="today"?0:6)).sort((a,b)=>(a.dd??Infinity)-(b.dd??Infinity));
-    list.innerHTML=rows.length?rows.map(x=>'<div class="hq-lite-row"><span>'+esc(x.title)+' <small>'+esc(x.owner)+'</small></span><b>'+esc(x.unknown?'마감일 확인 필요':ddayLabel(x.dd))+'</b></div>').join(""):(raw?"확인된 마감 업무 없음":"업무 원본 미연결");
-    document.querySelectorAll("[data-hq-period]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.hqPeriod===hqPeriod));b.onclick=()=>{hqPeriod=b.dataset.hqPeriod;renderHqLite();};});
+    const metrics=$("#hq-lite-metrics");if(!metrics)return;
+    const raw=officeLoaded?currentDeadlineRows():null;
+    const valid=(raw||[]).filter(d=>d&&d.sample!==true);
+    metrics.innerHTML=["포니크","그 외 업무"].map((name,i)=>{
+      const rows=valid.filter(d=>(wsDeadlineGroup(d).filter==="poniq")===(i===0));
+      const open=rows.filter(d=>d.done!==true&&!deadlineDone(d));
+      const done=rows.length-open.length;
+      return '<article class="hq-work '+(i===0?'hq-poniq':'')+'"><h3>'+name+'</h3><small>연결된 마감 업무 기준</small><div class="hq-work-count"><span>미완료 <b>'+(raw?open.length:"—")+'</b></span><span>완료 <b>'+(raw?done:"—")+'</b></span></div><div class="hq-work-items">'+(open.slice().sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).slice(0,3).map(d=>'<div>'+esc(directReviewTitle(d))+'</div>').join("")||'<small>'+(raw?"표시할 미완료 마감 없음":"업무 원본 미연결")+'</small>')+'</div><a href="'+(i===0?'village.html?building=poniq':'#hq-review')+'">'+(i===0?'포니크 사업관':'마감 일정 보기')+' →</a></article>';
+    }).join("");
+    const heading=$("#s1t");if(heading)heading.textContent="대표 확인 필요";
   }
-  let hrChannel="전체",hrKind="전체";
+  let hrChannel="전체",hrKind="전체",hrSchedule="전체";
   function renderHqReview(){
     const sec=$("#hq-review"),list=$("#hr-list");if(!sec||!list)return;
     sec.hidden=!officeLoaded;if(!officeLoaded){list.replaceChildren();return;}
     const rows=currentDeadlineRows();
     const kind=d=>{const t=[d.kind,d.type,d.category,...(d.deliverables||[]).map(x=>x.name)].join(" ");return /방문|visit/i.test(t)?"방문":/제품|product/i.test(t)?"제품":"";};
-    const pool=(rows||[]).filter(d=>d&&d.sample!==true&&d.done!==true&&!deadlineDone(d)&&wsDeadlineGroup(d).filter==="review");
-    const shown=pool.filter(d=>(hrChannel==="전체"||wsDeadlineGroup(d).label===hrChannel)&&(hrKind==="전체"||kind(d)===hrKind)).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
+    const pool=(rows||[]).filter(d=>d&&d.sample!==true&&d.done!==true&&!deadlineDone(d)&&["review","poniq"].includes(wsDeadlineGroup(d).filter));
+    const shown=pool.filter(d=>hrSchedule==="전체"||(hrSchedule==="포니크"?wsDeadlineGroup(d).filter==="poniq":wsDeadlineGroup(d).filter==="review"&&(hrChannel==="전체"||wsDeadlineGroup(d).label===hrChannel)&&(hrKind==="전체"||kind(d)===hrKind))).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
+    $("#hr-channel").hidden=hrSchedule!=="리뷰 마감";$("#hr-kind").hidden=hrSchedule!=="리뷰 마감";sec.querySelectorAll("[data-hr-schedule]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.hrSchedule===hrSchedule));b.onclick=()=>{hrSchedule=b.dataset.hrSchedule;renderHqReview();};});
     sec.querySelectorAll("[data-hr-channel],[data-hr-kind]").forEach(b=>{const c=b.dataset.hrChannel,k=b.dataset.hrKind;b.setAttribute("aria-pressed",String(c?c===hrChannel:k===hrKind));b.onclick=()=>{if(c)hrChannel=c;else hrKind=k;renderHqReview();};});
     const refresh=$("#hr-refresh");refresh.disabled=!reviewSession()||!reviewController||reviewView?.status==="collecting";refresh.onclick=()=>$("#review-source-refresh")?.click();
     $("#hr-status").textContent=($("#review-source-status")?.textContent||"기존 저장본 · 원본 연결 미확인")+" · "+(rows?shown.length+"건":"건수 미확인");
@@ -4317,7 +4338,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       const draft=String(d.deliverables?.[0]?.publish||""),report=String(d.deliverables?.[0]?.submit||"");
       const state=over?"기한 경과":dd==null?"마감일 확인 필요":d.directReview?(/원고 완료|사진 완료/.test(draft)?draft:/발행|작성 완료|^\\d/.test(draft)&&!report?"보고 필요":draft||"작성 전"):d.status||"상태 미확인";
       const title=String(d.campaign||d.title||"마감").replace(/^\\[[^\\]]+\\]\\s*/,"");
-      return '<article class="hr-row'+(over?' hr-over':'')+'" data-channel="'+esc(g.label)+'"><span class="hr-dd">'+esc(dd==null?"—":ddayLabel(dd))+'</span><div><div class="hr-title"><span class="hr-tag">['+esc(g.name||g.label)+']</span>'+esc(title)+'</div><small class="hr-meta">'+esc([kind(d)?kind(d)+" 체험단":"",d.platform].filter(Boolean).join(" · "))+'</small></div><div class="hr-date"><small>마감일</small><b>'+esc(d.due?mmdd(d.due)+" ("+(KO_DOW[dowOf(d.due)]||"")+")":"미확인")+'</b></div><span class="hr-state">'+esc(state)+'</span></article>';
+      return '<article class="hr-row'+(over?' hr-over':'')+'" data-channel="'+esc(g.filter==="poniq"?"포니크":g.label)+'"><span class="hr-dd">'+esc(dd==null?"—":ddayLabel(dd))+'</span><div><div class="hr-title"><span class="hr-tag">['+esc(g.name||g.label)+']</span>'+esc(title)+'</div><small class="hr-meta">'+esc([kind(d)?kind(d)+" 체험단":"",d.platform].filter(Boolean).join(" · "))+'</small></div><div class="hr-date"><small>마감일</small><b>'+esc(d.due?mmdd(d.due)+" ("+(KO_DOW[dowOf(d.due)]||"")+")":"미확인")+'</b></div><span class="hr-state">'+esc(state)+'</span></article>';
     }).join("")||'<p>'+esc(rows?"해당 미완료 리뷰 없음":"리뷰 원장 미연결")+'</p>';
   }
   function renderWeeklySchedule() {
