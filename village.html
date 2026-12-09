@@ -1176,6 +1176,15 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
 }
 
 </style>
+<style>
+#studioBoard.is-open{position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important;transform:none!important;background:#f7f4eb!important;display:flex!important;flex-direction:column!important;z-index:9999!important;box-sizing:border-box}
+#studioBoard.is-open>.p-head{flex:none;padding:16px 24px;background:#fff;border-bottom:1px solid #dedfd8}
+#studioBoard.is-open>#studioBody{flex:1;overflow:auto;width:100%;max-width:1280px;margin:0 auto;padding:20px 24px;box-sizing:border-box;align-content:start}
+#studioBoard .winter-studio>nav{max-width:660px;width:100%}
+#studioBoard .winter-studio>.studio-channels{max-width:660px;width:100%}
+@media(min-width:900px){#studioBoard .winter-studio>nav{grid-template-columns:repeat(3,minmax(0,1fr))}#studioBoard .winter-studio .st-block{padding:16px}}
+@media(max-width:600px){#studioBoard.is-open>.p-head{padding:12px 16px}#studioBoard.is-open>#studioBody{padding:12px}}
+</style>
 </head>
 <body>
 <div id="app">
