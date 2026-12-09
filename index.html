@@ -1594,6 +1594,11 @@ body.office-hq .hq-section{order:-2;padding:20px}
 body.office-hq #ws-original-slot{display:none!important}
 #hq-review [hidden]{display:none!important}.hr-row[data-channel=포니크]{--hr-bg:#eee7f3;--hr-fg:#715580}
 @media(max-width:650px){body.office-hq #view-board .board{gap:12px}body.office-hq #s1,body.office-hq .hq-section{padding:12px}.hq-work-grid{grid-template-columns:1fr}body.office-hq #approval-list .row{grid-template-columns:minmax(0,1fr) auto;gap:8px}body.office-hq #approval-list .row-act{grid-column:2}body.office-hq .hq-top h2{font-size:21px}.hr-filters{flex-wrap:wrap}}
+</style><style>
+#office-sidebar{display:none}body.office-hq #office-sidebar{display:block;position:fixed;left:0;top:76px;bottom:0;width:220px;overflow:auto;background:#eeeee4;padding:12px;z-index:20;border-right:1px solid #dedfd3;box-sizing:border-box}
+#office-sidebar summary{display:none}#office-sidebar nav{display:grid;gap:7px}#office-sidebar a{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:9px;text-decoration:none;color:#354435;font-size:14px;white-space:nowrap}#office-sidebar a span{width:18px;color:#527653;text-align:center}#office-sidebar a.hq-current{background:#527653;color:#fff}#office-sidebar a.hq-current span{color:#fff}#office-sidebar a:hover{background:#dfe7d8;color:#354435}body.office-hq #office-content{margin-left:220px;width:calc(100% - 220px);max-width:none;box-sizing:border-box;padding:16px 24px}body.office-hq #view-board .board{width:100%;min-width:0}
+body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq #ws-original-slot #ws{padding:0;border:0;background:transparent;box-shadow:none}body.office-hq #ws-original-slot .ws-head,body.office-hq #ws-original-slot .ws-filters,body.office-hq #ws-body{display:none!important}
+@media(max-width:760px){body.office-hq #office-sidebar{position:relative;top:auto;bottom:auto;width:auto;padding:8px 12px;border-right:0}#office-sidebar summary{display:list-item;cursor:pointer;padding:8px;color:#385441}#office-sidebar nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#office-sidebar a{font-size:12px;padding:9px 5px;white-space:normal}body.office-hq #office-content{margin-left:0;width:100%;padding:10px}}
 </style></head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -1636,7 +1641,7 @@ body.office-hq #ws-original-slot{display:none!important}
  </div>
 </div>
 
-<div class="wrap">
+<aside id="office-sidebar"><details open><summary>업무 공간</summary><nav aria-label="업무 공간"><a href="./"><span aria-hidden="true">⌂</span>홈</a><a href="#board" class="hq-current"><span aria-hidden="true">▥</span>본사 오피스</a><a href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a href="#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a href="#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a></nav></details></aside><div class="wrap" id="office-content">
   <div class="view" id="view-board">
   <nav class="quicknav" aria-label="현황판 바로가기">
     <div class="qnav-in" id="qnav">
@@ -8554,5 +8559,5 @@ body.office-hq #ws-original-slot{display:none!important}
 })();
 </script>
 <script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash);document.body.classList.toggle('office-hq',location.hash==='#board');const ws=document.getElementById('ws'),slot=document.getElementById(location.hash?'ws-original-slot':'ws-home-slot');if(ws&&slot&&ws.parentNode!==slot)slot.appendChild(ws);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
-</body>
+<script>if(matchMedia("(max-width:760px)").matches){document.querySelector("#office-sidebar details")?.removeAttribute("open");}</script></body>
 </html>
