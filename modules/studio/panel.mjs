@@ -28,6 +28,22 @@ export function freshnessChip(freshness,{sample=false,observedAt=null}={}){
 
   return {text:'원본 갱신 시각 미확인',tone:'live',title:title.join(' · ')};
 }
+const STUDIO_STYLE=`
+.winter-studio{display:grid;gap:12px;color:#24352b;font-size:14px}
+.winter-studio h3,.winter-studio h4,.winter-studio p{margin:0}
+.winter-studio nav,.winter-studio .studio-channels{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.winter-studio .studio-channels{grid-template-columns:repeat(4,minmax(0,1fr))}
+.winter-studio nav button,.winter-studio .studio-channels button{padding:10px 3px;border:1px solid #d9ddd5;border-radius:9px;background:#fff;color:#385441;font-size:14px;white-space:nowrap}
+.winter-studio nav button[aria-pressed=true],.winter-studio .studio-channels button[aria-pressed=true]{background:#385441;color:white}
+.winter-studio .st-block,.winter-studio .st-card{background:#fff;border:1px solid #e2e5de;border-radius:12px;padding:12px;display:grid;gap:8px;min-width:0}
+.winter-studio .st-card-head,.winter-studio .st-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.winter-studio .st-actions{display:flex;gap:6px;flex-wrap:wrap}
+.winter-studio .st-btn{font-size:12px;padding:7px 9px;border:1px solid #d9ddd5;border-radius:7px}
+.winter-studio small,.winter-studio summary{font-size:12px;color:#66736a}
+.winter-studio .st-title h3{font-size:15px}
+.winter-studio .st-ms{display:grid;gap:6px}
+.winter-studio .st-empty{color:#66736a;font-size:13px}
+`;
 const COPY_FAILED='원고를 복사하지 못했습니다. 본문을 직접 선택해 주세요.';
 const COPY_EMPTY='복사할 원고 본문이 연결되지 않았습니다.';
 const COPY_DONE='원고 본문을 클립보드에 복사했습니다.';
@@ -72,7 +88,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   function sourceChip(){
     if(!source)return null;
     const chip=freshnessChip(source.freshness,{sample:source.sample===true,observedAt:source.observedAt});
-    const el=pill(root,'span',source.sample?chip.text:'갱신 '+(source.freshness?.sheetAt||'미확인'),chip.tone);
+    const el=pill(root.querySelector('.st-toolbar')||root,'span',source.sample?chip.text:'갱신 '+(source.freshness?.sheetAt||'미확인'),chip.tone);
     if(chip.title)el.title=chip.title;
     return el;
   }
@@ -106,11 +122,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       const line=node(box,'div');
       line.className='st-ms';
       node(line,'strong',entry.name);
-      node(line,'span',`발행 ${entry.published==null?'미확인':entry.published+'건'}`);
-      /* 시트 집계에 '보유' 필드가 없는 채널은 비우고, 아래 note(보유 61건 구성)로 근거를 보인다. */
-      if(entry.ready!=null)node(line,'span',`보유 ${entry.ready}건`);
-      if(entry.hold!=null)node(line,'span',`보류 ${entry.hold}건`);
-      if(entry.readyNow!=null)node(line,'span',`즉시 발행 ${entry.readyNow}건`);
+      tiles(line,[['즉시 발행',entry.readyNow],['보유',entry.ready],['보류',entry.hold]]);
       /* 시트 집계의 세부 설명(예: 보유 61건 구성) — 수치 옆에 근거를 같이 둔다. */
       if(entry.note){const detail=node(box,'details');node(detail,'summary','집계 기준');node(detail,'small',entry.note);}
     }
@@ -180,7 +192,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       const head=node(card,'div');head.className='st-card-head';
       node(head,'strong',row.title);
       pill(head,'span',row.stage,'stage');
-      node(card,'p','원본 '+row.originalStage+' · 확인 '+row.stage);
+      
       const files=node(card,'div');files.className='st-actions';
       copyControl(files,row);
       file(files,'원고',row.draft);file(files,'이미지',row.imageUrl);
@@ -193,7 +205,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
         if(/^\d+$/.test(gid??''))sheetTab=u.origin+u.pathname+'#gid='+gid;
       }
       file(files,'원본 시트 탭',sheetTab);
-      node(card,'p','다음 행동 · '+({'제작 대기':'원고 준비','원고·이미지 준비':'파일 확인','검수 대기':'검수','발행 준비 완료':'발행 확인','발행 완료':'게시물 확인'}[row.stage]));
+      node(card,'small','다음 행동 · '+({'제작 대기':'원고 준비','원고·이미지 준비':'파일 확인','검수 대기':'검수','발행 준비 완료':'발행 확인','발행 완료':'게시물 확인'}[row.stage]));
       folderLine(card,row);
       node(card,'small','최근 결과 · '+(row.publishedOn?'발행 '+row.publishedOn:'미확인'));
       if(row.publishedUrl)file(card,'게시물',row.publishedUrl);
@@ -272,7 +284,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     const existing=view.rows.filter(r=>!missing.includes(r));
     const box=node(root,'section');box.className='st-block';
     node(box,'h4','신규 원고 제작 필요 · '+missing.length+'건');
-    if(!missing.length)node(box,'p','확인된 미제작 이탈 없음');
+    if(!missing.length)node(box,'small','확인된 미제작 이탈 없음');
     for(const r of missing){
       const card=node(box,'article');card.className='st-card';
       const head=node(card,'div');head.className='st-card-head';
@@ -280,9 +292,9 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       node(card,'small','이탈 '+r.exitAt+' · '+(r.requestState||'요청 상태 미확인'));
     }
     if(missing.length){const b=node(box,'button','미제작 키워드 목록 복사');b.className='st-btn';b.onclick=async()=>{const result=await copyText(win,missing.map(r=>r.keyword).join('\n'));toast(result==='copied'?'키워드 목록 복사 완료':'복사 실패',result==='copied'?'ok':'warn');};}
-    node(root,'h4','기존 원고 / 상태 확인 · '+existing.length+'건');
+    const existingBox=node(root,'section');existingBox.className='st-block';node(existingBox,'h4','기존 원고 보완 / 확인 · '+existing.length+'건');if(!existing.length)node(existingBox,'small','확인된 대상 없음');
     for(const r of existing.slice(0,limit)){
-      const card=node(root,'article');card.className='st-card';
+      const card=node(existingBox,'article');card.className='st-card';
       const head=node(card,'div');head.className='st-card-head';
       node(head,'strong',r.keyword);pill(head,'span',(r.previous??'미확인')+' → '+r.rank+'위','stage');
       const row=match(r);
@@ -290,8 +302,8 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       if(row){node(card,'small',row.state);const actions=node(card,'div');actions.className='st-actions';copyControl(actions,row);file(actions,'이미지 폴더',row.folder?.url);file(actions,'원본 시트',row.sheet);}
       else node(card,'small','개별 원고 연결 미확인');
     }
-    if(existing.length>limit){const more=node(root,'button','10개 더 보기');more.onclick=()=>{limit+=10;draw();};}
-    if(view.ranking.historyUrl)file(root,'순위 원본',view.ranking.historyUrl);
+    if(existing.length>limit){const more=node(existingBox,'button','10개 더 보기');more.onclick=()=>{limit+=10;draw();};}
+    
   }
   function draw(){
     if(stopped)return;
@@ -299,16 +311,17 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     /* 같은 요소가 패널 여백·스크롤 클래스를 이미 갖고 있을 수 있어 덮어쓰지 않고 더한다. */
     if(root.classList&&!root.classList.contains('winter-studio'))root.classList.add('winter-studio');
     else if(!root.classList)root.className='winter-studio';
+    node(root,'style',STUDIO_STYLE);
     const nav=node(root,'nav');nav.setAttribute('aria-label','스튜디오 메뉴');
     for(const name of TAB_LABELS)tab(nav,name,name===menu,v=>{menu=v;});
     const selector=node(root,'div');selector.className='studio-channels';selector.setAttribute('role','group');selector.setAttribute('aria-label','채널');
     for(const name of [...Object.keys(channels),'대행'])tab(selector,name,name===channel,v=>{channel=v;});
     if(!session?.active()){
       node(root,'p','소유자 확인 후 열 수 있습니다.');
-      node(root,'small','마을 로그인(대표 계정)으로 소유자 확인이 끝나면 기존 실데이터 노드를 읽습니다.');
+      
       return;
     }
-    const refresh=node(root,'button','원본 새로고침');
+    const toolbar=node(root,'div');toolbar.className='st-toolbar';const refresh=node(toolbar,'button','원본 새로고침');refresh.className='st-btn';
     refresh.type='button';refresh.disabled=loading;
     refresh.onclick=()=>{if(!stopped && !loading && session.active())reset(true);};
     if(loading){node(root,'p','원본 조회 중');return;}
@@ -316,7 +329,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     if(channel==='대행'){
       if(source?.sample)sourceChip();
       node(root,'small','대행 원본 갱신 · '+(source?.daangnStudio?.observedLabel||'미확인'));
-      node(root,'p','저장된 대행 기록입니다. 현재 시트와 항목·행 위치가 다를 수 있어 원본 탭으로 연결합니다.');
+      
       agency();return;
     }
     const view=channelView(source,channel,typeof now==='function'?now():now);
