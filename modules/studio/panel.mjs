@@ -72,7 +72,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   function sourceChip(){
     if(!source)return null;
     const chip=freshnessChip(source.freshness,{sample:source.sample===true,observedAt:source.observedAt});
-    const el=pill(root,'span',chip.text,chip.tone);
+    const el=pill(root,'span',source.sample?chip.text:'갱신 '+(source.freshness?.sheetAt||'미확인'),chip.tone);
     if(chip.title)el.title=chip.title;
     return el;
   }
@@ -101,7 +101,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     if(!mine.length)return;
     const box=node(root,'section');box.className='st-block';
     const asOf=typeof source?.manuscripts?.asOf==='string'?source.manuscripts.asOf:null;
-    node(box,'h4','원고 현황 · 시트 집계'+(asOf?' · '+asOf+' 기준':''));
+    node(box,'h4','원고 재고 현황');
     for(const entry of mine){
       const line=node(box,'div');
       line.className='st-ms';
@@ -112,7 +112,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       if(entry.hold!=null)node(line,'span',`보류 ${entry.hold}건`);
       if(entry.readyNow!=null)node(line,'span',`즉시 발행 ${entry.readyNow}건`);
       /* 시트 집계의 세부 설명(예: 보유 61건 구성) — 수치 옆에 근거를 같이 둔다. */
-      if(entry.note)node(box,'p',entry.note.length>140?entry.note.slice(0,140)+'…':entry.note);
+      if(entry.note){const detail=node(box,'details');node(detail,'summary','집계 기준');node(detail,'small',entry.note);}
     }
   }
   /* 원고 복사 버튼 — 본문이 있을 때만 활성. 성공했을 때만 '복사됨'으로 바꾼다. */
@@ -250,24 +250,22 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     }
     for(const row of rows)workCard(row);
   }
-  function daily(view){
-    const figure=node(root,'figure');
-
-    const stale=!view.metricDelayed ? ''
-      : view.feedThrough ? ` · 지표 ${String(view.feedThrough).slice(5)} 이후 미수집(빈 칸은 0이 아니라 미확인)`
-      : ` · 지표 수집 시각 미확인 · 주간 창 ${String(view.weekEnd||'').slice(5)} 종료(지난 주 0은 미확인)`;
-    node(figure,'figcaption','최근 5일 · KST · 발행(RSS) · 방문자(확정일)'+stale);
-    const max=Math.max(1,...view.days.map(d=>d.visitors??0));
-    for(const d of view.days){
-      const line=node(figure,'div');node(line,'time',d.date);
-      node(line,'span','발행 '+(d.published===null?'미확인':d.published+'건'));
-      node(line,'span','방문자 '+(d.visitors===null?'미확인':d.visitors.toLocaleString('ko-KR')+'명'));
-      
-    }
+  function tiles(parent,values){
+    const grid=node(parent,'div');grid.style.cssText='display:grid;grid-template-columns:repeat('+values.length+',minmax(0,1fr));gap:6px;margin:8px 0';
+    for(const [label,value] of values){const tile=node(grid,'div');tile.style.cssText='background:#edf2eb;border-radius:9px;padding:10px 3px;text-align:center;min-width:0';const name=node(tile,'small',label);name.style.fontSize='12px';const count=node(tile,'strong',value==null?'—':String(value));count.style.cssText='display:block;font-size:22px;color:#385441';}
   }
-
+  function daily(view){
+    const box=node(root,'section');box.className='st-block';node(box,'h4','최근 5일 발행 현황');
+    tiles(box,view.days.slice(-5).map(d=>[String(d.date).slice(5).replace('-','.'),d.published]));
+    if(view.metricDelayed)node(box,'small','— 미수집');
+  }
+  function overviewMetrics(view){
+    const mine=(source?.manuscripts?.series||[]).filter(e=>{const x=String(e.channel||e.name||'');return channel==='생건'?/생건|생활건강/.test(x):x.includes(channel);});
+    const sum=key=>mine.length&&mine.every(e=>Number.isFinite(e[key]))?mine.reduce((n,e)=>n+e[key],0):null;
+    const box=node(root,'section');box.className='st-block';tiles(box,[['3위 이탈',view.ranking?view.rows.length:null],['원고 재고',sum('ready')],['보완 진행',null]]);
+  }
   function ranks(view){
-    if(!view.ranking){const box=node(root,'section');box.className='st-block';node(box,'h4','TOP 3 이탈 키워드');node(box,'p','순위 데이터 미연결 · 신규 원고 필요 여부 확인 불가');return;}
+    if(!view.ranking){const box=node(root,'section');box.className='st-block';node(box,'h4','TOP 3 이탈 키워드');node(box,'small','순위 원장 미연결');node(box,'h4','신규 원고 제작 필요');node(box,'small','미확인');node(box,'h4','기존 원고 보완 필요');node(box,'small','미확인');return;}
     const items=blogItems(source,channel,view,typeof now==='function'?now():now);
     const match=r=>items.find(x=>x.workId===(r.item?.workId||r.workId)&&x.state!=='발행 완료');
     const missing=view.rows.filter(r=>r.draftState==='원고 없음'&&!match(r));
@@ -326,7 +324,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     node(head,'h3',channel+' · '+view.account);
     sourceChip();
     if(menu==='한눈에 보기'){
-      ranks(view);manuscriptBlock();daily(view);
+      overviewMetrics(view);daily(view);ranks(view);manuscriptBlock();
     } else {
       manuscriptBlock();works(view);
     }
