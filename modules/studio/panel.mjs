@@ -183,7 +183,16 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       node(card,'p','원본 '+row.originalStage+' · 확인 '+row.stage);
       const files=node(card,'div');files.className='st-actions';
       copyControl(files,row);
-      file(files,'원고',row.draft);file(files,'이미지',row.imageUrl);file(files,'시트',row.sheetRowUrl);
+      file(files,'원고',row.draft);file(files,'이미지',row.imageUrl);
+      // A saved row number can move when the original sheet is reordered.
+      // Open the verified tab only until the live row identity is available.
+      let sheetTab=null;
+      if(row.sheetRowUrl){
+        const u=new URL(row.sheetRowUrl);
+        const gid=u.searchParams.get('gid')??new URLSearchParams(u.hash.slice(1)).get('gid');
+        if(/^\d+$/.test(gid??''))sheetTab=u.origin+u.pathname+'#gid='+gid;
+      }
+      file(files,'원본 시트 탭',sheetTab);
       node(card,'p','다음 행동 · '+({'제작 대기':'원고 준비','원고·이미지 준비':'파일 확인','검수 대기':'검수','발행 준비 완료':'발행 확인','발행 완료':'게시물 확인'}[row.stage]));
       folderLine(card,row);
       node(card,'small','최근 결과 · '+(row.publishedOn?'발행 '+row.publishedOn:'미확인'));
@@ -309,6 +318,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     if(channel==='대행'){
       if(source?.sample)sourceChip();
       node(root,'small','대행 원본 갱신 · '+(source?.daangnStudio?.observedLabel||'미확인'));
+      node(root,'p','저장된 대행 기록입니다. 현재 시트와 항목·행 위치가 다를 수 있어 원본 탭으로 연결합니다.');
       agency();return;
     }
     const view=channelView(source,channel,typeof now==='function'?now():now);
