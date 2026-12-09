@@ -1571,6 +1571,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 #view-sns .sns-lead,#view-sns .sns-foot,#view-sns .foot-note,#view-sns .sc-need,#view-sns .sns-bsub,#view-sns .chat-gate-sub,#view-sns .sc-own em{display:none!important}#view-sns .sns-ch{gap:4px;padding:10px}#view-sns .sc-topic{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#view-sns .sns-card{padding:12px}#view-sns .asset-tabs{gap:6px;margin:10px 0}#view-sns .asset-tabs button{padding:7px 10px;font-size:12px}#view-sns .sect-sub{display:none}#view-sns .sc-none{font-size:11px}#view-sns .sns-board[hidden],#view-sns [hidden]{display:none!important}
 #ws-home-slot{margin:12px 0}#ws-original-slot{grid-column:1/-1}#ws-original-slot:empty{display:none}.ws-filters{display:flex;gap:6px;margin:8px 0}.ws-filters button{flex:1;padding:8px;border:1px solid #ddd8ca;border-radius:10px;background:#faf7ee;color:#405443;font-weight:700}.ws-filters button[aria-pressed="true"]{background:#42604b;color:white}.ws-review[data-kind="뷰티"]{background:#f3e4e9;color:#92536b}.ws-review[data-kind="리빙"]{background:#e5eee0;color:#4b7450}.ws-chip.ws-poniq{background:#eee5f5;color:#72548c}.ws-urgent{color:#ad453e!important}.ws-due.ws-poniq{background:#eee5f5;color:#72548c;border-color:#d9cae8}.ws-due.ws-home-due{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;text-align:left}.ws-home-due .ws-due-title{min-width:0;overflow:hidden;text-overflow:ellipsis}.ws-home-due b{flex:none;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}.ws-home-due.is-overdue{border-color:#d2938c}.oh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.oh-grid .oh-card:last-child{grid-column:1/-1}
 </style>
+<style>.review-source-controls{margin:10px 0;font-size:12px}.review-source-controls[hidden],.review-source-controls [hidden]{display:none!important}.review-source-input{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.review-source-input input{min-width:0;flex:1 1 14rem;padding:7px;border:1px solid #ddd8ca;border-radius:8px;font:inherit}.review-source-input button{padding:7px;border:1px solid #ddd8ca;border-radius:8px;background:#faf7ee;color:#42604b;font:inherit;font-weight:700}.review-source-controls p{margin:4px 0;overflow-wrap:anywhere}.review-unknown-list{border-top:1px solid #e9e3d9;padding-top:8px}.review-unknown-list .ws-due{margin:4px 0}.review-unknown-list b{color:#786d60}.dep-item[data-review-channel="뷰티"] .di-t{color:#92536b}.dep-item[data-review-channel="리빙"] .di-t{color:#4b7450}</style>
 <style>body.office-hq #tabbar,body.office-hq #view-board .quicknav,body.office-hq #filterbar,body.office-hq #view-board .hero,body.office-hq #view-board #ai-comp,body.office-hq #view-board #s2,body.office-hq #view-board #s3,body.office-hq #view-board #s6,body.office-hq #view-board .sect-sub,body.office-hq #view-board .foot-note,body.office-hq #view-board .fg-note,body.office-hq #view-board .sect-num{display:none!important}#hq-lite{display:none}body.office-hq #hq-lite{display:grid;gap:12px;margin:12px 0}body.office-hq #view-board .board{display:flex;flex-direction:column;gap:12px}body.office-hq #s1{order:-2}body.office-hq #ws-original-slot{order:2}.hq-lite-tabs{display:flex;gap:8px}.hq-lite-tabs button{flex:1;padding:10px;border:1px solid #ddd;border-radius:9px;background:white;color:#385441}.hq-lite-tabs button[aria-pressed=true]{background:#385441;color:white}.hq-lite-list{display:grid;gap:8px;margin-top:12px}.hq-lite-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e8e5dc;padding:8px 0}.hq-lite-row small{color:#777}.hq-lite-row b{white-space:nowrap}.hq-lite-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hq-lite-metrics div{background:#f1f5ee;border-radius:10px;padding:10px;text-align:center}.hq-lite-metrics strong{display:block;font-size:22px}.hq-lite-metrics small{font-size:12px}</style></head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -1698,7 +1699,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
             <span class="ws-count" id="ws-count">일정 —</span>
           </span>
         </div>
-        <div class="ws-filters" role="group" aria-label="일정 구분"><button type="button" data-ws-filter="all" aria-pressed="true">전체</button><button type="button" data-ws-filter="poniq" aria-pressed="false">포니크 사업</button><button type="button" data-ws-filter="review" aria-pressed="false">리뷰 마감</button></div><ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
+        <div class="ws-filters" role="group" aria-label="일정 구분"><button type="button" data-ws-filter="all" aria-pressed="true">전체</button><button type="button" data-ws-filter="poniq" aria-pressed="false">포니크 사업</button><button type="button" data-ws-filter="review" aria-pressed="false">리뷰 마감</button></div><div id="review-source-controls" class="review-source-controls" hidden>
+            <label for="review-source-url">리뷰 원본 구글시트</label>
+            <div class="review-source-input"><input id="review-source-url" type="url" autocomplete="off" spellcheck="false" placeholder="기존 원본 시트 주소"><button id="review-source-refresh" type="button">원본 새로고침</button><button id="review-source-consent" type="button" hidden>Google Sheets 읽기 허용</button></div>
+            <p id="review-source-status" role="status" aria-live="polite"></p>
+          </div><ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
       </section></div>
 
       <!-- AI 역량 개발 — AI Learning Hub 요약 위젯 (실데이터 /learningHub · 로그인 후 표시) -->
@@ -1797,7 +1802,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           <div class="panel" aria-labelledby="s3a">
             <h3 id="s3a">마감 일정<span class="tag wood" title="마감일이 아직 남은 일정 전체 + 마감일이 지나도록 끝나지 않은 건">마감 전 + 기한 지난 미완료</span></h3>
             <div id="dep-overdue"></div>
-            <div class="dep-list" id="dep-list2"></div>
+            <div class="dep-list" id="dep-list2"></div><div id="dep-review-unknown"></div><p id="dep-review-source-status" role="status" hidden></p>
             <p class="foot-note" id="deadline-note"></p>
           </div>
           <div class="panel" aria-labelledby="s3b">
@@ -2403,13 +2408,14 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const dd = daysUntil(d.due);
     const cls = o.overdue ? "over" : dd == null ? "" : dd === 0 ? "d0" : dd <= 2 ? "d1" : "";
     const dday = o.overdue ? "D+" + Math.abs(dd) : ddayLabel(dd);
-    return '<div class="dep-item' + (o.overdue ? " is-over" : d.completed === true ? " is-done" : "") + '">' +
+    return '<div class="dep-item' + (o.overdue ? " is-over" : d.completed === true ? " is-done" : "") + '"' +
+      (d.directReview ? ' data-review-channel="' + esc(wsDeadlineGroup(d).label) + '"' : '') + '>' +
       '<span class="dday ' + cls + '">' + esc(dday) + "</span>" +
-      '<div><div class="di-t">' + esc(d.campaign) +
+      '<div><div class="di-t">' + esc(d.directReview ? directReviewTitle(d) : d.campaign) +
         (o.overdue ? '<span class="dl-over">미완료</span>' : d.completed === true ? '<span class="dl-done">완료</span>' : "") +
         '</div><div class="di-s">' + esc(d.deliverable) + "</div>" + deliverableChips(d) + "</div>" +
       '<div class="di-r"><b>' + esc(d.status) + "</b>" + esc(d.platform) + " · " + esc(d.owner) +
-        (d.due ? "<br>" + esc(d.due.slice(5).replace("-", "/")) + (o.overdue && dd != null ? " · " + Math.abs(dd) + "일 지남" : "") : "") + "</div></div>";
+        (d.due ? "<br>" + esc(d.directReview ? d.due : d.due.slice(5).replace("-", "/")) + (o.overdue && dd != null ? " · " + Math.abs(dd) + "일 지남" : "") : "") + "</div></div>";
   }
 
   /* ---------------- header ---------------- */
@@ -3256,7 +3262,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       return { n: n, txt: n ? n + "건" : "없음" };
     }
     if (no === "03") {
-      const n = (office.deadlines || []).filter((d) => !deadlineDone(d) && mine(d.owner)).length;
+      const n = (currentDeadlineRows() || []).filter((d) => !deadlineDone(d) && mine(d.owner)).length;
       const nc = (office.radar || {}).new_campaigns || {};
       const ncItems = Array.isArray(nc.items) ? nc.items : (Array.isArray(nc.campaigns) ? nc.campaigns : []);
       const nn = mine(nc.owner) ? (ncItems.length ? ncItems.filter((x) => !deadlineDone(x)).length : (Number(nc.live) || 0)) : 0;
@@ -3721,7 +3727,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   }
 
   function renderDeadlines() {
-    const source = office.deadlines || [];
+    const source = currentDeadlineRows() || [];
+    renderReviewSourceState();
     /* 이미 완료된 블로그 체험단은 03 대시보드에 보이지 않게 합니다 */
     const open = source.filter((d) => !deadlineDone(d));
     const doneCount = source.length - open.length;
@@ -3733,15 +3740,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
     const ovBox = $("#dep-overdue");
     if (ovBox) {
-      const mine = over.filter((d) => showOwner(d.owner));
+      const mine = over.filter(showReviewOwner);
       ovBox.innerHTML = mine.length
         ? '<p class="ov-head">기한 지난 미완료 <b>' + mine.length + "</b>건 — 마감일이 지나도 숨기지 않고 남겨 둡니다</p>" +
           mine.map((d) => depRow(d, { overdue: true })).join("")
         : "";
     }
 
-    const ds = upcoming.filter((d) => showOwner(d.owner));
-    const dsOver = over.filter((d) => showOwner(d.owner));
+    const ds = upcoming.filter(showReviewOwner);
+    const dsOver = over.filter(showReviewOwner);
     const dtag = $("#deadline-tag");
     if (dtag) {
       /* 담당자 필터가 걸려 있으면 태그 숫자도 화면에 보이는 건수와 맞춥니다 */
@@ -3758,6 +3765,12 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     $("#dep-list2").innerHTML = ds.length
       ? ds.map((d) => depRow(d, {})).join("")
       : emptyNote(filterName() + " 담당 남은 마감 일정이 없습니다");
+    const unclear = $("#dep-review-unknown");
+    if (unclear) {
+      const rows = all.filter(d => d.directReview && !d.due && showReviewOwner(d));
+      unclear.innerHTML = rows.length ? '<p class="ov-head">마감일 확인 필요 <b>' + rows.length +
+        '</b>건</p>' + rows.map(d => depRow(d, {})).join("") : "";
+    }
     const note = $("#deadline-note");
     if (note) {
       const parts = [];
@@ -3767,7 +3780,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         ? parts.join(" · ") + ". "
         : "마감일이 남은 일정을 5일 제한 없이 모두 표시합니다. ") +
         "제품 제공 체험단과 공동구매를 함께 넣고, 공동구매는 공구 시작일을 콘텐츠 마감일로 봅니다(공구가 열리기 전에 후기가 올라가야 함). " +
-        "발행 완료와 체험단 플랫폼 제출 완료는 따로 표기합니다. 출처: 「2026 블로그 운영 현황」 시트 마감 기록(`1. 제품`·`2. 방문`·`3. 공동구매`) + pickle-ops 48시간 스캔(11-29 00:15) · 담당 피클 확인 11-30 17:05";
+        (directReviewRows !== null ? "리뷰 마감은 구글시트에서 직접 조회했습니다. 발행과 보고 완료를 따로 확인합니다."
+        : "발행 완료와 체험단 플랫폼 제출 완료는 따로 표기합니다. 출처: 「2026 블로그 운영 현황」 시트 마감 기록(`1. 제품`·`2. 방문`·`3. 공동구매`) + pickle-ops 48시간 스캔(11-29 00:15) · 담당 피클 확인 11-30 17:05");
     }
   }
 
@@ -3973,8 +3987,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   /* 03번 체험단 마감(미완료) 중 그 날짜에 걸린 건수 — 데이터에 없으면 0 */
   function dueCountByDate() {
     const out = {};
-    (office.deadlines || []).forEach((d) => {
-      if (!d || d.completed) return;
+    (currentDeadlineRows() || []).forEach((d) => {
+      if (!d || deadlineDone(d)) return;
       const due = String(d.due || "").slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return;
       out[due] = (out[due] || 0) + 1;
@@ -4113,6 +4127,10 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     }
   }
   function wsDeadlineGroup(d) {
+    if (d.directReview) {
+      const name = d.channel || "";
+      return { filter: "review", label: /^뷰티/.test(name) ? "뷰티" : /^리빙/.test(name) ? "리빙" : "미분류", name };
+    }
     const explicit = [d.kind, d.type, d.category, d.categoryTag, d.project, d.platform];
     const title = String(d.campaign || d.title || "");
     const prefix = (title.match(/^\s*\[([^\]]+)\]/) || [])[1] || "";
@@ -4128,18 +4146,157 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     return label || /체험단|리뷰|제품|방문|\breview\b/i.test(tags+' '+title) || !!d.campaign
       ? { filter: "review", label: label || "미분류" } : { filter: "all", label: "" };
   }
+  // Owner-only Sheet results never mutate the shared office payload or hide-marker store.
+  let reviewUser = null, reviewOwnerUid = null, reviewEpoch = 0, reviewSource = null;
+  let reviewController = null, directReviewRows = null, reviewView = null, reviewLastUrl = null;
+  function reviewSession() {
+    const authUser = window.firebase?.auth?.()?.currentUser;
+    return reviewOwnerUid && reviewUser?.uid === reviewOwnerUid && authUser?.uid === reviewOwnerUid
+      ? { uid: reviewOwnerUid, owner: true, authGeneration: reviewEpoch } : null;
+  }
+  function currentDeadlineRows() {
+    const base = Array.isArray(office.deadlines) ? office.deadlines : null;
+    if (!reviewSession() || directReviewRows === null) return base;
+    // The Sheet is authoritative for this pilot's product/visit review rows. Existing
+    // unrelated deadlines (including PONIQ and group-buy) stay on their original source.
+    return (base || []).filter(row => {
+      const name = String(row.campaign || row.title || "");
+      return wsDeadlineGroup(row).filter !== "review" || /공동[\s-]*구매|그룹[\s-]*바이|공구|대행|groupbuy|agency/i.test(name);
+    }).concat(directReviewRows);
+  }
+  function showReviewOwner(row) {
+    if (!row.directReview || !filterId) return showOwner(row.owner);
+    const group = wsDeadlineGroup(row).label;
+    return group === "뷰티" ? showOwner("곰뎅") : group === "리빙" ? showOwner("꼬미") : false;
+  }
+  function directReviewTitle(row) {
+    const title = String(row.campaign || row.title || "마감");
+    return row.directReview && row.channel && !title.startsWith("[" + row.channel + "]")
+      ? "[" + row.channel + "] " + title : title;
+  }
+  function directRows(data) {
+    return data.map(d => {
+      const completed = false; // The source parser has already removed confirmed completed rows.
+      return { directReview: true, sample: false, id: String(d.markId || d.kind + "-" + d.rowNumber),
+        campaign: d.entity, channel: d.channel, platform: d.platform, owner: "",
+        due: d.due?.state === "exact" && /^\d{4}-\d{2}-\d{2}$/.test(d.due.value) ? d.due.value : "",
+        unknownDue: d.due?.state || "missing", status: completed ? "완료" : "진행 중", completed,
+        deliverables: [{name:d.kind === "visit" ? "방문 리뷰" : "제품 리뷰", publish:d.draft || "", submit:d.report || ""}] };
+    });
+  }
+  function renderReviewSourceState() {
+    const controls=$("#review-source-controls"), state=$("#review-source-status"), alt=$("#dep-review-source-status");
+    const owner = !!reviewSession();
+    if (!controls || !state) return;
+    controls.hidden = !owner;
+    if (alt) alt.hidden = !owner;
+    if (!owner) {
+      state.textContent = ""; if (alt) alt.textContent = "";
+      $("#review-source-url").value = "";
+      return;
+    }
+    const status = reviewView?.status;
+    const at = Number.isFinite(reviewView?.observedAt) && reviewView.observedAt > 0
+      ? new Intl.DateTimeFormat("ko-KR", {dateStyle:"short",timeStyle:"short",timeZone:"Asia/Seoul"}).format(new Date(reviewView.observedAt))
+      : "";
+    const text = ({
+      collecting: "구글시트 조회 중",
+      consent_required: "구글시트를 읽으려면 Google Sheets 읽기 허용을 눌러주세요.",
+      source_error: "시트를 읽지 못했습니다. 원본 주소와 본인 계정의 접근 권한을 확인해주세요.",
+      refresh_failed: "새로고침 실패. 마지막 정상 조회를 표시합니다.",
+      ready: "구글시트 직접 조회",
+      source_required: "기존 리뷰 원본 시트 주소를 입력하면 직접 조회할 수 있습니다.",
+      invalid_url: "Google Sheets의 원본 주소를 입력해주세요."
+    })[status] || "아직 구글시트에 연결하지 않았습니다. 기존 기록을 표시합니다.";
+    const apiDisabled = reviewView?.code === "sheets_api_disabled";
+    state.textContent = (apiDisabled ? "이 Firebase 프로젝트에서 Google Sheets API를 사용할 수 없습니다." : text) +
+      (at ? " · 마지막 원본 조회 " + at + " KST" : "") +
+      (directReviewRows !== null ? " · 시트 미완료 전체 " + directReviewRows.length + "건" : "");
+    if (alt) alt.textContent = state.textContent;
+    const busy = status === "collecting";
+    $("#review-source-refresh").disabled = busy || !reviewController;
+    $("#review-source-consent").hidden = status !== "consent_required";
+    $("#review-source-consent").disabled = busy;
+  }
+  function reviewRedraw() {
+    renderReviewSourceState();
+    if (officeLoaded) { renderDeadlines(); renderWeeklySchedule(); }
+  }
+  function reviewSetUser(user) {
+    if (reviewUser?.uid === user?.uid && reviewUser !== null) return;
+    const mine = ++reviewEpoch;
+    reviewController?.invalidate();
+    reviewController = null; reviewUser = user || null; reviewOwnerUid = null; reviewSource = null;
+    directReviewRows = null; reviewView = null; reviewLastUrl = null;
+    reviewRedraw();
+    if (!user?.uid || !user.raw?.getIdToken) return;
+    Promise.all([
+      import("./integration/access-control/owner-verify.mjs"),
+      import("./modules/reviews/review-controller.mjs?v=20261209-review-direct")
+    ]).then(async ([authModule, reader]) => {
+      if (mine !== reviewEpoch) return;
+      const verifier = authModule.createOwnerVerifier({ databaseUrl: RTDB_BASE,
+        getIdToken: () => user.raw.getIdToken(), fetchImpl: (url,opts) => window.fetch(url,{...opts,cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(9000)}) });
+      const verdict = await verifier.verify({ uid:user.uid });
+      if (mine !== reviewEpoch || window.firebase?.auth?.()?.currentUser?.uid !== user.uid ||
+          verdict.result !== authModule.OWNER_VERIFY_RESULT.VERIFIED || verdict.uid !== user.uid) return;
+      reviewOwnerUid=user.uid;
+      reviewController=reader.createReviewSyncController({getSession:reviewSession,getSource:()=>reviewSource,
+        authorizeSheets:reader.firebaseReviewAuthorization(window.firebase)});
+      reviewView=reviewController.view();
+      reviewRedraw();
+    }).catch(() => {});
+  }
+  function collectReview(interactive) {
+    const controller = reviewController, session = reviewSession(), input = $("#review-source-url");
+    if (!controller || !session || !input || reviewView?.status === "collecting") return;
+    const value = input.value.trim();
+    try {
+      const u = new URL(value);
+      if (u.origin !== "https://docs.google.com" || u.username || u.password ||
+          !/^\/spreadsheets\/d\/[\w-]{20,100}\/(edit|view)\/?$/.test(u.pathname)) throw Error();
+      const workbookUrl = u.origin + u.pathname.replace(/\/$/,"");
+      if (reviewLastUrl !== workbookUrl) {
+        controller.invalidate();
+        if (reviewLastUrl !== null) { directReviewRows = null; }
+        reviewSource = {ownerUid:session.uid, workbookUrl, tabIds:{product:369489570,visit:536566127}};
+        reviewLastUrl = workbookUrl;
+      }
+    } catch {
+      reviewView = { ...reviewView, status:"invalid_url" };
+      reviewRedraw();
+      return;
+    }
+    const epoch = reviewEpoch;
+    // Interactive consent starts only in the explicit consent button's trusted click stack.
+    const request=controller.collect({interactive,force:true});
+    reviewView={ ...controller.view(), status:"collecting" };
+    reviewRedraw();
+    Promise.resolve(request).then(value => {
+      if (epoch !== reviewEpoch || controller !== reviewController || !reviewSession()) return;
+      reviewView = value;
+      if (Array.isArray(value?.rows)) directReviewRows = directRows(value.rows);
+      reviewRedraw();
+    },() => {
+      if (epoch !== reviewEpoch || controller !== reviewController || !reviewSession()) return;
+      reviewView = { ...reviewView, status: directReviewRows === null ? "source_error" : "refresh_failed" };
+      reviewRedraw();
+    });
+  }
+  $("#review-source-refresh")?.addEventListener("click",()=>collectReview(false));
+  $("#review-source-consent")?.addEventListener("click",()=>collectReview(true));
   let wsFilter="all";
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ws-filter]");if(!b)return;wsFilter=b.dataset.wsFilter;document.querySelectorAll("[data-ws-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderWeeklySchedule();});
   let hqPeriod="today";
   function renderHqLite(){
     const list=$("#hq-lite-list"), metrics=$("#hq-lite-metrics");if(!list||!metrics)return;
     if(!officeLoaded){list.textContent="원본 미연결";metrics.textContent="미확인";return;}
-    const raw=Array.isArray(office.deadlines)?office.deadlines:null;
+    const raw=currentDeadlineRows();
     const ap=Array.isArray(office.approvals?.items)?office.approvals.items:null;
     const counts=[["확인 필요",ap?ap.filter(x=>!isApproved(x)).length:null],["미완료 마감",raw?raw.filter(x=>!deadlineDone(x)&&x.sample!==true).length:null],["완료 마감",raw?raw.filter(x=>deadlineDone(x)&&x.sample!==true).length:null]];
     metrics.innerHTML=counts.map(([k,v])=>'<div><strong>'+ (v??"—")+'</strong><small>'+esc(k)+'</small></div>').join("");
-    const rows=(raw||[]).filter(x=>x.sample!==true&&!deadlineDone(x)).map(x=>({title:x.campaign||x.title||"마감",owner:x.owner||"",dd:daysUntil(x.due)})).filter(x=>Number.isFinite(x.dd)&&x.dd<=(hqPeriod==="today"?0:6)).sort((a,b)=>a.dd-b.dd);
-    list.innerHTML=rows.length?rows.map(x=>'<div class="hq-lite-row"><span>'+esc(x.title)+' <small>'+esc(x.owner)+'</small></span><b>'+esc(ddayLabel(x.dd))+'</b></div>').join(""):(raw?"확인된 마감 업무 없음":"업무 원본 미연결");
+    const rows=(raw||[]).filter(x=>x.sample!==true&&!deadlineDone(x)).map(x=>({title:directReviewTitle(x),owner:x.owner||"",dd:daysUntil(x.due),unknown:x.directReview&&!x.due})).filter(x=>x.unknown||Number.isFinite(x.dd)&&x.dd<=(hqPeriod==="today"?0:6)).sort((a,b)=>(a.dd??Infinity)-(b.dd??Infinity));
+    list.innerHTML=rows.length?rows.map(x=>'<div class="hq-lite-row"><span>'+esc(x.title)+' <small>'+esc(x.owner)+'</small></span><b>'+esc(x.unknown?'마감일 확인 필요':ddayLabel(x.dd))+'</b></div>').join(""):(raw?"확인된 마감 업무 없음":"업무 원본 미연결");
     document.querySelectorAll("[data-hq-period]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.hqPeriod===hqPeriod));b.onclick=()=>{hqPeriod=b.dataset.hqPeriod;renderHqLite();};});
   }
   function renderWeeklySchedule() {
@@ -4149,14 +4306,15 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     wsBind();
     const plan = weekPlan && Array.isArray(weekPlan.days) ? weekPlan : null;
     /* 로그인 전·일정 데이터 없음 — 카드 자체를 감춥니다(개인 일정은 인증 전에는 내려오지 않습니다) */
-    if (!officeLoaded || (wsFilter !== 'review' && (!plan || !plan.days.length))) {
+    if (!officeLoaded || (wsFilter !== 'review' && !reviewSession() && (!plan || !plan.days.length))) {
       sec.hidden = true;
       list.innerHTML = "";
       wsSyncHead();
       return;
     }
     const today = kstTodayISO();
-    const openDeadlines = (Array.isArray(office.deadlines) ? office.deadlines : []).flatMap(d => {
+    const deadlineRows = currentDeadlineRows();
+    const openDeadlines = (deadlineRows || []).flatMap(d => {
       if (!d || d.sample === true || d.done === true || deadlineDone(d)) return [];
       const due = String(d.due || "").slice(0, 10);
       const dd = /^\d{4}-\d{2}-\d{2}$/.test(due) ? daysUntil(due) : null;
@@ -4169,12 +4327,22 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       /* 자정을 넘긴 직후 서버 푸시(00:05) 전이라도 지난 날짜는 화면에 남기지 않습니다 — 표시 범위·일수도 남은 날 기준으로 계산됩니다. */
       .filter((d) => !todayOk || d.date >= today)
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    const unknownReviews = wsFilter === "review" && reviewSession() ? (directReviewRows || [])
+      .filter(d => !d.due && !deadlineDone(d)) : [];
+    const unknownHtml = unknownReviews.length ? '<li class="ws-none review-unknown-list"><b>마감일 확인 필요</b>' +
+      unknownReviews.map(d => '<div class="ws-due ws-review" data-kind="' + esc(wsDeadlineGroup(d).label) +
+        '"><span class="ws-due-title">' + esc(directReviewTitle(d)) + '</span><b>날짜 미확인</b></div>').join("") + '</li>' : "";
     if(wsFilter==="review"){
       const dates=[...new Set(openDeadlines.filter(x=>x.group.filter==="review").map(x=>x.due))].sort();
       days=dates.map(date=>({date,events:[]}));
-      if(!days.length){sec.hidden=false;list.innerHTML='<li class="ws-none">'+(Array.isArray(office.deadlines)?'표시할 미완료 리뷰 마감 없음':'리뷰 마감 원장 미연결')+'</li>';const count=$("#ws-count");if(count)count.textContent="리뷰 마감";const when=$("#ws-range");if(when)when.textContent="미완료 전체";wsSyncHead();return;}
+      if(!days.length){sec.hidden=false;list.innerHTML=unknownHtml || '<li class="ws-none">'+(deadlineRows?'표시할 미완료 리뷰 마감 없음':'리뷰 마감 원장 미연결')+'</li>';const count=$("#ws-count");if(count)count.textContent="리뷰 마감";const when=$("#ws-range");if(when)when.textContent="미완료 전체";wsSyncHead();return;}
     }
-    if (!days.length) { sec.hidden = true; list.innerHTML = ""; wsSyncHead(); return; }
+    if (!days.length) {
+      sec.hidden = !reviewSession();
+      list.innerHTML = sec.hidden ? "" : '<li class="ws-none">리뷰 마감 탭에서 연결 상태와 원본 업무를 확인할 수 있습니다.</li>';
+      wsSyncHead();
+      return;
+    }
     let shownDays = 0;
     list.innerHTML = days.map((d) => {
       const wk = dowOf(d.date);
@@ -4196,8 +4364,9 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         if (wsFilter !== "all" && group.filter !== wsFilter) continue;
         if (due !== d.date && !(wsFilter !== "review" && isToday && dd < 0)) continue;
         const title = String(deadline.campaign || deadline.title || "마감");
-        const name = group.label && !title.startsWith("[" + group.label + "]")
-          ? "[" + group.label + "] " + title : title;
+        const shownLabel = group.name || group.label;
+        const name = shownLabel && !title.startsWith("[" + shownLabel + "]") ? "[" + shownLabel + "] " + title : title;
+
         /* Keep legacy hide keys stable for previously dismissed rows. */
         const key = wsSafeKey("review|" + due + "|" + String(deadline.id || [deadline.campaign, deadline.owner, deadline.platform].join("|")));
         if (group.filter !== "review" && wsHidden[key]) continue;
@@ -4223,6 +4392,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         mmdd(last.date) + (w1 == null ? "" : "(" + KO_DOW[w1] + ")") + " · " + days.length + "일";
     }
     const count = $("#ws-count");
+    if (unknownHtml) list.insertAdjacentHTML("beforeend", unknownHtml);
     if (count) count.textContent = wsFilter==="review"?"리뷰 "+list.querySelectorAll(".ws-review").length+"건":"일정 " + shownDays + "일";
     wsSyncHead();
     sec.hidden = false;
@@ -4694,7 +4864,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   function clearDataUI() {
     ["#pins", "#desk-list", "#hs-sum", "#hero-foot", "#approval-stats", "#approval-list", "#block-list",
       "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
-      "#week-head", "#week-body", "#ms-top", "#ms-body", "#ms-more-wrap", "#ms-signal", "#ms-basis", "#prov-live", "#stage-note", "#ws-body",
+      "#week-head", "#week-body", "#dep-review-unknown", "#dep-review-source-status", "#ms-top", "#ms-body", "#ms-more-wrap", "#ms-signal", "#ms-basis", "#prov-live", "#stage-note", "#ws-body",
       "#sns-sum", "#sns-chips", "#sns-groups", "#asset-counts", "#asset-core", "#asset-alerts", "#asset-list",
       "#asset-filters", "#asset-classification"].forEach((sel) => {
       const el = $(sel);
@@ -4738,6 +4908,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
   window.OfficeGate = {
     /* 실시간 지시 스크립트(Google 로그인)가 상태를 알려 줍니다 — 로그인 한 번이면 두 영역이 함께 열립니다. */
     setUser(user) {
+      reviewSetUser(user);
       if (!user) {
         officeUserEmail = "";
         weekPlan = null;
@@ -5413,7 +5584,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 
   let gateSig = null;
   function notifyGate() {
-    const sig = authCfg.user ? "u:" + authCfg.user.email : "none";
+    const sig = authCfg.user ? "u:" + authCfg.user.uid + ":" + authCfg.user.email : "none";
     if (sig === gateSig) return;
     gateSig = sig;
     try { if (window.OfficeGate) window.OfficeGate.setUser(authCfg.user); } catch (e) { /* 무시 */ }
