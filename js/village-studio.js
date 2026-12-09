@@ -36,3 +36,49 @@ document.addEventListener('pav:studio-board', (event) => {
 });
 
 window.PAV_STUDIO = { open: openPanel, close: closePanel, demo: DEMO };
+
+// The home shortcut can still use the same authenticated panel when the
+// village renderer cannot start. Normal 3D navigation remains unchanged.
+if (!DEMO && new URLSearchParams(location.search).get('building') === 'automation') {
+  const loading = document.getElementById('loading');
+  const board = document.getElementById('studioBoard');
+  const back = document.getElementById('studioClose');
+  const bar = loading?.querySelector('.bar');
+  const note = loading?.querySelector('p');
+  let fallback = false;
+  function openWhenSceneFails() {
+    if (!loading || !board || !back || !bar || !note ||
+        loading.classList.contains('is-out') || bar.style.display !== 'none' ||
+        !note.textContent.startsWith('3D 모듈을 불러오지 못했습니다.')) return;
+    if (window.VillageAccess?.authorize?.() !== true ||
+        document.documentElement.getAttribute('data-village-access') !== 'allowed') {
+      if (fallback) {
+        closePanel();
+        board.hidden = true;
+      }
+      return;
+    }
+    fallback = true;
+    board.hidden = false;
+    loading.hidden = true;
+    loading.style.display = 'none';
+    board.classList.add('is-open');
+    Object.assign(board.style, { position:'fixed', inset:'0', width:'auto', zIndex:'71', background:'#fffdf8', borderRadius:'0' });
+    const content = document.getElementById('studioBody');
+    if (content) Object.assign(content.style, { overflow:'auto', minHeight:'0', flex:'1' });
+    openPanel();
+  }
+  const observer = new MutationObserver(openWhenSceneFails);
+  if (bar && note) {
+    observer.observe(bar, {attributes:true, attributeFilter:['style']});
+    observer.observe(note, {childList:true, characterData:true, subtree:true});
+    observer.observe(document.documentElement, {attributes:true, attributeFilter:['data-village-access']});
+    document.addEventListener('pav:owner-checked', openWhenSceneFails);
+    back?.addEventListener('click', () => { if (fallback) window.location.assign(new URL('./', window.location.href)); });
+    window.addEventListener('pagehide', () => {
+      observer.disconnect();
+      document.removeEventListener('pav:owner-checked', openWhenSceneFails);
+    }, {once:true});
+    openWhenSceneFails();
+  }
+}
