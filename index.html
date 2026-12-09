@@ -1727,8 +1727,8 @@ body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq 
           </span>
         </div>
         <div class="ws-filters" role="group" aria-label="일정 구분"><button type="button" data-ws-filter="all" aria-pressed="true">전체</button><button type="button" data-ws-filter="poniq" aria-pressed="false">포니크 사업</button><button type="button" data-ws-filter="review" aria-pressed="false">리뷰 마감</button></div><div id="review-source-controls" class="review-source-controls" hidden>
-            <label for="review-source-url">리뷰 원본 구글시트</label>
-            <div class="review-source-input"><input id="review-source-url" type="url" autocomplete="off" spellcheck="false" placeholder="기존 원본 시트 주소"><button id="review-source-refresh" type="button">원본 새로고침</button><button id="review-source-consent" type="button" hidden>Google Sheets 읽기 허용</button></div>
+            
+            <div class="review-source-input"><input id="review-source-url" type="hidden"><button id="review-source-refresh" type="button">원본 새로고침</button><button id="review-source-consent" type="button" hidden>Google Sheets 읽기 허용</button></div>
             <p id="review-source-status" role="status" aria-live="polite"></p>
           </div><ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
       </section></div>
@@ -4229,11 +4229,11 @@ body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq 
     const text = ({
       collecting: "구글시트 조회 중",
       consent_required: "구글시트를 읽으려면 Google Sheets 읽기 허용을 눌러주세요.",
-      source_error: "시트를 읽지 못했습니다. 원본 주소와 본인 계정의 접근 권한을 확인해주세요.",
+      source_error: "시트를 읽지 못했습니다. Google 계정의 접근 권한을 확인해주세요.",
       refresh_failed: "새로고침 실패. 마지막 정상 조회를 표시합니다.",
       ready: "구글시트 직접 조회",
-      source_required: "기존 리뷰 원본 시트 주소를 입력하면 직접 조회할 수 있습니다.",
-      invalid_url: "Google Sheets의 원본 주소를 입력해주세요."
+      source_required: "원본 새로고침을 눌러 리뷰 일정을 조회하세요.",
+      invalid_url: "리뷰 원본 설정을 확인해주세요."
     })[status] || "아직 구글시트에 연결하지 않았습니다. 기존 기록을 표시합니다.";
     const apiDisabled = reviewView?.code === "sheets_api_disabled";
     state.textContent = (apiDisabled ? "이 Firebase 프로젝트에서 Google Sheets API를 사용할 수 없습니다." : text) +
@@ -4277,7 +4277,7 @@ body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq 
   function collectReview(interactive) {
     const controller = reviewController, session = reviewSession(), input = $("#review-source-url");
     if (!controller || !session || !input || reviewView?.status === "collecting") return;
-    const value = input.value.trim();
+    const value = "https://docs.google.com/spreadsheets/d/1RDe-DtaX7y1lE-G_nKng8kRqlNHS8z9h15Pm8S2m6D0/edit";
     try {
       const u = new URL(value);
       if (u.origin !== "https://docs.google.com" || u.username || u.password ||
