@@ -1,0 +1,15 @@
+/* macOS-inspired brand ornament; never a button or a keyboard stop. */
+body .av-window-controls {
+  display:inline-grid;grid-auto-flow:column;align-items:center;justify-content:center;gap:4px;
+  pointer-events:none;vertical-align:middle;flex:none
+}
+body .av-window-controls > i {width:9px;height:9px;border-radius:50%;background:#f5655d}
+body .av-window-controls > i:nth-child(2) {background:#eeb530}
+body .av-window-controls > i:nth-child(3) {background:#45bd65}
+body .brand .mark.av-window-controls {background:none;border-color:transparent;box-shadow:none}
+body .common-office-nav .av-window-controls-desktop {margin:4px 0 12px 10px}
+body .common-office-nav .av-window-controls-mobile {display:none}
+@media(max-width:760px) {
+  body .common-office-nav .av-window-controls-desktop {display:none}
+  body .common-office-nav .av-window-controls-mobile {display:inline-grid;margin-right:8px}
+}
