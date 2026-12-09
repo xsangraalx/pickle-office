@@ -3715,6 +3715,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     /* 진행 중을 가리키는 말을 먼저 봅니다 — '마감 임박'·'미완료'·'예정'은 끝난 건이 아닙니다 */
     if (/마감\s*임박|미완료|미\s*완료|진행\s*중|진행중|예정/.test(t)) return false;
     if (/^(완료(\s|$)|완료\s*확인|done$|completed$|closed$|마감$)/i.test(t)) return true;
+    if (wsDeadlineGroup(d).filter === "review") return /(발행|포스팅|작성)\s*완료/.test(t) && /(보고|제출|등록)\s*완료/.test(t);
     if (/(발행|포스팅|등록|제출)\s*완료/.test(t)) return true;
     return false;
   }
@@ -4121,7 +4122,8 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const identity = [d.account, d.channel, d.owner, d.platform].join(" ");
     const beauty = /뷰티|곰뎅|xsangraalx|\bbeauty\b/i;
     const living = /리빙|꼬미|mirca1004|\bliving\b/i;
-    const label = beauty.test(tags) ? "뷰티" : living.test(tags) ? "리빙"
+    const channel = String(d.channel || d.account || "");
+    const label = beauty.test(channel) ? "뷰티" : living.test(channel) ? "리빙" : beauty.test(tags) ? "뷰티" : living.test(tags) ? "리빙"
       : beauty.test(identity) ? "뷰티" : living.test(identity) ? "리빙" : "";
     return label || /체험단|리뷰|제품|방문|\breview\b/i.test(tags+' '+title) || !!d.campaign
       ? { filter: "review", label: label || "미분류" } : { filter: "all", label: "" };
@@ -4168,7 +4170,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       .filter((d) => !todayOk || d.date >= today)
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     if(wsFilter==="review"){
-      const dates=[...new Set(openDeadlines.filter(x=>x.group.filter==="review").map(x=>x.dd<0?today:x.due))].sort();
+      const dates=[...new Set(openDeadlines.filter(x=>x.group.filter==="review").map(x=>x.due))].sort();
       days=dates.map(date=>({date,events:[]}));
       if(!days.length){sec.hidden=false;list.innerHTML='<li class="ws-none">'+(Array.isArray(office.deadlines)?'표시할 미완료 리뷰 마감 없음':'리뷰 마감 원장 미연결')+'</li>';const count=$("#ws-count");if(count)count.textContent="리뷰 마감";const when=$("#ws-range");if(when)when.textContent="미완료 전체";wsSyncHead();return;}
     }
@@ -4192,20 +4194,18 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       });
       for (const { d: deadline, due, dd, group } of openDeadlines) {
         if (wsFilter !== "all" && group.filter !== wsFilter) continue;
-        if (due !== d.date && !(isToday && dd < 0)) continue;
+        if (due !== d.date && !(wsFilter !== "review" && isToday && dd < 0)) continue;
         const title = String(deadline.campaign || deadline.title || "마감");
         const name = group.label && !title.startsWith("[" + group.label + "]")
           ? "[" + group.label + "] " + title : title;
         /* Keep legacy hide keys stable for previously dismissed rows. */
         const key = wsSafeKey("review|" + due + "|" + String(deadline.id || [deadline.campaign, deadline.owner, deadline.platform].join("|")));
-        if (wsHidden[key]) continue;
+        if (group.filter !== "review" && wsHidden[key]) continue;
         const cls = "ws-due ws-home-due" + (group.filter === "review" ? " ws-review" : group.filter === "poniq" ? " ws-poniq" : "") + (dd < 0 ? " is-overdue" : "");
         const label = dd < 0 ? "D+" + Math.abs(dd) : dd === 0 ? "D-DAY" : "D-" + dd;
         const content = '<span class="ws-due-title">' + esc(name) + '</span><b class="' + (dd < 0 ? "ws-urgent" : "") + '">' + esc(label) + '</b>';
         const attrs = ' class="' + cls + '" data-kind="' + esc(group.label) + '" title="' + esc(name) + '"';
-        chips.push(group.filter === "review"
-          ? '<button type="button"' + attrs + ' data-ws-hide="' + esc(key) + '" data-ws-label="' + esc(name) + '">' + content + '</button>'
-          : '<span' + attrs + '>' + content + '</span>');
+        chips.push('<span' + attrs + '>' + content + '</span>');
       }
       if(wsFilter!=="all"&&!chips.length)return "";
       if (chips.length) shownDays++;
