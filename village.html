@@ -7535,50 +7535,7 @@ function buildingKpiSection(b) {
       break;
     }
     case 'revenue': {
-      /* VILLAGE-V1.2-P 2 — 연/월 선택형. 실패는 '연동 오류', 기록 없음은 '미연동'으로 적고 0원으로 채우지 않는다. */
-      const apiR = window.PAV_FINAL;
-      const periods = (apiR && typeof apiR.revenueFor === 'function')
-        ? apiR.revenueFor({ year: REV_PICK.year, month: REV_PICK.month })
-        : null;
-      const cur = periods && periods.current ? periods.current : (revenue || null);
-      const connected = Boolean(cur && cur.status === 'connected');
-      const failed = Boolean(cur && cur.status === 'error');
-      const months = periods && Array.isArray(periods.availableMonths) ? periods.availableMonths : [];
-      const years = periods && Array.isArray(periods.availableYears) ? periods.availableYears : [];
-      const none = failed ? '<b class="none">연동 오류</b>' : '<b class="none">미연동</b>';
-      const money = value => (value === null || value === undefined) ? (failed ? '연동 오류' : '미연동') : Number(value).toLocaleString('ko-KR') + '원';
-      const rate = connected && cur.achievementRate != null ? cur.achievementRate : null;
-      const opt = (value, label, selected) => `<option value="${plX(value)}"${selected ? ' selected' : ''}>${plX(label)}</option>`;
-      const picker = `<div class="rev-pick">
-        <label>연도<select data-rev-year>${opt('', years.length ? '전체' : '기록 없음', REV_PICK.year == null)}${years.map(y => opt(String(y), y + '년', Number(REV_PICK.year) === Number(y))).join('')}</select></label>
-        <label>월<select data-rev-month>${opt('', months.length ? '최근' : '기록 없음', REV_PICK.month == null)}${months.map(m => opt(String(m), String(m).slice(5) + '월', String(REV_PICK.month) === String(m))).join('')}</select></label>
-        <span class="rev-basis">${cur && cur.revenueBasis === 'net_profit' ? '순이익 기준' : cur && cur.revenueBasis === 'gross' ? '매출 기준' : '기준 미확인'}</span>
-      </div>`;
-      cards = [
-        kpiCard('월 목표 달성률', rate == null ? none : `<b>${rate}%</b>`, rate == null ? '' : `<div class="kpi-bar"><i style="width:${Math.max(0, Math.min(100, rate))}%"></i></div>`),
-        kpiCard('목표금액', connected ? kpiValue(cur.monthlyGoal, '원') : none),
-        kpiCard('달성금액', connected ? kpiValue(cur.actualAmount, '원') : none),
-        kpiCard('남은 목표금액', connected ? kpiValue(cur.remainingToGoal, '원') : none)
-      ];
-      const byType = (cur && cur.byIncomeType) || {};
-      const extraRows = [
-        ['기준월', connected && cur.month ? plX(cur.month) : (failed ? '연동 오류' : '미연동')],
-        ['예상 수익', money(connected ? cur.expectedRevenue : null)],
-        ['확정 수익', money(connected ? cur.confirmedRevenue : null)],
-        ['실입금', money(connected ? cur.actualDeposit : null)],
-        ['근로수익', money(byType.earned)], ['사업수익', money(byType.business)], ['투자수익', money(byType.investment)]
-      ].map(([label, value]) => `<div class="sysrow"><span class="sk">${label}</span><span class="sv">${value}</span></div>`).join('');
-      if (failed) {
-        return `<div class="sec-h">핵심 KPI · 시각화 <span class="num">수익</span></div>
-          <div class="kpi-grid">${cards.join('')}</div>
-          ${picker}
-          <p class="kpi-note">수익 데이터를 불러오지 못했습니다(연동 오류). 값을 0원으로 바꿔 표시하지 않습니다${cur && cur.errorMessage ? ' · ' + plX(cur.errorMessage) : ''}.</p>`;
-      }
-      return `<div class="sec-h">핵심 KPI · 시각화 <span class="num">수익</span></div>
-        <div class="kpi-grid">${cards.join('')}</div>
-        ${picker}
-        ${extraRows}
-        <p class="kpi-note">${plX(connected ? '실데이터 · 읽기 전용' : (ops && ops.status === 'connected' ? '수익 기록 없음 — 0으로 채우지 않습니다' : '데이터 연동 전 — 0으로 채우지 않습니다'))} · 채널별 비중은 원본 시트에서 확인합니다.</p>`;
+      return '<div id="revenue-dashboard-root"></div>';
     }
     case 'learning':
       cards = [kpiCard('AI 학습', '<b class="none">미연동</b>'), kpiCard('독서', '<b class="none">미연동</b>'), kpiCard('완료 과정', '<b class="none">미연동</b>'), kpiCard('기록', '<b class="none">미연동</b>')];
@@ -11594,5 +11551,33 @@ if(document.documentElement.classList.contains('ceo-route')){
  new MutationObserver(vision).observe(document.documentElement,{attributes:true,attributeFilter:['data-village-access']});
  document.addEventListener('pav:ops-updated',vision);document.addEventListener('pav:owner-checked',vision);window.addEventListener('load',vision);vision();
 }
-</script></body>
+</script><script type="module">
+import {mountRevenue} from './js/revenue-dashboard.mjs';
+let root=null, redraw=null;
+function attach(){
+ const next=document.getElementById('revenue-dashboard-root');
+ if(!next||!window.PAV_FINAL||document.documentElement.dataset.villageAccess!=='allowed')return;
+ if(next!==root){root=next;redraw=mountRevenue(root,window.PAV_FINAL);}
+}
+const observer=new MutationObserver(attach);
+observer.observe(document.body,{childList:true,subtree:true});
+document.addEventListener('pav:ops-updated',()=>{attach();if(root?.isConnected&&redraw)redraw();});
+attach();
+</script>
+<style>
+.revenue-dashboard{background:#EEEAE4;color:#242321;padding:16px;border-radius:14px}
+.rev-controls{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.rev-controls button{background:#F9F6F2;color:#242321;border:1px solid #DCD6CF;border-radius:8px;padding:8px;cursor:pointer}
+.rev-controls button[aria-pressed=true]{background:#F3E3D9;color:#A65332}
+.rev-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rev-cards section{background:#F9F6F2;border:1px solid #DCD6CF;border-radius:10px;padding:12px;min-width:0}
+.rev-cards span,.rev-cards strong{display:block;overflow-wrap:anywhere}
+.rev-cards span{font-size:12px;color:#78736D}.rev-cards strong{margin-top:8px;font-size:16px}
+.rev-chart{display:flex;gap:8px;overflow-x:auto;align-items:end;padding:12px 0}
+.rev-chart div{display:flex;flex:1;min-width:60px;flex-direction:column;align-items:center;justify-content:end;gap:5px}
+.rev-chart i{display:block;width:22px;background:#C87953;border-radius:4px}.rev-chart small{font-size:10px}
+.revenue-dashboard a{color:#A65332}.revenue-dashboard p{font-size:12px;color:#78736D}
+@media(max-width:700px){.rev-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</body>
 </html>
