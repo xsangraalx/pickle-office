@@ -4414,7 +4414,7 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
       if (!d || d.sample === true || deadlineDone(d)) return [];
       const due = String(d.due || "").slice(0, 10);
       const dd = /^\d{4}-\d{2}-\d{2}$/.test(due) ? daysUntil(due) : null;
-      return Number.isFinite(dd) ? [{ d, due, dd, group: wsDeadlineGroup(d) }] : [];
+      return Number.isFinite(dd) || wsDeadlineGroup(d).filter === "review" ? [{ d, due, dd, group: wsDeadlineGroup(d) }] : [];
     });
     const todayOk = /^\d{4}-\d{2}-\d{2}$/.test(today);
     let days = (plan?.days || [])
@@ -4423,6 +4423,16 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
       /* 자정을 넘긴 직후 서버 푸시(00:05) 전이라도 지난 날짜는 화면에 남기지 않습니다 — 표시 범위·일수도 남은 날 기준으로 계산됩니다. */
       .filter((d) => !todayOk || d.date >= today)
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    // Review deadlines are sourced independently of the calendar window.
+    if (todayOk) {
+      const dates = new Set(days.map(d => d.date));
+      for (const item of openDeadlines) {
+        if (item.group.filter !== "review" || wsHiddenItem(scheduleIndex.deadline(item.d))) continue;
+        const date = item.dd == null || item.dd < 0 ? today : item.due;
+        if (!dates.has(date)) { days.push({date,events:[]}); dates.add(date); }
+      }
+      days.sort((a,b)=>a.date.localeCompare(b.date));
+    }
     function tally(counts){
       const labels={all:"전체",poniq:"포니크 사업",review:"리뷰 마감"};
       for(const tab of sec.querySelectorAll("[data-ws-filter]")){
@@ -4458,7 +4468,7 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
           ' title="' + esc(full) + '">' + wsCheckbox(short) + '<span>' + esc(short) + '</span>' + (time ? " " + time : "") + "</label>");
       });
       for (const { d: deadline, due, dd, group } of openDeadlines) {
-        if (due !== d.date && !(isToday && dd < 0)) continue;
+        if (dd == null ? !isToday : (due !== d.date && !(isToday && dd < 0))) continue;
         const title = String(deadline.campaign || deadline.title || "마감");
         const shownLabel = group.name || group.label;
         const name = shownLabel && !title.startsWith("[" + shownLabel + "]") ? "[" + shownLabel + "] " + title : title;
@@ -4469,7 +4479,7 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
         counts.all++;if(group.filter==="poniq")counts.poniq++;
         if (wsFilter !== "all" && group.filter !== wsFilter) continue;
         const cls = "ws-due ws-home-due" + (group.filter === "review" ? " ws-review" : group.filter === "poniq" ? " ws-poniq" : "") + (dd < 0 ? " is-overdue" : "");
-        const label = dd < 0 ? "D+" + Math.abs(dd) : dd === 0 ? "D-DAY" : "D-" + dd;
+        const label = dd == null ? "마감일 확인 필요" : dd < 0 ? "D+" + Math.abs(dd) : dd === 0 ? "D-DAY" : "D-" + dd;
         const content = '<span class="ws-due-title">' + esc(name) + '</span><b class="' + (dd < 0 ? "ws-urgent" : "") + '">' + esc(label) + '</b>';
         const attrs = ' class="' + cls + '" data-kind="' + esc(group.label) + '" title="' + esc(name) + '"' + wsHideAttrs(key,name);
         chips.push('<label' + attrs + '>' + wsCheckbox(name) + content + '</label>');
