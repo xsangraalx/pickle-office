@@ -244,24 +244,30 @@ function attachVerifiedForm(source) {
 /* ------------------------------------------------------------------ *
  * 화면 하나만 만들고, 건물 패널 버튼은 한 번만 연결합니다.
  * ------------------------------------------------------------------ */
-const state = { screen: null, source: null, button: null, hooked: false, pending: null };
+const state = { screen: null, source: null, button: null, hooked: false, pending: null, pageEpoch: 0 };
 
-async function openScreen(win, { demo = false } = {}) {
+async function openScreen(win, { demo = false, pageHost = null } = {}) {
   if (state.pending) return state.pending;
-  state.pending = (async () => {
+  const epoch = state.pageEpoch;
+  const canMount = () => !pageHost || (epoch === state.pageEpoch && win.VillageAccess?.authorize() === true);
+  const request = (async () => {
     if (!state.screen) {
-      state.source = demo ? await createDemoSource() : await createLiveSource(win);
-      if (!demo) state.source.mountVerifiedForm = attachVerifiedForm(state.source);
-      const { createStockLabScreen } = await import('../integration/investment-center/ui/mount.mjs');
-      state.screen = createStockLabScreen({ source: state.source });
+      const source = demo ? await createDemoSource() : await createLiveSource(win);
+      const { createStockLabScreen } = await import('../integration/investment-center/ui/mount.mjs?v=20261209-page');
+      if (!canMount()) return null;
+      if (!demo) source.mountVerifiedForm = attachVerifiedForm(source);
+      state.source = source;
+      state.screen = createStockLabScreen({ source, pageHost });
     }
+    if (!canMount()) return null;
     state.screen.open();
     return state.screen;
   })();
+  state.pending = request;
   try {
-    return await state.pending;
+    return await request;
   } finally {
-    state.pending = null;
+    if (state.pending === request) state.pending = null;
   }
 }
 
@@ -297,14 +303,37 @@ function placeButton(win, doc, demo) {
   state.button = button;
 }
 
-async function boot(win = window, doc = document) {
-  const flag = readFlag('stocklab', win);
-  const demo = flag === 'demo';
-  hookBuildingPanel(win, doc, demo);
-  if (flag === '1' || demo) {
-    return openScreen(win, { demo });
-  }
+// Existing village gate owns the login and owner verdict. On the page
+// route, do not initialize the live service against an unresolved session.
+function bootStockPage(win, doc, pageHost) {
+  const loading = pageHost.firstElementChild.cloneNode(true);
+  const openIfAuthorized = () => {
+    if (win.VillageAccess?.authorize() !== true || state.screen) return;
+    return openScreen(win, { pageHost }).catch(() => {
+      if (win.VillageAccess?.authorize() === true) {
+        loading.textContent = '주식연구소를 불러오지 못했습니다.';
+        pageHost.replaceChildren(loading);
+      }
+    });
+  };
+  doc.addEventListener('pav:owner-checked', openIfAuthorized);
+  doc.addEventListener('pickle:auth-cleared', () => {
+    state.pageEpoch++;
+    state.screen?.destroy();
+    state.screen = null; state.pending = null; state.source = null;
+    loading.textContent = '주식연구소를 불러오는 중입니다…';
+    pageHost.replaceChildren(loading);
+  });
+  if (win.PAV_OWNER_VERIFIED === true || win.PAV_OWNER_VERIFY != null) return openIfAuthorized();
   return null;
+}
+
+async function boot(win = window, doc = document) {
+  const flag = readFlag('stocklab', win), demo = flag === 'demo';
+  const pageHost = flag === '1' ? doc.getElementById('av-stocklab-page') : null;
+  if (pageHost) return bootStockPage(win, doc, pageHost);
+  hookBuildingPanel(win, doc, demo);
+  return flag === '1' || demo ? openScreen(win, { demo }) : null;
 }
 
 boot().catch(error => {

@@ -116,9 +116,10 @@ function toneOf(value) {
  *
  * @param {object} options
  * @param {object} options.source              데이터·동작 공급자(아래 shape)
+ * @param {Element} [options.pageHost]   Set only for the dedicated workspace route.
  * @param {Function} [options.clock]
  */
-export function createStockLabScreen({ source, clock = () => Date.now() } = {}) {
+export function createStockLabScreen({ source, pageHost = null, clock = () => Date.now() } = {}) {
   if (!source || typeof source.load !== 'function') throw new Error('SOURCE_REQUIRED');
 
   let view = buildThreeTabsView({});
@@ -130,7 +131,7 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
   let destroyed = false;
 
   /* ---------------------------------------------------------------- DOM */
-  const closeBtn = el('button', { class: 'sl3-close', type: 'button', text: '닫기' });
+  const closeBtn = pageHost ? null : el('button', { class: 'sl3-close', type: 'button', text: '닫기' });
   const headTitle = el('b', { text: '주식연구소' });
   const headSub = el('small', { text: '기록·판정 전용 · 주문 기능 없음' });
   const tabBar = el('nav', { class: 'sl3-tabs', role: 'tablist', 'aria-label': '주식연구소 탭' });
@@ -179,7 +180,7 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
     ])
   ]);
 
-  const sheet = el('section', { class: 'sl3-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': '주식연구소 3탭' }, [
+  const sheet = el('section', { class: 'sl3-sheet', role: pageHost ? null : 'dialog', 'aria-modal': pageHost ? null : 'true', 'aria-label': '주식연구소 3탭' }, [
     el('header', { class: 'sl3-head' }, [
       el('div', { class: 'sl3-title' }, [headTitle, headSub]),
       tabBar,
@@ -190,7 +191,8 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
     inputSheet,
     live
   ]);
-  const root = el('div', { class: 'sl3', dataset: { open: 'false' } }, [el('div', { class: 'sl3-backdrop' }), sheet]);
+  const backdrop = pageHost ? null : el('div', { class: 'sl3-backdrop' });
+  const root = el('div', { class: pageHost ? 'sl3 sl3--page' : 'sl3', dataset: { open: 'false' } }, [backdrop, sheet]);
 
   manualFields.append(
     el('div', { class: 'sl3-row' }, [
@@ -697,8 +699,8 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
   }
 
   /* 이벤트 ---------------------------------------------------------------- */
-  closeBtn.addEventListener('click', () => close());
-  root.querySelector('.sl3-backdrop').addEventListener('click', () => close());
+  closeBtn?.addEventListener('click', () => close());
+  backdrop?.addEventListener('click', () => close());
   addBtn.addEventListener('click', () => { setInputOpen(true); manualFields.hidden = true; });
   naturalSubmit.addEventListener('click', runRecord);
   textInput.addEventListener('keydown', event => {
@@ -724,7 +726,7 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
   function onKeydown(event) {
     if (event.key === 'Escape') {
       if (inputSheet.dataset.open === 'true') setInputOpen(false);
-      else close();
+      else if (!pageHost) close();
     }
   }
   document.addEventListener('keydown', onKeydown);
@@ -732,8 +734,9 @@ export function createStockLabScreen({ source, clock = () => Date.now() } = {}) 
   function open() {
     root.dataset.open = 'true';
     feedFilter = null;
-    document.body.append(root);
-    refresh({ force: true }).then(() => { try { closeBtn.focus({ preventScroll: true }); } catch (error) { /* 무시 */ } });
+    if (pageHost) pageHost.replaceChildren(root);
+    else document.body.append(root);
+    refresh({ force: true }).then(() => { try { closeBtn?.focus({ preventScroll: true }); } catch (error) { /* 무시 */ } });
   }
 
   function close() {
