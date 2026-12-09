@@ -1,0 +1,273 @@
+/* Shared Pickle Office workbench. Geometry and interaction stay with the
+   owning components; the workbench supplies the palette and common chrome. */
+:root {
+  color-scheme: light;
+  --av-bg: #eeeae4;
+  --av-nav: #f4f0eb;
+  --av-surface: #f1ede8;
+  --av-card: #f9f6f2;
+  --av-control: #fffdf9;
+  --av-line: #dcd6cf;
+  --av-ink: #242321;
+  --av-muted: #6f6963;
+  --av-accent: #c87953;
+  --av-link: #9c4b2c;
+  --av-active: #a65332;
+  --av-hover: #98482b;
+  --av-on-active: #ffffff;
+  --av-secondary: #429ba3;
+  --av-focus: #9c4b2c;
+  --av-urgent-line: #b74e48;
+  --av-chart-1: #c87953;
+  --av-chart-2: #429ba3;
+  --av-chart-3: #aaa198;
+  --av-active-soft: #f3e3d9;
+  --av-ok: #326f73;
+  --av-ok-bg: #e5eeea;
+  --av-warn: #835320;
+  --av-warn-bg: #f4eadb;
+  --av-danger: #a84641;
+  --av-danger-bg: #f5e7e3;
+  --av-border: 1px solid var(--av-line);
+  --av-radius: 11px;
+  /* Legacy Office, Village and Learning aliases. Status greens stay semantic. */
+  --paper: var(--av-card); --paper-2: var(--av-surface); --paper2: var(--av-surface);
+  --cream: var(--av-bg); --ivory: var(--av-bg); --ivory2: var(--av-surface);
+  --line: var(--av-line); --line-soft: var(--av-line); --line2: var(--av-line); --line3: var(--av-line);
+  --ink: var(--av-ink); --ink-2: var(--av-muted); --ink-3: var(--av-muted);
+  --ink2: var(--av-muted); --ink3: var(--av-muted); --ink4: var(--av-muted);
+  --sage: var(--av-accent); --sage-d: var(--av-link); --saged: var(--av-link); --sage-l: var(--av-active-soft); --sagel: var(--av-active-soft); --sage-m: var(--av-line); --sagem: var(--av-line);
+  --wood: var(--av-link); --wood-d: var(--av-ink); --wood-l: var(--av-surface); --woodl: var(--av-line);
+  --red: var(--av-danger); --red-l: var(--av-danger-bg); --sky: var(--av-link); --sky-l: var(--av-active-soft);
+  --green: var(--av-ok); --green-l: var(--av-ok-bg); --amber: var(--av-warn); --amber-l: var(--av-warn-bg); --gold: var(--av-warn);
+  --glass: var(--av-surface); --glass2: var(--av-nav); --shadow: none; --shadow-s: none; --shadow-1: none; --shadow-2: none;
+  --pav-work-bg: var(--av-bg);
+}
+
+html, body {background:var(--av-bg);color:var(--av-ink)}
+body #app {background:var(--av-bg)!important}
+body .topbar, body #hud-top, body #dock, body .common-office-nav {background:var(--av-nav);border-color:var(--av-line);color:var(--av-ink);box-shadow:none}
+body .common-office-nav a, body .common-office-nav a span {color:var(--av-ink)}
+body .common-office-nav a span {color:var(--av-link)}
+body .common-office-nav a:hover {background:var(--av-active-soft);color:var(--av-ink)}
+body .common-office-nav a[aria-current="page"] {background:var(--av-active);color:var(--av-on-active)}
+body .common-office-nav a[aria-current="page"] span {color:inherit}
+body .mark,body .logo,body .pill,body .village-link {background:var(--av-control);border-color:var(--av-line);box-shadow:none;color:var(--av-ink)}
+:focus-visible {outline:2px solid var(--av-focus);outline-offset:3px}
+body a {text-underline-offset:.18em}
+
+/* Shared cards and overlays, with component-specific child exceptions below. */
+body .card, body .panel, body .staffboard, body .modal-card, body .hqd-panel,
+body .chat-card, body .chat-gate, body .chat-clear-panel, body .lm-panel,
+body .oh-card, body .hq-work, body .hq-decision-row, body .desk,
+body .kpi-card, body .block, body .hqd-stat {
+  background:var(--av-card); border-color:var(--av-line); color:var(--av-ink); box-shadow:none;
+}
+body .card,body .oh-card,body .hq-work,body .hq-decision-row {border-radius:var(--av-radius)}
+body .qbtn, body .qlink, body .btn, body .xbtn, body .ghost, body .sync-btn,
+body .oh-back, body .hq-work a, body .hq-work button, body .hq-schedule-jump,
+body .chat-signout, body .chat-jump, body .chat-clear, body .chat-google, body .chat-attach,
+body .asset-tabs button, body .modetab, body .ws-filters button, body .ws-restore,
+body #poniqBoard button, body .winter-studio button, body .winter-studio a {
+  background:var(--av-control); color:var(--av-ink);border-color:var(--av-line);box-shadow:none;
+}
+body .btn.primary, body .oh-chat, body .chat-send, body .modetab[aria-selected=true],
+body .asset-tabs button[aria-pressed=true], body .ws-filters button[aria-pressed=true],
+body #poniqBoard button[aria-pressed=true], body .winter-studio button[aria-pressed=true],
+body .winter-studio .st-btn--primary {
+  background:var(--av-active);color:var(--av-on-active);border-color:var(--av-accent);box-shadow:none;
+}
+body .btn:enabled:hover, body .asset-tabs button:enabled:hover, body .ws-filters button:enabled:hover,
+body .oh-card:hover {border-color:var(--av-accent)}
+body .oh-card b,body .oh-card .oh-icon,body .oh-title,body .office-home-links .oh-title,body .hq-top h2,
+body #hq-lite h2,body .hq-work h3 {color:var(--av-ink)}
+body .oh-card small,body .hq-source-note,body #hq-technical,body .hq-work small,body .hq-work-count span,
+body .ws-range,body .ws-count,body .ws-none,body .hq-chat-head a,body #hq-decision-list dd {color:var(--av-muted)}
+body #hq-decision-list a,body .hq-chat-head a:hover,body .ws-due-title {color:var(--av-link)}
+
+/* Schedule: scrolling and completing still belong to the existing schedule. */
+body .ws-card,body .ws-list,body .ws-tools,body .ws-head,
+body .ws-restore-list li,body .ws-row,body .ws-day {border-color:var(--av-line)}
+body .ws-row,body .ws-row:first-child {background:transparent;min-height:46px}
+body .ws-row.is-today {background:var(--av-surface)}
+body .ws-day,body .ws-day b,body .ws-day small,body .ws-range,body .ws-count,
+body .hr-meta,body .hr-date,body .hr-date b,body .hr-date small,
+body .ws-due b,body .ws-chip b,body .hr-dd,body .hr-state {font-size:13px;color:var(--av-muted)}
+body .ws-chip,body .ws-due,body .hr-row,body .hr-title,body .ws-filters button {font-size:14px;line-height:1.4}
+body .ws-filters button,body .ws-chip,body .ws-home-due,body .hr-row {min-height:44px}
+body .ws-row .ws-in {gap:7px;padding-block:3px}
+body .ws-chip,body .ws-due,body .ws-review[data-kind],body .ws-chip.ws-poniq,body .ws-due.ws-poniq,
+body .hr-row,body .hr-row[data-channel] {background:var(--av-control);color:var(--av-ink);border-color:var(--av-line);box-shadow:none}
+body .ws-chip,body .ws-due {border-radius:8px;max-width:100%}
+body .home-review-item .hr-row {border-radius:7px;margin:0;width:100%;padding:6px 10px}
+body .hr-title,body .hr-tag {color:var(--av-ink)}
+body .ws-chip.ws-poniq,body .ws-due.ws-poniq,body .hr-row[data-channel="포니크"] .hr-tag {color:#705d83}
+body .ws-review[data-kind="뷰티"],body .hr-row[data-channel^="뷰티"] .hr-tag {color:#914960}
+body .ws-review[data-kind="리빙"],body .hr-row[data-channel^="리빙"] .hr-tag {color:#326f73}
+body .ws-home-due.is-overdue,body .hr-row.hr-over {border-color:var(--av-danger);background:var(--av-danger-bg)}
+body .ws-urgent,body .hr-over .hr-dd {color:var(--av-danger)!important}
+body .tag.live,body .tag.done,body .st-pill--live,body .sl3-status[data-kind=ok] {color:var(--av-ok);background:var(--av-ok-bg);border-color:var(--av-line)}
+body .tag.danger,body .tag.blocked {color:var(--av-danger);background:var(--av-danger-bg);border-color:var(--av-line)}
+@media (min-width:1200px) {
+  body.office-hq #hq-lite {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  body.office-hq #hq-lite > :is(.hq-top,#hq-decisions,#hq-chat) {grid-column:1/-1}
+  /* Internal task cards stack within the half-width work pane. */
+  body.office-hq #hq-work .hq-work-grid {grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:680px) {
+  body .ws-head {gap:6px}
+  body .ws-tools {gap:5px}
+  body .ws-row {min-width:0}
+  body .ws-chip,body .ws-due {white-space:normal}
+}
+
+/* Shared assistant room + composer, preserving each page's sizing policy. */
+body #view-chat, body .chat-log,body .chat-form,body .chat-log-wrap,body .chat-input,body .chat-reply,
+body .chat-quick button,body .chat-head,body .chat-meta,body .chat-day,body .chat-clear-cancel {
+  background:var(--av-control);border-color:var(--av-line);color:var(--av-ink);box-shadow:none;
+}
+body .bubble,body .msg-body,body .chat-reply,body .chat-empty {background:var(--av-surface);border-color:var(--av-line);color:var(--av-ink);box-shadow:none}
+body #view-chat .msg.me .bubble,body #view-chat .msg.mine .bubble {background:var(--av-active-soft)}
+body #view-chat .chat-meta,body .chat-day,body .chat-len,body .chat-input::placeholder,
+body .chat-gate-sub,body .chat-foot {color:var(--av-muted)}
+body #view-chat a:not(.chat-attach) {color:var(--av-link)}
+
+/* Automation Studio, SNS and PONIQ share the exact same card hierarchy. */
+body #studioBoard,body .winter-studio,body .winter-studio .studio-channels,
+body #view-sns .sns-body,body #poniqBoard,body #poniqBoard > header {background:var(--av-bg);border-color:var(--av-line);color:var(--av-ink)}
+body .winter-studio :is(.st-block,.st-card,.st-chip,li,article),body #view-sns :is(.sns-group,.sns-tile,.sns-ch,.sns-chip),
+body #poniqBoard .pq-card {background:var(--av-card);border-color:var(--av-line);color:var(--av-ink)}
+body .winter-studio :is(.st-block p,.st-block h4,.st-card p,.st-chip small,.st-ms span,.st-folder small),
+body #view-sns :is(.sns-asof,.sns-bsub,.sns-foot,.sc-topic),body #poniqBoard :is(.pq-card p,[role=status]) {color:var(--av-muted)}
+body .winter-studio .st-folder a,body .winter-studio .st-ms strong {color:var(--av-link);background:transparent}
+body .winter-studio :is(td,th),body #poniqBoard :is(.pq-row,.pq-ring) {border-color:var(--av-line)}
+body #poniqBoard :is(.pq-card h3,.pq-card summary,.pq-row strong) {color:var(--av-ink)}
+body #poniqBoard :is(.pq-steps span,.pq-ring) {background:var(--av-active-soft);color:var(--av-link)}
+body #poniqBoard ::backdrop,body .modal {background-color:rgba(36,35,33,.32)}
+
+/* Revenue / CEO detail / learning and cafe are already mounted in existing shells. */
+body #panel-right :is(.rev-pick,.kpi-note,.fine,.hqd-status,.hqd-sh),body #hqDetail :is(.hqd-sh,.hqd-status) {
+  color:var(--av-muted);border-color:var(--av-line)
+}
+body #panel-right select,body .modal-input,body .lm-f :is(input,textarea,select),body .lm-memo {
+  background:var(--av-control);border-color:var(--av-line);color:var(--av-ink);box-shadow:none
+}
+body #view-learning :is(.learn-gate,.learn-card,.lcard,.learn-tabs button,.ltag),body #view-learning .lm-sec {background:var(--av-card);border-color:var(--av-line);color:var(--av-ink)}
+body .cl-overlay :is(.cl-shell,.cl-sheet-card,.cl-head,.cl-panelbar,.cl-actionbar,.cl-card,.cl-course,.cl-lock,.cl-empty) {
+  background:var(--av-card);border-color:var(--av-line);color:var(--av-ink);box-shadow:none
+}
+body .cl-overlay :is(.cl-btn,.cl-chip,.cl-toggle,.cl-tab,.cl-search,.cl-sel,input,select,textarea) {
+  background:var(--av-control);border-color:var(--av-line);color:var(--av-ink);
+}
+body .cl-overlay :is(.cl-tab[aria-selected=true],.cl-chip[aria-pressed=true],.cl-primary) {background:var(--av-active);color:var(--av-on-active);border-color:var(--av-accent)}
+body .cl-overlay :is(.cl-hint,.cl-reason,.cl-note,.cl-fine,.cl-sheet-note,.cl-card-foot) {color:var(--av-muted)}
+
+/* StockLab keeps the exchange-specific up/down indicators and all controls. */
+html.av-stocklab-page body #av-stocklab-page {background:var(--av-bg)}
+body #av-stocklab-page .av-stocklab-loading {color:var(--av-muted)}
+body .sl3 {
+  --sl3-bg:var(--av-bg); --sl3-surface:var(--av-card); --sl3-ink:var(--av-ink); --sl3-ink-soft:var(--av-muted); --sl3-line:var(--av-line);
+  --sl3-navy:var(--av-active); --sl3-indigo:var(--av-link); --sl3-teal:var(--av-link); --sl3-slate:var(--av-muted);
+  --sl3-accent:var(--av-link);--sl3-up:var(--av-danger);--sl3-down:var(--av-ok);--sl3-warn:var(--av-warn);
+}
+body .sl3 :is(.sl3-close,.sl3-tab[data-tone],.sl3-today,.sl3-today-more,.sl3-detail,.sl3-empty,.sl3-input,.sl3-tab .sl3-count) {
+  background:var(--av-control);border-color:var(--av-line);color:var(--av-ink);box-shadow:none
+}
+body .sl3 .sl3-tab[aria-selected=true] {background:var(--av-active);color:var(--av-on-active);border-color:var(--av-accent)}
+body .sl3 :is(.sl3-today-title b,.sl3-today-title small,.sl3-today-icon,.sl3-today-fine,.sl3-head small) {color:var(--av-muted)}
+body .sl3 :is(.sl3-card,.sl3-insight,.sl3-input-panel) {background:var(--av-card);border-color:var(--av-line);box-shadow:none}
+
+/* Workbench title and body proportions, following the desktop reference. */
+body #office-sidebar summary {color:var(--av-ink)}
+body .oh-card .oh-icon {background:var(--av-active-soft);border-color:var(--av-line)}
+body.office-home #office-home-links :is(.oh-title,.home-schedule-title) {font-size:19px;line-height:1.3}
+body #ws-body .home-review-item {margin:3px 0}
+body #ws-body .hr-row .hr-state {font-size:13px}
+body .ws-review[data-kind] .ws-due-title {color:inherit}
+body .msg.me .bubble, body .msg.me .bubble.atts {background:var(--av-active-soft);border-color:var(--av-line);color:var(--av-ink)}
+body #view-chat .chat-quick button:enabled:hover {border-color:var(--av-accent)}
+body :is(.oh-card,.ws-filters button,.hr-filters button):focus-visible {outline-color:var(--av-focus)}
+body #poniqBoard::backdrop {background:rgba(36,35,33,.32)}
+@media (min-width:1200px) {
+  body.office-hq #view-board .board {max-width:1360px}
+}
+@media (min-width:1280px) {
+  body.office-hq #hq-work .hq-work-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.office-hq #hq-work .hq-work-count {gap:9px;flex-wrap:wrap}
+}
+body #office-sidebar.common-office-nav {background:var(--av-nav);border-color:var(--av-line)}
+body #office-sidebar.common-office-nav a {color:var(--av-ink)}
+body #office-sidebar.common-office-nav a[aria-current=page] {background:var(--av-active);color:var(--av-on-active)}
+
+body #office-sidebar.common-office-nav a span {color:var(--av-link)}
+body #office-sidebar.common-office-nav a[aria-current=page] span {color:var(--av-ink)}
+body #sync-all,body #view-chat .chat-tools,body #view-chat .ct-chip,body #chat-search,
+body #view-chat .chat-meta button,body #view-chat .chat-quick button {
+  background:var(--av-control);border-color:var(--av-line);color:var(--av-ink);box-shadow:none
+}
+body #view-chat .ct-chip[aria-pressed=true] {background:var(--av-active);border-color:var(--av-active);color:var(--av-on-active)}
+body #sync-all[data-state=running] {color:var(--av-warn);background:var(--av-warn-bg);border-color:var(--av-line)}
+body #chat-search::placeholder {color:var(--av-muted)}
+body #view-chat .chat-live {color:var(--av-ok);background:var(--av-ok-bg);border-color:var(--av-line)}
+body .sign {color:var(--av-muted)}
+body #ws .ws-count {background:var(--av-control);border-color:var(--av-line)}
+body .sl3 :is(.sl3-quick,.sl3-feed-clear,.sl3-empty code,.sl3-form-slot select) {
+  background:var(--av-control);color:var(--av-link);border-color:var(--av-line)
+}
+body .sl3 :is(.sl3-add,.sl3-submit,.sl3-form-slot button,.sl3-act[data-tone]) {background:var(--av-active);color:var(--av-on-active);box-shadow:none}
+body .sl3 .sl3-note[data-tone] {background:var(--av-active-soft);color:var(--av-link);border-color:var(--av-line)}
+body .sl3 .sl3-note[data-tone=warn] {background:var(--av-warn-bg);color:var(--av-warn)}
+body .sl3 :is(.sl3-logo,.sl3-badge,.sl3-chip,.sl3-feed-filter,.sl3-empty code) {background:var(--av-active-soft);color:var(--av-link);border-color:var(--av-line)}
+body .sl3 :is(.sl3-logo[data-tone=up],.sl3-chip[data-tone=stop],.sl3-badge[data-kind=supply]) {background:var(--av-danger-bg);color:var(--av-danger)}
+body .sl3 .sl3-badge[data-kind=cycle] {background:var(--av-warn-bg);color:var(--av-warn)}
+body .sl3 :is(.sl3-metric,.sl3-card,.sl3-feed-row) {box-shadow:none}
+body .cl-overlay {
+  --cl-paper:var(--av-card);--cl-ivory:var(--av-bg);--cl-line:var(--av-line);--cl-line2:var(--av-line);
+  --cl-ink2:var(--av-muted);--cl-ink3:var(--av-muted);
+  background:rgba(36,35,33,.32);color:var(--av-ink)
+}
+
+/* The canonical room has a single staff rail and message list on both routes. */
+body #view-chat :is(.chat-people,.chat-expand,.chat-compose-size,.msg-act.copy) {
+  background:var(--av-control);border-color:var(--av-line);color:var(--av-ink);box-shadow:none
+}
+body #view-chat .chat-people button[aria-pressed=true] {
+  background:var(--av-active);border-color:var(--av-active);color:var(--av-on-active)
+}
+body #view-chat :is(.chat-people small,.chat-compose-meta) { color:var(--av-muted) }
+body #view-chat :is(.chat-expand,.chat-compose-size,.msg-act.copy):hover {border-color:var(--av-accent)}
+body #view-chat :is(.chat-len[data-warn="1"],.chat-note) {color:var(--av-warn)}
+@media (min-width:900px) {
+  body #view-chat .msg-body {max-width:min(88%,880px)}
+  body #view-chat .bubble {font-size:14px}
+}
+
+/* Warm neutral: selection is a tint in navigation, a filled state in tabs.
+   The brighter terracotta is decorative; primary fills are deepened so
+   white labels remain readable on compact controls. */
+body :is(.topbar,#hud-top) {background:var(--av-bg)}
+body :is(.common-office-nav,#office-sidebar.common-office-nav) a[aria-current="page"] {
+  background:var(--av-active-soft);color:var(--av-link);
+}
+body :is(.common-office-nav,#office-sidebar.common-office-nav) a[aria-current="page"] span {color:inherit}
+body .oh-card .oh-icon, body .section-icon,body .sect-num {color:var(--av-link)}
+body :is(.btn.primary,.oh-chat,.chat-send,.modetab[aria-selected=true],
+          .asset-tabs button[aria-pressed=true],.ws-filters button[aria-pressed=true],
+          .winter-studio .st-btn--primary):enabled:hover,
+body a.oh-chat:hover,
+body #poniqBoard button[aria-pressed=true]:enabled:hover {
+  background:var(--av-hover);color:var(--av-on-active);border-color:var(--av-hover)
+}
+body #view-chat .chat-people button[aria-pressed=true] small {color:inherit}
+body #view-chat :is(.msg.me,.msg.mine) .bubble a {color:var(--av-link)}
+body .ws-day .ws-date,body .ws-day small,body .ws-day b {color:var(--av-muted)}
+body .ws-home-due.is-overdue,body .hr-row.hr-over {border-color:var(--av-urgent-line)}
+body :is(.ws-checkbox input,#ws-body input[type=checkbox]) {accent-color:var(--av-active)}
+body .sl3 .sl3-tab[aria-selected=true] :is(.sl3-sublabel,.sl3-tab-copy,.sl3-tab-title,.sl3-tab-sub) {color:inherit}
+/* CSS-based charts keep their current labels/data and use warm accents. */
+body :is(.comp-bar i,.rev-meter i,.rev-bar i,.meter-fill,.progress-fill) {
+  background:var(--av-chart-1);box-shadow:none
+}
+body :is(.comp-bar,.rev-meter,.rev-bar,.meter-track,.progress-track) {background:var(--av-line)}
+body .ws-row.is-today {border-color:var(--av-line)}
+body .ws-row.is-today :is(.ws-day b,.ws-day small) {color:var(--av-link)}

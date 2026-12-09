@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Pickle Office · 합동 비서실 현황판</title>
 <meta name="description" content="5인 합동 비서실의 조직현황(직책·부서·담당), 하루 루틴, 승인 대기함, 체험단 마감·신규 레이더, 발행·키챌·블로그 지수를 한 판에 보는 현황판입니다." />
-<meta name="theme-color" content="#F7F1E6" />
+<meta name="theme-color" content="#EEEAE4" />
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F3E9D8'/%3E%3Crect x='12' y='30' width='40' height='20' rx='6' fill='%237C5334'/%3E%3Crect x='16' y='34' width='10' height='12' rx='3' fill='%23E4D2B9'/%3E%3Ccircle cx='38' cy='40' r='5' fill='%235E7C60'/%3E%3C/svg%3E" />
 <style>
@@ -796,6 +796,12 @@ table.ms-table tr[hidden]{display:none!important}
 #ws-body button.hr-row{width:100%}
 #ws-body button[data-ws-hide]:focus-visible{outline:2px solid #576ba3;outline-offset:2px}
 .ws-restore b{font-weight:900;font-variant-numeric:tabular-nums}
+.ws-check{width:16px;height:16px;padding:0;margin:0 2px 0 0;flex:none;vertical-align:middle;accent-color:#426044}
+label.ws-chip:focus-within,label.ws-due:focus-within,label.hr-row:focus-within{outline:2px solid #9DBBA6;outline-offset:1px}
+label.ws-chip>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+label.ws-chip,label.ws-due{align-items:center} label.hr-row{cursor:pointer}
+.hr-check-dd{display:flex;align-items:center;gap:4px;min-width:0}.hr-check-dd .hr-dd{padding-inline:3px;min-width:0;flex:1}
+.hr-title{display:block}
 .ws-list{list-style:none;display:flex;flex-direction:column;gap:2px;margin:0;padding:0}
 .ws-row{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px;padding:4px 6px;border-radius:9px;min-height:27px}
 .ws-row+.ws-row{border-top:1px solid rgba(224,213,196,.45)}
@@ -1581,7 +1587,7 @@ body.office-hq #ws-original-slot{display:none!important}
 </style><style>
 #office-sidebar{display:none}body.office-hq #office-sidebar{display:block;position:fixed;left:0;top:76px;bottom:0;width:220px;overflow:auto;background:#eeeee4;padding:12px;z-index:20;border-right:1px solid #dedfd3;box-sizing:border-box}
 #office-sidebar summary{display:none}#office-sidebar nav{display:grid;gap:7px}#office-sidebar a{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:9px;text-decoration:none;color:#354435;font-size:14px;white-space:nowrap}#office-sidebar a span{width:18px;color:#527653;text-align:center}#office-sidebar a.hq-current{background:#527653;color:#fff}#office-sidebar a.hq-current span{color:#fff}#office-sidebar a:hover{background:#dfe7d8;color:#354435}body.office-hq #office-content{margin-left:220px;width:calc(100% - 220px);max-width:none;box-sizing:border-box;padding:16px 24px}body.office-hq #view-board .board{width:100%;min-width:0}
-body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq #ws-original-slot #ws{padding:0;border:0;background:transparent;box-shadow:none}body.office-hq #ws-original-slot .ws-head,body.office-hq #ws-original-slot .ws-filters,body.office-hq #ws-body{display:none!important}
+body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq #ws-original-slot #ws{padding:0;border:0;background:transparent;box-shadow:none}body.office-hq #ws-original-slot .ws-head,body.office-hq #ws-original-slot .ws-filters,body.office-hq #ws-original-slot #ws-refresh-status,body.office-hq #ws-original-slot #ws-body{display:none!important}
 @media(max-width:760px){body.office-hq #office-sidebar{position:relative;top:auto;bottom:auto;width:auto;padding:8px 12px;border-right:0}#office-sidebar summary{display:list-item;cursor:pointer;padding:8px;color:#385441}#office-sidebar nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#office-sidebar a{font-size:12px;padding:9px 5px;white-space:normal}body.office-hq #office-content{margin-left:0;width:100%;padding:10px}}
 </style><style>.common-office-nav{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:#eeeee4;padding:12px;z-index:10001;border-right:1px solid #dedfd3;box-sizing:border-box;color:#354435}.common-office-nav summary{display:none}.common-office-nav nav{display:grid;gap:7px}.common-office-nav a{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:9px;text-decoration:none;color:#354435;font-size:14px;white-space:nowrap}.common-office-nav a span{width:18px;color:#527653;text-align:center}.common-office-nav a[aria-current=page]{background:#527653;color:white}.common-office-nav a[aria-current=page] span{color:white}.common-office-nav a:hover{background:#dfe7d8;color:#354435}@media(max-width:760px){.common-office-nav{top:0;bottom:auto;width:100%;padding:5px 12px;max-height:80dvh}.common-office-nav summary{display:list-item;padding:8px;cursor:pointer}.common-office-nav nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.common-office-nav a{font-size:12px;padding:9px 5px;white-space:normal}}body #office-sidebar.common-office-nav{display:block;top:76px}body #office-content{margin-left:220px;width:calc(100% - 220px);max-width:none;box-sizing:border-box;padding:16px 24px}body #tabbar{display:none!important}@media(max-width:760px){body #office-sidebar.common-office-nav{position:relative;top:auto;width:auto}body #office-content{margin-left:0;width:100%;padding:10px}}</style><style>@media(max-width:760px){body.mobile-home #office-sidebar.common-office-nav{display:none!important}}</style><style>#ws-body .home-review-item{list-style:none;margin:8px 0;padding:0}#ws-body .hr-row{width:100%;box-sizing:border-box}#ws-body .hr-title{line-height:1.4}@media(max-width:620px){#ws-body .hr-row{grid-template-columns:52px minmax(0,1fr) 76px}.hr-row .hr-state{font-size:11px}}</style><style>
 /* Desktop only: a shared reading width and consistent cards, without changing the mobile layout. */
@@ -1640,6 +1646,31 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
 #actors .actor{cursor:default}
 @media(max-width:650px){#hq-agents #desk-list{grid-template-columns:1fr}}
 </style>
+<style>
+body.office-hq #view-board #s1,body.office-hq #ws-original-slot{display:none!important}
+body.office-hq #hq-lite{display:grid!important;grid-template-columns:minmax(0,1fr);gap:14px;margin:0}
+body.office-hq #hq-lite>.hq-section{margin:0;min-width:0;order:initial}
+body.office-hq #hq-lite .hq-top{order:initial}
+body.office-hq #hq-schedule-slot .ws-card{padding:0;background:transparent;border:0;box-shadow:none}
+body.office-hq #hq-agents{margin-top:16px}
+body.office-hq #hq-agents .org-states{display:none}
+body.office-hq #hq-agents .desk{min-width:0;padding:10px;min-height:0}
+body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.hq-source-note{color:#687267;font-size:13px}
+#hq-decision-list{display:grid;gap:8px}
+.hq-decision-row{padding:10px 12px;border:1px solid #e5e1d6;border-radius:10px;overflow-wrap:anywhere}
+.hq-decision-row dl{margin:8px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+.hq-decision-row dt{font-weight:700}.hq-decision-row dd{margin:0}.hq-decision-row ul{margin:0;padding-left:1.3em}
+#hq-technical{margin-top:10px;color:#687267}
+.hq-chat-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.hq-schedule-jump{background:#e7eddf;color:#426044;border:0;border-radius:8px;padding:10px;cursor:pointer}.hq-chat-head h2{margin:0}.hq-chat-head a{color:#426044}
+#hq-chat-slot #view-chat{height:560px;min-height:0;margin:0;box-shadow:none}
+#hq-chat-slot #view-chat.is-locked{height:auto}
+#hq-chat-slot .chat-foot,#hq-chat-slot #chat-title,#hq-chat-slot #chat-clear{display:none!important}
+#hq-chat-slot .chat-tools{position:static}
+@media(max-width:680px){#hq-chat-slot #view-chat{height:min(660px,78dvh);min-height:420px}#hq-chat-slot #view-chat.is-locked{min-height:0}body.office-hq #hq-lite{gap:10px}}
+</style>
+<style>#office-home-links .home-tasks-note{padding:12px 16px;margin-bottom:14px}#office-home-links .home-tasks-note p{margin:0;color:var(--ink-2)}#office-home-links .oh-chat{margin-top:14px}</style><link rel="stylesheet" href="assets/css/office-workbench.css?v=20261209-home" />
 <link rel="stylesheet" href="assets/css/window-ornament.css?v=1" />
 </head>
 <body>
@@ -1692,73 +1723,59 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
   <div class="filterbar" id="filterbar" data-on="0">
     <span class="fb-dot" aria-hidden="true"></span>
     <span class="fb-who" id="fb-who" hidden></span>
-    <span class="fb-text" id="fb-text" aria-live="polite">담당자 필터 · 캐릭터를 누르면 그 담당자 업무만 보입니다</span>
+    <span class="fb-text" id="fb-text" aria-live="polite">담당자 필터 · 본사 오피스에서 피클별 업무를 확인할 수 있습니다</span>
     <button class="fb-clear" type="button" id="fb-clear" hidden>전체 보기</button>
   </div>
 
   <main id="main">
-    <!-- hero diorama -->
-    <section class="hero" aria-label="오피스 디오라마">
-      <div class="card stage-card">
-        <div class="stage" id="stage" data-tod="day">
-          <span class="stage-tag">3D MINIATURE · 5 SEATS · OCEAN VIEW</span>
-          <div class="stage-3d" id="stage3d">
-            <div class="scene" id="scene" aria-hidden="true">
-              <img data-sea="base" src="assets/scene/office-empty.webp" alt="" width="1600" height="900" decoding="async" fetchpriority="high" />
-              <img data-sea="morning" data-src="assets/scene/sea-morning.webp" alt="" width="1600" height="900" decoding="async" />
-              <img data-sea="day" data-src="assets/scene/sea-day.webp" alt="" width="1600" height="900" decoding="async" />
-              <img data-sea="sunset" data-src="assets/scene/sea-sunset.webp" alt="" width="1600" height="900" decoding="async" />
-              <img data-sea="night" data-src="assets/scene/sea-night.webp" alt="" width="1600" height="900" decoding="async" />
-            </div>
-            <span class="stage-alt" role="img" aria-label="바다가 내다보이는 통유리창의 3D 미니어처 사무실. 가운데 높은 단상 책상에 빨간 스카프를 두른 갈색 곰 곰뎅이, 그 아래 왼쪽 책상에 크림색 토끼 뭉치, 오른쪽 계단 옆 책상에 파란 링이 빛나는 흰 로봇 채티, 앞쪽 왼쪽 책상에 파란 목줄의 푸들 꼬미, 앞쪽 오른쪽 책상에 초록 스카프의 다람쥐 포로리가 각자 모니터를 마주 보고 앉아 있다. 창밖으로 시간대에 따라 아침·낮·노을·야간 바다와 등대가 보이고 바닥은 따뜻한 나무색이다."></span>
-            <div class="sea-life" aria-hidden="true"><i class="sf"></i><i class="sw"></i><i class="sg"></i></div>
-            <div id="monitors" aria-hidden="true"></div>
-            <div id="flows" aria-hidden="true"></div>
-            <div id="actors" aria-hidden="true"></div>
-            <div id="actor-fg" aria-hidden="true"></div>
-            <div id="fg-gomdeng-desk" class="gdesk" aria-hidden="true"></div>
-            <div id="pins"></div>
-          </div>
-          <span class="tod-chip" id="tod-chip"><b>낮</b><span>10:00–17:00 KST</span></span>
-        </div>
-      </div>
-
-      <aside class="card hero-side" aria-label="다섯 자리">
-        <div class="hs-head"><h2>Pickle Office 조직현황</h2></div>
-        <div class="gate" id="gate-side" hidden>
-          <span class="gs-ico" aria-hidden="true">🔒</span>
-          <b>지정된 계정만 열람할 수 있습니다</b>
-          <p>Google 계정으로 로그인하면 조직현황과 업무 현황이 보입니다.</p>
-          <button class="chat-google" id="board-signin-side" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
-        </div>
-        <div class="hs-sum" id="hs-sum" aria-label="요약 지표 · 누르면 해당 항목으로 이동"></div>
-        <div class="hero-foot" id="hero-foot"></div>
-      </aside>
-    </section>
-
-<section id="office-home-links" aria-label="업무 공간"><a class="oh-chat" href="#chat">💬 AI 비서 단톡방 · 실시간 업무 지시 →</a><div id="ws-home-slot"></div><h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>확인 · 업무 · 일정</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">🎯</span><b>CEO 전략실</b><small>경영 전략 · 만다라트 · 비전</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📊</span><b>SNS 자산관리센터</b><small>채널 · 지수 · 성장 · 성과</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 사업 운영 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>보유 종목 · 거래 · 리서치</small></a><a class="oh-card" href="village.html?building=automation"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 세컨드 브레인</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이 · 여가</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p></section>
-    <!-- 로그인 전 — 디오라마·캐릭터만 보이고 업무 데이터 영역은 이 잠금판으로 대신합니다 -->
+<section id="office-home-links" aria-label="홈 업무 대시보드">
+<section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
+<section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" class="card home-tasks-note"><p>업무 원장 미연결 · 내 할 일은 아직 표시되지 않습니다.</p></div></section>
+<a class="oh-chat" href="#chat"><span aria-hidden="true">◇</span> AI 비서실 바로가기 →</a>
+<h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>확인 · 업무 · 일정</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">🎯</span><b>CEO 전략실</b><small>경영 전략 · 만다라트 · 비전</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📊</span><b>SNS 자산관리센터</b><small>채널 · 지수 · 성장 · 성과</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 사업 운영 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>보유 종목 · 거래 · 리서치</small></a><a class="oh-card" href="village.html?building=automation"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 세컨드 브레인</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이 · 여가</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p></section>
+    <!-- 로그인 전: 이 화면에서 비공개 일정과 업무 데이터는 불러오지 않습니다. -->
     <section class="card gateboard" id="gate-board" hidden aria-labelledby="gate-board-title">
       <span class="gb-ico" aria-hidden="true">🔒</span>
       <h2 id="gate-board-title">비서현황은 승인된 Google 계정만 볼 수 있습니다</h2>
-      <p>사무실 디오라마와 캐릭터는 누구나 볼 수 있지만, 비서현황·업무 상세·결재·키워드 순위·발행·수익 데이터는 로그인한 승인 계정에서만 열립니다.</p>
+      <p>일정, 업무 현황, 결재, 키워드 순위, 발행 및 수익 데이터는 로그인한 승인 계정에서만 열립니다.</p>
       <div class="gb-steps" aria-hidden="true"><span>1 · Google 로그인</span><span>2 · 비서현황 + 실시간 지시 한 번에</span><span>3 · 데이터는 인증 후 Firebase에서만</span></div>
       <button class="chat-google" id="board-signin" type="button"><span class="g" aria-hidden="true">G</span>Google 계정으로 로그인</button>
       <p class="chat-gate-note" id="board-gate-note" hidden></p>
       <p class="chat-gate-sub">허용된 계정만 읽을 수 있으며, 페이지 소스·공개 JSON에는 업무 데이터가 없습니다.</p>
     </section>
 
-    <div class="board"><section id="hq-lite"><div class="hq-top"><h2>본사 오피스</h2><a class="oh-chat" href="#chat">비서실 대화 →</a></div><section class="card hq-section"><h2>업무현황</h2><div id="hq-lite-metrics" class="hq-work-grid"></div><div id="hq-lite-list" hidden></div></section><section class="card hq-section" id="hq-agents" aria-labelledby="hq-agents-title" hidden><div class="hs-head"><h2 id="hq-agents-title">피클별 업무 현황</h2><span id="desk-count"></span></div><div class="org-states" id="org-states" aria-label="실제 업무 상태별 인원" hidden></div><div id="desk-list"></div></section></section>
+    <div class="board"><section id="hq-lite" aria-label="본사 오피스">
+      <header class="hq-top"><h2>본사 오피스</h2></header>
+      <section class="card hq-section" id="hq-schedule" aria-labelledby="hq-schedule-title">
+        <h2 id="hq-schedule-title">일정 관리</h2><div id="hq-schedule-slot"></div>
+        <p class="hq-source-note" id="hq-schedule-empty" hidden>일정 저장본 미연결</p>
+      </section>
+      <section class="card hq-section" id="hq-work" aria-labelledby="hq-work-title">
+        <h2 id="hq-work-title">업무 현황</h2><div id="hq-lite-metrics" class="hq-work-grid"></div>
+        <section id="hq-agents" aria-labelledby="hq-agents-title" hidden>
+          <div class="hs-head"><h3 id="hq-agents-title">피클별 업무 현황</h3><span id="desk-count"></span></div>
+          <div class="org-states" id="org-states" aria-label="실제 업무 상태별 인원" hidden></div><div id="desk-list"></div>
+        </section>
+      </section>
+      <section class="card hq-section" id="hq-decisions" aria-labelledby="hq-decision-title">
+        <h2 id="hq-decision-title">대표 의사결정 필요</h2><div id="hq-decision-list"></div>
+        <details id="hq-technical" hidden><summary>기술·연결 상태 <span id="hq-tech-count"></span></summary><ul id="hq-tech-list"></ul></details>
+      </section>
+      <section class="card hq-section" id="hq-chat" aria-labelledby="hq-chat-title">
+        <div class="hq-chat-head"><h2 id="hq-chat-title">피클 대화창</h2><a href="#chat">전체 화면으로 보기 →</a></div>
+        <div id="hq-chat-slot"></div>
+      </section>
+    </section>
       <!-- 주간 일정 스트립 — 구글 캘린더(키즈노트 일정 포함) 7일 · 로그인 후에만 -->
-      <section id="hq-review" class="card" hidden><div class="hr-head"><h2>일정관리</h2><button type="button" id="hr-refresh">↻ 저장본 새로고침</button></div><div class="hr-filters" id="hr-schedule"><button data-hr-schedule="전체">전체</button><button data-hr-schedule="포니크">포니크</button><button data-hr-schedule="리뷰 마감">리뷰 마감</button></div><div class="hr-filters" id="hr-channel"><button data-hr-channel="전체">전체</button><button data-hr-channel="리빙">리빙</button><button data-hr-channel="뷰티">뷰티</button></div><div class="hr-filters" id="hr-kind"><button data-hr-kind="전체">전체</button><button data-hr-kind="제품">제품</button><button data-hr-kind="방문">방문</button></div><small id="hr-status" role="status"></small><div id="hr-list"></div></section><div id="ws-original-slot"><section class="card col-12 ws-card" id="ws" aria-labelledby="wst" hidden>
+      <div id="ws-original-slot"><section class="card col-12 ws-card" id="ws" aria-labelledby="wst" hidden>
         <div class="ws-head">
           <h2 id="wst"><span aria-hidden="true">📅</span> 이번 주 일정 <span class="ws-range" id="ws-range">7일</span></h2>
           <span class="ws-tools">
             <button class="ws-restore" id="ws-restore" type="button" hidden aria-expanded="false" aria-controls="ws-restore-list" title="숨긴 일정 중 복원할 항목을 선택합니다">숨김 <b id="ws-restore-n">0</b>건 · 복원</button>
-            <span class="ws-count" id="ws-count">일정 —</span>
+            <span class="ws-count" id="ws-count">일정 —</span><button class="ws-restore" id="ws-refresh" type="button" title="자동 동기화된 일정 저장본을 다시 읽습니다">↻ 일정 새로고침</button>
           </span>
         </div>
-        <ul id="ws-restore-list" class="ws-restore-list" aria-label="숨긴 일정 복원" hidden></ul>
+        <p id="ws-refresh-status" role="status" class="ws-none"></p><ul id="ws-restore-list" class="ws-restore-list" aria-label="숨긴 일정 복원" hidden></ul>
         <div class="ws-filters" role="group" aria-label="일정 구분"><button type="button" data-ws-filter="all" aria-pressed="true">전체</button><button type="button" data-ws-filter="poniq" aria-pressed="false">포니크 사업</button><button type="button" data-ws-filter="review" aria-pressed="false">리뷰 마감</button></div>
         <ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
       </section></div>
@@ -2006,7 +2023,7 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
   </div><!-- /view-sns -->
 
   <!-- 실시간 지시 — Firebase Realtime Database 채팅방 -->
-  <section class="card chat-card view" id="view-chat" aria-labelledby="chat-title" hidden>
+  <div id="chat-canonical-slot"><section class="card chat-card view" id="view-chat" aria-labelledby="chat-title" hidden>
     <div class="chat-head">
       <span class="chat-live" id="chat-live" data-state="connecting"><i aria-hidden="true"></i><span id="chat-live-text">연결 중</span></span>
       <h2 class="chat-title" id="chat-title">실시간 지시</h2>
@@ -2098,6 +2115,8 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     </div><!-- /chat-body -->
     <p class="chat-foot">곰뎅 비서실 · 실시간 공유 오피스 — DB <b>gomdeng-pickle-office-default-rtdb.asia-southeast1.firebasedatabase.app</b> · Google 로그인 인증 · 화면에 따라 5초(#chat)·20초(#board)마다 새 메시지 확인(백그라운드 중단). 파일·사진은 인증된 방(Realtime Database)에만 저장하고 공개 호스팅에는 올리지 않습니다(사진은 전송 전에 화면에서 축소·압축). 지정 계정만 열람할 수 있지만 화면 캡처·공유에는 주의해 주세요.</p>
   </section>
+
+  </div><!-- /chat-canonical-slot -->
 
   <!-- AI Learning Hub — 개인 AI 학습 관리 (RTDB /learningHub · Google 로그인 잠금) -->
   <section class="card learn-card view" id="view-learning" aria-labelledby="learn-title" hidden>
@@ -2360,7 +2379,7 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     } else {
       who.hidden = true;
       who.innerHTML = "";
-      text.textContent = "담당자 필터 · 캐릭터를 누르면 그 담당자 업무만 보입니다";
+      text.textContent = "담당자 필터 · 본사 오피스에서 피클별 업무를 확인할 수 있습니다";
       clear.hidden = true;
     }
   }
@@ -2699,15 +2718,7 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
   }
   function onHeadquarters() { return location.hash === "#board"; }
   function renderAgents() {
-    const pins = $("#pins");
-    pins.innerHTML = stageSeats().map((s) => {
-      const p = PINS[s.id] || {x:50,y:50};
-      return '<span class="pin scene-name" data-agent="' + esc(s.id) + '" style="left:' + p.x + '%;top:' + p.y + '%">' +
-        '<span class="pin-main"><span class="pin-txt"><b>' + esc(s.name) + '</b></span></span></span>';
-    }).join("");
     renderAgentDesks();
-    renderSeatFx();
-    roamSyncPins();
   }
   function renderAgentDesks() {
     const board = $("#hq-agents"), list = $("#desk-list");
@@ -2723,7 +2734,7 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     /* 조직현황 카드 — 이름 아래 직책 배지 → 소속 부서·실제 업무 상태 → 핵심 담당 업무 → 지금 하는 일 */
     $("#desk-list").innerHTML = ss.map((s) => {
       const ac = ACCENTS[s.accent] || ACCENTS.green;
-      const st = seatState(s), dept = seatDept(s), duty = seatDuty(s);
+      const st = seatState(s);
       return '<button class="desk' + (s.kind === "member" ? " is-pending" : "") + '" type="button" data-agent="' + esc(s.id) + '" data-state="' + esc(st.key) + '" style="--acc:' + ac.color + ';--acc-l:' + ac.soft + '">' +
         '<span class="av' + (s.avatar ? " has-img" : "") + '">' +
           (s.avatar
@@ -2731,12 +2742,9 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
             : '<span aria-hidden="true">' + esc(s.name.slice(0, 1)) + '</span>') +
         '</span>' +
         '<span class="d-body">' +
-          '<span class="d-top"><span class="d-name">' + esc(s.name) + '</span><span class="d-title">' + esc(seatTitle(s)) + '</span>' + quotaChip(s) + '</span>' +
-          '<span class="d-dept"><i class="d-dot" aria-hidden="true"></i>' + esc(dept || seatRole(s)) +
-            '<span class="d-state" data-state="' + esc(st.key) + '">' + esc(st.label) + '</span></span>' +
-          (duty ? '<span class="d-duty">' + esc(duty) + '</span>' : '') +
-          '<span class="d-task">' + esc(s.task || seatNote(s) || "확인된 진행 업무 없음 · 대기 중") + '</span>' +
-          '<span class="desk-more">상세 보기 →</span>' +
+          '<span class="d-top"><span class="d-name">' + esc(s.name) + '</span><span class="d-title">' + esc(seatTitle(s)) + '</span></span>' +
+          '<span class="d-state" data-state="' + esc(st.key) + '">' + esc(st.label) + '</span>' +
+          (s.task ? '<span class="d-task">' + esc(s.task) + '</span>' : '') +
         '</span></button>';
     }).join("");
 
@@ -2755,9 +2763,8 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     syncFilterHighlight();
   }
 
-  /* The scene stays animated; only HQ paints live work cards and opens detail. */
+  /* Existing HQ status update; home no longer renders the scene. */
   function refreshPinStates() {
-    renderSeatFx();
     if (!officeLoaded || !onHeadquarters()) return;
     /* 조직현황 카드의 상태 배지·상태별 인원도 같은 계산값으로 함께 갱신합니다 */
     const ss = seats();
@@ -3578,7 +3585,51 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
   }
 
   /* ---------------- 01 approvals + 항목별 승인 버튼 ---------------- */
+  function renderHqDecisionQueue() {
+    const list=$("#hq-decision-list"), tech=$("#hq-technical"), techList=$("#hq-tech-list");
+    if(!list||!tech||!techList)return;
+    const approvalRows=office.approvals?.items, blockers=office.blockers;
+    const clean=value=>typeof value==="string"?value.trim():"";
+    const technical=row=>[row?.type,row?.kind].some(v=>/^(?:technical|tech|connection|error|auth|session|sync|기술|연결|오류|인증|동기화)$/i.test(clean(v)));
+    const explicit=row=>row?.decisionRequired===true || row?.requiresDecision===true ||
+      /^(?:decision|owner_decision|decision_required|대표 의사결정|대표 의사결정 필요|대표 승인 필요|승인 필요)$/i.test(clean(row?.kind)||clean(row?.type));
+    const loaded=officeLoaded&&(office.approvals?.sample!==true&&Array.isArray(approvalRows)||Array.isArray(blockers));
+    const approvedPool=office.approvals?.sample!==true&&Array.isArray(approvalRows)?approvalRows:[];
+    const source=[...approvedPool,...(Array.isArray(blockers)?blockers:[])];
+    const visible=source.filter(row=>row&&row.sample!==true);
+    const seen=new Set();
+    const decisions=officeLoaded?visible.filter(row=>{
+      if(!explicit(row)||technical(row)||row.completed===true||row.done===true||/^(?:완료|해결|closed|completed|resolved|done)$/i.test(clean(row.status))||isApproved(row))return false;
+      const key=clean(row.decisionId)||clean(row.id);
+      if(key&&seen.has(key))return false;
+      if(key)seen.add(key);
+      return true;
+    }):[];
+    list.innerHTML=decisions.length?decisions.map(row=>{
+      const reason=clean(row.decisionReason)||clean(row.reason);
+      const recommend=[clean(row.recommendation),clean(row.recommendationReason)].filter(Boolean).join(" · ");
+      const followup=clean(row.nextAction)||clean(row.action)||clean(row.ask);
+      const options=(Array.isArray(row.choices)?row.choices:Array.isArray(row.options)?row.options:[]).map(choice=>clean(choice)||clean(choice?.label)).filter(Boolean);
+      const field=(label,value)=>value?'<dt>'+label+'</dt><dd>'+esc(value)+'</dd>':"";
+      const details=field("결정이 필요한 이유",reason)+
+        (options.length?'<dt>선택지</dt><dd><ul>'+options.map(v=>'<li>'+esc(v)+'</li>').join("")+'</ul></dd>':"")+
+        field("추천 및 근거",recommend)+field("다음 조치",followup);
+      const link=(()=>{for(const value of [row.referenceUrl,row.designUrl,row.evidenceUrl,row.sourceUrl]){
+        try{const u=new URL(clean(value));if(u.protocol==="https:"&&!u.username&&!u.password)return u.href;}catch(_){}
+      }return "";})();
+      return '<article class="hq-decision-row"><strong>'+esc(clean(row.title)||"제목 미확인")+'</strong>'+
+        (details?'<dl>'+details+'</dl>':"")+
+        (link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">관련 자료 보기 →</a>':"")+'</article>';
+    }).join(""):'<p class="hq-source-note">'+(loaded?"현재 대표님의 의사결정이 필요한 업무가 없습니다.":"의사결정 원본 미확인")+'</p>';
+    const techRows=officeLoaded?visible.filter(technical):[];
+    tech.hidden=!techRows.length;
+    if(!techRows.length)tech.open=false;
+    $("#hq-tech-count").textContent=techRows.length?techRows.length+"건":"";
+    techList.innerHTML=techRows.map(row=>'<li>'+esc(clean(row.title)||clean(row.routine)||clean(row.label)||"상태 확인 필요")+'</li>').join("");
+  }
+
   function renderApprovals() {
+    renderHqDecisionQueue();
     const ap = office.approvals || {};
     const items = (ap.items || []).filter((it) => showOwner(it.owner));
     const KEY = { "마감 임박": "deadline_soon", "발행 대기": "publish_pending", "확인 필요": "check_needed" };
@@ -4015,17 +4066,68 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
   function wsSafeKey(s) {
     return String(s == null ? "" : s).replace(/[.#$\[\]\/]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
   }
-  function wsEventKey(date, ev) {
-    const id = ev && ev.id ? String(ev.id) : "";
-    const base = id ? date + "|" + id : date + "|" + String(ev?.time || (ev?.allDay ? "종일" : "")) + "|" + String(ev?.summary || ev?.short || "");
-    return wsSafeKey("ev|" + base);
-  }
-  function wsDeadlineKey(d) {
-    const due = String(d.due || "").slice(0, 10);
-    return wsSafeKey("review|" + due + "|" + String(d.id || [d.campaign || d.title, d.owner, d.platform].join("|")));
+  // A unique source ID is stable across date corrections. Old date-bearing keys
+  // are aliases of that same ID when unambiguous, not independent dismissals.
+  function wsStableKey(prefix,id) {return prefix+"-id|"+wsSafeKey(String(id).replace(/[%|]/g,c=>"%"+c.charCodeAt(0).toString(16).toUpperCase()));}
+  function wsScheduleKeyIndex() {
+    const byKey=new Map(), ids=new Map(), raw=[];
+    const dates=Array.isArray(weekPlan?.days)?weekPlan.days:[], today=kstTodayISO();
+    for (const day of dates) for(const event of Array.isArray(day?.events)?day.events:[]) {
+      const id=event?.id==null?"":String(event.id);
+      const label=String(event?.short||event?.summary||"");
+      const legacy=wsSafeKey("ev|"+day.date+"|"+(id||String(event?.time||(event?.allDay?"종일":""))+"|"+label));
+      raw.push({prefix:"ev",id,legacy,label:label||"일정",active:day.date>=today});
+    }
+    for (const row of currentDeadlineRows()||[]) {
+      if(!row)continue;
+      const id=row.id==null?"":String(row.id), due=String(row.due||"").slice(0,10);
+      const label=deadlineTitle(row);
+      const legacy=wsSafeKey("review|"+due+"|"+(id||[row.campaign||row.title,row.owner,row.platform].join("|")));
+      raw.push({prefix:"review",id,legacy,label,active:row.sample!==true&&!deadlineDone(row)});
+    }
+    for(const item of raw) if(item.id) {
+      const k=wsStableKey(item.prefix,item.id);
+      ids.set(k,(ids.get(k)||0)+1);
+    }
+    const oldKeys=new Map();
+    for(const key of Object.keys(wsHidden)){
+      const match=/^(ev|review)\|[^|]*\|([\s\S]*)$/.exec(key);
+      if(!match)continue;
+      const alias=match[1]+"|"+match[2];
+      if(!oldKeys.has(alias))oldKeys.set(alias,[]);
+      oldKeys.get(alias).push(key);
+    }
+    for(const item of raw){
+      const stable=item.id&&wsStableKey(item.prefix,item.id);
+      const unique=stable&&ids.get(stable)===1;
+      const aliases=new Set([item.legacy]);
+      if(unique){
+        aliases.add(stable);
+        for(const key of oldKeys.get(item.prefix+"|"+wsSafeKey(item.id))||[])aliases.add(key);
+      }
+      item.key=unique?stable:item.legacy;
+      item.aliases=[...aliases];
+      byKey.set(item.legacy,item);
+      byKey.set(item.key,item);
+    }
+    return {
+      items: raw,
+      event(date,event){
+        const id=event?.id==null?"":String(event.id);
+        const label=String(event?.short||event?.summary||"");
+        return byKey.get(wsSafeKey("ev|"+date+"|"+(id||String(event?.time||(event?.allDay?"종일":""))+"|"+label)));
+      },
+      deadline(row){
+        return byKey.get(wsSafeKey("review|"+String(row.due||"").slice(0,10)+"|"+
+          (row.id==null||row.id===""?[row.campaign||row.title,row.owner,row.platform].join("|"):String(row.id))));
+      }
+    };
   }
   function wsHideAttrs(key, label) {
-    return ' data-ws-hide="' + esc(key) + '" data-ws-label="' + esc(label) + '" aria-label="' + esc(label + ' 숨기기') + '"';
+    return ' data-ws-hide="' + esc(key) + '" data-ws-label="' + esc(label) + '"';
+  }
+  function wsCheckbox(label) {
+    return '<input type="checkbox" class="ws-check" aria-label="'+esc(label+" 숨기기")+'" />';
   }
   function wsLoadLocal() {
     try { return wsNormalize(JSON.parse(window.localStorage.getItem(WS_HIDDEN_LS) || "{}")); }
@@ -4090,38 +4192,71 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     if (pending.length) wsQueue(pending);
   }
   let wsRestoreOpen = false;
-  function wsSyncHead() {
+  function wsHiddenItem(item) {return !!item?.aliases.some(wsIsHidden);}
+  function wsRestorableItems(index) {
+    const seen=new Set();
+    return index.items.filter(item=>{
+      if(!item.active||!wsHiddenItem(item)||seen.has(item.key))return false;
+      seen.add(item.key);return true;
+    });
+  }
+  function wsSyncHead(index = wsScheduleKeyIndex()) {
     const btn=$("#ws-restore"), n=$("#ws-restore-n"), list=$("#ws-restore-list");
-    const hidden = Object.entries(wsHidden).filter(([,v])=>!v.restored);
+    const hidden=wsRestorableItems(index);
+    const at=item=>item.aliases.reduce((max,k)=>wsHidden[k]?.at>max?wsHidden[k].at:max,"");
     if (!hidden.length) wsRestoreOpen=false;
     if (n) n.textContent=String(hidden.length);
     if (btn) {btn.hidden=!hidden.length;btn.setAttribute("aria-expanded",String(wsRestoreOpen));}
+    updateScheduleHeader();
     if (list) {
       list.hidden=!wsRestoreOpen;
-      list.innerHTML=wsRestoreOpen ? hidden.sort((a,b)=>b[1].at.localeCompare(a[1].at)).map(([key,v])=>
-        '<li><span>'+esc(v.label || "숨긴 일정")+'</span><button type="button" class="ws-restore" data-ws-restore-key="'+esc(key)+'" aria-label="'+esc((v.label || "숨긴 일정")+" 복원")+'">복원</button></li>').join("") : "";
+      list.innerHTML=wsRestoreOpen ? '<li><b>숨긴 일정</b><button type="button" class="ws-restore" data-ws-restore-all>전체 복원</button></li>'+
+        hidden.sort((a,b)=>at(b).localeCompare(at(a))).map(item=>
+          '<li><span>'+esc(item.label)+'</span><button type="button" class="ws-restore" data-ws-restore-key="'+esc(item.key)+'" aria-label="'+esc(item.label+" 복원")+'">복원</button></li>').join("") : "";
     }
   }
   function wsHideItem(key,label) {
-    if (!officeLoaded || !key || wsIsHidden(key)) return;
+    if (!officeLoaded || !key) return;
+    const item=wsScheduleKeyIndex().items.find(entry=>entry.key===key&&entry.active);
+    if(!item||wsHiddenItem(item))return;
     const value = {label:String(label || "").trim(),at:wsMutateAt(),off:true};
-    wsHidden[key]=value;wsSaveLocal();renderWeeklySchedule();wsQueue([[key,value]]);
-    showToast("일정을 숨겼습니다. 헤더에서 개별 복원할 수 있어요.");
+    // Keep the existing persisted key shape so an older open tab can still
+    // see a same-date hide. The index resolves that key by source ID on moves.
+    const storedKey=item.legacy;
+    wsHidden[storedKey]=value;wsSaveLocal();renderWeeklySchedule();wsQueue([[storedKey,value]]);
+    showToast("일정을 숨겼습니다. 숨김 일정에서 다시 보이게 할 수 있어요.");
   }
-  function wsRestoreItem(key) {
-    if (!officeLoaded || !key || !wsIsHidden(key)) return;
-    const value={label:wsHidden[key].label,at:wsMutateAt(),off:true,restored:true};
-    wsHidden[key]=value;wsSaveLocal();renderWeeklySchedule();wsQueue([[key,value]]);
-    showToast("숨긴 일정을 다시 보이게 했습니다");
+  function wsRestoreItems(key) {
+    if(!officeLoaded)return;
+    const entries=new Map();
+    for(const item of wsRestorableItems(wsScheduleKeyIndex())) {
+      if(key&&item.key!==key)continue;
+      for(const alias of item.aliases){
+        if(!wsIsHidden(alias))continue;
+        const value={label:item.label,at:wsMutateAt(),off:true,restored:true};
+        wsHidden[alias]=value;entries.set(alias,value);
+      }
+    }
+    if(!entries.size)return;
+    wsSaveLocal();renderWeeklySchedule();wsQueue([...entries]);
+    showToast(key?"숨긴 일정을 다시 보이게 했습니다":"복원할 수 있는 숨긴 일정을 모두 다시 보이게 했습니다");
   }
   function wsBind() {
-    const list=$("#ws-body"),btn=$("#ws-restore"),restores=$("#ws-restore-list");
-    if (list && !list.dataset.wsBound) {
+    const list=$("#ws-body"),btn=$("#ws-restore"),restores=$("#ws-restore-list"),refresh=$("#ws-refresh");
+    if(refresh&&!refresh.dataset.wsBound){refresh.dataset.wsBound="1";refresh.onclick=()=>refreshScheduleSnapshot(true);}
+    if(list&&!list.dataset.wsBound){
       list.dataset.wsBound="1";
-      list.addEventListener("click",e=>{
-        const el=e.target?.closest?.("[data-ws-hide]");
-        if (!el) return;
-        e.preventDefault();wsHideItem(el.dataset.wsHide,el.dataset.wsLabel || el.textContent);
+      list.addEventListener("change",e=>{
+        if(!e.target?.matches?.("input.ws-check:checked"))return;
+        const row=e.target.closest("[data-ws-hide]");
+        if(!row)return;
+        const controls=[...list.querySelectorAll("input.ws-check")], position=controls.indexOf(e.target);
+        const restoreFocus=document.activeElement===e.target;
+        wsHideItem(row.dataset.wsHide,row.dataset.wsLabel);
+        if(restoreFocus){
+          const remaining=[...list.querySelectorAll("input.ws-check")];
+          (remaining[Math.min(position,remaining.length-1)]||btn)?.focus({preventScroll:true});
+        }
       });
     }
     if (btn && !btn.dataset.wsBound) {
@@ -4131,8 +4266,10 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     if (restores && !restores.dataset.wsBound) {
       restores.dataset.wsBound="1";
       restores.addEventListener("click",e=>{
-        const el=e.target?.closest?.("[data-ws-restore-key]");
-        if (el) wsRestoreItem(el.dataset.wsRestoreKey);
+        const control=e.target?.closest?.("[data-ws-restore-key],[data-ws-restore-all]");
+        if(!control)return;
+        wsRestoreItems(control.dataset.wsRestoreKey);
+        (!btn.hidden?btn:$("#ws-refresh"))?.focus({preventScroll:true});
       });
     }
   }
@@ -4149,7 +4286,8 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     const channel = String(d.channel || d.account || "");
     const label = beauty.test(channel) ? "뷰티" : living.test(channel) ? "리빙" : beauty.test(tags) ? "뷰티" : living.test(tags) ? "리빙"
       : beauty.test(identity) ? "뷰티" : living.test(identity) ? "리빙" : "";
-    return label || /체험단|리뷰|제품|방문|\breview\b/i.test(tags+' '+title) || !!d.campaign
+    const reviewEvidence=/체험단|리뷰|제품|방문|\breview\b/i.test(tags+" "+title)||/레뷰|서울오빠/i.test(String(d.platform||""));
+    return reviewEvidence
       ? { filter: "review", label: label || "미분류", name: label && /리빙|뷰티/.test(channel) ? channel : label && /리빙|뷰티/.test(prefix) ? prefix : "" } : { filter: "all", label: "" };
   }
   function currentDeadlineRows() { return Array.isArray(office.deadlines) ? office.deadlines : null; }
@@ -4162,37 +4300,62 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     const title=String(row.campaign||row.title||"마감"),g=wsDeadlineGroup(row),name=g.name||g.label;
     return g.filter==="review" && name && name!=="미분류" && !title.startsWith("[") ? "["+name+"] "+title : title;
   }
-  let deadlineRefresh=null, deadlineRequestedAt=0, deadlineReadError=false, officeGateGeneration=0, officeGateUid="";
-  function refreshDeadlineSnapshot() {
-    const user=window.OfficeAuth?.current?.(), uid=user?.uid||user?.raw?.uid, generation=officeGateGeneration;
-    if (!officeLoaded || !uid || uid!==officeGateUid || !user?.raw?.getIdToken || deadlineRefresh || Date.now()-deadlineRequestedAt<15000) return;
-    const current=()=>officeLoaded && generation===officeGateGeneration && uid===officeGateUid &&
+  let deadlineRefresh=null, deadlineRequestedAt=-Infinity, scheduleRequestedAt=-Infinity, deadlineReadError=false,
+    wsRefreshStatus="", officeGateGeneration=0, officeGateUid="";
+  function updateScheduleHeader() {
+    const button=$("#ws-refresh"), status=$("#ws-refresh-status");
+    if(button){button.disabled=!!deadlineRefresh;button.textContent=deadlineRefresh?"일정 확인 중…":"↻ 일정 새로고침";}
+    const at=weekPlan?.generatedAt;
+    const stamp=typeof at==="string"&&/(?:Z|[+-]\d{2}:\d{2})$/.test(at)&&Number.isFinite(Date.parse(at))
+      ?new Intl.DateTimeFormat("ko-KR",{dateStyle:"short",timeStyle:"short",timeZone:TZ}).format(new Date(at))+" KST":"미확인";
+    if(status)status.textContent=[wsRefreshStatus,"캘린더 최종 동기화 "+stamp,"리뷰 원본 수집 시각 미확인"].filter(Boolean).join(" · ");
+  }
+  function refreshDeadlineSnapshot() { return refreshScheduleSnapshot(false); }
+  function refreshScheduleSnapshot(includeWeek) {
+    const user=window.OfficeAuth?.current?.(),uid=user?.uid||user?.raw?.uid,generation=officeGateGeneration;
+    if(!officeLoaded||!uid||uid!==officeGateUid||!user?.raw?.getIdToken||deadlineRefresh||
+       Date.now()-(includeWeek?scheduleRequestedAt:deadlineRequestedAt)<15000)return;
+    const current=()=>officeLoaded&&generation===officeGateGeneration&&uid===officeGateUid&&
       uid===(window.OfficeAuth?.current?.()?.uid||window.OfficeAuth?.current?.()?.raw?.uid);
+    const oldOffice=office, oldWeek=weekPlan;
+    if(includeWeek)scheduleRequestedAt=Date.now();
     deadlineRequestedAt=Date.now();
     const request=(async()=>{
       const token=await user.raw.getIdToken();
       if(!current())return;
-      const response=await fetch(RTDB_BASE+"/officeData/office/deadlines.json?auth="+encodeURIComponent(token),
-        {cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(9000)});
-      if(!response.ok)throw Error("deadline read failed");
-      const snapshot=await response.json();
-      if(!Array.isArray(snapshot)||snapshot.some(row=>!row||typeof row!=="object"||Array.isArray(row)))throw Error("invalid deadline snapshot");
-      if(!current())return;
-      office.deadlines=snapshot;
-      deadlineReadError=false;
+      const read=async path=>{
+        const response=await fetch(RTDB_BASE+path+"?auth="+encodeURIComponent(token),
+          {cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(9000)});
+        if(!response.ok)throw Error("schedule read failed");
+        return response.json();
+      };
+      const [deadlines,weekly]=await Promise.all([read("/officeData/office/deadlines.json"),
+        includeWeek?read("/officeData/weeklySchedule.json"):null]);
+      const isRow=row=>row&&typeof row==="object"&&!Array.isArray(row);
+      if(!Array.isArray(deadlines)||!deadlines.every(isRow))throw Error("invalid deadlines");
+      if(includeWeek&&(!isRow(weekly)||!Array.isArray(weekly.days)||!weekly.days.length||
+         !weekly.days.every(day=>isRow(day)&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day.date)&&
+           (day.events==null||Array.isArray(day.events)&&day.events.every(isRow)))))throw Error("invalid calendar");
+      if(!current()||office!==oldOffice||weekPlan!==oldWeek)return;
+      if(includeWeek)weekPlan=weekly;
+      office.deadlines=deadlines;deadlineReadError=false;
+      if(includeWeek)wsRefreshStatus="저장본 다시 읽음";
       renderDeadlines();
       renderWeeklySchedule();
     })();
     deadlineRefresh=request;
-    renderHqReview();
-    request.catch(()=>{if(current())deadlineReadError=true;}).finally(()=>{
+    updateScheduleHeader();
+    request.catch(()=>{if(current()){deadlineReadError=true;if(includeWeek)wsRefreshStatus="갱신 실패 · 기존 일정 유지";}}).finally(()=>{
       if(deadlineRefresh===request)deadlineRefresh=null;
-      if(current())renderHqReview();
+      if(current())updateScheduleHeader();
     });
+    return request;
   }
   let wsFilter="all";
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ws-filter]");if(!b)return;wsFilter=b.dataset.wsFilter;document.querySelectorAll("[data-ws-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderWeeklySchedule();});
-  let hqPeriod="today";
+  document.addEventListener("click", (e) => {
+    if (e.target?.closest?.("[data-hq-schedule]")) $("#hq-schedule")?.scrollIntoView({block:"start"});
+  });
   function renderHqLite(){
     const metrics=$("#hq-lite-metrics");if(!metrics)return;
     const raw=officeLoaded?currentDeadlineRows():null;
@@ -4201,24 +4364,8 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
       const rows=valid.filter(d=>(wsDeadlineGroup(d).filter==="poniq")===(i===0));
       const open=rows.filter(d=>!deadlineDone(d));
       const done=rows.length-open.length;
-      return '<article class="hq-work '+(i===0?'hq-poniq':'')+'"><h3>'+name+'</h3><small>연결된 마감 업무 기준</small><div class="hq-work-count"><span>미완료 <b>'+(raw?open.length:"—")+'</b></span><span>완료 <b>'+(raw?done:"—")+'</b></span></div><div class="hq-work-items">'+(open.slice().sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).slice(0,3).map(d=>'<div>'+esc(deadlineTitle(d))+'</div>').join("")||'<small>'+(raw?"표시할 미완료 마감 없음":"업무 원본 미연결")+'</small>')+'</div><a href="'+(i===0?'village.html?building=poniq':'#hq-review')+'">'+(i===0?'포니크 사업관':'마감 일정 보기')+' →</a></article>';
+      return '<article class="hq-work '+(i===0?'hq-poniq':'')+'"><h3>'+name+'</h3><div class="hq-work-count"><span>미완료 마감 <b>'+(raw?open.length:"—")+'</b></span><span>완료 마감 <b>'+(raw?done:"—")+'</b></span></div><div class="hq-work-items">'+(open.slice().sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).map(d=>'<div>'+esc(deadlineTitle(d))+'</div>').join("")||'<small>'+(raw?"표시할 미완료 마감 없음":"업무 원본 미연결")+'</small>')+'</div>'+(i===0?'<a href="village.html?building=poniq">포니크 사업관 →</a>':'<button type="button" class="hq-schedule-jump" data-hq-schedule>마감 일정 보기 →</button>')+'</article>';
     }).join("");
-    const heading=$("#s1t");if(heading)heading.textContent="대표 확인 필요";
-  }
-  let hrChannel="전체",hrKind="전체",hrSchedule="전체";
-  function renderHqReview(){
-    const sec=$("#hq-review"),list=$("#hr-list");if(!sec||!list)return;
-    sec.hidden=!officeLoaded;if(!officeLoaded){list.replaceChildren();return;}
-    const rows=currentDeadlineRows();
-    const kind=d=>{const t=[d.kind,d.type,d.category,...(d.deliverables||[]).map(x=>x.name)].join(" ");return /방문|visit/i.test(t)?"방문":/제품|product/i.test(t)?"제품":"";};
-    const pool=(rows||[]).filter(d=>d&&d.sample!==true&&!deadlineDone(d)&&["review","poniq"].includes(wsDeadlineGroup(d).filter));
-    const shown=pool.filter(d=>hrSchedule==="전체"||(hrSchedule==="포니크"?wsDeadlineGroup(d).filter==="poniq":wsDeadlineGroup(d).filter==="review"&&(hrChannel==="전체"||wsDeadlineGroup(d).label===hrChannel)&&(hrKind==="전체"||kind(d)===hrKind))).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
-    $("#hr-channel").hidden=hrSchedule!=="리뷰 마감";$("#hr-kind").hidden=hrSchedule!=="리뷰 마감";sec.querySelectorAll("[data-hr-schedule]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.hrSchedule===hrSchedule));b.onclick=()=>{hrSchedule=b.dataset.hrSchedule;renderHqReview();};});
-    sec.querySelectorAll("[data-hr-channel],[data-hr-kind]").forEach(b=>{const c=b.dataset.hrChannel,k=b.dataset.hrKind;b.setAttribute("aria-pressed",String(c?c===hrChannel:k===hrKind));b.onclick=()=>{if(c)hrChannel=c;else hrKind=k;renderHqReview();};});
-    const refresh=$("#hr-refresh");refresh.disabled=!!deadlineRefresh;refresh.onclick=refreshDeadlineSnapshot;
-    const label=deadlineRefresh?"저장본 확인 중":deadlineReadError?(rows?"갱신 실패 · 마지막 정상 저장본 표시":"저장본 조회 실패"):(rows?"기존 동기화 저장본":"마감 저장본 미연결");
-    $("#hr-status").textContent=label+" · "+(rows?shown.length+"건":"건수 미확인");
-    list.innerHTML=shown.map(reviewCardHtml).join("")||"<p>해당 미완료 일정 없음</p>";
   }
   function reviewCardHtml(d, hideKey){
     const kind=d=>{const t=[d.kind,d.type,d.category,...(d.deliverables||[]).map(x=>x.name)].join(" ");return /방문|visit/i.test(t)?"방문":/제품|product/i.test(t)?"제품":"";};
@@ -4229,13 +4376,18 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
       (/(발행|포스팅|작성)\s*완료/.test(flags)&&!/(보고|제출|등록)\s*완료/.test(report)?"보고 필요":d.status||"상태 미확인");
     const state=[over?"기한 경과":dd==null?"마감일 확인 필요":"",progress].filter(Boolean).join(" · ");
     const title=String(d.campaign||d.title||"마감").replace(/^\[[^\]]+\]\s*/,"");
-    return '<'+(hideKey?'button type="button"':'article')+' class="hr-row'+(over?' hr-over':'')+'" data-channel="'+esc(g.filter==="poniq"?"포니크":g.label)+'"'+(hideKey?wsHideAttrs(hideKey,d.campaign||d.title||"마감"):'')+'><span class="hr-dd">'+esc(dd==null?"—":over?"D+"+Math.abs(dd):ddayLabel(dd))+'</span><div><div class="hr-title"><span class="hr-tag">['+esc(g.name||g.label)+']</span>'+esc(title)+'</div><small class="hr-meta">'+esc([kind(d)?kind(d)+" 체험단":"",d.platform].filter(Boolean).join(" · "))+'</small></div><div class="hr-date"><small>마감일</small><b>'+esc(dd!=null?d.due+" ("+(KO_DOW[dowOf(d.due)]||"")+")":"미확인")+'</b></div><span class="hr-state">'+esc(state)+'</span></'+(hideKey?'button':'article')+'>';
+    const wrapper=hideKey?"label":"article", displayName=deadlineTitle(d), channel=g.name||g.label;
+    return '<'+wrapper+' class="hr-row'+(over?' hr-over':'')+'" data-channel="'+esc(g.filter==="poniq"?"포니크":g.label)+'"'+(hideKey?wsHideAttrs(hideKey,displayName):'')+
+      '><span class="hr-check-dd">'+(hideKey?wsCheckbox(displayName):'')+'<span class="hr-dd">'+esc(dd==null?"—":over?"D+"+Math.abs(dd):ddayLabel(dd))+'</span></span>'+
+      '<span><span class="hr-title">'+(channel?'<span class="hr-tag">['+esc(channel)+']</span>':'')+esc(title)+'</span><small class="hr-meta">'+esc([kind(d)?kind(d)+" 체험단":"",d.platform].filter(Boolean).join(" · "))+'</small></span>'+
+      '<span class="hr-date"><small>마감일</small><b>'+esc(dd!=null?d.due+" ("+(KO_DOW[dowOf(d.due)]||"")+")":"미확인")+'</b></span><span class="hr-state">'+esc(state)+'</span></'+wrapper+'>';
   }
   function renderWeeklySchedule() {
     renderHqLite();
-    renderHqReview();
     const sec = $("#ws"), list = $("#ws-body");
     if (!sec || !list) return;
+    const notice=$("#hq-schedule-empty");
+    if(notice)notice.hidden=!officeLoaded||!!(weekPlan?.days?.length||currentDeadlineRows());
     wsBind();
     const plan = weekPlan && Array.isArray(weekPlan.days) ? weekPlan : null;
     /* 로그인 전·일정 데이터 없음 — 카드 자체를 감춥니다(개인 일정은 인증 전에는 내려오지 않습니다) */
@@ -4245,12 +4397,9 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
       wsSyncHead();
       return;
     }
-    if(wsFilter==="review"){
-      const rows=(currentDeadlineRows()||[]).filter(d=>d&&d.sample!==true&&!deadlineDone(d)&&wsDeadlineGroup(d).filter==="review"&&!wsIsHidden(wsDeadlineKey(d))).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
-      list.innerHTML=rows.map(d=>'<li class="home-review-item">'+reviewCardHtml(d,wsDeadlineKey(d))+'</li>').join("")||'<li class="ws-none">표시할 미완료 리뷰 없음</li>';
-      $("#ws-count").textContent=currentDeadlineRows()?"리뷰 "+rows.length+"건":"건수 미확인";
-      $("#ws-range").textContent="미완료 전체";sec.hidden=false;wsSyncHead();return;
-    }
+    const scheduleIndex=wsScheduleKeyIndex();
+    const allReviews=(currentDeadlineRows()||[]).filter(d=>d&&d.sample!==true&&!deadlineDone(d)&&wsDeadlineGroup(d).filter==="review");
+    const visibleReviews=allReviews.filter(d=>!wsHiddenItem(scheduleIndex.deadline(d))).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
     const today = kstTodayISO();
     const deadlineRows = currentDeadlineRows();
     const openDeadlines = (deadlineRows || []).flatMap(d => {
@@ -4266,52 +4415,76 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
       /* 자정을 넘긴 직후 서버 푸시(00:05) 전이라도 지난 날짜는 화면에 남기지 않습니다 — 표시 범위·일수도 남은 날 기준으로 계산됩니다. */
       .filter((d) => !todayOk || d.date >= today)
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    if (!days.length) {
+    function tally(counts){
+      const labels={all:"전체",poniq:"포니크 사업",review:"리뷰 마감"};
+      for(const tab of sec.querySelectorAll("[data-ws-filter]")){
+        const key=tab.dataset.wsFilter,n=counts[key];
+        tab.textContent=labels[key]+(n==null?"":" · "+n+"건");
+      }
+    }
+    if (!days.length&&!visibleReviews.length&&wsFilter!=="review") {
+      tally({review:currentDeadlineRows()?0:null});
+      $("#ws-count").textContent="일정 미확인";
       sec.hidden = !currentDeadlineRows();
       list.innerHTML = sec.hidden ? "" : '<li class="ws-none">리뷰 마감 탭에서 미완료 리뷰를 확인할 수 있습니다.</li>';
-      wsSyncHead();
+      wsSyncHead(scheduleIndex);
       return;
     }
-    let shownDays = 0;
+    const counts={all:0,poniq:0,review:currentDeadlineRows()?visibleReviews.length:null};
     list.innerHTML = days.map((d) => {
       const wk = dowOf(d.date);
       const isToday = d.date === today;
       const chips = [];
       d.events.forEach((ev) => {
-        const key = wsEventKey(d.date, ev);
-        if (wsIsHidden(key)) return;   /* 완료로 눌러 숨긴 일정 — 다시 그릴 때도 나오지 않습니다 */
+        const item=scheduleIndex.event(d.date,ev);
+        if(!item||wsHiddenItem(item))return;
+        const key=item.key;
         const full = String((ev && (ev.summary || ev.short)) || "");
         const short = String((ev && (ev.short || ev.summary)) || full);
         const isPoniq=/포니크|poniq/i.test([full,ev.category,ev.calendar,ev.calendarName,ev.source].join(" "));
+        counts.all++;if(isPoniq)counts.poniq++;
         if(wsFilter==="review"||(wsFilter==="poniq"&&!isPoniq))return;
         const time = ev && ev.time ? '<b>' + esc(ev.time) + "</b>"
           : (ev && ev.allDay ? '<b class="ws-allday">종일</b>' : "");
-        chips.push('<button type="button" class="ws-chip'+(isPoniq?' ws-poniq':'')+'" data-ws-hide="' + esc(key) + '" data-ws-label="' + esc(short) +
-          '" title="' + esc(full) + ' · 클릭하면 완료 숨김">' + esc(short) + (time ? " " + time : "") + "</button>");
+        chips.push('<label class="ws-chip'+(isPoniq?' ws-poniq':'')+'"'+wsHideAttrs(key,short)+
+          ' title="' + esc(full) + '">' + wsCheckbox(short) + '<span>' + esc(short) + '</span>' + (time ? " " + time : "") + "</label>");
       });
       for (const { d: deadline, due, dd, group } of openDeadlines) {
-        if (wsFilter !== "all" && group.filter !== wsFilter) continue;
-        if (due !== d.date && !(wsFilter !== "review" && isToday && dd < 0)) continue;
+        if (due !== d.date && !(isToday && dd < 0)) continue;
         const title = String(deadline.campaign || deadline.title || "마감");
         const shownLabel = group.name || group.label;
         const name = shownLabel && !title.startsWith("[" + shownLabel + "]") ? "[" + shownLabel + "] " + title : title;
 
-        /* Keep legacy hide keys stable for previously dismissed rows. */
-        const key = wsDeadlineKey(deadline);
-        if (wsIsHidden(key)) continue;
+        const item=scheduleIndex.deadline(deadline);
+        if(!item||wsHiddenItem(item))continue;
+        const key=item.key;
+        counts.all++;if(group.filter==="poniq")counts.poniq++;
+        if (wsFilter !== "all" && group.filter !== wsFilter) continue;
         const cls = "ws-due ws-home-due" + (group.filter === "review" ? " ws-review" : group.filter === "poniq" ? " ws-poniq" : "") + (dd < 0 ? " is-overdue" : "");
         const label = dd < 0 ? "D+" + Math.abs(dd) : dd === 0 ? "D-DAY" : "D-" + dd;
         const content = '<span class="ws-due-title">' + esc(name) + '</span><b class="' + (dd < 0 ? "ws-urgent" : "") + '">' + esc(label) + '</b>';
         const attrs = ' class="' + cls + '" data-kind="' + esc(group.label) + '" title="' + esc(name) + '"' + wsHideAttrs(key,name);
-        chips.push('<button type="button"' + attrs + '>' + content + '</button>');
+        chips.push('<label' + attrs + '>' + wsCheckbox(name) + content + '</label>');
       }
       if(wsFilter!=="all"&&!chips.length)return "";
-      if (chips.length) shownDays++;
       return '<li class="ws-row' + (isToday ? " is-today" : "") + '"' + (wk == null ? "" : ' data-wk="' + wk + '"') + '>' +
         '<span class="ws-day">' + (isToday ? "<b>오늘</b>" : "") +
           "<small>" + esc(mmdd(d.date)) + " " + esc(wk == null ? "" : KO_DOW[wk]) + "</small></span>" +
         '<span class="ws-in">' + (chips.join("") || '<span class="ws-none">일정 없음</span>') + "</span></li>";
     }).join("");
+    tally(days.length?counts:{review:counts.review});
+    if(wsFilter==="review"){
+      list.innerHTML=visibleReviews.map(d=>'<li class="home-review-item">'+reviewCardHtml(d,scheduleIndex.deadline(d)?.key)+'</li>').join("")||
+        '<li class="ws-none">'+(currentDeadlineRows()?"표시할 미완료 리뷰 없음":"리뷰 저장본 미확인")+'</li>';
+      const hidden=allReviews.length-visibleReviews.length;
+      $("#ws-count").textContent=currentDeadlineRows()?"리뷰 "+visibleReviews.length+"건"+(hidden?" · 숨긴 리뷰 "+hidden+"건":""):"건수 미확인";
+      $("#ws-range").textContent="미완료 전체";sec.hidden=false;wsSyncHead(scheduleIndex);return;
+    }
+    if(!days.length){
+      $("#ws-count").textContent="일정 미확인";$("#ws-range").textContent="기간 미확인";
+      list.innerHTML='<li class="ws-none">캘린더 저장본 미확인 · 리뷰 마감은 별도 탭에서 확인하세요.</li>';
+      sec.hidden=false;wsSyncHead(scheduleIndex);return;
+    }
     if(!list.innerHTML.trim())list.innerHTML='<li class="ws-none">표시할 일정 없음 · 숨김 일정 확인</li>';
     const first = days[0], last = days[days.length - 1];
     const when = $("#ws-range");
@@ -4321,8 +4494,8 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
         mmdd(last.date) + (w1 == null ? "" : "(" + KO_DOW[w1] + ")") + " · " + days.length + "일";
     }
     const count = $("#ws-count");
-    if (count) count.textContent = "일정 " + shownDays + "일";
-    wsSyncHead();
+    if (count) count.textContent = "일정 " + counts[wsFilter] + "건";
+    wsSyncHead(scheduleIndex);
     sec.hidden = false;
   }
 
@@ -4791,7 +4964,7 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
   /* 로그아웃·계정 변경 시 화면에 남은 업무 수치를 지웁니다(메모리에서도 비움) */
   function clearDataUI() {
     ["#pins", "#desk-list", "#hs-sum", "#hero-foot", "#approval-stats", "#approval-list", "#block-list",
-      "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
+      "#hq-decision-list", "#hq-tech-list", "#hq-lite-metrics", "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
       "#week-head", "#week-body", "#dep-review-unknown", "#ms-top", "#ms-body", "#ms-more-wrap", "#ms-signal", "#ms-basis", "#prov-live", "#ws-body",
       "#sns-sum", "#sns-chips", "#sns-groups", "#asset-counts", "#asset-core", "#asset-alerts", "#asset-list",
       "#asset-filters", "#asset-classification"].forEach((sel) => {
@@ -4804,6 +4977,7 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     if (msm) msm.hidden = true;
     const ws = $("#ws");
     if (ws) ws.hidden = true;
+    const tech = $("#hq-technical"); if (tech) {tech.hidden = true; tech.open = false;}
     const agentBoard = $("#hq-agents");
     if (agentBoard) agentBoard.hidden = true;
     const asof = $("#sns-asof");
@@ -4848,7 +5022,7 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
         }
         officeGateGeneration++;
         officeGateUid=gateUid;
-        deadlineRefresh=null;deadlineRequestedAt=0;deadlineReadError=false;
+        deadlineRefresh=null;deadlineRequestedAt=-Infinity;scheduleRequestedAt=-Infinity;deadlineReadError=false;wsRefreshStatus="";
       }
       if (!user) {
         officeUserEmail = "";
@@ -4932,7 +5106,7 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     startSyncPoll();
   }
 
-  /* 화면 틀 — 로그인 전에도 디오라마·캐릭터·시계는 그대로 돕니다 */
+  /* 공통 헤더와 시계 */
   function initStickyChrome() {
     /* 헤더 높이를 재서 탭 줄(tabbar)이 바로 아래에 붙게 합니다 — 모바일·글꼴 로딩 뒤에도 다시 맞춥니다.
        앵커로 섹션을 건너뛸 때 제목이 가려지지 않도록 --hdr-h·--tabbar-h 를 scroll-margin 에서도 씁니다. */
@@ -4990,18 +5164,9 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     window.addEventListener("office:live", refreshPinStates);
     window.addEventListener("hashchange", renderAgentDesks);
     initStickyChrome();
-    initTilt();
     initSpy();
     tickClock();
     setInterval(tickClock, 30000);
-    applyTod();
-    setInterval(applyTod, 60000);
-    if (window.requestIdleCallback) requestIdleCallback(preloadScenes, { timeout: 6000 });
-    else setTimeout(preloadScenes, 2500);
-    if (window.requestIdleCallback) requestIdleCallback(preloadPoses, { timeout: 9000 });
-    else setTimeout(preloadPoses, 3800);
-    setInterval(tickActors, 1500);
-    renderSeatFx();       // 로그인 전 — 캐릭터 다섯만 기본 자리에
     applyLock(true);      // 실데이터 영역은 잠금 (로그인 확인 뒤 OfficeGate 가 엽니다)
   }
 
@@ -7136,13 +7301,19 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
     const learn = $("#view-learning");
     const snsView = $("#view-sns");
     if (board) board.hidden = state.view !== "board";
-    if (chat) chat.hidden = state.view !== "chat";
+    const embedded = state.view === "board" && (location.hash === "#board" || !opts.keepHash);
+    if (chat) {
+      const dock = $(embedded ? "#hq-chat-slot" : "#chat-canonical-slot");
+      if (dock && chat.parentNode !== dock) dock.appendChild(chat);
+      chat.hidden = state.view !== "chat" && !embedded;
+      chat.setAttribute("aria-labelledby", embedded ? "hq-chat-title" : "chat-title");
+    }
     if (learn) learn.hidden = state.view !== "learning";
     if (snsView) snsView.hidden = state.view !== "sns";
     /* AI 학습 탭 — 열려 있을 때만 15초 폴링 (학습 모듈이 스스로 관리) */
     try { if (window.OfficeLearning) window.OfficeLearning.onView(state.view === "learning"); } catch (e) { /* 무시 */ }
 
-    if (state.view === "chat") {
+    if (state.view === "chat" || embedded) {
       state.unread = 0;
       paintUnread();
       /* 탭에 들어오면 언제나 맨 아래(최신 글)부터 — 들어온 뒤에 위로 올려 읽을 때만 위치를 지킵니다. */
@@ -7151,8 +7322,8 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
       if (authCfg.enabled && !authCfg.user) setLive("locked");
       else { refresh(); startPoll(); }
       const input = $("#chat-input");
-      if (input && opts.focus !== false && !(authCfg.enabled && !authCfg.user)) setTimeout(() => input.focus({ preventScroll: true }), 60);
-      if (!opts.keepHash) { try { history.replaceState(null, "", "#chat"); } catch (e) { /* 무시 */ } }
+      if (!embedded && input && opts.focus !== false && !(authCfg.enabled && !authCfg.user)) setTimeout(() => input.focus({ preventScroll: true }), 60);
+      if (!opts.keepHash) { try { history.replaceState(null, "", embedded ? "#board" : "#chat"); } catch (e) { /* 무시 */ } }
     } else if (state.view === "learning") {
       if (!(authCfg.enabled && !authCfg.user)) startPoll();
       if (!opts.keepHash) { try { history.replaceState(null, "", "#learning"); } catch (e) { /* 무시 */ } }
@@ -8457,6 +8628,6 @@ body.office-home #view-board .stage-card{padding-bottom:12px}
   else init();
 })();
 </script>
-<script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash);document.body.classList.toggle('office-hq',location.hash==='#board');const ws=document.getElementById('ws'),slot=document.getElementById(location.hash?'ws-original-slot':'ws-home-slot');if(ws&&slot&&ws.parentNode!==slot)slot.appendChild(ws);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
+<script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash);document.body.classList.toggle('office-hq',location.hash==='#board');const ws=document.getElementById('ws'),slot=document.getElementById(location.hash==='#board'?'hq-schedule-slot':location.hash?'ws-original-slot':'ws-home-slot');if(ws&&slot&&ws.parentNode!==slot)slot.appendChild(ws);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
 <script>if(matchMedia("(max-width:760px)").matches){document.querySelector("#office-sidebar details")?.removeAttribute("open");}</script><script>(()=>{const n=document.querySelector('#office-sidebar');function sync(){const h=location.hash.slice(1);const k=['board','sns','learning'].includes(h)?h:h==='chat'?'':'home';n.querySelectorAll('[data-space]').forEach(a=>{if(a.dataset.space===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;}addEventListener('hashchange',sync);sync();})();</script><script>(()=>{function syncMobileHome(){const h=location.hash;document.body.classList.toggle("mobile-home",!h||h==="#home");}addEventListener("hashchange",syncMobileHome);syncMobileHome();})();</script></body>
 </html>
