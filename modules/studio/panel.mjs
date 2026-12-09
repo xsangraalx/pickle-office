@@ -49,6 +49,7 @@ const COPY_EMPTY='복사할 원고 본문이 연결되지 않았습니다.';
 const COPY_DONE='원고 본문을 클립보드에 복사했습니다.';
 
 export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null,now=Date.now}={}){
+  let workFilter='전체',workQuery='',workLimit=20;
   let limit=10, menu='한눈에 보기',channel='리빙',source=null,status='',version=0,stopped=false,session;
   let ledger;
   const outcomes=new Map();
@@ -66,7 +67,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   function tab(parent,name,selected,choose){
     const button=node(parent,'button',name);button.type='button';
     button.setAttribute('aria-pressed',String(selected));
-    button.onclick=()=>{limit=10;choose(name);draw();};
+    button.onclick=()=>{limit=10;workFilter='전체';workQuery='';workLimit=20;choose(name);draw();};
   }
   function file(parent,title,url,primary){
     const control=node(parent,url?'a':'button',title);
@@ -212,19 +213,20 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     }
   }
   /* 발행관리 카드 — 원고 본문 복사 버튼 + 원고 폴더 이름/위치 */
-  function workCard(row){
-    const card=node(root,'article');
+  function workCard(row,parent=root){
+    const card=node(parent,'article');
     card.className='st-card';
     const head=node(card,'div');head.className='st-card-head';
     node(head,'strong',row.title);
     pill(head,'span',row.state,'stage');
     const actions=node(card,'div');actions.className='st-actions';
     copyControl(actions,row);
-    file(actions,'원고 문서',row.draft);
-    file(actions,'이미지',row.image);
-    file(actions,'시트',row.sheet);
+    file(actions,'이미지 폴더',row.folder?.url);
+    file(actions,'원본 시트',row.sheet);
+    if(row.draft)file(actions,'원고 문서',row.draft);
+    if(row.image)file(actions,'이미지',row.image);
     if(row.post)file(actions,'게시물',row.post);
-    folderLine(card,row);
+    node(card,'small',row.workId||'');
     if(row.date)node(card,'time',row.date);
   }
   function selectedSheet(publication){
@@ -248,19 +250,30 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   }
   function works(view){
     const publication=menu==='발행 관리';
-    node(root,'h4',publication?'발행 목록':'원고 목록');
-    const original=selectedSheet(publication);
-    if(original)file(root,channel+' 원본 시트',original);
     const items=blogItems(source,channel,view,typeof now==='function'?now():now);
-    const rows=items.filter(r=>!publication || ['검수 완료','발행 준비 완료','발행 예정','발행 완료'].includes(r.state));
-    if(!rows.length && items.length){node(root,'p','이 단계에서 확인된 원고 없음');return;}
-    if(!rows.length){
-
-      const gap=node(root,'p');gap.className='st-empty';
-      node(gap,'strong',missingDetail(source?.detailStatus?.blog?.[view.account],publication?'발행':'원고'));
-      return;
+    const states=publication?['검수 완료','발행 준비 완료','발행 예정','발행 완료']:['작성 중','검수 대기','검수 완료','발행 준비 완료','발행 예정','원고 확인'];
+    const rows=items.filter(r=>publication?states.includes(r.state):r.state!=='발행 완료');
+    const box=node(root,'section');box.className='st-block';
+    const head=node(box,'div');head.className='st-card-head';node(head,'h4',publication?'발행 관리':'원고 관리');
+    const original=selectedSheet(publication);if(original)file(head,'원본 시트',original);
+    const known=source?.detailStatus?.blog?.[view.account]==='empty'||items.length>0;
+    const metrics=publication?['발행 준비 완료','발행 예정','발행 완료']:['작성 중','검수 대기','검수 완료'];
+    tiles(box,metrics.map(k=>[k,known?rows.filter(r=>r.state===k).length:null]));
+    if(items.length)node(box,'small','연결된 개별 원고 기준');
+    const filters=node(box,'div');filters.className='st-actions';
+    for(const k of ['전체',...states]){const btn=node(filters,'button',k);btn.type='button';btn.className='st-btn'+(workFilter===k?' st-btn--primary':'');btn.setAttribute('aria-pressed',String(workFilter===k));btn.onclick=()=>{workFilter=k;workLimit=20;draw();};}
+    const search=node(box,'input');search.type='search';search.placeholder='원고 제목 또는 ID 검색';search.value=workQuery;search.style.cssText='width:100%;box-sizing:border-box;padding:10px;border:1px solid #d9ddd5;border-radius:8px';search.setAttribute('aria-label','원고 검색');
+    const results=node(root,'section');results.className='st-block';
+    function show(){
+      results.replaceChildren();
+      const q=workQuery.trim().toLowerCase();
+      const visible=rows.filter(r=>(workFilter==='전체'||r.state===workFilter)&&(!q||(r.title+' '+r.workId).toLowerCase().includes(q)));
+      node(results,'h4',(publication?'발행 목록':'원고 목록')+' · '+(known?visible.length+'건':'미확인'));
+      if(!visible.length){node(results,'small',known?'조건에 해당하는 연결 기록 없음':missingDetail(source?.detailStatus?.blog?.[view.account],publication?'발행':'원고'));return;}
+      for(const row of visible.slice(0,workLimit))workCard(row,results);
+      if(visible.length>workLimit){const more=node(results,'button','20개 더 보기');more.className='st-btn';more.onclick=()=>{workLimit+=20;show();};}
     }
-    for(const row of rows)workCard(row);
+    search.oninput=()=>{workQuery=search.value;workLimit=20;show();};show();
   }
   function tiles(parent,values){
     const grid=node(parent,'div');grid.style.cssText='display:grid;grid-template-columns:repeat('+values.length+',minmax(0,1fr));gap:6px;margin:8px 0';
@@ -339,7 +352,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     if(menu==='한눈에 보기'){
       overviewMetrics(view);daily(view);ranks(view);manuscriptBlock();
     } else {
-      manuscriptBlock();works(view);
+      works(view);
     }
   }
   let timer,loading=false;
