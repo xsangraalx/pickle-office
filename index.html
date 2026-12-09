@@ -4119,11 +4119,11 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     const tags = [...explicit, prefix].join(" ");
     if (/공동\s*구매|그룹바이|공구|\bgroupbuy\b|대행|\bagency\b/i.test(tags)) return { filter: "all", label: "" };
     const identity = [d.account, d.channel, d.owner, d.platform].join(" ");
-    const beauty = /뷰티|곰뎅|\bbeauty\b/i;
-    const living = /리빙|꼬미|\bliving\b/i;
+    const beauty = /뷰티|곰뎅|xsangraalx|\bbeauty\b/i;
+    const living = /리빙|꼬미|mirca1004|\bliving\b/i;
     const label = beauty.test(tags) ? "뷰티" : living.test(tags) ? "리빙"
       : beauty.test(identity) ? "뷰티" : living.test(identity) ? "리빙" : "";
-    return label || /체험단|리뷰|\breview\b/i.test(tags)
+    return label || /체험단|리뷰|제품|방문|\breview\b/i.test(tags+' '+title) || !!d.campaign
       ? { filter: "review", label: label || "미분류" } : { filter: "all", label: "" };
   }
   let wsFilter="all";
@@ -4147,7 +4147,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
     wsBind();
     const plan = weekPlan && Array.isArray(weekPlan.days) ? weekPlan : null;
     /* 로그인 전·일정 데이터 없음 — 카드 자체를 감춥니다(개인 일정은 인증 전에는 내려오지 않습니다) */
-    if (!officeLoaded || !plan || !plan.days.length) {
+    if (!officeLoaded || (wsFilter !== 'review' && (!plan || !plan.days.length))) {
       sec.hidden = true;
       list.innerHTML = "";
       wsSyncHead();
@@ -4161,12 +4161,17 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
       return Number.isFinite(dd) ? [{ d, due, dd, group: wsDeadlineGroup(d) }] : [];
     });
     const todayOk = /^\d{4}-\d{2}-\d{2}$/.test(today);
-    const days = plan.days
+    let days = (plan?.days || [])
       .map((d) => ({ date: String((d && d.date) || "").slice(0, 10), events: (d && Array.isArray(d.events)) ? d.events : [] }))
       .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date))
       /* 자정을 넘긴 직후 서버 푸시(00:05) 전이라도 지난 날짜는 화면에 남기지 않습니다 — 표시 범위·일수도 남은 날 기준으로 계산됩니다. */
       .filter((d) => !todayOk || d.date >= today)
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    if(wsFilter==="review"){
+      const dates=[...new Set(openDeadlines.filter(x=>x.group.filter==="review").map(x=>x.dd<0?today:x.due))].sort();
+      days=dates.map(date=>({date,events:[]}));
+      if(!days.length){sec.hidden=false;list.innerHTML='<li class="ws-none">'+(Array.isArray(office.deadlines)?'표시할 미완료 리뷰 마감 없음':'리뷰 마감 원장 미연결')+'</li>';const count=$("#ws-count");if(count)count.textContent="리뷰 마감";const when=$("#ws-range");if(when)when.textContent="미완료 전체";wsSyncHead();return;}
+    }
     if (!days.length) { sec.hidden = true; list.innerHTML = ""; wsSyncHead(); return; }
     let shownDays = 0;
     list.innerHTML = days.map((d) => {
@@ -4209,7 +4214,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
           "<small>" + esc(mmdd(d.date)) + " " + esc(wk == null ? "" : KO_DOW[wk]) + "</small></span>" +
         '<span class="ws-in">' + (chips.join("") || '<span class="ws-none">일정 없음</span>') + "</span></li>";
     }).join("");
-    if(!list.innerHTML.trim())list.innerHTML='<li class="ws-none">일정 없음</li>';
+    if(!list.innerHTML.trim())list.innerHTML='<li class="ws-none">표시할 일정 없음 · 숨김 일정 확인</li>';
     const first = days[0], last = days[days.length - 1];
     const when = $("#ws-range");
     if (when) {
@@ -4218,7 +4223,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
         mmdd(last.date) + (w1 == null ? "" : "(" + KO_DOW[w1] + ")") + " · " + days.length + "일";
     }
     const count = $("#ws-count");
-    if (count) count.textContent = "일정 " + shownDays + "일";
+    if (count) count.textContent = wsFilter==="review"?"리뷰 "+list.querySelectorAll(".ws-review").length+"건":"일정 " + shownDays + "일";
     wsSyncHead();
     sec.hidden = false;
   }
