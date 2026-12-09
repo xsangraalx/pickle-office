@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Pickle AI Village · 겨울 AI 마을</title>
-<meta name="description" content="피클 AI 빌리지 — 겨울 설원 위 3D AI 마을. 4개 구역 10개 건물, 인형의 집 구조로 내부가 보이는 웹 3D 공간." />
+<title>Pickle Office · 업무 공간</title>
+<meta name="description" content="Pickle Office 업무 공간" />
 <meta name="theme-color" content="#F7F1E6" />
 <meta name="color-scheme" content="light" />
 <link rel="stylesheet" href="integration/functional-upgrade/panel/panel.css" />
@@ -1185,9 +1185,18 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
 @media(min-width:900px){#studioBoard .winter-studio>nav{grid-template-columns:repeat(3,minmax(0,1fr))}#studioBoard .winter-studio .st-block{padding:16px}}
 @media(max-width:600px){#studioBoard.is-open>.p-head{padding:12px 16px}#studioBoard.is-open>#studioBody{padding:12px}}
 </style>
+<style>
+html,body,#app{background:#f7f4eb!important}
+#stage,#labels,#flatVillage,#buildingScene,.stage-tools,.hint,#panel-left,#hqdLeft,#hqdB{display:none!important}
+#hud-top{background:#fff!important;color:#24352b!important}
+#app #panel-right{background:#fff!important;color:#24352b!important}
+#office-return{position:fixed;top:12px;left:12px;z-index:46;background:#fff;color:#385441;border:1px solid #ddd;border-radius:8px;padding:9px 14px;text-decoration:none}
+#app.board-open #office-return{display:none}
+#studioBoard .p-head .pt .eyebrow{display:none}
+</style>
 </head>
 <body>
-<div id="app">
+<div id="app"><a id="office-return" href="./">← Pickle Office 홈</a>
   <div id="stage" aria-hidden="true"></div>
   <section id="flatVillage" hidden aria-label="평면 마을 지도"></section><section id="buildingScene" hidden aria-label="건물 상세 장면"><div class="scene-window">
 <div class="scene-head"><div><p class="scene-kicker">PICKLE VILLAGE</p><h2 id="sceneTitle"></h2><div class="scene-chips" id="sceneChips"></div></div>
@@ -9594,7 +9603,7 @@ function closeStudioBoard() {
   try { document.dispatchEvent(new CustomEvent('pav:studio-board', { detail: { open: false } })); } catch (e) { }
 }
 const studioCloseBtn = el('studioClose');
-if (studioCloseBtn) studioCloseBtn.addEventListener('click', closeStudioBoard);
+if (studioCloseBtn) studioCloseBtn.addEventListener('click', () => { location.href='./'; });
 
 
 function sbLabel(target) {
@@ -11373,11 +11382,9 @@ function tick(now) {
 
   const sec = Math.floor(now / 1000);
   if (sec !== clockSec) { clockSec = sec; paintClock(); }
-  requestAnimationFrame(tick);
+  /* 업무 전용 모드: 장식용 3D 프레임 반복 중지 */
 }
-requestAnimationFrame(tick);
-loadFurniture();
-loadWeather();
+/* 장식용 애니메이션·가구·날씨 로딩 중지. 기존 업무 모듈은 유지. */
 
 /* ============================================================
    개인 커스텀 NPC — 모듈(modules/custom-npc)에 넘기는 읽기 전용 훅
