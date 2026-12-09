@@ -1599,7 +1599,7 @@ body.office-hq #ws-original-slot{display:none!important}
 #office-sidebar summary{display:none}#office-sidebar nav{display:grid;gap:7px}#office-sidebar a{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:9px;text-decoration:none;color:#354435;font-size:14px;white-space:nowrap}#office-sidebar a span{width:18px;color:#527653;text-align:center}#office-sidebar a.hq-current{background:#527653;color:#fff}#office-sidebar a.hq-current span{color:#fff}#office-sidebar a:hover{background:#dfe7d8;color:#354435}body.office-hq #office-content{margin-left:220px;width:calc(100% - 220px);max-width:none;box-sizing:border-box;padding:16px 24px}body.office-hq #view-board .board{width:100%;min-width:0}
 body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq #ws-original-slot #ws{padding:0;border:0;background:transparent;box-shadow:none}body.office-hq #ws-original-slot .ws-head,body.office-hq #ws-original-slot .ws-filters,body.office-hq #ws-body{display:none!important}
 @media(max-width:760px){body.office-hq #office-sidebar{position:relative;top:auto;bottom:auto;width:auto;padding:8px 12px;border-right:0}#office-sidebar summary{display:list-item;cursor:pointer;padding:8px;color:#385441}#office-sidebar nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#office-sidebar a{font-size:12px;padding:9px 5px;white-space:normal}body.office-hq #office-content{margin-left:0;width:100%;padding:10px}}
-</style><style>.common-office-nav{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:#eeeee4;padding:12px;z-index:10001;border-right:1px solid #dedfd3;box-sizing:border-box;color:#354435}.common-office-nav summary{display:none}.common-office-nav nav{display:grid;gap:7px}.common-office-nav a{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:9px;text-decoration:none;color:#354435;font-size:14px;white-space:nowrap}.common-office-nav a span{width:18px;color:#527653;text-align:center}.common-office-nav a[aria-current=page]{background:#527653;color:white}.common-office-nav a[aria-current=page] span{color:white}.common-office-nav a:hover{background:#dfe7d8;color:#354435}@media(max-width:760px){.common-office-nav{top:0;bottom:auto;width:100%;padding:5px 12px;max-height:80dvh}.common-office-nav summary{display:list-item;padding:8px;cursor:pointer}.common-office-nav nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.common-office-nav a{font-size:12px;padding:9px 5px;white-space:normal}}body #office-sidebar.common-office-nav{display:block;top:76px}body #office-content{margin-left:220px;width:calc(100% - 220px);max-width:none;box-sizing:border-box;padding:16px 24px}body #tabbar{display:none!important}@media(max-width:760px){body #office-sidebar.common-office-nav{position:relative;top:auto;width:auto}body #office-content{margin-left:0;width:100%;padding:10px}}</style><style>@media(max-width:760px){body.mobile-home #office-sidebar.common-office-nav{display:none!important}}</style></head>
+</style><style>.common-office-nav{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:#eeeee4;padding:12px;z-index:10001;border-right:1px solid #dedfd3;box-sizing:border-box;color:#354435}.common-office-nav summary{display:none}.common-office-nav nav{display:grid;gap:7px}.common-office-nav a{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:9px;text-decoration:none;color:#354435;font-size:14px;white-space:nowrap}.common-office-nav a span{width:18px;color:#527653;text-align:center}.common-office-nav a[aria-current=page]{background:#527653;color:white}.common-office-nav a[aria-current=page] span{color:white}.common-office-nav a:hover{background:#dfe7d8;color:#354435}@media(max-width:760px){.common-office-nav{top:0;bottom:auto;width:100%;padding:5px 12px;max-height:80dvh}.common-office-nav summary{display:list-item;padding:8px;cursor:pointer}.common-office-nav nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.common-office-nav a{font-size:12px;padding:9px 5px;white-space:normal}}body #office-sidebar.common-office-nav{display:block;top:76px}body #office-content{margin-left:220px;width:calc(100% - 220px);max-width:none;box-sizing:border-box;padding:16px 24px}body #tabbar{display:none!important}@media(max-width:760px){body #office-sidebar.common-office-nav{position:relative;top:auto;width:auto}body #office-content{margin-left:0;width:100%;padding:10px}}</style><style>@media(max-width:760px){body.mobile-home #office-sidebar.common-office-nav{display:none!important}}</style><style>#ws-body .home-review-item{list-style:none;margin:8px 0;padding:0}#ws-body .hr-row{width:100%;box-sizing:border-box}#ws-body .hr-title{line-height:1.4}@media(max-width:620px){#ws-body .hr-row{grid-template-columns:52px minmax(0,1fr) 76px}.hr-row .hr-state{font-size:11px}}</style></head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
@@ -4232,7 +4232,7 @@ body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq 
       source_error: "시트를 읽지 못했습니다. Google 계정의 접근 권한을 확인해주세요.",
       refresh_failed: "새로고침 실패. 마지막 정상 조회를 표시합니다.",
       ready: "구글시트 직접 조회",
-      source_required: "원본 새로고침을 눌러 리뷰 일정을 조회하세요.",
+      source_required: "원본 연결 대기 · 기존 저장본 표시",
       invalid_url: "리뷰 원본 설정을 확인해주세요."
     })[status] || "아직 구글시트에 연결하지 않았습니다. 기존 기록을 표시합니다.";
     const apiDisabled = reviewView?.code === "sheets_api_disabled";
@@ -4272,6 +4272,7 @@ body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq 
         authorizeSheets:reader.firebaseReviewAuthorization(window.firebase)});
       reviewView=reviewController.view();
       reviewRedraw();
+      collectReview(false);
     }).catch(() => {});
   }
   function collectReview(interactive) {
@@ -4339,12 +4340,16 @@ body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq 
     sec.querySelectorAll("[data-hr-channel],[data-hr-kind]").forEach(b=>{const c=b.dataset.hrChannel,k=b.dataset.hrKind;b.setAttribute("aria-pressed",String(c?c===hrChannel:k===hrKind));b.onclick=()=>{if(c)hrChannel=c;else hrKind=k;renderHqReview();};});
     const refresh=$("#hr-refresh");refresh.disabled=!reviewSession()||!reviewController||reviewView?.status==="collecting";refresh.onclick=()=>$("#review-source-refresh")?.click();
     $("#hr-status").textContent=($("#review-source-status")?.textContent||"기존 저장본 · 원본 연결 미확인")+" · "+(rows?shown.length+"건":"건수 미확인");
-    list.innerHTML=shown.map(d=>{const g=wsDeadlineGroup(d),dd=d.due?daysUntil(d.due):null,over=dd!=null&&dd<0;
+    list.innerHTML=shown.map(reviewCardHtml).join("")||"<p>해당 미완료 일정 없음</p>";
+  }
+  function reviewCardHtml(d){
+    const kind=d=>{const t=[d.kind,d.type,d.category,...(d.deliverables||[]).map(x=>x.name)].join(" ");return /방문|visit/i.test(t)?"방문":/제품|product/i.test(t)?"제품":"";};
+const g=wsDeadlineGroup(d),dd=d.due?daysUntil(d.due):null,over=dd!=null&&dd<0;
       const draft=String(d.deliverables?.[0]?.publish||""),report=String(d.deliverables?.[0]?.submit||"");
       const state=over?"기한 경과":dd==null?"마감일 확인 필요":d.directReview?(/원고 완료|사진 완료/.test(draft)?draft:/발행|작성 완료|^\\d/.test(draft)&&!report?"보고 필요":draft||"작성 전"):d.status||"상태 미확인";
       const title=String(d.campaign||d.title||"마감").replace(/^\\[[^\\]]+\\]\\s*/,"");
       return '<article class="hr-row'+(over?' hr-over':'')+'" data-channel="'+esc(g.filter==="poniq"?"포니크":g.label)+'"><span class="hr-dd">'+esc(dd==null?"—":ddayLabel(dd))+'</span><div><div class="hr-title"><span class="hr-tag">['+esc(g.name||g.label)+']</span>'+esc(title)+'</div><small class="hr-meta">'+esc([kind(d)?kind(d)+" 체험단":"",d.platform].filter(Boolean).join(" · "))+'</small></div><div class="hr-date"><small>마감일</small><b>'+esc(d.due?mmdd(d.due)+" ("+(KO_DOW[dowOf(d.due)]||"")+")":"미확인")+'</b></div><span class="hr-state">'+esc(state)+'</span></article>';
-    }).join("")||'<p>'+esc(rows?"해당 미완료 리뷰 없음":"리뷰 원장 미연결")+'</p>';
+    
   }
   function renderWeeklySchedule() {
     renderHqLite();
@@ -4359,6 +4364,12 @@ body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq 
       list.innerHTML = "";
       wsSyncHead();
       return;
+    }
+    if(wsFilter==="review"){
+      const rows=(currentDeadlineRows()||[]).filter(d=>d&&d.sample!==true&&d.done!==true&&!deadlineDone(d)&&wsDeadlineGroup(d).filter==="review").sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
+      list.innerHTML=rows.map(d=>'<li class="home-review-item">'+reviewCardHtml(d)+'</li>').join("")||'<li class="ws-none">표시할 미완료 리뷰 없음</li>';
+      $("#ws-count").textContent=(directReviewRows===null?"저장본 ":"리뷰 ")+rows.length+"건";
+      $("#ws-range").textContent="미완료 전체";sec.hidden=false;wsSyncHead();return;
     }
     const today = kstTodayISO();
     const deadlineRows = currentDeadlineRows();
