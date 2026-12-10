@@ -4368,8 +4368,10 @@ body[data-lock="1"] #home-insights{display:none}
   let wsFilter="all";
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ws-filter]");if(!b)return;wsFilter=b.dataset.wsFilter;document.querySelectorAll("[data-ws-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderWeeklySchedule();});
   document.addEventListener("click", (e) => {
+    const more=e.target?.closest?.("[data-hq-more]");if(more){const i=Number(more.dataset.hqMore);if(hqExpanded.has(i))hqExpanded.delete(i);else hqExpanded.add(i);renderHqLite();return;}
     if (e.target?.closest?.("[data-hq-schedule]")) { location.hash=""; }
   });
+  const hqExpanded=new Set();
   function renderHqLite(){
     const metrics=$("#hq-lite-metrics");if(!metrics)return;
     const raw=officeLoaded?currentDeadlineRows():null;
@@ -4378,7 +4380,9 @@ body[data-lock="1"] #home-insights{display:none}
       const rows=valid.filter(d=>(wsDeadlineGroup(d).filter==="poniq")===(i===0));
       const open=rows.filter(d=>!deadlineDone(d));
       const done=rows.length-open.length;
-      return '<article class="hq-work '+(i===0?'hq-poniq':'')+'"><h3>'+name+'</h3><div class="hq-work-count"><span>미완료 마감 <b>'+(raw?open.length:"—")+'</b></span><span>완료 마감 <b>'+(raw?done:"—")+'</b></span></div><div class="hq-work-items">'+(open.slice().sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).map(d=>'<div>'+esc(deadlineTitle(d))+'</div>').join("")||'<small>'+(raw?"표시할 미완료 마감 없음":"업무 원본 미연결")+'</small>')+'</div>'+(i===0?'<a href="village.html?building=poniq">포니크 사업관 →</a>':'<button type="button" class="hq-schedule-jump" data-hq-schedule>홈 일정 보기 →</button>')+'</article>';
+      const sorted=open.slice().sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
+      const expanded=hqExpanded.has(i);
+      return '<article class="hq-work '+(i===0?'hq-poniq':'')+'"><h3>'+name+'</h3><div class="hq-work-count"><span>미완료 마감 <b>'+(raw?open.length:"—")+'</b></span><span>완료 마감 <b>'+(raw?done:"—")+'</b></span></div><div class="hq-work-items">'+(sorted.slice(0,expanded?sorted.length:10).map(d=>'<div>'+esc(deadlineTitle(d))+'</div>').join("")||'<small>'+(raw?"표시할 미완료 마감 없음":"업무 원본 미연결")+'</small>')+'</div>'+(sorted.length>10?'<button type="button" class="hq-schedule-jump" data-hq-more="'+i+'" aria-expanded="'+expanded+'">'+(expanded?'접기':'더보기 ('+(sorted.length-10)+'건)')+'</button>':'')+(i===0?'<a href="village.html?building=poniq">포니크 사업관 →</a>':'<button type="button" class="hq-schedule-jump" data-hq-schedule>홈 일정 보기 →</button>')+'</article>';
     }).join("");
   }
   function reviewCardHtml(d, hideKey){
