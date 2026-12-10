@@ -4,8 +4,10 @@ const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 const sum=vs=>vs.length&&vs.every(v=>num(v)!==null)?vs.reduce((a,b)=>a+b,0):null;
 export function selectRevenue(records,year,month=0){
  const rows=(Array.isArray(records)?records:[]).filter(r=>r.status==='connected'&&Number(r.year??String(r.month).slice(0,4))===year);
- const monthly=Array.from({length:12},(_,i)=>rows.find(r=>r.month===year+'-'+String(i+1).padStart(2,'0'))||null);
- const annual=rows.find(r=>!r.month);
+ // Ambiguous duplicate periods must not silently select an arbitrary record.
+ const unique=matches=>matches.length===1?matches[0]:null;
+ const monthly=Array.from({length:12},(_,i)=>unique(rows.filter(r=>r.month===year+'-'+String(i+1).padStart(2,'0'))));
+ const annual=unique(rows.filter(r=>!r.month));
  const selected=month?monthly[month-1]:annual;
  const field=k=>selected?num(selected[k]):null;
  const by=selected?.byChannel;
@@ -14,7 +16,7 @@ export function selectRevenue(records,year,month=0){
 }
 const money=v=>v===null?'미연동':v.toLocaleString('ko-KR')+'원';
 export function mountRevenue(root,api){
- let year=new Date().getFullYear(),month=0,busy=false;
+ let year=new Date(Date.now()+9*3600000).getUTCFullYear(),month=0,busy=false;
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
  const render=()=>{root.replaceChildren();root.className='revenue-dashboard';const data=selectRevenue(api.ops()?.revenueRecords,year,month);
  const heading=el('h2','수익관리센터');root.append(heading);
@@ -23,7 +25,7 @@ export function mountRevenue(root,api){
  for(let m=1;m<=12;m++)button(m+'월',()=>{month=m;render()},month===m);
  const refresh=button(busy?'조회 중':'저장본 새로고침',async()=>{busy=true;render();try{await api.privateData.load()}finally{busy=false;render()}});refresh.disabled=busy;root.append(bar);
  const grid=el('div');grid.className='rev-cards';const card=(name,value)=>{const c=el('section');c.append(el('span',name),el('strong',value));grid.append(c)};
- card('전체 수입',money(data.total));card('근로 외 수입',money(data.total!==null&&data.earned!==null?data.total-data.earned:null));card('목표 금액',money(data.goal));card('목표 달성률',data.total!==null&&data.goal>0?(data.total/data.goal*100).toFixed(1)+'%':'미연동');
+ card('전체 수입',money(data.total));card('근로 외 수입',money(data.total!==null&&data.earned!==null?data.total-data.earned:null));card(month?'월 목표 금액':'연간 원장 목표 금액',money(data.goal));card('목표 달성률',data.total!==null&&data.goal>0?(data.total/data.goal*100).toFixed(1)+'%':'미연동');
  categories.forEach((name,i)=>card(name,money(data.categoryValues[i])));root.append(grid);
  root.append(el('h3','월별 수입 추이'));const chart=el('div');chart.className='rev-chart';const max=Math.max(1,...data.monthly.filter(v=>v!==null).map(Math.abs));data.monthly.forEach((v,i)=>{const c=el('div');const b=el('i');b.style.height=(v===null?0:Math.abs(v)/max*100)+'px';if(v<0)b.style.background='#B74E48';c.append(el('small',money(v)),b,el('span',(i+1)+'월'));chart.append(c)});root.append(chart);
  root.append(el('p','금융소득은 원장에 반영된 실현수익만 집계합니다. 평가손익·시뮬레이션은 합산하지 않습니다. 연간 원장 또는 채널별 데이터가 없으면 미연동으로 표시합니다.'));
