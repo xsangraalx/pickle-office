@@ -23,18 +23,18 @@ export function selectRevenue(records,year,month=0){
 }
 const money=v=>v===null?'미연동':v.toLocaleString('ko-KR')+'원';
 export function mountRevenue(root,api){
- let year=new Date().getFullYear(),month=0,busy=false,error='',snapshot=null,snapshotGeneration=null;
+ let year=new Date(Date.now()+9*3600000).getUTCFullYear(),month=0,busy=false,error='',snapshot=null,snapshotGeneration=null;
  const loadSnapshot=async()=>{const reader=api.privateData?.reader;if(!reader?.read)return;const generation=reader.generation?.();const out=await reader.read('/private/revenue');if(generation!==reader.generation?.()||document.documentElement.dataset.villageAccess!=='allowed')return;if(out?.status==='ok'){snapshot=out.data??null;snapshotGeneration=generation;}else if(out?.status==='owner_required'||out?.status==='discarded'){snapshot=null;snapshotGeneration=null;}else if(out?.status==='error'){throw Error(out.code||'READ_FAILED');}};
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
  const render=()=>{root.replaceChildren();if(document.documentElement.dataset.villageAccess!=='allowed'){snapshot=null;return;}if(snapshotGeneration!==api.privateData?.reader?.generation?.()){snapshot=null;}root.className='revenue-dashboard';const records=snapshot?.revenueRecords??api.ops()?.revenueRecords;
  const data=selectRevenue(records,year,month);
  const heading=el('h2','수익관리센터');root.append(heading);root.append(el('p',year+'년 '+(month?month+'월':'연간 합계')+' · '+(data.connected?'기존 저장본 기준':'원장 연결 확인 필요')));
  const bar=el('div');bar.className='rev-controls';const button=(label,action,active=false)=>{const b=el('button',label);b.type='button';b.setAttribute('aria-pressed',String(active));b.onclick=action;bar.append(b);return b};
- for(const y of [...new Set([2026,2027,new Date().getFullYear(),...(Array.isArray(records)?records:[]).filter(Boolean).map(r=>Number(r.year??String(r.month).slice(0,4))).filter(Number.isFinite)])].sort())button(y+'년',()=>{year=y;month=0;render()},year===y&&!month);
+ for(const y of [...new Set([2026,2027,new Date(Date.now()+9*3600000).getUTCFullYear(),...(Array.isArray(records)?records:[]).filter(Boolean).map(r=>Number(r.year??String(r.month).slice(0,4))).filter(Number.isFinite)])].sort())button(y+'년',()=>{year=y;month=0;render()},year===y&&!month);
  for(let m=1;m<=12;m++)button(m+'월',()=>{month=m;render()},month===m);
  const refresh=button(busy?'조회 중':'저장본 새로고침',async()=>{if(busy)return;busy=true;render();try{await api.privateData.load();await loadSnapshot();error=''}catch(e){error='갱신 실패: 기존 저장본을 표시합니다.'}finally{busy=false;render()}});refresh.disabled=busy;root.append(bar);if(error)root.append(el('p',error));
  const grid=el('div');grid.className='rev-cards';const card=(name,value)=>{const c=el('section');c.append(el('span',name),el('strong',value));grid.append(c)};
- card('전체 수입',money(data.total));card('근로 외 수입',money(data.total!==null&&data.earned!==null?data.total-data.earned:null));card('목표 금액',money(data.goal));card('목표 달성률',data.total!==null&&data.goal>0?(data.total/data.goal*100).toFixed(1)+'%':'미연동');
+ card('전체 수입',money(data.total));card('근로 외 수입',money(data.total!==null&&data.earned!==null?data.total-data.earned:null));card(month?'월 목표 금액':'연간 목표 금액',money(data.goal));card('목표 달성률',data.total!==null&&data.goal>0?(data.total/data.goal*100).toFixed(1)+'%':'미연동');
  categories.forEach((name,i)=>card(name,money(data.categoryValues[i])));root.append(grid);
  root.append(el('h3','월별 수입 추이'));const chart=el('div');chart.className='rev-chart';const max=Math.max(1,...data.monthly.filter(v=>v!==null).map(Math.abs));data.monthly.forEach((v,i)=>{const c=el('div');const b=el('i');b.style.height=(v===null?0:Math.abs(v)/max*100)+'px';if(v<0)b.style.background='#B74E48';c.append(el('small',money(v)),b,el('span',(i+1)+'월'));chart.append(c)});root.append(chart);
  root.append(el('p','금융소득은 원장에 반영된 실현수익만 집계합니다. 평가손익·시뮬레이션은 합산하지 않습니다. 연간 원장이 없으면 12개월 전체 자료가 확인된 경우에만 합산합니다. 누락된 값은 미연동으로 표시합니다.'));
