@@ -4785,7 +4785,7 @@ body[data-lock="1"] #pensive-insights{display:none}
 
   /* 채널 한 장 — 상태 배지 · 핸들 · 담당 · 실측 지표(있을 때만) · 수집 상태 안내 */
   function assetVisitor(c) {
-    const metric=(c.metrics||[]).find(m=>/^방문자(?:수)?$/.test(String(m.k||"")));
+    const metric=assetMetricRows(c).find(m=>/^방문자(?:수)?$/.test(String(m.k||"")));
     const range=String(metric?.sub||"").match(/(\d{1,2})[.\/](\d{1,2})\s*[~～–-]\s*(\d{1,2})[.\/](\d{1,2})/);
     const today=kstNow().ymd;
     const missing={v:"미수집",sub:"5일 확정값 필요"};
@@ -4804,9 +4804,10 @@ body[data-lock="1"] #pensive-insights{display:none}
     const expected=new Date(today+"T00:00:00Z");expected.setUTCDate(expected.getUTCDate()-1);
     return {v:num(Math.round(n/5))+"명",sub:metric.sub+(end.getTime()===expected.getTime()?" · 전일까지":" · 과거 데이터")};
   }
+  function assetMetricRows(c){return Array.isArray(c?.metrics)?c.metrics.filter(m=>m&&typeof m==="object"&&!Array.isArray(m)&&typeof m.k==="string"):[];}
   function assetIsBlog(c){return c.kind==="blog"||/blog\.naver\.com/i.test(String(c.handle||""));}
   function assetMetrics(c){
-    const m=(c.metrics||[]).filter(x=>!assetIsBlog(c)||!/^방문자(?:수)?$/.test(String(x.k||"")));
+    const m=assetMetricRows(c).filter(x=>!assetIsBlog(c)||!/^방문자(?:수)?$/.test(String(x.k||"")));
     if(!assetIsBlog(c))return m;
     const v=assetVisitor(c);
     return [{k:"최근 5일 일평균 방문자",...v},{k:"방문자 증감률",v:"—",sub:"직전 5일 자료 필요"},...m,{k:"블로그 지수",v:c.index?.score!=null?String(c.index.score):"미수집"},{k:"키워드 1위 / TOP3",v:"—"}];
@@ -4848,7 +4849,7 @@ body[data-lock="1"] #pensive-insights{display:none}
       list = $("#asset-list"), filters = $("#asset-filters"), status = $("#asset-classification");
     if (!counts) return;
     const groups=Array.isArray(board?.groups)?board.groups:null;
-    const rows=groups?.flatMap(g=>Array.isArray(g.channels)?g.channels:[])||[];
+    const rows=groups?.flatMap(g=>Array.isArray(g?.channels)?g.channels.filter(c=>c&&typeof c==="object"&&!Array.isArray(c)):[])||[];
     const tier=c=>assetTiers.includes(c.operating_tier)?c.operating_tier:"미분류";
     const classified=rows.filter(c=>tier(c)!=="미분류");
     const tile=(label,value)=>'<div class="sns-tile"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>';
