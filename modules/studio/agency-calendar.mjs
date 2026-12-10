@@ -65,3 +65,21 @@ export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={
  if(mode==='publication'){const history=el(box,'article');el(history,'h4','월간 발행 이력');if(!model)el(history,'small','원본 조회 연결 후 표시됩니다.');else if(!visible.length)el(history,'small','확인된 발행 일정 없음');for(const e of [...visible].sort((a,b)=>a.date.localeCompare(b.date)))el(history,'p',e.date+' · '+e.kind+' · '+(e.title||e.id)+' · '+(e.done?'발행 완료':'예정'));}
  if(model?.issues.length)el(box,'small','중복 원본 기록 확인 필요');
 }
+
+export function renderAgencyDrafts(root,input,state,redraw){
+ const doc=root.ownerDocument;
+ const el=(p,t,s)=>{const n=doc.createElement(t);if(s!=null)n.textContent=s;p.append(n);return n;};
+ const box=el(root,'section');box.className='st-block';
+ el(box,'h3','다원손해사정 · 원고 관리');
+ const bar=el(box,'div');bar.className='st-actions';
+ for(const kind of ['블로그','당근']){const b=el(bar,'button',kind);b.type='button';b.setAttribute('aria-pressed',String((state.draftKind||'블로그')===kind));b.onclick=()=>{state.draftKind=kind;redraw();};}
+ if(!input){el(box,'p','구글시트 직접 조회 미연결');return;}
+ const rows=(state.draftKind==='당근'?input.carrot:input.drafts)||[];
+ const select=el(box,'select');select.setAttribute('aria-label','원고 상태');
+ for(const s of ['전체',...new Set(rows.map(r=>r.status).filter(Boolean))]){const o=el(select,'option',s);o.value=s;}
+ select.value=state.draftStatus||'전체';select.onchange=()=>{state.draftStatus=select.value;redraw();};
+ const query=el(box,'input');query.type='search';query.placeholder='원고 ID 또는 제목 검색';query.value=state.draftQuery||'';query.onchange=()=>{state.draftQuery=query.value;redraw();};
+ const filtered=rows.filter(r=>(select.value==='전체'||r.status===select.value)&&String(r.id+' '+r.title).includes(query.value));
+ el(box,'small','확인된 원고 '+filtered.length+'건');
+ for(const r of filtered){const card=el(box,'article');card.className='st-card';el(card,'strong',r.title||r.id);el(card,'small',r.id+' · '+(r.status||'상태 미확인'));const d=el(card,'details');el(d,'summary','원고 본문');const p=el(d,'p',r.body||'본문 미확인');p.style.whiteSpace='pre-wrap';const b=el(card,'button','본문 복사');b.disabled=!r.body;b.onclick=async()=>{try{await doc.defaultView.navigator.clipboard.writeText(r.body);b.textContent='복사 완료';}catch{b.textContent='복사 실패 · 본문 직접 선택';}};}
+}
