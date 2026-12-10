@@ -7,9 +7,9 @@ export function dateKey(v,year){
  const [y,mo,d]=m.slice(1).map(Number),dt=new Date(Date.UTC(y,mo-1,d));
  return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):null;
 }
-export function agencyModel(input,month){
+export function agencyModel(input,month,asOf=new Date(Date.now()+9*3600000).toISOString().slice(0,10)){
  if(!input||!Array.isArray(input.publications)||!Array.isArray(input.carrot)||!Array.isArray(input.drafts))return null;
- const year=2026, today=new Date(Date.now()+9*3600000).toISOString().slice(0,10), events=[],seen=new Set(),counts=new Map(),issues=[];
+ const year=2026, today=asOf, events=[],seen=new Set(),counts=new Map(),issues=[];
  for(const [kind,rows] of [['블로그',input.publications],['당근',input.carrot]]){
   for(const r of rows){const id=clean(r.id),key=kind+':'+id;if(!id)continue;if(seen.has(key)){issues.push('중복 ID '+key);continue;}seen.add(key);
    const st=status(r.status),done=st==='발행완료',planned=['예약완료','발행예정','예약발행'].includes(st);
@@ -21,6 +21,10 @@ export function agencyModel(input,month){
  const monthly=events.filter(e=>e.date.startsWith(month));
  const rounds=[...counts].sort((a,b)=>a[0]-b[0]).map(([round,used])=>({round,used,settlement:input.settlements?.find(s=>s.round===round)||null}));
  return {events:monthly,blog:monthly.filter(e=>e.kind==='블로그'&&e.done).length,carrot:monthly.filter(e=>e.kind==='당근'&&e.done).length,rounds,issues};
+}
+// Derived tasks only: stable IDs, no writes or duplicate persistent records.
+export function agencySettlementTasks(model){
+ return (model?.rounds||[]).filter(r=>r.used===10&&!/입금|정산\s*완료/.test(r.settlement?.status||'')).map(r=>({id:'agency-dawon-2026-settlement-'+r.round,round:r.round,title:'다원손해사정 '+r.round+'차 '+(/청구\s*완료/.test(r.settlement?.status||'')?'입금 확인':'정산 확인'),status:'pending'}));
 }
 export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={}){
  const doc=root.ownerDocument;
