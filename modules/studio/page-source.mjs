@@ -317,15 +317,18 @@ export function createPageTransport(win,{now=Date.now()}={}){
   const active=()=>!!snsOwnerUid(win)&&win.firebase?.auth()?.currentUser?.uid===snsOwnerUid(win);
   async function read(){
     if(!active())throw Error('소유자 확인 필요');
-    const token=await win.firebase.auth().currentUser.getIdToken();
-    if(!token||!active())throw Error('세션 변경');
+    const user=win.firebase.auth().currentUser;
+    const uid=user.uid;
+    const sameSession=()=>active()&&win.firebase.auth().currentUser===user&&snsOwnerUid(win)===uid;
+    const token=await user.getIdToken();
+    if(!token||!sameSession())throw Error('세션 변경');
     const settled=await Promise.allSettled([
       readNode(win,'/officeData/sns.json',token),
       readNode(win,'/officeData/office.json',token),
       readNode(win,'/officeData/sns/studio.json',token),
       readNode(win,'/private/snsDashboard.json',token)
     ]);
-    if(!active())throw Error('세션 변경');
+    if(!sameSession())throw Error('세션 변경');
     const [sns,office,studio,legacy]=settled.map(result=>result.status==='fulfilled'?result.value:null);
     if(!sns&&!office&&!studio&&!legacy)throw Error('원본 조회 불가');
     const raw=buildStudioRaw({sns,office,studio:studio||legacy?mergeStudioNodes(studio,legacy):null,now:typeof now==='function'?now():now});
@@ -333,11 +336,11 @@ export function createPageTransport(win,{now=Date.now()}={}){
     // Do not fall back to a copied agency ledger or request new OAuth scopes here.
     let agencyDirectSheets=null,agencyDirectStatus='unlinked';
     const reader=win.OfficeSheets?.readAgencyRanges;
-    if(typeof reader==='function'&&active()){
+    if(typeof reader==='function'&&sameSession()){
       try{agencyDirectSheets=await readAgencySheets(ranges=>reader.call(win.OfficeSheets,ranges));agencyDirectStatus='available';}
       catch{agencyDirectStatus='error';}
     }
-    if(!active())throw Error('세션 변경');
+    if(!sameSession())throw Error('세션 변경');
     return {...raw,agencyDirectSheets,agencyDirectStatus,detailStatus:detailStatus(settled.slice(2))};
   }
   return {active,read};
