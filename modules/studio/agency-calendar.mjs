@@ -9,13 +9,13 @@ export function dateKey(v,year){
 }
 export function agencyModel(input,month){
  if(!input||!Array.isArray(input.publications)||!Array.isArray(input.carrot)||!Array.isArray(input.drafts))return null;
- const year=Number(month.slice(0,4)), events=[],seen=new Set(),counts=new Map(),issues=[];
+ const year=2026, today=new Date(Date.now()+9*3600000).toISOString().slice(0,10), events=[],seen=new Set(),counts=new Map(),issues=[];
  for(const [kind,rows] of [['블로그',input.publications],['당근',input.carrot]]){
   for(const r of rows){const id=clean(r.id),key=kind+':'+id;if(!id)continue;if(seen.has(key)){issues.push('중복 ID '+key);continue;}seen.add(key);
    const st=status(r.status),done=st==='발행완료',planned=['예약완료','발행예정','예약발행'].includes(st);
-   const date=dateKey(r.date,year);if(!date||(!done&&!planned))continue;
+   const date=dateKey(r.date,year);if(!date||(!done&&!planned))continue;if(done&&date>today){issues.push('미래 발행완료 '+key);continue;}
    events.push({id,kind,date,done,title:clean(r.title),url:r.url});
-   if(kind==='블로그'&&done&&/^\d+$/.test(id)){const round=Math.ceil(Number(id)/10);if(round>0)counts.set(round,(counts.get(round)||0)+1);}
+   if(kind==='블로그'&&/^\d+$/.test(id)){const round=Math.ceil(Number(id)/10);if(round>0)counts.set(round,(counts.get(round)||0)+(done?1:0));}
   }
  }
  const monthly=events.filter(e=>e.date.startsWith(month));
@@ -63,7 +63,7 @@ export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={
  if(!model?.rounds.length)el(settle,'small','계약 차수 및 입금 기록 미확인');
  for(const r of model?.rounds||[]){el(settle,'p',r.round+'차 ('+((r.round-1)*10+1)+'~'+r.round*10+'회) · '+r.used+'/10');el(settle,'small',r.settlement?.status|| (r.used===10?'청구 가능 · 정산 기록 확인 필요':'진행 중'));if(r.settlement?.amount!=null)el(settle,'small',Number(r.settlement.amount).toLocaleString('ko-KR')+'원');const p=el(settle,'progress');p.max=10;p.value=r.used;}
  if(mode==='publication'){const history=el(box,'article');el(history,'h4','월간 발행 이력');if(!model)el(history,'small','원본 조회 연결 후 표시됩니다.');else if(!visible.length)el(history,'small','확인된 발행 일정 없음');for(const e of [...visible].sort((a,b)=>a.date.localeCompare(b.date)))el(history,'p',e.date+' · '+e.kind+' · '+(e.title||e.id)+' · '+(e.done?'발행 완료':'예정'));}
- if(model?.issues.length)el(box,'small','중복 원본 기록 확인 필요');
+ if(model?.issues.length)el(box,'small','원본 기록 확인 필요');
 }
 
 export function renderAgencyDrafts(root,input,state,redraw){
@@ -72,7 +72,7 @@ export function renderAgencyDrafts(root,input,state,redraw){
  const box=el(root,'section');box.className='st-block';
  el(box,'h3','다원손해사정 · 원고 관리');
  const bar=el(box,'div');bar.className='st-actions';
- for(const kind of ['블로그','당근']){const b=el(bar,'button',kind);b.type='button';b.setAttribute('aria-pressed',String((state.draftKind||'블로그')===kind));b.onclick=()=>{state.draftKind=kind;redraw();};}
+ for(const kind of ['블로그','당근']){const b=el(bar,'button',kind);b.type='button';b.setAttribute('aria-pressed',String((state.draftKind||'블로그')===kind));b.onclick=()=>{state.draftKind=kind;state.draftStatus='전체';redraw();};}
  if(!input){el(box,'p','구글시트 직접 조회 미연결');return;}
  const rows=(state.draftKind==='당근'?input.carrot:input.drafts)||[];
  const select=el(box,'select');select.setAttribute('aria-label','원고 상태');
