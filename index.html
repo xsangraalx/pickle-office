@@ -4788,15 +4788,20 @@ body[data-lock="1"] #pensive-insights{display:none}
     const metric=(c.metrics||[]).find(m=>/^방문자(?:수)?$/.test(String(m.k||"")));
     const range=String(metric?.sub||"").match(/(\d{1,2})[.\/](\d{1,2})\s*[~～–-]\s*(\d{1,2})[.\/](\d{1,2})/);
     const today=kstNow().ymd;
-    if(!range)return {v:"미수집",sub:"최근 5일 날짜별 자료 필요"};
-    const y=Number(today.slice(0,4)), end=new Date(Date.UTC(y,Number(range[3])-1,Number(range[4])));
-    if(end.toISOString().slice(0,10)>=today)end.setUTCFullYear(y-1);
-    const start=new Date(Date.UTC(end.getUTCFullYear(),Number(range[1])-1,Number(range[2])));
-    if(start>end)start.setUTCFullYear(start.getUTCFullYear()-1);
-    const n=Number(String(metric.v||"").replace(/[,명\s]/g,""));
-    const days=(end-start)/86400000+1;
+    const missing={v:"미수집",sub:"5일 확정값 필요"};
+    if(!range||!/^\d{4}-\d{2}-\d{2}$/.test(today))return missing;
+    const date=(y,m,d)=>{const v=new Date(Date.UTC(y,m-1,d));return v.getUTCMonth()===m-1&&v.getUTCDate()===d?v:null;};
+    const y=Number(today.slice(0,4));
+    let end=date(y,+range[3],+range[4]);
+    if(!end)return missing;
+    if(end.toISOString().slice(0,10)>today)end=date(y-1,+range[3],+range[4]);
+    if(!end||end.toISOString().slice(0,10)>=today)return missing;
+    let start=date(end.getUTCFullYear(),+range[1],+range[2]);
+    if(!start)return missing;
+    if(start>end)start=date(end.getUTCFullYear()-1,+range[1],+range[2]);
+    const raw=String(metric?.v??"").trim(), n=Number(raw.replace(/[,명\s]/g,""));
+    if(!start||(end-start)/86400000+1!==5||!raw||!/^\d[\d,\s]*명?$/.test(raw)||!Number.isSafeInteger(n)||n<0)return missing;
     const expected=new Date(today+"T00:00:00Z");expected.setUTCDate(expected.getUTCDate()-1);
-    if(days!==5||!Number.isFinite(n)||!String(metric.v||"").trim()||n<0)return {v:"미수집",sub:"5일 확정값 필요"};
     return {v:num(Math.round(n/5))+"명",sub:metric.sub+(end.getTime()===expected.getTime()?" · 전일까지":" · 과거 데이터")};
   }
   function assetIsBlog(c){return c.kind==="blog"||/blog\.naver\.com/i.test(String(c.handle||""));}
