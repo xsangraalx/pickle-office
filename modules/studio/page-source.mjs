@@ -216,7 +216,7 @@ export function studioItems(node){
         body:draftBody(row.body),folderName:name,folderUrl
       });
     }
-    if(items.length)out[account]=items;
+    if(items.length||(rows.length===0&&node.partial===false))out[account]=items;
   }
   return out;
 }
@@ -266,7 +266,7 @@ export function buildStudioRaw({sns=null,office=null,studio=null,now=Date.now(),
 
 /* Stable per-feed status; a missing or malformed snapshot is not a zero count. */
 function detailState(slots,key,extract){
-  let unavailable=false,invalid=false,empty=false,unknown=false;
+  let unavailable=false,invalid=false,unknown=false;
   for(const slot of slots){
     if(slot.status==='rejected'){unavailable=true;continue;}
     const node=slot.value;
@@ -277,10 +277,10 @@ function detailState(slots,key,extract){
     if(feed.rows.length){
       if(key(feed.rows,node))return 'available';
       invalid=true;
-    }else if(feed.complete)empty=true;
+    }else if(feed.complete&&!unavailable&&!invalid&&!unknown)return 'empty';
     else unknown=true;
   }
-  return invalid?'invalid':unavailable?'error':empty&&!unknown?'empty':'unlinked';
+  return invalid?'invalid':unavailable?'error':'unlinked';
 }
 function detailStatus(slots){
   const blog=Object.fromEntries(Object.values(CHANNEL_ACCOUNTS).map(account=>[
