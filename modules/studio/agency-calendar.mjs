@@ -1,0 +1,51 @@
+// Read-only agency view. Host supplies verified direct-sheet values; no persistent storage.
+const clean=v=>String(v??'').trim();
+const status=v=>clean(v).replace(/\s/g,'');
+export function dateKey(v,year){
+ const s=clean(v); let m=/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\.?$/.exec(s);
+ if(!m){const a=/^(\d{1,2})[-./](\d{1,2})\.?$/.exec(s);if(!a||!year)return null;m=[s,year,a[1],a[2]];}
+ const [y,mo,d]=m.slice(1).map(Number),dt=new Date(Date.UTC(y,mo-1,d));
+ return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):null;
+}
+export function agencyModel(input,month){
+ if(!input||!Array.isArray(input.publications)||!Array.isArray(input.carrot)||!Array.isArray(input.drafts))return null;
+ const year=Number(month.slice(0,4)), events=[],seen=new Set(),counts=new Map(),issues=[];
+ for(const [kind,rows] of [['블로그',input.publications],['당근',input.carrot]]){
+  for(const r of rows){const id=clean(r.id),key=kind+':'+id;if(!id)continue;if(seen.has(key)){issues.push('중복 ID '+key);continue;}seen.add(key);
+   const st=status(r.status),done=st==='발행완료',planned=['예약완료','발행예정','예약발행'].includes(st);
+   const date=dateKey(r.date,year);if(!date||(!done&&!planned))continue;
+   events.push({id,kind,date,done,title:clean(r.title),url:r.url});
+   if(kind==='블로그'&&done&&/^\d+$/.test(id)){const round=Math.ceil(Number(id)/10);if(round>0)counts.set(round,(counts.get(round)||0)+1);}
+  }
+ }
+ const monthly=events.filter(e=>e.date.startsWith(month));
+ const rounds=[...counts].sort((a,b)=>a[0]-b[0]).map(([round,used])=>({round,used,settlement:input.settlements?.find(s=>s.round===round)||null}));
+ return {events:monthly,blog:monthly.filter(e=>e.kind==='블로그'&&e.done).length,carrot:monthly.filter(e=>e.kind==='당근'&&e.done).length,rounds,issues};
+}
+export function renderAgencyCalendar(root,input,state,redraw){
+ const doc=root.ownerDocument;
+ const el=(p,t,s,cls)=>{const n=doc.createElement(t);if(s!=null)n.textContent=s;if(cls)n.className=cls;p.append(n);return n;};
+ const btn=(p,s,fn)=>{const n=el(p,'button',s);n.type='button';n.onclick=fn;return n;};
+ const box=el(root,'section',null,'agency-calendar');
+ el(box,'style',`.agency-calendar{display:grid;gap:12px;color:#4c4035}.agency-kpis,.agency-layout{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}.agency-layout{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.agency-calendar article{background:#fffdf9;border:1px solid #e5dcd1;border-radius:12px;padding:12px;min-width:0}.agency-calendar h3,.agency-calendar h4{margin:0 0 8px}.agency-kpis strong{display:block;font-size:24px;margin:6px 0}.agency-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.agency-grid button{min-width:0;min-height:65px;background:#fffdf9;border:1px solid #e5dcd1;border-radius:5px;text-align:left;padding:4px;color:#4c4035}.agency-grid button[aria-pressed=true]{outline:2px solid #a77e51}.agency-grid span{display:block;font-size:11px;border-radius:4px;padding:2px;overflow:hidden}.agency-blog{background:#dce9d5;color:#355b38}.agency-carrot{background:#f8dfca;color:#8a542d}.agency-toolbar{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}.agency-calendar progress{width:100%;accent-color:#76976b}.agency-calendar small{display:block;margin:5px 0}.agency-side{display:grid;gap:10px;align-content:start}@media(max-width:700px){.agency-layout{grid-template-columns:1fr}.agency-kpis strong{font-size:17px}.agency-kpis article{padding:7px}.agency-grid button{min-height:48px;padding:2px}.agency-grid span{font-size:9px}}`);
+ const model=agencyModel(input,state.month), current=model?.rounds.find(r=>r.used<10)||model?.rounds.at(-1);
+ el(box,'h3','다원손해사정 · 대행 운영관리');
+ if(!model)el(box,'small','구글시트 직접 조회 미연결 · 실적 및 정산 미확인');
+ const kpis=el(box,'div',null,'agency-kpis');
+ for(const [label,value,max] of [['월 블로그 발행 목표',model?.blog,10],['계약 소진',current?.used,10],['당근 새소식 · 정산 제외',model?.carrot,null]]){const c=el(kpis,'article');el(c,'small',label);el(c,'strong',value==null?'미확인':value+(max?' / '+max:'회'));if(max&&value!=null){const p=el(c,'progress');p.max=max;p.value=Math.min(value,max);}}
+ const layout=el(box,'div',null,'agency-layout'),cal=el(layout,'article'),bar=el(cal,'div',null,'agency-toolbar');
+ const shift=n=>{const [y,m]=state.month.split('-').map(Number);state.month=new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7);state.day=state.month+'-01';redraw();};
+ btn(bar,'‹',()=>shift(-1));el(bar,'h4',state.month.replace('-','년 ')+'월');btn(bar,'›',()=>shift(1));
+ const filters=el(cal,'div',null,'agency-toolbar');for(const f of ['전체','블로그','당근']){const b=btn(filters,f,()=>{state.filter=f;redraw();});b.setAttribute('aria-pressed',String(state.filter===f));}
+ const grid=el(cal,'div',null,'agency-grid');for(const d of ['일','월','화','수','목','금','토'])el(grid,'small',d);
+ const [y,m]=state.month.split('-').map(Number);for(let i=0;i<new Date(Date.UTC(y,m-1,1)).getUTCDay();i++)el(grid,'div');
+ const visible=(model?.events||[]).filter(e=>state.filter==='전체'||e.kind===state.filter);
+ for(let d=1;d<=new Date(Date.UTC(y,m,0)).getUTCDate();d++){const key=state.month+'-'+String(d).padStart(2,'0');const b=btn(grid,String(d),()=>{state.day=key;redraw();});b.setAttribute('aria-pressed',String(state.day===key));for(const e of visible.filter(e=>e.date===key))el(b,'span',e.kind+(e.done?' ✓':' ·'),e.kind==='블로그'?'agency-blog':'agency-carrot');}
+ el(cal,'small','블로그: 유료 계약 · 당근: 무료 서비스 · ✓ 발행 완료');
+ const side=el(layout,'div',null,'agency-side'),detail=el(side,'article');el(detail,'h4',state.day+' 일정');
+ const selected=visible.filter(e=>e.date===state.day);if(!selected.length)el(detail,'small',model?'확인된 일정 없음':'원본 미연결');for(const e of selected)el(detail,'p',e.kind+' · '+(e.title||e.id)+' · '+(e.done?'발행 완료':'예정'));
+ const settle=el(side,'article');el(settle,'h4','대행비 정산 관리');
+ if(!model?.rounds.length)el(settle,'small','계약 차수 및 입금 기록 미확인');
+ for(const r of model?.rounds||[]){el(settle,'p',r.round+'차 ('+((r.round-1)*10+1)+'~'+r.round*10+'회) · '+r.used+'/10');el(settle,'small',r.settlement?.status|| (r.used===10?'청구 가능 · 정산 기록 확인 필요':'진행 중'));if(r.settlement?.amount!=null)el(settle,'small',Number(r.settlement.amount).toLocaleString('ko-KR')+'원');const p=el(settle,'progress');p.max=10;p.value=r.used;}
+ if(model?.issues.length)el(box,'small','중복 원본 기록 확인 필요');
+}
