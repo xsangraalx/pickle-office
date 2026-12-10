@@ -1717,7 +1717,7 @@ export function createInsightBoard({ source, clock = () => Date.now() } = {}) {
       if (!zoom.hidden) { closeZoom(); return; }
       if (state.editing) { cancelEdit(); return; }
       if (state.editingNote) { state.editingNote = null; paintList(); return; }
-      close();
+      if (!root.closest('#home-insights')) close();
       return;
     }
     if (!zoom.hidden && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
