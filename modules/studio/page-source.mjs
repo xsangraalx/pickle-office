@@ -1,3 +1,4 @@
+import {readAgencySheets} from './agency-sheet.mjs';
 /* 기존 실데이터 노드를 Studio 화면이 읽는 모양으로 옮깁니다.
  *
  * 원본(읽기 전용):
@@ -328,7 +329,16 @@ export function createPageTransport(win,{now=Date.now()}={}){
     const [sns,office,studio,legacy]=settled.map(result=>result.status==='fulfilled'?result.value:null);
     if(!sns&&!office&&!studio&&!legacy)throw Error('원본 조회 불가');
     const raw=buildStudioRaw({sns,office,studio:studio||legacy?mergeStudioNodes(studio,legacy):null,now:typeof now==='function'?now():now});
-    return {...raw,detailStatus:detailStatus(settled.slice(2))};
+    // Shared owner-authorized reader, injected by the common authentication layer.
+    // Do not fall back to a copied agency ledger or request new OAuth scopes here.
+    let agencyDirectSheets=null,agencyDirectStatus='unlinked';
+    const reader=win.OfficeSheets?.readAgencyRanges;
+    if(typeof reader==='function'&&active()){
+      try{agencyDirectSheets=await readAgencySheets(ranges=>reader.call(win.OfficeSheets,ranges));agencyDirectStatus='available';}
+      catch{agencyDirectStatus='error';}
+    }
+    if(!active())throw Error('세션 변경');
+    return {...raw,agencyDirectSheets,agencyDirectStatus,detailStatus:detailStatus(settled.slice(2))};
   }
   return {active,read};
 }
