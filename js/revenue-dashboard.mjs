@@ -4,14 +4,16 @@ const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 const sum=vs=>vs.length&&vs.every(v=>num(v)!==null)?vs.reduce((a,b)=>a+b,0):null;
 export function selectRevenue(records,year,month=0){
  const rows=(Array.isArray(records)?records:[]).filter(r=>r&&r.status==='connected'&&Number(r.year??String(r.month).slice(0,4))===year);
- const monthly=Array.from({length:12},(_,i)=>rows.find(r=>r.month===year+'-'+String(i+1).padStart(2,'0'))||null);
- const annual=rows.find(r=>!r.month||r.month===String(year));
+ const unique=matches=>matches.length===1?matches[0]:null;
+ const monthly=Array.from({length:12},(_,i)=>unique(rows.filter(r=>r.month===year+'-'+String(i+1).padStart(2,'0'))));
+ const annualRows=rows.filter(r=>!r.month||r.month===String(year));
+ const annual=unique(annualRows);
  const selected=month?monthly[month-1]:annual;
  const field=k=>selected?num(selected[k]):null;
  const by=selected?.byChannel;
  const earned=num(selected?.byIncomeType?.earned);
  const categoryValues=categories.map(name=>{const matches=Array.isArray(by)?by.filter(x=>x&&(x.name===name||x.label===name)):[];return matches.length===1?num(matches[0].amount):null});
- const completeYear=!month&&!annual&&monthly.every(Boolean);
+ const completeYear=!month&&annualRows.length===0&&monthly.every(Boolean);
  const monthlyData=monthly.map(r=>num(r?.actualAmount));
  if(completeYear){
   const parts=monthly.map((_,i)=>selectRevenue(records,year,i+1));
@@ -28,7 +30,7 @@ export function mountRevenue(root,api){
  const data=selectRevenue(records,year,month);
  const heading=el('h2','수익관리센터');root.append(heading);root.append(el('p',year+'년 '+(month?month+'월':'연간 합계')+' · '+(data.connected?'기존 저장본 기준':'원장 연결 확인 필요')));
  const bar=el('div');bar.className='rev-controls';const button=(label,action,active=false)=>{const b=el('button',label);b.type='button';b.setAttribute('aria-pressed',String(active));b.onclick=action;bar.append(b);return b};
- for(const y of [...new Set([2026,2027,new Date().getFullYear(),...(Array.isArray(records)?records:[]).map(r=>Number(r.year??String(r.month).slice(0,4))).filter(Number.isFinite)])].sort())button(y+'년',()=>{year=y;month=0;render()},year===y&&!month);
+ for(const y of [...new Set([2026,2027,new Date().getFullYear(),...(Array.isArray(records)?records:[]).filter(Boolean).map(r=>Number(r.year??String(r.month).slice(0,4))).filter(Number.isFinite)])].sort())button(y+'년',()=>{year=y;month=0;render()},year===y&&!month);
  for(let m=1;m<=12;m++)button(m+'월',()=>{month=m;render()},month===m);
  const refresh=button(busy?'조회 중':'저장본 새로고침',async()=>{if(busy)return;busy=true;render();try{await api.privateData.load();await loadSnapshot();error=''}catch(e){error='갱신 실패: 기존 저장본을 표시합니다.'}finally{busy=false;render()}});refresh.disabled=busy;root.append(bar);if(error)root.append(el('p',error));
  const grid=el('div');grid.className='rev-cards';const card=(name,value)=>{const c=el('section');c.append(el('span',name),el('strong',value));grid.append(c)};
