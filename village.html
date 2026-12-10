@@ -1226,10 +1226,20 @@ html.ceo-route #ceo-strategy{margin-left:220px;padding:32px;max-width:1300px;col
 #ceo-strategy .ceo-vision{margin-top:20px}
 #ceo-strategy .ceo-vision a{color:#A65332}
 @media(max-width:760px){html.ceo-route #ceo-strategy{margin:0;padding:16px 16px 32px}html.ceo-route #village-office-nav{position:sticky;top:0;max-height:none}#ceo-strategy .ceo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#ceo-strategy .ceo-card{padding:16px}#ceo-strategy .ceo-grid>:last-child{grid-column:1/-1}}
-</style><script>if(new URLSearchParams(location.search).get('hq')==='1')document.documentElement.classList.add('ceo-route');</script></head>
+</style><script>if(new URLSearchParams(location.search).get('hq')==='1')document.documentElement.classList.add('ceo-route');</script><style>
+#cafe-page{display:none}
+html.cafe-route,html.cafe-route body{height:auto!important;min-height:100%;overflow:auto!important;background:#EEEAE4}
+html.cafe-route[data-village-access="allowed"] #app{display:none!important}
+html.cafe-route[data-village-access="allowed"] #cafe-page{display:block;margin-left:220px;padding:24px;min-width:0}
+html.cafe-route .cl-overlay{position:relative!important;inset:auto!important;z-index:auto!important;padding:0!important;background:none!important;display:block}
+html.cafe-route .cl-shell{width:100%!important;height:auto!important;max-height:none!important;border-radius:16px;box-shadow:none;animation:none}
+html.cafe-route .cl-body{overflow:visible!important;max-height:none!important}
+html.cafe-route [data-cl-act="close"]{display:none!important}
+@media(max-width:760px){html.cafe-route[data-village-access="allowed"] #cafe-page{margin:0;padding:12px}html.cafe-route #village-office-nav{position:sticky;top:0;max-height:none}}
+</style><script>if(new URLSearchParams(location.search).get('lounge')==='1')document.documentElement.classList.add('cafe-route');</script></head>
 <body><aside id="village-office-nav" class="common-office-nav"><span class="av-window-controls av-window-controls-desktop" aria-hidden="true"><i></i><i></i><i></i></span><details open><summary><span class="av-window-controls av-window-controls-mobile" aria-hidden="true"><i></i><i></i><i></i></span>업무 공간</summary><nav aria-label="업무 공간"><a data-space="home" href="./"><span aria-hidden="true">⌂</span>홈</a><a data-space="board" href="index.html#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="index.html#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="index.html#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a></nav></details></aside>
 <main id="av-stocklab-page" aria-label="주식연구소"><p class="av-stocklab-loading" role="status">주식연구소를 불러오는 중입니다…</p></main>
-<main id="ceo-strategy" aria-label="CEO 전략실">
+<main id="cafe-page" aria-label="카페 라운지"></main><main id="ceo-strategy" aria-label="CEO 전략실">
 <header class="ceo-head"><h1>CEO 전략실</h1><p>비전 · 경영 목표 · 성장 전략</p></header>
 <section class="ceo-card ceo-vision"><p>장기 비전</p><h2 id="ceo-vision-title">장기 목표</h2><p id="ceo-vision-status">기존 만다라트의 비공개 목표를 확인하는 중입니다.</p><button type="button" class="btn" data-ceo-planner="life">장기 비전 보기</button></section>
 <h2 style="margin-top:28px">경영 목표</h2>
@@ -11499,29 +11509,23 @@ window.PICKLE_VILLAGE = {
     else window.addEventListener('load', start, { once: true });
   })();
 </script>
-<!-- [?lounge=1] 카페 라운지를 바로 연다 — 모바일 확인·미리보기용. 제품 동작(건물 클릭)은 그대로다. -->
 <script type="module">
-  window.addEventListener('load', () => {
-    try {
-      const readFlag = (name) => {
-        const q = new URLSearchParams(location.search);
-        if (q.has(name)) return q.get(name);
-        const f = q.get('f');
-        if (f && f.includes('?')) return new URLSearchParams(f.slice(f.indexOf('?') + 1)).get(name);
-        return null;
-      };
-      const flag = readFlag('lounge');
-      if (flag !== '1') return;
-      /* 건물 목록의 '카페 라운지'를 누른 것과 같게 연다(라운지 모듈은 이 때만 내려받는다). */
-      let tries = 0;
-      const tick = () => {
-        const btn = document.querySelector('[data-b="cafe"]');
-        if (btn) { try { btn.click(); } catch (e) { } return; }
-        if (tries++ < 20) setTimeout(tick, 300);
-      };
-      setTimeout(tick, 600);
-    } catch (e) { }
-  }, { once: true });
+if(new URLSearchParams(location.search).get('lounge')==='1'){
+ const host=document.getElementById('cafe-page');
+ let opened=false;
+ async function open(){
+  if(opened||document.documentElement.dataset.villageAccess!=='allowed')return;
+  opened=true;
+  try{
+   const mod=await import('./modules/cafe/cafe-lounge.mjs');
+   await mod.openCafeLounge({focus:false});
+   const root=document.querySelector('.cl-overlay');
+   if(root){host.append(root);root.setAttribute('role','region');root.removeAttribute('aria-modal');document.documentElement.classList.remove('cl-lock');}
+  }catch(e){host.textContent='카페 라운지를 불러오지 못했습니다. 새로고침해 주세요.';}
+ }
+ new MutationObserver(open).observe(document.documentElement,{attributes:true,attributeFilter:['data-village-access']});
+ open();
+}
 </script>
 <!-- 주식연구소 3탭 — 주식연구소 건물을 고르면 '주식연구소 3탭' 버튼이 붙는다. ?stocklab=1 바로 열기 · ?stocklab=demo 합성 데모 -->
 <script type="module" src="js/village-stocklab.js?v=20261209-page"></script>
