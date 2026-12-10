@@ -5,7 +5,7 @@ const sum=vs=>vs.length&&vs.every(v=>num(v)!==null)?vs.reduce((a,b)=>a+b,0):null
 export function selectRevenue(records,year,month=0){
  const rows=(Array.isArray(records)?records:[]).filter(r=>r.status==='connected'&&Number(r.year??String(r.month).slice(0,4))===year);
  const monthly=Array.from({length:12},(_,i)=>rows.find(r=>r.month===year+'-'+String(i+1).padStart(2,'0'))||null);
- const annual=rows.find(r=>!r.month);
+ const annual=rows.find(r=>!r.month||r.month===String(year));
  const selected=month?monthly[month-1]:annual;
  const field=k=>selected?num(selected[k]):null;
  const by=selected?.byChannel;
@@ -14,10 +14,10 @@ export function selectRevenue(records,year,month=0){
 }
 const money=v=>v===null?'미연동':v.toLocaleString('ko-KR')+'원';
 export function mountRevenue(root,api){
- let year=new Date().getFullYear(),month=0,busy=false,error='',snapshot=null;
- const loadSnapshot=async()=>{const reader=api.privateData?.reader;if(!reader?.read)return;const out=await reader.read('/private/revenue');if(out?.status==='ok')snapshot=out.data??out.value??null;};
+ let year=new Date().getFullYear(),month=0,busy=false,error='',snapshot=null,snapshotGeneration=null;
+ const loadSnapshot=async()=>{const reader=api.privateData?.reader;if(!reader?.read)return;const out=await reader.read('/private/revenue');if(out?.status==='ok'){snapshot=out.data??null;snapshotGeneration=reader.generation?.();}else if(out?.status==='owner_required'||out?.status==='discarded'){snapshot=null;snapshotGeneration=null;}else if(out?.status==='error'){throw Error(out.code||'READ_FAILED');}};
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
- const render=()=>{root.replaceChildren();root.className='revenue-dashboard';const data=selectRevenue(snapshot?.revenueRecords??api.ops()?.revenueRecords,year,month);
+ const render=()=>{root.replaceChildren();if(document.documentElement.dataset.villageAccess!=='allowed'){snapshot=null;return;}if(snapshotGeneration!==api.privateData?.reader?.generation?.()){snapshot=null;}root.className='revenue-dashboard';const data=selectRevenue(snapshot?.revenueRecords??api.ops()?.revenueRecords,year,month);
  const heading=el('h2','수익관리센터');root.append(heading);
  const bar=el('div');bar.className='rev-controls';const button=(label,action,active=false)=>{const b=el('button',label);b.type='button';b.setAttribute('aria-pressed',String(active));b.onclick=action;bar.append(b);return b};
  for(const y of [...new Set([2026,2027,new Date().getFullYear(),...(api.ops()?.revenueRecords||[]).map(r=>Number(r.year??String(r.month).slice(0,4))).filter(Number.isFinite)])].sort())button(y+'년',()=>{year=y;month=0;render()},year===y&&!month);
@@ -29,5 +29,5 @@ export function mountRevenue(root,api){
  root.append(el('h3','월별 수입 추이'));const chart=el('div');chart.className='rev-chart';const max=Math.max(1,...data.monthly.filter(v=>v!==null).map(Math.abs));data.monthly.forEach((v,i)=>{const c=el('div');const b=el('i');b.style.height=(v===null?0:Math.abs(v)/max*100)+'px';if(v<0)b.style.background='#B74E48';c.append(el('small',money(v)),b,el('span',(i+1)+'월'));chart.append(c)});root.append(chart);
  root.append(el('p','금융소득은 원장에 반영된 실현수익만 집계합니다. 평가손익·시뮬레이션은 합산하지 않습니다. 연간 원장 또는 채널별 데이터가 없으면 미연동으로 표시합니다.'));
  const a=el('a','주식연구소 바로가기');a.href='village.html?stocklab=1';root.append(a);
- };render();loadSnapshot().then(()=>{if(root.isConnected)render()}).catch(()=>{});return render;
+ };document.addEventListener('pickle:auth-cleared',()=>{snapshot=null;snapshotGeneration=null;root.replaceChildren();},{once:true});render();loadSnapshot().then(()=>{if(root.isConnected)render()}).catch(()=>{});return render;
 }
