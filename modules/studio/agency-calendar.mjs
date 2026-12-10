@@ -23,8 +23,13 @@ export function agencyModel(input,month,asOf=new Date(Date.now()+9*3600000).toIS
  return {events:monthly,blog:monthly.filter(e=>e.kind==='블로그'&&e.done).length,carrot:monthly.filter(e=>e.kind==='당근'&&e.done).length,rounds,issues};
 }
 // Derived tasks only: stable IDs, no writes or duplicate persistent records.
+export function agencySettlementComplete(note){
+ const s=clean(note);
+ if(/입금\s*(예정|대기|확인\s*필요|미완료)|미입금|정산\s*(예정|대기|미완료)/.test(s))return false;
+ return /^(입금|정산)\s*완료(?:\s|\(|$)/.test(s)||/^\d{4}-\d{2}-\d{2}\s+입금\s+[\d,]+\s*원(?:\s|\(|$)/.test(s);
+}
 export function agencySettlementTasks(model){
- return (model?.rounds||[]).filter(r=>r.used===10&&!/입금\s*완료|정산\s*완료|입금\s*[\d,]+\s*원/.test(r.settlement?.status||'')).map(r=>({id:'agency-dawon-2026-settlement-'+r.round,round:r.round,title:'다원손해사정 '+r.round+'차 '+(/청구\s*완료/.test(r.settlement?.status||'')?'입금 확인':'정산 확인'),status:'pending'}));
+ return (model?.rounds||[]).filter(r=>r.used===10&&!agencySettlementComplete(r.settlement?.status)).map(r=>({id:'agency-dawon-2026-settlement-'+r.round,round:r.round,title:'다원손해사정 '+r.round+'차 '+(/청구\s*완료/.test(r.settlement?.status||'')?'입금 확인':'정산 확인'),status:'pending'}));
 }
 export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={}){
  const doc=root.ownerDocument;
