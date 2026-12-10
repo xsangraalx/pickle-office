@@ -9,20 +9,22 @@ export function selectRevenue(records,year,month=0){
  const selected=month?monthly[month-1]:annual;
  const field=k=>selected?num(selected[k]):null;
  const by=selected?.byChannel;
+ const earned=num(selected?.byIncomeType?.earned);
  const categoryValues=categories.map(name=>{const matches=Array.isArray(by)?by.filter(x=>x.name===name||x.label===name):[];return matches.length===1?num(matches[0].amount):null});
- return {total:field('actualAmount'),goal:field('monthlyGoal'),earned:num(selected?.byIncomeType?.earned),categoryValues,monthly:monthly.map(r=>num(r?.actualAmount)),connected:!!selected};
+ return {total:field('actualAmount'),goal:field('monthlyGoal'),earned,categoryValues,monthly:monthly.map(r=>num(r?.actualAmount)),connected:!!selected};
 }
 const money=v=>v===null?'미연동':v.toLocaleString('ko-KR')+'원';
 export function mountRevenue(root,api){
  let year=new Date().getFullYear(),month=0,busy=false,error='',snapshot=null,snapshotGeneration=null;
  const loadSnapshot=async()=>{const reader=api.privateData?.reader;if(!reader?.read)return;const out=await reader.read('/private/revenue');if(out?.status==='ok'){snapshot=out.data??null;snapshotGeneration=reader.generation?.();}else if(out?.status==='owner_required'||out?.status==='discarded'){snapshot=null;snapshotGeneration=null;}else if(out?.status==='error'){throw Error(out.code||'READ_FAILED');}};
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
- const render=()=>{root.replaceChildren();if(document.documentElement.dataset.villageAccess!=='allowed'){snapshot=null;return;}if(snapshotGeneration!==api.privateData?.reader?.generation?.()){snapshot=null;}root.className='revenue-dashboard';const data=selectRevenue(snapshot?.revenueRecords??api.ops()?.revenueRecords,year,month);
- const heading=el('h2','수익관리센터');root.append(heading);
+ const render=()=>{root.replaceChildren();if(document.documentElement.dataset.villageAccess!=='allowed'){snapshot=null;return;}if(snapshotGeneration!==api.privateData?.reader?.generation?.()){snapshot=null;}root.className='revenue-dashboard';const records=snapshot?.revenueRecords??api.ops()?.revenueRecords;
+ const data=selectRevenue(records,year,month);
+ const heading=el('h2','수익관리센터');root.append(heading);root.append(el('p',year+'년 '+(month?month+'월':'연간 합계')+' · '+(data.connected?'기존 저장본 기준':'원장 연결 확인 필요')));
  const bar=el('div');bar.className='rev-controls';const button=(label,action,active=false)=>{const b=el('button',label);b.type='button';b.setAttribute('aria-pressed',String(active));b.onclick=action;bar.append(b);return b};
- for(const y of [...new Set([2026,2027,new Date().getFullYear(),...(api.ops()?.revenueRecords||[]).map(r=>Number(r.year??String(r.month).slice(0,4))).filter(Number.isFinite)])].sort())button(y+'년',()=>{year=y;month=0;render()},year===y&&!month);
+ for(const y of [...new Set([2026,2027,new Date().getFullYear(),...(Array.isArray(records)?records:[]).map(r=>Number(r.year??String(r.month).slice(0,4))).filter(Number.isFinite)])].sort())button(y+'년',()=>{year=y;month=0;render()},year===y&&!month);
  for(let m=1;m<=12;m++)button(m+'월',()=>{month=m;render()},month===m);
- const refresh=button(busy?'조회 중':'저장본 새로고침',async()=>{busy=true;render();try{await api.privateData.load();await loadSnapshot();error=''}catch(e){error='갱신 실패: 기존 저장본을 표시합니다.'}finally{busy=false;render()}});refresh.disabled=busy;root.append(bar);if(error)root.append(el('p',error));
+ const refresh=button(busy?'조회 중':'저장본 새로고침',async()=>{if(busy)return;busy=true;render();try{await api.privateData.load();await loadSnapshot();error=''}catch(e){error='갱신 실패: 기존 저장본을 표시합니다.'}finally{busy=false;render()}});refresh.disabled=busy;root.append(bar);if(error)root.append(el('p',error));
  const grid=el('div');grid.className='rev-cards';const card=(name,value)=>{const c=el('section');c.append(el('span',name),el('strong',value));grid.append(c)};
  card('전체 수입',money(data.total));card('근로 외 수입',money(data.total!==null&&data.earned!==null?data.total-data.earned:null));card('목표 금액',money(data.goal));card('목표 달성률',data.total!==null&&data.goal>0?(data.total/data.goal*100).toFixed(1)+'%':'미연동');
  categories.forEach((name,i)=>card(name,money(data.categoryValues[i])));root.append(grid);
