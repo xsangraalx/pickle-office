@@ -11,7 +11,13 @@ export function selectRevenue(records,year,month=0){
  const by=selected?.byChannel;
  const earned=num(selected?.byIncomeType?.earned);
  const categoryValues=categories.map(name=>{const matches=Array.isArray(by)?by.filter(x=>x.name===name||x.label===name):[];return matches.length===1?num(matches[0].amount):null});
- return {total:field('actualAmount'),goal:field('monthlyGoal'),earned,categoryValues,monthly:monthly.map(r=>num(r?.actualAmount)),connected:!!selected};
+ const completeYear=!month&&!annual&&monthly.every(Boolean);
+ const monthlyData=monthly.map(r=>num(r?.actualAmount));
+ if(completeYear){
+  const parts=monthly.map((_,i)=>selectRevenue(records,year,i+1));
+  return {total:sum(monthlyData),goal:sum(parts.map(p=>p.goal)),earned:sum(parts.map(p=>p.earned)),categoryValues:categories.map((_,i)=>sum(parts.map(p=>p.categoryValues[i]))),monthly:monthlyData,connected:true};
+ }
+ return {total:field('actualAmount'),goal:field('monthlyGoal'),earned,categoryValues,monthly:monthlyData,connected:!!selected};
 }
 const money=v=>v===null?'미연동':v.toLocaleString('ko-KR')+'원';
 export function mountRevenue(root,api){
@@ -29,7 +35,7 @@ export function mountRevenue(root,api){
  card('전체 수입',money(data.total));card('근로 외 수입',money(data.total!==null&&data.earned!==null?data.total-data.earned:null));card('목표 금액',money(data.goal));card('목표 달성률',data.total!==null&&data.goal>0?(data.total/data.goal*100).toFixed(1)+'%':'미연동');
  categories.forEach((name,i)=>card(name,money(data.categoryValues[i])));root.append(grid);
  root.append(el('h3','월별 수입 추이'));const chart=el('div');chart.className='rev-chart';const max=Math.max(1,...data.monthly.filter(v=>v!==null).map(Math.abs));data.monthly.forEach((v,i)=>{const c=el('div');const b=el('i');b.style.height=(v===null?0:Math.abs(v)/max*100)+'px';if(v<0)b.style.background='#B74E48';c.append(el('small',money(v)),b,el('span',(i+1)+'월'));chart.append(c)});root.append(chart);
- root.append(el('p','금융소득은 원장에 반영된 실현수익만 집계합니다. 평가손익·시뮬레이션은 합산하지 않습니다. 연간 원장 또는 채널별 데이터가 없으면 미연동으로 표시합니다.'));
+ root.append(el('p','금융소득은 원장에 반영된 실현수익만 집계합니다. 평가손익·시뮬레이션은 합산하지 않습니다. 연간 원장이 없으면 12개월 전체 자료가 확인된 경우에만 합산합니다. 누락된 값은 미연동으로 표시합니다.'));
  const a=el('a','주식연구소 바로가기');a.href='village.html?stocklab=1';root.append(a);
  };document.addEventListener('pickle:auth-cleared',()=>{snapshot=null;snapshotGeneration=null;root.replaceChildren();},{once:true});render();loadSnapshot().then(()=>{if(root.isConnected)render()}).catch(()=>{});return render;
 }
