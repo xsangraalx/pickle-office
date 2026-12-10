@@ -1689,7 +1689,7 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
 #home-insights .sins-body{overflow:visible;padding-bottom:20px}
 body[data-lock="1"] #home-insights{display:none}
 </style>
-<style>#sns-body .sns-ch{background:#F9F6F2;border:1px solid #DCD6CF}#sns-body .sc-mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sns-body .sc-mets b{font-size:1.2rem}#sns-body .asset-tabs{flex-wrap:wrap}#sns-body .sns-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#sns-body .sns-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head>
+<style>#sns-body .sns-ch{background:#F9F6F2;border:1px solid #DCD6CF}#sns-body .sc-mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sns-body .sc-mets b{font-size:1.2rem}#sns-body .asset-tabs{flex-wrap:wrap}#sns-body .sns-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#sns-body .sns-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>body.office-hq #ws-original-slot{display:none!important}</style></head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
@@ -1763,10 +1763,7 @@ body[data-lock="1"] #home-insights{display:none}
 
     <div class="board"><section id="hq-lite" aria-label="본사 오피스">
       <header class="hq-top"><h2>본사 오피스</h2></header>
-      <section class="card hq-section" id="hq-schedule" aria-labelledby="hq-schedule-title">
-        <h2 id="hq-schedule-title">일정 관리</h2><div id="hq-schedule-slot"></div>
-        <p class="hq-source-note" id="hq-schedule-empty" hidden>일정 저장본 미연결</p>
-      </section>
+      
       <section class="card hq-section" id="hq-work" aria-labelledby="hq-work-title">
         <h2 id="hq-work-title">업무 현황</h2><div id="hq-lite-metrics" class="hq-work-grid"></div>
         <section id="hq-agents" aria-labelledby="hq-agents-title" hidden>
@@ -4371,7 +4368,7 @@ body[data-lock="1"] #home-insights{display:none}
   let wsFilter="all";
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ws-filter]");if(!b)return;wsFilter=b.dataset.wsFilter;document.querySelectorAll("[data-ws-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderWeeklySchedule();});
   document.addEventListener("click", (e) => {
-    if (e.target?.closest?.("[data-hq-schedule]")) $("#hq-schedule")?.scrollIntoView({block:"start"});
+    if (e.target?.closest?.("[data-hq-schedule]")) { location.hash=""; }
   });
   function renderHqLite(){
     const metrics=$("#hq-lite-metrics");if(!metrics)return;
@@ -4381,7 +4378,7 @@ body[data-lock="1"] #home-insights{display:none}
       const rows=valid.filter(d=>(wsDeadlineGroup(d).filter==="poniq")===(i===0));
       const open=rows.filter(d=>!deadlineDone(d));
       const done=rows.length-open.length;
-      return '<article class="hq-work '+(i===0?'hq-poniq':'')+'"><h3>'+name+'</h3><div class="hq-work-count"><span>미완료 마감 <b>'+(raw?open.length:"—")+'</b></span><span>완료 마감 <b>'+(raw?done:"—")+'</b></span></div><div class="hq-work-items">'+(open.slice().sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).map(d=>'<div>'+esc(deadlineTitle(d))+'</div>').join("")||'<small>'+(raw?"표시할 미완료 마감 없음":"업무 원본 미연결")+'</small>')+'</div>'+(i===0?'<a href="village.html?building=poniq">포니크 사업관 →</a>':'<button type="button" class="hq-schedule-jump" data-hq-schedule>마감 일정 보기 →</button>')+'</article>';
+      return '<article class="hq-work '+(i===0?'hq-poniq':'')+'"><h3>'+name+'</h3><div class="hq-work-count"><span>미완료 마감 <b>'+(raw?open.length:"—")+'</b></span><span>완료 마감 <b>'+(raw?done:"—")+'</b></span></div><div class="hq-work-items">'+(open.slice().sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).map(d=>'<div>'+esc(deadlineTitle(d))+'</div>').join("")||'<small>'+(raw?"표시할 미완료 마감 없음":"업무 원본 미연결")+'</small>')+'</div>'+(i===0?'<a href="village.html?building=poniq">포니크 사업관 →</a>':'<button type="button" class="hq-schedule-jump" data-hq-schedule>홈 일정 보기 →</button>')+'</article>';
     }).join("");
   }
   function reviewCardHtml(d, hideKey){
@@ -8671,7 +8668,7 @@ body[data-lock="1"] #home-insights{display:none}
   else init();
 })();
 </script>
-<script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash);document.body.classList.toggle('office-hq',location.hash==='#board');const ws=document.getElementById('ws'),slot=document.getElementById(location.hash==='#board'?'hq-schedule-slot':location.hash?'ws-original-slot':'ws-home-slot');if(ws&&slot&&ws.parentNode!==slot)slot.appendChild(ws);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
+<script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash);document.body.classList.toggle('office-hq',location.hash==='#board');const ws=document.getElementById('ws'),slot=document.getElementById(location.hash?'ws-original-slot':'ws-home-slot');if(ws&&slot&&ws.parentNode!==slot)slot.appendChild(ws);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
 <script>if(matchMedia("(max-width:760px)").matches){document.querySelector("#office-sidebar details")?.removeAttribute("open");}</script><script>(()=>{const n=document.querySelector('#office-sidebar');function sync(){const h=location.hash.slice(1);const k=['board','sns','learning'].includes(h)?h:h==='chat'?'':'home';n.querySelectorAll('[data-space]').forEach(a=>{if(a.dataset.space===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;}addEventListener('hashchange',sync);sync();})();</script><script>(()=>{function syncMobileHome(){const h=location.hash;document.body.classList.toggle("mobile-home",!h||h==="#home");}addEventListener("hashchange",syncMobileHome);syncMobileHome();})();</script><script type="module">
 const host=document.getElementById('home-insights');
 let board=null,uid='',pending=false;
