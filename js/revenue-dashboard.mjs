@@ -3,14 +3,14 @@ export const categories=['쇼핑커넥트','브랜드커넥트','공동구매','
 const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 const sum=vs=>vs.length&&vs.every(v=>num(v)!==null)?vs.reduce((a,b)=>a+b,0):null;
 export function selectRevenue(records,year,month=0){
- const rows=(Array.isArray(records)?records:[]).filter(r=>r.status==='connected'&&Number(r.year??String(r.month).slice(0,4))===year);
+ const rows=(Array.isArray(records)?records:[]).filter(r=>r&&r.status==='connected'&&Number(r.year??String(r.month).slice(0,4))===year);
  const monthly=Array.from({length:12},(_,i)=>rows.find(r=>r.month===year+'-'+String(i+1).padStart(2,'0'))||null);
  const annual=rows.find(r=>!r.month||r.month===String(year));
  const selected=month?monthly[month-1]:annual;
  const field=k=>selected?num(selected[k]):null;
  const by=selected?.byChannel;
  const earned=num(selected?.byIncomeType?.earned);
- const categoryValues=categories.map(name=>{const matches=Array.isArray(by)?by.filter(x=>x.name===name||x.label===name):[];return matches.length===1?num(matches[0].amount):null});
+ const categoryValues=categories.map(name=>{const matches=Array.isArray(by)?by.filter(x=>x&&(x.name===name||x.label===name)):[];return matches.length===1?num(matches[0].amount):null});
  const completeYear=!month&&!annual&&monthly.every(Boolean);
  const monthlyData=monthly.map(r=>num(r?.actualAmount));
  if(completeYear){
