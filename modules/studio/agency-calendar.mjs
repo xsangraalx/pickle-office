@@ -24,7 +24,7 @@ export function agencyModel(input,month,asOf=new Date(Date.now()+9*3600000).toIS
 }
 // Derived tasks only: stable IDs, no writes or duplicate persistent records.
 export function agencySettlementTasks(model){
- return (model?.rounds||[]).filter(r=>r.used===10&&!/입금|정산\s*완료/.test(r.settlement?.status||'')).map(r=>({id:'agency-dawon-2026-settlement-'+r.round,round:r.round,title:'다원손해사정 '+r.round+'차 '+(/청구\s*완료/.test(r.settlement?.status||'')?'입금 확인':'정산 확인'),status:'pending'}));
+ return (model?.rounds||[]).filter(r=>r.used===10&&!/입금\s*완료|정산\s*완료|입금\s*[\d,]+\s*원/.test(r.settlement?.status||'')).map(r=>({id:'agency-dawon-2026-settlement-'+r.round,round:r.round,title:'다원손해사정 '+r.round+'차 '+(/청구\s*완료/.test(r.settlement?.status||'')?'입금 확인':'정산 확인'),status:'pending'}));
 }
 export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={}){
  const doc=root.ownerDocument;
