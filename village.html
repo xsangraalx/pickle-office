@@ -1236,10 +1236,16 @@ html.cafe-route .cl-shell{width:100%!important;height:auto!important;max-height:
 html.cafe-route .cl-body{overflow:visible!important;max-height:none!important}
 html.cafe-route [data-cl-act="close"]{display:none!important}
 @media(max-width:760px){html.cafe-route[data-village-access="allowed"] #cafe-page{margin:0;padding:12px}html.cafe-route #village-office-nav{position:sticky;top:0;max-height:none}}
-</style><script>if(new URLSearchParams(location.search).get('lounge')==='1')document.documentElement.classList.add('cafe-route');</script></head>
+</style><script>if(new URLSearchParams(location.search).get('lounge')==='1')document.documentElement.classList.add('cafe-route');</script><style>
+#revenue-page{display:none}
+html.revenue-route,html.revenue-route body{height:auto!important;min-height:100%;overflow:auto!important;background:#EEEAE4}
+html.revenue-route[data-village-access="allowed"] #app{display:none!important}
+html.revenue-route[data-village-access="allowed"] #revenue-page{display:block;margin-left:220px;padding:24px;min-width:0}
+@media(max-width:760px){html.revenue-route[data-village-access="allowed"] #revenue-page{margin:0;padding:12px}html.revenue-route #village-office-nav{position:sticky;top:0;max-height:none}}
+</style><script>if(new URLSearchParams(location.search).get('building')==='revenue')document.documentElement.classList.add('revenue-route');</script></head>
 <body><aside id="village-office-nav" class="common-office-nav"><span class="av-window-controls av-window-controls-desktop" aria-hidden="true"><i></i><i></i><i></i></span><details open><summary><span class="av-window-controls av-window-controls-mobile" aria-hidden="true"><i></i><i></i><i></i></span>업무 공간</summary><nav aria-label="업무 공간"><a data-space="home" href="./"><span aria-hidden="true">⌂</span>홈</a><a data-space="board" href="index.html#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="index.html#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="index.html#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a></nav></details></aside>
 <main id="av-stocklab-page" aria-label="주식연구소"><p class="av-stocklab-loading" role="status">주식연구소를 불러오는 중입니다…</p></main>
-<main id="cafe-page" aria-label="카페 라운지"></main><main id="ceo-strategy" aria-label="CEO 전략실">
+<main id="revenue-page" aria-label="수익관리센터"><div id="revenue-page-root"></div></main><main id="cafe-page" aria-label="카페 라운지"></main><main id="ceo-strategy" aria-label="CEO 전략실">
 <header class="ceo-head"><h1>CEO 전략실</h1><p>비전 · 경영 목표 · 성장 전략</p></header>
 <section class="ceo-card ceo-vision"><p>장기 비전</p><h2 id="ceo-vision-title">장기 목표</h2><p id="ceo-vision-status">기존 만다라트의 비공개 목표를 확인하는 중입니다.</p><button type="button" class="btn" data-ceo-planner="life">장기 비전 보기</button></section>
 <h2 style="margin-top:28px">경영 목표</h2>
@@ -11533,7 +11539,7 @@ if(new URLSearchParams(location.search).get('lounge')==='1'){
 <script type="module" src="js/village-insights.js?v=20261207a"></script>
 <!-- 자동화 스튜디오 패널 — `자동화 스튜디오` 건물 클릭 시 modules/studio 패널을 붙인다. ?demo=1 은 합성 자료 -->
 <script type="module" src="js/village-studio.js?v=20261209-worktabs"></script>
-<script>window.addEventListener('load',function(){const id=new URLSearchParams(location.search).get('building');if(!['poniq','revenue','life','automation'].includes(id))return;let n=0;function open(){const b=document.querySelector('[data-flat-b="'+id+'"]')||document.querySelector('[data-b="'+id+'"]');if(b){b.click();return;}if(n++<30)setTimeout(open,300);}setTimeout(open,600);},{once:true});</script>
+<script>window.addEventListener('load',function(){const id=new URLSearchParams(location.search).get('building');if(!['poniq','life','automation'].includes(id))return;let n=0;function open(){const b=document.querySelector('[data-flat-b="'+id+'"]')||document.querySelector('[data-b="'+id+'"]');if(b){b.click();return;}if(n++<30)setTimeout(open,300);}setTimeout(open,600);},{once:true});</script>
 <script>(()=>{const n=document.querySelector('#village-office-nav'),q=new URLSearchParams(location.search),k=q.get('stocklab')==='1'?'stocklab':q.get('building')||(q.has('stocklab')?'stocklab':q.has('hq')?'hq':q.has('lounge')?'lounge':'');n.querySelector('[data-space="'+k+'"]')?.setAttribute('aria-current','page');if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;const d=document.querySelector('#poniqBoard');if(d){const clone=n.cloneNode(true);clone.removeAttribute('id');d.prepend(clone);}})();</script><script type="module">
 import {openBoard} from './js/village-insights.js?v=20261207a';
 const link=document.getElementById('hqInsightsOpen');
@@ -11559,12 +11565,13 @@ if(document.documentElement.classList.contains('ceo-route')){
 import {mountRevenue} from './js/revenue-dashboard.mjs';
 let root=null, redraw=null;
 function attach(){
- const next=document.getElementById('revenue-dashboard-root');
+ const next=document.getElementById(document.documentElement.classList.contains('revenue-route')?'revenue-page-root':'revenue-dashboard-root');
  if(!next||!window.PAV_FINAL||document.documentElement.dataset.villageAccess!=='allowed')return;
  if(next!==root){root=next;redraw=mountRevenue(root,window.PAV_FINAL);}
 }
 const observer=new MutationObserver(attach);
 observer.observe(document.body,{childList:true,subtree:true});
+observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-village-access']});
 document.addEventListener('pav:ops-updated',()=>{attach();if(root?.isConnected&&redraw)redraw();});
 attach();
 </script>
