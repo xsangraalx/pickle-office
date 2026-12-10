@@ -1,4 +1,4 @@
-import {renderAgencyCalendar,renderAgencyDrafts} from './agency-calendar.mjs?v=20261211-drafts3';
+import {renderAgencyCalendar,renderAgencyDrafts} from './agency-calendar.mjs?v=20261211-verified4';
 import {stages} from './studio-daangn.mjs?v=20261207h';
 import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261209-status';
 import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
