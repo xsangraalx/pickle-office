@@ -2,9 +2,30 @@
   "schemaVersion": "cafe-ai-picks-1.0",
   "generatedAt": "2026-12-04",
   "basis": "공개 지도(카카오·구글)에서 이름·주소·좌표를 확인한 장소만 담았습니다. 영업시간·가격은 확인하지 않았으므로 '미확인'으로 둡니다.",
-  "regions": ["인천", "부천", "시흥", "김포", "강화·영종", "서울·경기"],
-  "categories": ["가족 나들이", "맛집", "카페", "체험·클래스", "놀이공간", "공원·산책", "축제·전시·문화", "쇼핑"],
-  "tags": ["아이동반", "주차가능", "실내", "야외"],
+  "regions": [
+    "인천",
+    "부천",
+    "시흥",
+    "김포",
+    "강화·영종",
+    "서울·경기"
+  ],
+  "categories": [
+    "가족 나들이",
+    "맛집",
+    "카페",
+    "체험·클래스",
+    "놀이공간",
+    "공원·산책",
+    "축제·전시·문화",
+    "쇼핑"
+  ],
+  "tags": [
+    "아이동반",
+    "주차가능",
+    "실내",
+    "야외"
+  ],
   "places": [
     {
       "sid": "ai-songdo-central-park",
@@ -13,15 +34,27 @@
       "province": "인천",
       "district": "연수구",
       "area": "연수구 송도",
-      "categories": ["공원·산책", "가족 나들이"],
-      "tags": ["아이동반", "주차가능", "야외"],
+      "categories": [
+        "공원·산책",
+        "가족 나들이"
+      ],
+      "tags": [
+        "아이동반",
+        "주차가능",
+        "야외"
+      ],
       "lat": 37.3922621,
       "lng": 126.6396891,
       "url": "https://www.insiseol.or.kr/park/songdo/facility/central.jsp",
       "reason": "수로를 따라 이어지는 산책로와 넓은 잔디, 보트 정류장이 있어 5세 아이와 걷고 쉬기 좋습니다.",
       "verified": "지도·공원 공식 페이지 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "자연·산책",
+      "purposeTags": [
+        "가족 나들이"
+      ],
+      "featureTags": []
     },
     {
       "sid": "ai-incheon-grand-park",
@@ -30,15 +63,27 @@
       "province": "인천",
       "district": "남동구",
       "area": "남동구 장수동",
-      "categories": ["공원·산책", "가족 나들이"],
-      "tags": ["아이동반", "주차가능", "야외"],
+      "categories": [
+        "공원·산책",
+        "가족 나들이"
+      ],
+      "tags": [
+        "아이동반",
+        "주차가능",
+        "야외"
+      ],
       "lat": 37.459244,
       "lng": 126.7522197,
       "url": "https://www.insiseol.or.kr/park/grand/",
       "reason": "숲 산책로와 동물원·식물원이 한 권역에 있어 하루를 보내기 좋습니다. 유모차 이동 구간이 넓습니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "자연·산책",
+      "purposeTags": [
+        "가족 나들이"
+      ],
+      "featureTags": []
     },
     {
       "sid": "ai-incheon-children-science",
@@ -47,8 +92,15 @@
       "province": "인천",
       "district": "계양구",
       "area": "계양구 방축로",
-      "categories": ["체험·클래스", "축제·전시·문화"],
-      "tags": ["아이동반", "주차가능", "실내"],
+      "categories": [
+        "체험·클래스",
+        "축제·전시·문화"
+      ],
+      "tags": [
+        "아이동반",
+        "주차가능",
+        "실내"
+      ],
       "lat": 37.5516519,
       "lng": 126.7398994,
       "url": "https://www.insiseol.or.kr/culture/icsmuseum/",
@@ -56,7 +108,10 @@
       "verified": "지도·기관 페이지 확인(2026-12-04)",
       "hours": "미확인",
       "price": "미확인",
-      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요"
+      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요",
+      "primaryType": "문화·전시",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-wolmi-sea-train",
@@ -65,15 +120,27 @@
       "province": "인천",
       "district": "제물포구",
       "area": "제물포구 월미도",
-      "categories": ["체험·클래스", "가족 나들이"],
-      "tags": ["아이동반", "실내", "야외"],
+      "categories": [
+        "체험·클래스",
+        "가족 나들이"
+      ],
+      "tags": [
+        "아이동반",
+        "실내",
+        "야외"
+      ],
       "lat": 37.4754067,
       "lng": 126.6165264,
       "url": "https://www.wolmiseatrain.or.kr/",
       "reason": "바다 위를 도는 모노레일이라 아이가 타는 재미가 있고, 월미도 산책과 묶기 좋습니다.",
       "verified": "지도·운영기관 페이지 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "체험·놀이",
+      "purposeTags": [
+        "가족 나들이"
+      ],
+      "featureTags": []
     },
     {
       "sid": "ai-incheon-city-museum",
@@ -82,8 +149,14 @@
       "province": "인천",
       "district": "연수구",
       "area": "연수구 송도",
-      "categories": ["축제·전시·문화"],
-      "tags": ["아이동반", "주차가능", "실내"],
+      "categories": [
+        "축제·전시·문화"
+      ],
+      "tags": [
+        "아이동반",
+        "주차가능",
+        "실내"
+      ],
       "lat": 37.4208435,
       "lng": 126.6532546,
       "url": "https://www.incheon.go.kr/museum",
@@ -91,7 +164,10 @@
       "verified": "지도·기관 페이지 확인(2026-12-04)",
       "hours": "미확인",
       "price": "미확인",
-      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요"
+      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요",
+      "primaryType": "문화·전시",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-songdo-triple-street",
@@ -100,15 +176,26 @@
       "province": "인천",
       "district": "연수구",
       "area": "연수구 송도",
-      "categories": ["쇼핑", "맛집", "카페"],
-      "tags": ["아이동반", "주차가능", "실내"],
+      "categories": [
+        "쇼핑",
+        "맛집",
+        "카페"
+      ],
+      "tags": [
+        "아이동반",
+        "주차가능",
+        "실내"
+      ],
       "lat": 37.3786464,
       "lng": 126.6627468,
       "url": "https://maps.google.com/?cid=1535319547768574641",
       "reason": "실내 몰이라 비 오는 날 식사·쇼핑·카페를 한 곳에서 해결할 수 있습니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "쇼핑",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-cafe-comma-songdo",
@@ -117,15 +204,24 @@
       "province": "인천",
       "district": "연수구",
       "area": "연수구 송도 IBS타워",
-      "categories": ["카페"],
-      "tags": ["아이동반", "실내", "주차가능"],
+      "categories": [
+        "카페"
+      ],
+      "tags": [
+        "아이동반",
+        "실내",
+        "주차가능"
+      ],
       "lat": 37.3982108,
       "lng": 126.6336999,
       "url": "https://cafecomma.com/",
       "reason": "센트럴파크 바로 옆 건물 안이라 산책 후 아이와 쉬어 가기 좋습니다.",
       "verified": "지도·브랜드 페이지 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "카페·디저트",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-atlantis-kids-songdo",
@@ -134,15 +230,24 @@
       "province": "인천",
       "district": "연수구",
       "area": "연수구 송도 아라플라자 5층",
-      "categories": ["놀이공간"],
-      "tags": ["아이동반", "주차가능", "실내"],
+      "categories": [
+        "놀이공간"
+      ],
+      "tags": [
+        "아이동반",
+        "주차가능",
+        "실내"
+      ],
       "lat": 37.3882084,
       "lng": 126.6348515,
       "url": "https://maps.google.com/?cid=13317597384897192642",
       "reason": "실내 놀이시설이라 날씨와 무관하게 아이 에너지를 풀리기 좋습니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "체험·놀이",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-bucheon-eco-park",
@@ -151,8 +256,15 @@
       "province": "경기",
       "district": "부천시",
       "area": "원미구 춘의동",
-      "categories": ["공원·산책", "체험·클래스"],
-      "tags": ["아이동반", "주차가능", "야외"],
+      "categories": [
+        "공원·산책",
+        "체험·클래스"
+      ],
+      "tags": [
+        "아이동반",
+        "주차가능",
+        "야외"
+      ],
       "lat": 37.504907,
       "lng": 126.8161883,
       "url": "https://maps.google.com/?cid=2343490794543900841",
@@ -160,7 +272,10 @@
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
       "price": "미확인",
-      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요"
+      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요",
+      "primaryType": "자연·산책",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-bucheon-art-bunker",
@@ -169,8 +284,14 @@
       "province": "경기",
       "district": "부천시",
       "area": "오정구 삼작로",
-      "categories": ["축제·전시·문화"],
-      "tags": ["실내", "주차가능", "아이동반"],
+      "categories": [
+        "축제·전시·문화"
+      ],
+      "tags": [
+        "실내",
+        "주차가능",
+        "아이동반"
+      ],
       "lat": 37.5214073,
       "lng": 126.7674894,
       "url": "https://maps.google.com/?cid=1109179545408510324",
@@ -178,7 +299,10 @@
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
       "price": "미확인",
-      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요"
+      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요",
+      "primaryType": "문화·전시",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-sangdong-lake-park",
@@ -187,15 +311,27 @@
       "province": "경기",
       "district": "부천시",
       "area": "원미구 조마루로",
-      "categories": ["공원·산책", "가족 나들이"],
-      "tags": ["아이동반", "야외", "주차가능"],
+      "categories": [
+        "공원·산책",
+        "가족 나들이"
+      ],
+      "tags": [
+        "아이동반",
+        "야외",
+        "주차가능"
+      ],
       "lat": 37.5040834,
       "lng": 126.7451423,
       "url": "https://maps.google.com/?cid=3540708541504507942",
       "reason": "호수 둘레 산책로가 평탄해 유모차·자전거로 돌기 좋고, 분수광장이 아이들 놀이터 역할을 합니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "자연·산책",
+      "purposeTags": [
+        "가족 나들이"
+      ],
+      "featureTags": []
     },
     {
       "sid": "ai-siheung-gaetgol",
@@ -204,15 +340,25 @@
       "province": "경기",
       "district": "시흥시",
       "area": "동서로",
-      "categories": ["공원·산책", "체험·클래스"],
-      "tags": ["아이동반", "주차가능", "야외"],
+      "categories": [
+        "공원·산책",
+        "체험·클래스"
+      ],
+      "tags": [
+        "아이동반",
+        "주차가능",
+        "야외"
+      ],
       "lat": 37.3909839,
       "lng": 126.780835,
       "url": "https://maps.google.com/?cid=5489497340582129925",
       "reason": "옛 염전을 살린 생태공원이라 탐조·갯골 산책로가 있고, 평지 위주라 아이와 걷기 좋습니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "자연·산책",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-oido",
@@ -221,15 +367,27 @@
       "province": "경기",
       "district": "시흥시",
       "area": "정왕동 오이도",
-      "categories": ["가족 나들이", "공원·산책"],
-      "tags": ["아이동반", "야외", "주차가능"],
+      "categories": [
+        "가족 나들이",
+        "공원·산책"
+      ],
+      "tags": [
+        "아이동반",
+        "야외",
+        "주차가능"
+      ],
       "lat": 37.3457042,
       "lng": 126.6875516,
       "url": "https://maps.google.com/?cid=7286115984273113545",
       "reason": "바다와 갯벌, 등대가 한눈에 보이고 해산물 식당가가 가까워 반나절 나들이로 좋습니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "자연·산책",
+      "purposeTags": [
+        "가족 나들이"
+      ],
+      "featureTags": []
     },
     {
       "sid": "ai-gimpo-art-village",
@@ -238,15 +396,27 @@
       "province": "경기",
       "district": "김포시",
       "area": "모담공원로",
-      "categories": ["축제·전시·문화", "가족 나들이"],
-      "tags": ["아이동반", "야외", "주차가능"],
+      "categories": [
+        "축제·전시·문화",
+        "가족 나들이"
+      ],
+      "tags": [
+        "아이동반",
+        "야외",
+        "주차가능"
+      ],
       "lat": 37.6464826,
       "lng": 126.6962041,
       "url": "https://maps.google.com/?cid=3754844762973616688",
       "reason": "야외 조형물과 전시관이 함께 있어 사진 찍으며 걷기 좋고, 공원과 붙어 있습니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "문화·전시",
+      "purposeTags": [
+        "가족 나들이"
+      ],
+      "featureTags": []
     },
     {
       "sid": "ai-gimpo-laveniche",
@@ -255,15 +425,26 @@
       "province": "경기",
       "district": "김포시",
       "area": "장기동 김포한강신도시",
-      "categories": ["쇼핑", "카페", "맛집"],
-      "tags": ["야외", "주차가능", "아이동반"],
+      "categories": [
+        "쇼핑",
+        "카페",
+        "맛집"
+      ],
+      "tags": [
+        "야외",
+        "주차가능",
+        "아이동반"
+      ],
       "lat": 37.6387499,
       "lng": 126.6781458,
       "url": "https://maps.google.com/?cid=7346916252012925577",
       "reason": "운하를 따라 카페·식당이 늘어선 거리라 식사 후 아이와 산책하기 좋습니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "쇼핑",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-jeondeungsa",
@@ -272,15 +453,26 @@
       "province": "인천",
       "district": "강화군",
       "area": "강화군 길상면",
-      "categories": ["축제·전시·문화", "가족 나들이"],
-      "tags": ["야외", "주차가능"],
+      "categories": [
+        "축제·전시·문화",
+        "가족 나들이"
+      ],
+      "tags": [
+        "야외",
+        "주차가능"
+      ],
       "lat": 37.6317933,
       "lng": 126.4845478,
       "url": "https://maps.google.com/?cid=5089619943094604082",
       "reason": "숲길과 고즈넉한 사찰 경내라 아이와 천천히 걷는 나들이로 좋습니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "문화·전시",
+      "purposeTags": [
+        "가족 나들이"
+      ],
+      "featureTags": []
     },
     {
       "sid": "ai-seokmodo-arboretum",
@@ -289,15 +481,24 @@
       "province": "인천",
       "district": "강화군",
       "area": "강화군 삼산면 석모도",
-      "categories": ["공원·산책"],
-      "tags": ["아이동반", "야외", "주차가능"],
+      "categories": [
+        "공원·산책"
+      ],
+      "tags": [
+        "아이동반",
+        "야외",
+        "주차가능"
+      ],
       "lat": 37.6905879,
       "lng": 126.3258795,
       "url": "http://forest.ganghwa.go.kr/",
       "reason": "완만한 숲길과 전망대가 있어 아이와 오르기 부담이 적습니다. 배 편과 함께 계획하면 좋습니다.",
       "verified": "지도·기관 페이지 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "자연·산책",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-eulwangri-beach",
@@ -306,15 +507,26 @@
       "province": "인천",
       "district": "영종구",
       "area": "영종구 을왕동",
-      "categories": ["가족 나들이"],
-      "tags": ["야외", "주차가능", "아이동반"],
+      "categories": [
+        "가족 나들이"
+      ],
+      "tags": [
+        "야외",
+        "주차가능",
+        "아이동반"
+      ],
       "lat": 37.4477331,
       "lng": 126.3725042,
       "url": "https://maps.google.com/?cid=6001659549980714579",
       "reason": "모래사장이 완만하고 서울·인천에서 가까워 아이와 모래놀이 하기 좋습니다.",
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "자연·산책",
+      "purposeTags": [
+        "가족 나들이"
+      ],
+      "featureTags": []
     },
     {
       "sid": "ai-gwangmyeong-cave",
@@ -323,8 +535,14 @@
       "province": "경기",
       "district": "광명시",
       "area": "광명시 가학동",
-      "categories": ["체험·클래스", "축제·전시·문화"],
-      "tags": ["실내", "주차가능"],
+      "categories": [
+        "체험·클래스",
+        "축제·전시·문화"
+      ],
+      "tags": [
+        "실내",
+        "주차가능"
+      ],
       "lat": 37.4265971,
       "lng": 126.8659723,
       "url": "https://maps.google.com/?cid=181866922305090434",
@@ -332,7 +550,10 @@
       "verified": "지도 확인(2026-12-04)",
       "hours": "미확인",
       "price": "미확인",
-      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요"
+      "note": "지도 기준 월요일 휴관 — 방문 전 재확인 필요",
+      "primaryType": "자연·산책",
+      "purposeTags": [],
+      "featureTags": []
     },
     {
       "sid": "ai-seoul-grand-park",
@@ -341,15 +562,28 @@
       "province": "경기",
       "district": "과천시",
       "area": "과천시 대공원광장로",
-      "categories": ["공원·산책", "가족 나들이", "놀이공간"],
-      "tags": ["아이동반", "야외", "주차가능"],
+      "categories": [
+        "공원·산책",
+        "가족 나들이",
+        "놀이공간"
+      ],
+      "tags": [
+        "아이동반",
+        "야외",
+        "주차가능"
+      ],
       "lat": 37.4275247,
       "lng": 127.0170252,
       "url": "https://grandpark.seoul.go.kr/",
       "reason": "동물원·테마가든·산책로가 넓게 있어 5세 아이와 하루 종일 보내기 좋습니다.",
       "verified": "지도·공원 공식 페이지 확인(2026-12-04)",
       "hours": "미확인",
-      "price": "미확인"
+      "price": "미확인",
+      "primaryType": "자연·산책",
+      "purposeTags": [
+        "가족 나들이"
+      ],
+      "featureTags": []
     }
   ]
 }
