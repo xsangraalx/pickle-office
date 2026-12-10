@@ -1,4 +1,4 @@
-import {renderAgencyCalendar} from './agency-calendar.mjs';
+import {renderAgencyCalendar} from './agency-calendar.mjs?v=20261211-compact2';
 import {stages} from './studio-daangn.mjs?v=20261207h';
 import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261209-status';
 import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
@@ -347,7 +347,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       node(root,'small','대행 원본 갱신 · '+(source?.daangnStudio?.observedLabel||'미확인'));
       
       if(menu==='한눈에 보기'){renderAgencyCalendar(root,source?.agencyDirectSheets,agencyState,draw);return;}
-      if(menu==='발행 관리')renderAgencyCalendar(root,source?.agencyDirectSheets,agencyState,draw);
+      if(menu==='발행 관리'){renderAgencyCalendar(root,source?.agencyDirectSheets,agencyState,draw,{mode:'publication'});return;}
       agency();return;
     }
     const view=channelView(source,channel,typeof now==='function'?now():now);
