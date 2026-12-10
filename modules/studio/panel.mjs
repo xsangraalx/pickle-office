@@ -1,4 +1,4 @@
-import {renderAgencyCalendar} from './agency-calendar.mjs?v=20261211-compact2';
+import {renderAgencyCalendar,renderAgencyDrafts} from './agency-calendar.mjs?v=20261211-drafts3';
 import {stages} from './studio-daangn.mjs?v=20261207h';
 import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261209-status';
 import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
@@ -348,7 +348,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       
       if(menu==='한눈에 보기'){renderAgencyCalendar(root,source?.agencyDirectSheets,agencyState,draw);return;}
       if(menu==='발행 관리'){renderAgencyCalendar(root,source?.agencyDirectSheets,agencyState,draw,{mode:'publication'});return;}
-      agency();return;
+      renderAgencyDrafts(root,source?.agencyDirectSheets,agencyState,draw);return;
     }
     const view=channelView(source,channel,typeof now==='function'?now():now);
     const head=node(root,'div');head.className='st-title';
