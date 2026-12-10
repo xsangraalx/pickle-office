@@ -1689,7 +1689,7 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
 #home-insights .sins-body{overflow:visible;padding-bottom:20px}
 body[data-lock="1"] #home-insights{display:none}
 </style>
-</head>
+<style>#sns-body .sns-ch{background:#F9F6F2;border:1px solid #DCD6CF}#sns-body .sc-mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sns-body .sc-mets b{font-size:1.2rem}#sns-body .asset-tabs{flex-wrap:wrap}#sns-body .sns-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#sns-body .sns-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
@@ -1986,7 +1986,7 @@ body[data-lock="1"] #home-insights{display:none}
       <p class="chat-gate-sub">채널 ID·핸들은 공개 저장소·공개 JSON에 두지 않고, 로그인 뒤 Firebase 에서만 읽습니다.</p>
     </div>
 
-    <div class="sns-body" id="sns-body" hidden><div class="asset-tabs" role="group" aria-label="SNS 화면"><button type="button" data-asset-tab="overview" aria-pressed="true">한눈에 보기</button><button type="button" data-asset-tab="channels" aria-pressed="false">채널 관리</button><button type="button" data-asset-tab="growth" aria-pressed="false">성장 분석</button></div><section id="asset-overview"><div class="sns-sum" id="asset-counts"></div><h3>핵심 운영 채널</h3><div class="sns-grid" id="asset-core"></div><h3>채널 관리 알림</h3><div id="asset-alerts"></div><button type="button" class="qlink" data-asset-tab="channels">전체 채널 보기 →</button></section><section id="asset-management" hidden><h3>채널 운영 분류</h3><p id="asset-classification" role="status"></p><div class="asset-tabs" id="asset-filters" role="group" aria-label="채널 분류"></div><div id="asset-list"></div></section><section id="asset-growth" hidden><h3>성장 분석</h3><p>기존 수집 자료의 확정값만 표시합니다. 이력이 부족한 지표에는 성장률을 표시하지 않습니다.</p></section>
+    <div class="sns-body" id="sns-body" hidden><div class="asset-tabs" role="group" aria-label="SNS 화면"><button type="button" data-asset-tab="overview" aria-pressed="true">한눈에 보기</button><button type="button" data-asset-tab="channels" aria-pressed="false">채널 관리</button><button type="button" data-asset-tab="growth" aria-pressed="false">성장 분석</button></div><section id="asset-overview"><div class="sns-sum" id="asset-counts"></div><h3>핵심 운영 채널</h3><div class="sns-grid" id="asset-core"></div><h3>채널 관리 알림</h3><div id="asset-alerts"></div><button type="button" class="qlink" data-asset-tab="channels">전체 채널 보기 →</button></section><section id="asset-management" hidden><h3>채널 운영 분류</h3><p id="asset-classification" role="status"></p><div class="asset-tabs" id="asset-filters" role="group" aria-label="채널 분류"></div><div id="asset-list"></div></section><section id="asset-growth" hidden><h3>성장 분석</h3><p>기존 수집 자료의 확정값만 표시합니다. 이력이 부족한 지표에는 성장률을 표시하지 않습니다.</p><div id="asset-growth-data"></div></section>
       <!-- 플랫폼별 채널 현황판 — 2026-12-01 대표님 지시로 04·05 위(최상단)로 올렸습니다 (블로그 카드만 자리 고정, 나머지는 할당이 없어 먼저 보이는 편이 읽기 좋음) -->
       <section class="sns-board" aria-labelledby="sns-board-t">
         <div class="sns-bhead">
@@ -4769,9 +4769,31 @@ body[data-lock="1"] #home-insights{display:none}
   }
 
   /* 채널 한 장 — 상태 배지 · 핸들 · 담당 · 실측 지표(있을 때만) · 수집 상태 안내 */
+  function assetVisitor(c) {
+    const metric=(c.metrics||[]).find(m=>/^방문자(?:수)?$/.test(String(m.k||"")));
+    const range=String(metric?.sub||"").match(/(\d{1,2})[.\/](\d{1,2})\s*[~～–-]\s*(\d{1,2})[.\/](\d{1,2})/);
+    const today=kstNow().ymd;
+    if(!range)return {v:"미수집",sub:"최근 5일 날짜별 자료 필요"};
+    const y=Number(today.slice(0,4)), end=new Date(Date.UTC(y,Number(range[3])-1,Number(range[4])));
+    if(end.toISOString().slice(0,10)>=today)end.setUTCFullYear(y-1);
+    const start=new Date(Date.UTC(end.getUTCFullYear(),Number(range[1])-1,Number(range[2])));
+    if(start>end)start.setUTCFullYear(start.getUTCFullYear()-1);
+    const n=Number(String(metric.v||"").replace(/[,명\s]/g,""));
+    const days=(end-start)/86400000+1;
+    const expected=new Date(today+"T00:00:00Z");expected.setUTCDate(expected.getUTCDate()-1);
+    if(days!==5||!Number.isFinite(n)||!String(metric.v||"").trim()||n<0)return {v:"미수집",sub:"5일 확정값 필요"};
+    return {v:num(Math.round(n/5))+"명",sub:metric.sub+(end.getTime()===expected.getTime()?" · 전일까지":" · 과거 데이터")};
+  }
+  function assetIsBlog(c){return c.kind==="blog"||/blog\.naver\.com/i.test(String(c.handle||""));}
+  function assetMetrics(c){
+    const m=(c.metrics||[]).filter(x=>!assetIsBlog(c)||!/^방문자(?:수)?$/.test(String(x.k||"")));
+    if(!assetIsBlog(c))return m;
+    const v=assetVisitor(c);
+    return [{k:"최근 5일 일평균 방문자",...v},{k:"방문자 증감률",v:"—",sub:"직전 5일 자료 필요"},...m,{k:"블로그 지수",v:c.index?.score!=null?String(c.index.score):"미수집"},{k:"키워드 1위 / TOP3",v:"—"}];
+  }
   function snsCard(c) {
     const tone = SNS_TONE[c.status] || "pending";
-    const mets = (c.metrics || []).map((m) =>
+    const mets = assetMetrics(c).map((m) =>
       "<span><em>" + esc(m.k) + "</em><b>" + esc(m.v) + "</b>" +
       (m.sub ? "<small>" + esc(m.sub) + "</small>" : "") + "</span>").join("");
     const latest = c.latest_post_at ? " · 최근 발행 " + esc(String(c.latest_post_at).slice(0, 10)) : "";
@@ -4805,27 +4827,21 @@ body[data-lock="1"] #home-insights{display:none}
     const counts = $("#asset-counts"), core = $("#asset-core"), alerts = $("#asset-alerts"),
       list = $("#asset-list"), filters = $("#asset-filters"), status = $("#asset-classification");
     if (!counts) return;
-    // The authenticated board exposes collection status, not a Sheets-backed operating tier.
-    // Keep the loaded channel list usable without fabricating tiers or using per-device data.
-    const groups = Array.isArray(board?.groups) ? board.groups : null;
-    const rows = groups?.flatMap(g => Array.isArray(g?.channels) ? g.channels.filter(c => c && typeof c === "object") : []) || [];
-    const tile = (label, value) => '<div class="sns-tile"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
-    counts.innerHTML = tile("전체 채널", groups ? String(rows.length) : "미확인") +
-      assetTiers.map(t => tile(t, "미확인")).join("");
-    core.innerHTML = emptyNote("분류 원장 미연동 · 핵심 채널을 확인할 수 없습니다");
-    alerts.textContent = "대표 확인 항목 미연동";
-    status.textContent = "분류 원장 미연동 · 수집 상태는 운영 분류와 다릅니다.";
-    filters.innerHTML = ["전체", ...assetTiers].map(t =>
-      '<button type="button" data-asset-filter="' + esc(t) + '" aria-pressed="' + (assetFilter === t) +
-      '" title="' + (t === "전체" ? "연결된 채널 목록" : "분류 원장 미연동") + '">' + esc(t) + '</button>').join("");
-    if (assetFilter !== "전체") {
-      list.innerHTML = emptyNote("분류 원장이 연결되면 이 분류의 채널을 확인할 수 있습니다");
-    } else if (!groups) {
-      list.innerHTML = emptyNote("채널 목록 미연동");
-    } else {
-      list.innerHTML = rows.length ? '<div class="sns-grid">' + rows.map(snsCard).join("") + "</div>"
-        : emptyNote("연결된 채널 목록에 등록된 채널이 없습니다");
-    }
+    const groups=Array.isArray(board?.groups)?board.groups:null;
+    const rows=groups?.flatMap(g=>Array.isArray(g.channels)?g.channels:[])||[];
+    const tier=c=>assetTiers.includes(c.operating_tier)?c.operating_tier:"미분류";
+    const classified=rows.filter(c=>tier(c)!=="미분류");
+    const tile=(label,value)=>'<div class="sns-tile"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>';
+    counts.innerHTML=tile("전체 채널",groups?String(rows.length):"미확인")+assetTiers.map(t=>tile(t,classified.length?String(rows.filter(c=>tier(c)===t).length):"미확인")).join("");
+    const primary=rows.filter(c=>tier(c)==="핵심 운영");
+    core.innerHTML=primary.length?primary.map(snsCard).join(""):emptyNote("핵심 운영 분류 미연동");
+    alerts.textContent=(rows.length-classified.length)+"개 채널 운영 분류 미확인 · 방문자 최신 기준 확인 필요";
+    status.textContent="운영 분류는 원장 기준이며 수집 상태와 별개입니다.";
+    filters.innerHTML=["전체",...assetTiers,"미분류"].map(t=>'<button type="button" data-asset-filter="'+esc(t)+'" aria-pressed="'+(assetFilter===t)+'">'+esc(t)+'</button>').join("");
+    const selected=rows.filter(c=>assetFilter==="전체"||tier(c)===assetFilter);
+    list.innerHTML=selected.length?'<div class="sns-grid">'+selected.map(snsCard).join("")+'</div>':emptyNote("해당 분류의 연결된 채널 없음");
+    const growth=$("#asset-growth-data");
+    if(growth)growth.innerHTML='<div class="sns-sum">'+["성장","유지","하락"].map(t=>tile(t,"미확인")).join("")+'</div><h3>블로그 성장 비교</h3><div class="sns-grid">'+rows.filter(assetIsBlog).map(snsCard).join("")+'</div><h3>기타 플랫폼 성장 현황</h3><div class="sns-grid">'+rows.filter(c=>!assetIsBlog(c)).map(snsCard).join("")+'</div>';
     assetShow();
   }
 
@@ -4994,7 +5010,7 @@ body[data-lock="1"] #home-insights{display:none}
       "#hq-decision-list", "#hq-tech-list", "#hq-lite-metrics", "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
       "#week-head", "#week-body", "#dep-review-unknown", "#ms-top", "#ms-body", "#ms-more-wrap", "#ms-signal", "#ms-basis", "#prov-live", "#ws-body",
       "#sns-sum", "#sns-chips", "#sns-groups", "#asset-counts", "#asset-core", "#asset-alerts", "#asset-list",
-      "#asset-filters", "#asset-classification"].forEach((sel) => {
+      "#asset-filters", "#asset-classification", "#asset-growth-data"].forEach((sel) => {
       const el = $(sel);
       if (el) el.innerHTML = "";
     });
