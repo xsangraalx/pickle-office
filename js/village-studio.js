@@ -5,7 +5,7 @@
  * ?demo=1 은 합성 자료(demo-fixture)로만 그립니다 — 실제 원고·시트 값은 읽지 않습니다.
  */
 import { mountStudio } from '../modules/studio/panel.mjs?v=20261211-verified4';
-import { createPageTransport } from '../modules/studio/page-source.mjs?v=20261209-night1';
+import { createPageTransport } from '../modules/studio/page-source.mjs?v=20261211-verified4';
 import { demoSession } from '../modules/studio/demo-fixture.mjs?v=20261207g';
 
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
