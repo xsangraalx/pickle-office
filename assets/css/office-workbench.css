@@ -271,3 +271,17 @@ body :is(.comp-bar i,.rev-meter i,.rev-bar i,.meter-fill,.progress-fill) {
 body :is(.comp-bar,.rev-meter,.rev-bar,.meter-track,.progress-track) {background:var(--av-line)}
 body .ws-row.is-today {border-color:var(--av-line)}
 body .ws-row.is-today :is(.ws-day b,.ws-day small) {color:var(--av-link)}
+
+/* Consistent chat message columns; preserve existing sender alignment. */
+body #view-chat .msg-body, body #view-board .msg-body {
+  background:transparent; border-color:transparent;
+  width:85%; max-width:85%; flex:0 1 85%; min-width:0;
+}
+body #view-chat .msg-body > .bubble, body #view-board .msg-body > .bubble {
+  width:100%; max-width:100%; box-sizing:border-box; overflow-wrap:anywhere;
+}
+@media(max-width:620px){
+  body #view-chat .msg-body, body #view-board .msg-body {
+    width:88%; max-width:88%; flex-basis:88%;
+  }
+}
