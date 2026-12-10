@@ -28,6 +28,21 @@ export function renderAgencyCalendar(root,input,state,redraw){
  const btn=(p,s,fn)=>{const n=el(p,'button',s);n.type='button';n.onclick=fn;return n;};
  const box=el(root,'section',null,'agency-calendar');
  el(box,'style',`.agency-calendar{display:grid;gap:12px;color:#4c4035}.agency-kpis,.agency-layout{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}.agency-layout{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.agency-calendar article{background:#fffdf9;border:1px solid #e5dcd1;border-radius:12px;padding:12px;min-width:0}.agency-calendar h3,.agency-calendar h4{margin:0 0 8px}.agency-kpis strong{display:block;font-size:24px;margin:6px 0}.agency-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.agency-grid button{min-width:0;min-height:65px;background:#fffdf9;border:1px solid #e5dcd1;border-radius:5px;text-align:left;padding:4px;color:#4c4035}.agency-grid button[aria-pressed=true]{outline:2px solid #a77e51}.agency-grid span{display:block;font-size:11px;border-radius:4px;padding:2px;overflow:hidden}.agency-blog{background:#dce9d5;color:#355b38}.agency-carrot{background:#f8dfca;color:#8a542d}.agency-toolbar{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}.agency-calendar progress{width:100%;accent-color:#76976b}.agency-calendar small{display:block;margin:5px 0}.agency-side{display:grid;gap:10px;align-content:start}@media(max-width:700px){.agency-layout{grid-template-columns:1fr}.agency-kpis strong{font-size:17px}.agency-kpis article{padding:7px}.agency-grid button{min-height:48px;padding:2px}.agency-grid span{font-size:9px}}`);
+ el(box,'style',`
+.winter-studio .agency-calendar .agency-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:3px!important;margin:0!important;width:100%;min-width:0}
+.winter-studio .agency-calendar .agency-grid>button{display:block!important;width:100%!important;min-width:0!important;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;font-size:12px;padding:4px!important;min-height:48px}
+.winter-studio .agency-calendar .agency-grid>div{display:block!important;margin:0!important;min-width:0}
+.winter-studio .agency-calendar .agency-grid>small{text-align:center;margin:0;padding:4px 0}
+.winter-studio .agency-calendar .agency-toolbar{display:flex!important;flex-wrap:wrap;gap:4px;margin:0 0 6px!important}
+.winter-studio .agency-calendar .agency-toolbar button{min-height:28px;padding:4px 9px;font-size:12px}
+.winter-studio .agency-calendar .agency-kpis{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.winter-studio .agency-calendar .agency-kpis article{padding:8px;min-width:0}
+.winter-studio .agency-calendar .agency-kpis small{font-size:11px;line-height:1.35}
+.winter-studio .agency-calendar .agency-kpis strong{font-size:19px}
+.winter-studio .agency-calendar .agency-layout{display:grid!important;min-width:0}
+.winter-studio .agency-calendar .agency-side{display:grid!important;min-width:0}
+@media(max-width:700px){.winter-studio:has(.agency-calendar){gap:6px!important}.winter-studio:has(.agency-calendar)>nav,.winter-studio:has(.agency-calendar)>.studio-channels{position:static!important;margin:0!important;padding:0!important;gap:4px!important}.winter-studio:has(.agency-calendar)>nav button,.winter-studio:has(.agency-calendar)>.studio-channels button{padding:6px 2px!important;min-height:32px!important;font-size:12px!important}.winter-studio:has(.agency-calendar)>.st-toolbar{margin:0!important}.winter-studio .agency-calendar{gap:7px}.winter-studio .agency-calendar article{padding:8px}.winter-studio .agency-calendar .agency-grid>button{min-height:42px}.winter-studio .agency-calendar .agency-layout{grid-template-columns:minmax(0,1fr)!important}}
+`);
  const model=agencyModel(input,state.month), current=model?.rounds.find(r=>r.used<10)||model?.rounds.at(-1);
  el(box,'h3','다원손해사정 · 대행 운영관리');
  if(!model)el(box,'small','구글시트 직접 조회 미연결 · 실적 및 정산 미확인');
