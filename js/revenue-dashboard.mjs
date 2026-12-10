@@ -24,7 +24,7 @@ export function selectRevenue(records,year,month=0){
 const money=v=>v===null?'미연동':v.toLocaleString('ko-KR')+'원';
 export function mountRevenue(root,api){
  let year=new Date().getFullYear(),month=0,busy=false,error='',snapshot=null,snapshotGeneration=null;
- const loadSnapshot=async()=>{const reader=api.privateData?.reader;if(!reader?.read)return;const out=await reader.read('/private/revenue');if(out?.status==='ok'){snapshot=out.data??null;snapshotGeneration=reader.generation?.();}else if(out?.status==='owner_required'||out?.status==='discarded'){snapshot=null;snapshotGeneration=null;}else if(out?.status==='error'){throw Error(out.code||'READ_FAILED');}};
+ const loadSnapshot=async()=>{const reader=api.privateData?.reader;if(!reader?.read)return;const generation=reader.generation?.();const out=await reader.read('/private/revenue');if(generation!==reader.generation?.()||document.documentElement.dataset.villageAccess!=='allowed')return;if(out?.status==='ok'){snapshot=out.data??null;snapshotGeneration=generation;}else if(out?.status==='owner_required'||out?.status==='discarded'){snapshot=null;snapshotGeneration=null;}else if(out?.status==='error'){throw Error(out.code||'READ_FAILED');}};
  const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n};
  const render=()=>{root.replaceChildren();if(document.documentElement.dataset.villageAccess!=='allowed'){snapshot=null;return;}if(snapshotGeneration!==api.privateData?.reader?.generation?.()){snapshot=null;}root.className='revenue-dashboard';const records=snapshot?.revenueRecords??api.ops()?.revenueRecords;
  const data=selectRevenue(records,year,month);
