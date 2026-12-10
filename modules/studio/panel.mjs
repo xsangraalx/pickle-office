@@ -1,3 +1,4 @@
+import {renderAgencyCalendar} from './agency-calendar.mjs';
 import {stages} from './studio-daangn.mjs?v=20261207h';
 import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261209-status';
 import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
@@ -49,6 +50,8 @@ const COPY_EMPTY='복사할 원고 본문이 연결되지 않았습니다.';
 const COPY_DONE='원고 본문을 클립보드에 복사했습니다.';
 
 export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null,now=Date.now}={}){
+  const agencyToday=new Date((typeof now==='function'?now():now)+9*3600000).toISOString().slice(0,10);
+  const agencyState={month:agencyToday.slice(0,7),day:agencyToday,filter:'전체'};
   let workFilter='전체',workQuery='',workLimit=20;
   let limit=10, menu='한눈에 보기',channel='리빙',source=null,status='',version=0,stopped=false,session;
   let ledger;
@@ -343,6 +346,8 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       if(source?.sample)sourceChip();
       node(root,'small','대행 원본 갱신 · '+(source?.daangnStudio?.observedLabel||'미확인'));
       
+      if(menu==='한눈에 보기'){renderAgencyCalendar(root,source?.agencyDirectSheets,agencyState,draw);return;}
+      if(menu==='발행 관리')renderAgencyCalendar(root,source?.agencyDirectSheets,agencyState,draw);
       agency();return;
     }
     const view=channelView(source,channel,typeof now==='function'?now():now);
