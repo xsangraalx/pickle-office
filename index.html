@@ -1559,7 +1559,7 @@ body[data-lock="1"] .hero-side>:not(#gate-side){display:none!important}
 .asset-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.asset-tabs button{border:1px solid var(--line);border-radius:12px;padding:9px 13px;background:var(--paper);color:var(--ink);cursor:pointer}.asset-tabs button[aria-pressed="true"]{background:#365542;color:white}#asset-overview h3,#asset-management h3,#asset-growth h3{margin:16px 0 9px}#view-sns [hidden]{display:none!important}
 /* SNS compact presentation, scoped to this view only */
 #view-sns .sns-lead,#view-sns .sns-foot,#view-sns .foot-note,#view-sns .sc-need,#view-sns .sns-bsub,#view-sns .chat-gate-sub,#view-sns .sc-own em{display:none!important}#view-sns .sns-ch{gap:4px;padding:10px}#view-sns .sc-topic{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#view-sns .sns-card{padding:12px}#view-sns .asset-tabs{gap:6px;margin:10px 0}#view-sns .asset-tabs button{padding:7px 10px;font-size:12px}#view-sns .sect-sub{display:none}#view-sns .sc-none{font-size:11px}#view-sns .sns-board[hidden],#view-sns [hidden]{display:none!important}
-#ws-home-slot{margin:12px 0}#ws-original-slot{grid-column:1/-1}#ws-original-slot:empty{display:none}.ws-filters{display:flex;gap:6px;margin:8px 0}.ws-filters button{flex:1;padding:8px;border:1px solid #ddd8ca;border-radius:10px;background:#faf7ee;color:#405443;font-weight:700}.ws-filters button[aria-pressed="true"]{background:#42604b;color:white}.ws-review[data-kind="뷰티"]{background:#f3e4e9;color:#92536b}.ws-review[data-kind="리빙"]{background:#e5eee0;color:#4b7450}.ws-chip.ws-poniq{background:#eee5f5;color:#72548c}.ws-urgent{color:#ad453e!important}.ws-due.ws-poniq{background:#eee5f5;color:#72548c;border-color:#d9cae8}.ws-due.ws-home-due{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;text-align:left}.ws-home-due .ws-due-title{min-width:0;overflow:hidden;text-overflow:ellipsis}.ws-home-due b{flex:none;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}.ws-home-due.is-overdue{border-color:#d2938c}.oh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.oh-grid .oh-card:last-child{grid-column:1/-1}
+#ws-home-slot{margin:12px 0}#ws-original-slot{grid-column:1/-1}#ws-original-slot:empty{display:none}.ws-filters{display:flex;gap:6px;margin:8px 0}.ws-filters button{flex:1;padding:8px;border:1px solid #ddd8ca;border-radius:10px;background:#faf7ee;color:#405443;font-weight:700}.ws-filters button[aria-pressed="true"]{background:#42604b;color:white}.ws-review[data-kind="뷰티"]{background:#f3e4e9;color:#92536b}.ws-review[data-kind="리빙"]{background:#e5eee0;color:#4b7450}.ws-chip.ws-poniq{background:#eee5f5;color:#72548c}.ws-urgent{color:#ad453e!important}.ws-due.ws-poniq{background:#eee5f5;color:#72548c;border-color:#d9cae8}.ws-due.ws-home-due{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;text-align:left}.ws-home-due .ws-due-title{min-width:0;overflow:hidden;text-overflow:ellipsis}.ws-home-due b{flex:none;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}.ws-home-due.is-overdue{border-color:#d2938c}.oh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 </style>
 <style>.dep-item[data-review-channel="뷰티"] .di-t{color:#92536b}.dep-item[data-review-channel="리빙"] .di-t{color:#4b7450}</style>
 <style>body.office-hq #tabbar,body.office-hq #view-board .quicknav,body.office-hq #filterbar,body.office-hq #view-board .hero,body.office-hq #view-board #ai-comp,body.office-hq #view-board #s2,body.office-hq #view-board #s3,body.office-hq #view-board #s6,body.office-hq #view-board .sect-sub,body.office-hq #view-board .foot-note,body.office-hq #view-board .fg-note,body.office-hq #view-board .sect-num{display:none!important}#hq-lite{display:none}body.office-hq #hq-lite{display:grid;gap:12px;margin:12px 0}body.office-hq #view-board .board{display:flex;flex-direction:column;gap:12px}body.office-hq #s1{order:-2}body.office-hq #ws-original-slot{order:2}.hq-lite-tabs{display:flex;gap:8px}.hq-lite-tabs button{flex:1;padding:10px;border:1px solid #ddd;border-radius:9px;background:white;color:#385441}.hq-lite-tabs button[aria-pressed=true]{background:#385441;color:white}.hq-lite-list{display:grid;gap:8px;margin-top:12px}.hq-lite-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e8e5dc;padding:8px 0}.hq-lite-row small{color:#777}.hq-lite-row b{white-space:nowrap}.hq-lite-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hq-lite-metrics div{background:#f1f5ee;border-radius:10px;padding:10px;text-align:center}.hq-lite-metrics strong{display:block;font-size:22px}.hq-lite-metrics small{font-size:12px}</style><style>
@@ -1599,9 +1599,8 @@ body.office-hq #ws-original-slot{display:block!important;order:6}body.office-hq 
   }
   body.office-home #view-board .stage-card {max-width:none}
   body.office-home .oh-grid {
-    grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:14px;
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:14px;
   }
-  body.office-home .oh-grid .oh-card:last-child {grid-column:auto}
   body.office-home .oh-grid .oh-card {
     display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;
     align-content:center;align-items:center;column-gap:12px;row-gap:5px;min-height:96px;
@@ -1682,12 +1681,17 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
 </style>
 <link rel="stylesheet" href="integration/insights/ui/insights.css?v=20261207a">
 <style>
-#home-insights{margin-top:24px;min-width:0}
-#home-insights .sins{position:relative;inset:auto;z-index:auto}
-#home-insights .sins-backdrop,#home-insights .sins-close,#home-insights .sins-fab{display:none}
-#home-insights .sins-sheet{position:relative;inset:auto;max-width:none;margin:0;border:1px solid #DCD6CF;border-radius:18px;box-shadow:none;overflow:hidden}
-#home-insights .sins-body{overflow:visible;padding-bottom:20px}
-body[data-lock="1"] #home-insights{display:none}
+#view-pensive{margin:16px 0;min-width:0}
+.pensive-head{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:12px}
+.pensive-head h2{margin:0;font-size:22px}
+.pensive-head .oh-back{display:inline-flex;align-items:center;min-height:44px}
+#pensive-status{margin:10px 0}
+#pensive-insights{min-width:0}
+#pensive-insights .sins{position:relative;inset:auto;z-index:auto}
+#pensive-insights .sins-backdrop,#pensive-insights .sins-close,#pensive-insights .sins-fab{display:none}
+#pensive-insights .sins-sheet{position:relative;inset:auto;max-width:none;margin:0;border:1px solid #DCD6CF;border-radius:18px;box-shadow:none;overflow:hidden}
+#pensive-insights .sins-body{overflow:visible;padding-bottom:20px}
+body[data-lock="1"] #pensive-insights{display:none}
 </style>
 <style>#sns-body .sns-ch{background:#F9F6F2;border:1px solid #DCD6CF}#sns-body .sc-mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sns-body .sc-mets b{font-size:1.2rem}#sns-body .asset-tabs{flex-wrap:wrap}#sns-body .sns-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#sns-body .sns-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>body.office-hq #ws-original-slot{display:none!important}</style></head>
 <body>
@@ -1724,7 +1728,7 @@ body[data-lock="1"] #home-insights{display:none}
  </div>
 </div>
 
-<aside id="office-sidebar" class="common-office-nav"><details open><summary>업무 공간</summary><nav aria-label="업무 공간"><a data-space="home" href="./"><span aria-hidden="true">⌂</span>홈</a><a data-space="board" href="#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a></nav></details></aside><div class="wrap" id="office-content">
+<aside id="office-sidebar" class="common-office-nav"><details open><summary>업무 공간</summary><nav aria-label="업무 공간"><a data-space="home" href="./"><span aria-hidden="true">⌂</span>홈</a><a data-space="board" href="#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a><a data-space="pensive" href="#pensive"><span aria-hidden="true">🔮</span>펜시브</a></nav></details></aside><div class="wrap" id="office-content">
   <div class="view" id="view-board">
   <nav class="quicknav" aria-label="현황판 바로가기">
     <div class="qnav-in" id="qnav">
@@ -1749,7 +1753,7 @@ body[data-lock="1"] #home-insights{display:none}
 <section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
 <section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" class="card home-tasks-note"><p>업무 원장 미연결 · 내 할 일은 아직 표시되지 않습니다.</p></div></section>
 <a class="oh-chat" href="#chat"><span aria-hidden="true">◇</span> AI 비서실 바로가기 →</a>
-<h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>확인 · 업무 · 일정</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">🎯</span><b>CEO 전략실</b><small>경영 전략 · 만다라트 · 비전</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📊</span><b>SNS 자산관리센터</b><small>채널 · 지수 · 성장 · 성과</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 사업 운영 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>보유 종목 · 거래 · 리서치</small></a><a class="oh-card" href="village.html?building=automation"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 세컨드 브레인</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이 · 여가</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p><div id="home-insights" aria-label="무작위 인사이트"></div></section>
+<h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>확인 · 업무 · 일정</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">🎯</span><b>CEO 전략실</b><small>경영 전략 · 만다라트 · 비전</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📊</span><b>SNS 자산관리센터</b><small>채널 · 지수 · 성장 · 성과</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 사업 운영 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>보유 종목 · 거래 · 리서치</small></a><a class="oh-card" href="village.html?building=automation"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 세컨드 브레인</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이 · 여가</small></a><a class="oh-card" href="#pensive"><span class="oh-icon" aria-hidden="true">🔮</span><b>펜시브</b><small>발견 · 영감 · 인사이트</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p></section>
     <!-- 로그인 전: 이 화면에서 비공개 일정과 업무 데이터는 불러오지 않습니다. -->
     <section class="card gateboard" id="gate-board" hidden aria-labelledby="gate-board-title">
       <span class="gb-ico" aria-hidden="true">🔒</span>
@@ -2131,6 +2135,16 @@ body[data-lock="1"] #home-insights{display:none}
   </section>
 
   </div><!-- /chat-canonical-slot -->
+
+  <section class="view" id="view-pensive" aria-labelledby="pensive-title" hidden>
+    <header class="pensive-head">
+      <h2 id="pensive-title" tabindex="-1"><span aria-hidden="true">🔮</span> 펜시브</h2>
+      <a class="oh-back" href="#home">← 홈으로</a>
+    </header>
+    <p id="pensive-status" role="status">펜시브를 여는 중…</p>
+    <button class="chat-google" id="pensive-signin" type="button" hidden>Google 계정으로 로그인</button>
+    <div id="pensive-insights" aria-label="무작위 인사이트"></div>
+  </section>
 
   <!-- AI Learning Hub — 개인 AI 학습 관리 (RTDB /learningHub · Google 로그인 잠금) -->
   <section class="card learn-card view" id="view-learning" aria-labelledby="learn-title" hidden>
@@ -7338,12 +7352,13 @@ body[data-lock="1"] #home-insights{display:none}
   /* ---------------- 화면 전환 ---------------- */
   function setView(view, opts) {
     opts = opts || {};
-    state.view = view === "chat" ? "chat" : view === "learning" ? "learning" : view === "sns" ? "sns" : "board";
+    state.view = view === "chat" ? "chat" : view === "learning" ? "learning" : view === "sns" ? "sns" : view === "pensive" ? "pensive" : "board";
     $$(".modetab").forEach((b) => b.setAttribute("aria-selected", String(b.getAttribute("data-view") === state.view)));
     const board = $("#view-board");
     const chat = $("#view-chat");
     const learn = $("#view-learning");
     const snsView = $("#view-sns");
+    const pensive = $("#view-pensive");
     if (board) board.hidden = state.view !== "board";
     const embedded = state.view === "board" && (location.hash === "#board" || !opts.keepHash);
     if (chat) {
@@ -7354,6 +7369,7 @@ body[data-lock="1"] #home-insights{display:none}
     }
     if (learn) learn.hidden = state.view !== "learning";
     if (snsView) snsView.hidden = state.view !== "sns";
+    if (pensive) pensive.hidden = state.view !== "pensive";
     /* AI 학습 탭 — 열려 있을 때만 15초 폴링 (학습 모듈이 스스로 관리) */
     try { if (window.OfficeLearning) window.OfficeLearning.onView(state.view === "learning"); } catch (e) { /* 무시 */ }
 
@@ -7551,7 +7567,7 @@ body[data-lock="1"] #home-insights{display:none}
     const signin = $("#chat-signin");
     if (signin) signin.addEventListener("click", signIn);
     /* 비서현황 잠금판의 로그인 버튼도 같은 Google 로그인을 씁니다 — 한 번 로그인으로 두 영역 유지 */
-    ["#board-signin", "#board-signin-side", "#sns-signin"].forEach((sel) => {
+    ["#board-signin", "#board-signin-side", "#sns-signin", "#pensive-signin"].forEach((sel) => {
       const b = $(sel);
       if (b) b.addEventListener("click", signIn);
     });
@@ -7587,15 +7603,20 @@ body[data-lock="1"] #home-insights{display:none}
     });
 
     const hash = (location.hash || "").replace(/^#/, "");
-    const view0 = hash === "chat" ? "chat" : hash === "learning" ? "learning" : hash === "sns" ? "sns" : "board";
-    setView(view0, { focus: hash === "chat", keepHash: hash === "" || hash === "chat" || hash === "learning" || hash === "sns" || hash === "board" || hash === "s1" || hash === "s3" });
+    const view0 = hash === "chat" ? "chat" : hash === "learning" ? "learning" : hash === "sns" ? "sns" : hash === "pensive" ? "pensive" : "board";
+    setView(view0, { focus: hash === "chat", keepHash: hash === "" || hash === "chat" || hash === "learning" || hash === "sns" || hash === "pensive" || hash === "home" || hash === "board" || hash === "s1" || hash === "s3" });
 
     window.addEventListener("hashchange", () => {
       const h = (location.hash || "").replace(/^#/, "");
       if (h === "chat") setView("chat", { keepHash: true });
       else if (h === "learning") setView("learning", { keepHash: true });
       else if (h === "sns") setView("sns", { keepHash: true });
-      else if (h === "" || h === "board" || /^s\d+$/.test(h)) setView("board", { keepHash: true });
+      else if (h === "pensive") {
+        setView("pensive", { keepHash: true });
+        $("#pensive-title")?.focus();
+        window.scrollTo(0, 0);
+      }
+      else if (h === "" || h === "home" || h === "board" || /^s\d+$/.test(h)) setView("board", { keepHash: true });
     });
 
     document.addEventListener("visibilitychange", () => {
@@ -8672,29 +8693,54 @@ body[data-lock="1"] #home-insights{display:none}
   else init();
 })();
 </script>
-<script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash);document.body.classList.toggle('office-hq',location.hash==='#board');const ws=document.getElementById('ws'),slot=document.getElementById(location.hash?'ws-original-slot':'ws-home-slot');if(ws&&slot&&ws.parentNode!==slot)slot.appendChild(ws);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
-<script>if(matchMedia("(max-width:760px)").matches){document.querySelector("#office-sidebar details")?.removeAttribute("open");}</script><script>(()=>{const n=document.querySelector('#office-sidebar');function sync(){const h=location.hash.slice(1);const k=['board','sns','learning'].includes(h)?h:h==='chat'?'':'home';n.querySelectorAll('[data-space]').forEach(a=>{if(a.dataset.space===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;}addEventListener('hashchange',sync);sync();})();</script><script>(()=>{function syncMobileHome(){const h=location.hash;document.body.classList.toggle("mobile-home",!h||h==="#home");}addEventListener("hashchange",syncMobileHome);syncMobileHome();})();</script><script type="module">
-const host=document.getElementById('home-insights');
-let board=null,uid='',pending=false;
-async function syncHomeInsights(){
- const user=window.firebase?.auth?.().currentUser;
- const next=document.body.classList.contains('office-home')&&document.body.dataset.lock==='0'&&user?.uid?user.uid:'';
- if(board&&uid!==next){board.destroy();board=null;host.replaceChildren();}
- if(!next||board||pending)return;
- pending=true;
- try{
-  const [{createLiveSource},{createInsightBoard}]=await Promise.all([import('./js/village-insights.js?v=20261207a'),import('./integration/insights/ui/mount.mjs?v=20261207a')]);
-  const source=await createLiveSource(window);
-  if(document.body.dataset.lock!=='0'||window.firebase?.auth?.().currentUser?.uid!==next||!document.body.classList.contains('office-home'))return;
-  board=createInsightBoard({source});uid=next;host.replaceChildren(board.root);board.open();
-  const sheet=board.root.querySelector('.sins-sheet');sheet?.removeAttribute('aria-modal');sheet?.setAttribute('role','region');
- }catch(e){host.textContent='무작위 인사이트를 불러오지 못했습니다.';}
- finally{pending=false;}
+<script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash||location.hash==='#home');document.body.classList.toggle('office-hq',location.hash==='#board');const ws=document.getElementById('ws'),slot=document.getElementById(document.body.classList.contains('office-home')?'ws-home-slot':'ws-original-slot');if(ws&&slot&&ws.parentNode!==slot)slot.appendChild(ws);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
+<script>if(matchMedia("(max-width:760px)").matches){document.querySelector("#office-sidebar details")?.removeAttribute("open");}</script><script>(()=>{const n=document.querySelector('#office-sidebar');function sync(){const h=location.hash.slice(1);const k=['board','sns','learning','pensive'].includes(h)?h:h==='chat'?'':'home';n.querySelectorAll('[data-space]').forEach(a=>{if(a.dataset.space===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;}addEventListener('hashchange',sync);sync();})();</script><script>(()=>{function syncMobileHome(){const h=location.hash;document.body.classList.toggle("mobile-home",!h||h==="#home");}addEventListener("hashchange",syncMobileHome);syncMobileHome();})();</script><script type="module">
+const host=document.getElementById('pensive-insights');
+const page=document.getElementById('view-pensive');
+const status=document.getElementById('pensive-status');
+const signIn=document.getElementById('pensive-signin');
+let board=null, uid='', loadingUid='';
+const isPensive=()=>location.hash==='#pensive'&&!page.hidden;
+const activeUid=()=>isPensive()&&document.body.dataset.lock==='0'
+  ? (window.OfficeAuth?.current()?.raw?.uid||'') : '';
+async function syncPensive(){
+  const next=activeUid();
+  if(board&&uid!==next){board.destroy();board=null;uid='';host.replaceChildren();}
+  if(!isPensive())return;
+  signIn.hidden=!!next||!!window.OfficeAuth?.current();
+  if(!next){
+    status.hidden=false;
+    status.textContent=signIn.hidden?'펜시브 접근 권한 확인 중…':'승인된 Google 계정으로 로그인하면 열 수 있어요.';
+    return;
+  }
+  if(board||loadingUid)return;
+  loadingUid=next;
+  status.hidden=false;status.textContent='인사이트를 불러오는 중…';
+  try{
+    const [{createLiveSource},{createInsightBoard}]=await Promise.all([
+      import('./js/village-insights.js?v=20261207a'),
+      import('./integration/insights/ui/mount.mjs?v=20261207a')
+    ]);
+    if(activeUid()!==next)return;
+    const source=await createLiveSource(window);
+    if(activeUid()!==next)return;
+    board=createInsightBoard({source:{...source,onClose:()=>{if(isPensive())location.hash='home';}}});
+    uid=next;host.replaceChildren(board.root);board.open();
+    const sheet=board.root.querySelector('.sins-sheet');
+    sheet?.removeAttribute('aria-modal');sheet?.setAttribute('role','region');
+    status.hidden=true;
+  }catch(e){
+    if(activeUid()===next)status.textContent='인사이트를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.';
+  }finally{
+    loadingUid='';
+    if(activeUid()&&activeUid()!==next)syncPensive();
+  }
 }
-new MutationObserver(syncHomeInsights).observe(document.body,{attributes:true,attributeFilter:['class','data-lock']});
-window.addEventListener('hashchange',syncHomeInsights);
-try{window.firebase?.auth?.().onAuthStateChanged(syncHomeInsights);}catch(e){}
-syncHomeInsights();
+new MutationObserver(syncPensive).observe(document.body,{attributes:true,attributeFilter:['data-lock']});
+new MutationObserver(syncPensive).observe(page,{attributes:true,attributeFilter:['hidden']});
+window.addEventListener('hashchange',syncPensive);
+try{window.firebase?.auth?.().onAuthStateChanged(syncPensive);}catch(e){}
+syncPensive();
 </script>
 </body>
 </html>
