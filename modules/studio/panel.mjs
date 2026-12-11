@@ -30,18 +30,21 @@ export function freshnessChip(freshness,{sample=false,observedAt=null}={}){
   return {text:'원본 갱신 시각 미확인',tone:'live',title:title.join(' · ')};
 }
 const STUDIO_STYLE=`
-.winter-studio{display:grid;gap:12px;color:#24352b;font-size:14px}
+.winter-studio{display:grid;gap:8px;min-width:0;color:#24352b;font-size:14px}
 .winter-studio h3,.winter-studio h4,.winter-studio p{margin:0}
 .winter-studio nav,.winter-studio .studio-channels{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .winter-studio .studio-channels{grid-template-columns:repeat(4,minmax(0,1fr))}
 .winter-studio nav button,.winter-studio .studio-channels button{padding:10px 3px;border:1px solid #d9ddd5;border-radius:9px;background:#fff;color:#385441;font-size:14px;white-space:nowrap}
 .winter-studio nav button[aria-pressed=true],.winter-studio .studio-channels button[aria-pressed=true]{background:#385441;color:white}
-.winter-studio .st-block,.winter-studio .st-card{background:#fff;border:1px solid #e2e5de;border-radius:12px;padding:12px;display:grid;gap:8px;min-width:0}
+.winter-studio .st-block,.winter-studio .st-card{background:#fff;border:1px solid #e2e5de;border-radius:10px;padding:9px;display:grid;gap:6px;min-width:0}
 .winter-studio .st-card-head,.winter-studio .st-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .winter-studio .st-actions{display:flex;gap:6px;flex-wrap:wrap}
 .winter-studio .st-btn{font-size:12px;padding:7px 9px;border:1px solid #d9ddd5;border-radius:7px}
 .winter-studio small,.winter-studio summary{font-size:12px;color:#66736a}
 .winter-studio .st-title h3{font-size:15px}
+.winter-studio .st-card-head>*{min-width:0;overflow-wrap:anywhere}
+.winter-studio :is(.st-card,.st-actions,.st-block) :is(p,strong,small,a){overflow-wrap:anywhere}
+@media(max-width:700px){.winter-studio{gap:6px}.winter-studio .st-block,.winter-studio .st-card{padding:8px}.winter-studio nav button,.winter-studio .studio-channels button{font-size:13px;min-width:0;white-space:normal}.winter-studio .st-actions>.st-btn{max-width:100%;white-space:normal}}
 .winter-studio .st-ms{display:grid;gap:6px}
 .winter-studio .st-empty{color:#66736a;font-size:13px}
 `;
@@ -89,10 +92,10 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     toastTimer=setTimeout(()=>{try{box.remove();}catch{}},2600);
     return box;
   }
-  function sourceChip(){
+  function sourceChip(toolbar){
     if(!source)return null;
     const chip=freshnessChip(source.freshness,{sample:source.sample===true,observedAt:source.observedAt});
-    const el=pill(root.querySelector('.st-toolbar')||root,'span',source.sample?chip.text:'갱신 '+(source.freshness?.sheetAt||'미확인'),chip.tone);
+    const el=pill(toolbar,'span',source.sample?chip.text:(source.freshness?.sheetAt?'시트 갱신 '+source.freshness.sheetAt:'시트 미확인'),chip.tone);
     if(chip.title)el.title=chip.title;
     return el;
   }
@@ -343,7 +346,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     if(loading){node(root,'p','원본 조회 중');return;}
     if(status){node(root,'p',status);return;}
     if(channel==='대행'){
-      if(source?.sample)sourceChip();
+      if(source?.sample)sourceChip(toolbar);
       node(root,'small','대행 원본 갱신 · '+(source?.daangnStudio?.observedLabel||'미확인'));
       
       if(menu==='한눈에 보기'){renderAgencyCalendar(root,source?.agencyDirectSheets,agencyState,draw);return;}
@@ -353,7 +356,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     const view=channelView(source,channel,typeof now==='function'?now():now);
     const head=node(root,'div');head.className='st-title';
     node(head,'h3',channel+' · '+view.account);
-    sourceChip();
+    sourceChip(toolbar);
     if(menu==='한눈에 보기'){
       overviewMetrics(view);daily(view);ranks(view);manuscriptBlock();
     } else {

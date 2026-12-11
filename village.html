@@ -1182,7 +1182,7 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
 #studioBoard.is-open>#studioBody{flex:1;overflow:auto;width:100%;max-width:1280px;margin:0 auto;padding:20px 24px;box-sizing:border-box;align-content:start}
 #studioBoard .winter-studio>nav{max-width:660px;width:100%}
 #studioBoard .winter-studio>.studio-channels{max-width:660px;width:100%}
-@media(min-width:900px){#studioBoard .winter-studio>nav{grid-template-columns:repeat(3,minmax(0,1fr))}#studioBoard .winter-studio .st-block{padding:16px}}
+@media(min-width:900px){#studioBoard .winter-studio>nav{grid-template-columns:repeat(3,minmax(0,1fr))}#studioBoard .winter-studio .st-block{padding:12px}}
 @media(max-width:600px){#studioBoard.is-open>.p-head{padding:12px 16px}#studioBoard.is-open>#studioBody{padding:12px}}
 </style>
 <style>
@@ -1214,18 +1214,18 @@ html.ceo-route,html.ceo-route body{height:auto;min-height:100%;overflow:auto;bac
 html.ceo-route #app{visibility:hidden;pointer-events:none}
 html.ceo-route #app:has(#planner:not([hidden])){visibility:visible;pointer-events:auto;z-index:10002;background:transparent!important}
 html.ceo-route #app:has(#planner:not([hidden])) > :not(#planner):not(#modal){visibility:hidden!important;pointer-events:none!important}
-html.ceo-route #ceo-strategy{margin-left:220px;padding:32px;max-width:1300px;color:#242321;box-sizing:border-box}
-#ceo-strategy .ceo-card{background:#F9F6F2;border:1px solid #DCD6CF;border-radius:16px;padding:24px}
-#ceo-strategy h1{font-size:28px;margin:0 0 8px}#ceo-strategy h2{font-size:22px;margin:8px 0 16px}
+html.ceo-route #ceo-strategy{margin-left:220px;padding:22px;max-width:1300px;color:#242321;box-sizing:border-box}
+#ceo-strategy .ceo-card{background:#F9F6F2;border:1px solid #DCD6CF;border-radius:12px;padding:16px}
+#ceo-strategy h1{font-size:24px;margin:0 0 5px}#ceo-strategy h2{font-size:19px;margin:6px 0 10px}
 #ceo-strategy p{color:#78736D;margin:0;line-height:1.6}
-#ceo-strategy .ceo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
-#ceo-strategy .ceo-action{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;text-decoration:none;color:#242321;font:inherit;cursor:pointer;min-width:0}
+#ceo-strategy .ceo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+#ceo-strategy .ceo-action{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;text-decoration:none;color:#242321;font:inherit;cursor:pointer;min-width:0}
 #ceo-strategy .ceo-action:hover{border-color:#C87953;background:#F3E3D9}
-#ceo-strategy .ceo-icon{font-size:24px;color:#A65332}
-#ceo-strategy .ceo-head{margin-bottom:24px}
-#ceo-strategy .ceo-vision{margin-top:20px}
+#ceo-strategy .ceo-icon{font-size:20px;color:#A65332}
+#ceo-strategy .ceo-head{margin-bottom:12px}
+#ceo-strategy .ceo-vision{margin-top:12px}
 #ceo-strategy .ceo-vision a{color:#A65332}
-@media(max-width:760px){html.ceo-route #ceo-strategy{margin:0;padding:16px 16px 32px}html.ceo-route #village-office-nav{position:sticky;top:0;max-height:none}#ceo-strategy .ceo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#ceo-strategy .ceo-card{padding:16px}#ceo-strategy .ceo-grid>:last-child{grid-column:1/-1}}
+@media(max-width:760px){html.ceo-route #ceo-strategy{margin:0;padding:12px 12px 22px}html.ceo-route #village-office-nav{position:sticky;top:0;max-height:none}#ceo-strategy .ceo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#ceo-strategy .ceo-card{padding:12px}#ceo-strategy .ceo-grid>:last-child{grid-column:1/-1}}
 </style><script>if(new URLSearchParams(location.search).get('hq')==='1')document.documentElement.classList.add('ceo-route');</script><style>
 #cafe-page{display:none}
 html.cafe-route,html.cafe-route body{height:auto!important;min-height:100%;overflow:auto!important;background:#EEEAE4}
@@ -1248,7 +1248,7 @@ html.revenue-route[data-village-access="allowed"] #revenue-page{display:block;ma
 <main id="revenue-page" aria-label="수익관리센터"><div id="revenue-page-root"></div></main><main id="cafe-page" aria-label="카페 라운지"></main><main id="ceo-strategy" aria-label="CEO 전략실">
 <header class="ceo-head"><h1>CEO 전략실</h1><p>비전 · 경영 목표 · 성장 전략</p></header>
 <section class="ceo-card ceo-vision"><p>장기 비전</p><h2 id="ceo-vision-title">장기 목표</h2><p id="ceo-vision-status">기존 만다라트의 비공개 목표를 확인하는 중입니다.</p><button type="button" class="btn" data-ceo-planner="life">장기 비전 보기</button></section>
-<h2 style="margin-top:28px">경영 목표</h2>
+<h2 style="margin-top:16px">경영 목표</h2>
 <div class="ceo-grid">
 <button type="button" class="ceo-card ceo-action" data-ceo-planner="mandalart"><span class="ceo-icon" aria-hidden="true">▦</span><b>만다라트</b><p>연간 목표 및 실행 전략</p></button>
 <a class="ceo-card ceo-action" href="https://docs.google.com/spreadsheets/d/1x6WS8iPeAALTxmSFoKsaEtGlH-uKWEeuYCFHSHfOhw0/edit?gid=652014986" target="_blank" rel="noopener noreferrer"><span class="ceo-icon" aria-hidden="true">▥</span><b>KPI 관리</b><p>기존 KPI 관리 시트 열기</p></a>
@@ -11567,7 +11567,7 @@ let root=null, redraw=null;
 function attach(){
  const next=document.getElementById(document.documentElement.classList.contains('revenue-route')?'revenue-page-root':'revenue-dashboard-root');
  if(!next||!window.PAV_FINAL||document.documentElement.dataset.villageAccess!=='allowed')return;
- if(next!==root){root=next;redraw=mountRevenue(root,window.PAV_FINAL);}
+ if(next!==root){redraw?.destroy?.();root=next;redraw=mountRevenue(root,window.PAV_FINAL);}
 }
 const observer=new MutationObserver(attach);
 observer.observe(document.body,{childList:true,subtree:true});
@@ -11576,19 +11576,23 @@ document.addEventListener('pav:ops-updated',()=>{attach();if(root?.isConnected&&
 attach();
 </script>
 <style>
-.revenue-dashboard{background:#EEEAE4;color:#242321;padding:16px;border-radius:14px}
-.rev-controls{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-.rev-controls button{background:#F9F6F2;color:#242321;border:1px solid #DCD6CF;border-radius:8px;padding:8px;cursor:pointer}
+.revenue-dashboard{background:#EEEAE4;color:#242321;padding:12px;border-radius:12px;min-width:0}
+.revenue-dashboard h2{font-size:20px;margin:0 0 4px}.revenue-dashboard h3{font-size:16px;margin:14px 0 6px}
+.rev-controls,.rev-controls>[role=group]{display:flex;flex-wrap:wrap;gap:5px}
+.rev-controls{margin:8px 0}
+.rev-controls button{background:#F9F6F2;color:#242321;border:1px solid #DCD6CF;border-radius:7px;padding:5px 6px;min-height:30px;cursor:pointer;font-size:12px}
 .rev-controls button[aria-pressed=true]{background:#F3E3D9;color:#A65332}
-.rev-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.rev-cards section{background:#F9F6F2;border:1px solid #DCD6CF;border-radius:10px;padding:12px;min-width:0}
+.rev-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,114px),1fr));gap:6px}
+.rev-cards section{background:#F9F6F2;border:1px solid #DCD6CF;border-radius:8px;padding:7px 8px;min-width:0}
 .rev-cards span,.rev-cards strong{display:block;overflow-wrap:anywhere}
-.rev-cards span{font-size:12px;color:#78736D}.rev-cards strong{margin-top:8px;font-size:16px}
-.rev-chart{display:flex;gap:8px;overflow-x:auto;align-items:end;padding:12px 0}
-.rev-chart div{display:flex;flex:1;min-width:60px;flex-direction:column;align-items:center;justify-content:end;gap:5px}
-.rev-chart i{display:block;width:22px;background:#C87953;border-radius:4px}.rev-chart small{font-size:10px}
-.revenue-dashboard a{color:#A65332}.revenue-dashboard p{font-size:12px;color:#78736D}
-@media(max-width:700px){.rev-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rev-cards span{font-size:12px;color:#78736D}.rev-cards strong{margin-top:4px;font-size:15px}
+.rev-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;padding:4px 0 8px;text-align:center}
+.rev-chart div{display:flex;min-width:0;min-height:76px;flex-direction:column;align-items:center;justify-content:end;gap:3px}
+.rev-chart i{display:block;width:min(55%,18px);background:#C87953;border-radius:2px}.rev-chart small{font-size:10px;overflow-wrap:anywhere;line-height:1.1}
+.rev-chart .rev-bar-zero{height:2px}.rev-chart .rev-bar-missing{height:2px;background:#DCD6CF}
+.revenue-dashboard a{color:#A65332}.revenue-dashboard p{font-size:12px;color:#78736D;margin:4px 0 6px}
+@media(max-width:700px){.rev-chart{grid-template-columns:repeat(6,minmax(0,1fr))}.rev-controls>[aria-label="집계 기간"]{flex-basis:100%}}
+@media(max-width:380px){.rev-chart{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </body>
 </html>

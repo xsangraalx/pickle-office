@@ -145,13 +145,14 @@ test('raw keeps the shapes the studio reads, with empty item maps when nothing i
 
 const ownerWin = (nodes) => {
   const calls = [];
+  const owner = { uid: 'owner-uid', getIdToken: async () => 'token' };
   return {
     calls,
     VillageAccess: {
       authState: () => ({ signedIn: true, uid: 'owner-uid' }), authorize: () => true,
       status: () => ({ owner: { configured: true } }), canAccess: () => ({ allowed: true })
     },
-    firebase: { auth: () => ({ currentUser: { uid: 'owner-uid', getIdToken: async () => 'token' } }) },
+    firebase: { auth: () => ({ currentUser: owner }) },
     fetch: async (url) => {
       calls.push(url.pathname);
       const value = nodes[url.pathname];

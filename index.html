@@ -1667,7 +1667,7 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
 #hq-chat-slot #view-chat.is-locked{height:auto}
 #hq-chat-slot .chat-foot,#hq-chat-slot #chat-title,#hq-chat-slot #chat-clear{display:none!important}
 #hq-chat-slot .chat-tools{position:static}
-@media(max-width:680px){#hq-chat-slot #view-chat{height:min(660px,78dvh);min-height:420px}#hq-chat-slot #view-chat.is-locked{min-height:0}body.office-hq #hq-lite{gap:10px}}
+@media(max-width:680px){body.office-hq #hq-agents .d-task{white-space:normal;overflow-wrap:anywhere}#hq-chat-slot #view-chat{height:min(660px,78dvh);min-height:420px}#hq-chat-slot #view-chat.is-locked{min-height:0}body.office-hq #hq-lite{gap:10px}}
 </style>
 <style>#office-home-links .home-tasks-note{padding:12px 16px;margin-bottom:14px}#office-home-links .home-tasks-note p{margin:0;color:var(--ink-2)}#office-home-links .oh-chat{margin-top:14px}</style><link rel="stylesheet" href="assets/css/office-workbench.css?v=20261209-home" />
 <link rel="stylesheet" href="assets/css/window-ornament.css?v=1" />
@@ -1693,7 +1693,20 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
 #pensive-insights .sins-body{overflow:visible;padding-bottom:20px}
 body[data-lock="1"] #pensive-insights{display:none}
 </style>
-<style>#sns-body .sns-ch{background:#F9F6F2;border:1px solid #DCD6CF}#sns-body .sc-mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sns-body .sc-mets b{font-size:1.2rem}#sns-body .asset-tabs{flex-wrap:wrap}#sns-body .sns-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#sns-body .sns-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>body.office-hq #ws-original-slot{display:none!important}</style></head>
+<style>#sns-body .sns-ch{background:#F9F6F2;border:1px solid #DCD6CF}#sns-body .sc-mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sns-body .sc-mets b{font-size:1.2rem}#sns-body .asset-tabs{flex-wrap:wrap}#sns-body .sns-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#sns-body .sns-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>body.office-hq #ws-original-slot{display:none!important}</style><style>#sns-body .asset-tabs{gap:6px;margin-bottom:10px}#sns-body .sns-grid{gap:8px}#sns-body .sns-ch{padding:10px}#sns-body .sc-mets{gap:6px}#sns-body .sc-mets b{font-size:1rem}#sns-body #asset-overview h3,#sns-body #asset-management h3,#sns-body #asset-growth h3{font-size:15px;margin:12px 0 6px}#sns-body #asset-alerts{font-size:12px;margin-bottom:8px}#sns-body [hidden]{display:none!important}
+#sns-body .svc,#sns-body .sns-ch,#sns-body .sc-top,#sns-body .sc-mets>span{min-width:0}
+#sns-body .sc-h,#sns-body .sc-mets small,#sns-body .sc-mets b,#sns-body .asset-channel-list li{overflow-wrap:anywhere}
+#sns-body #asset-alerts:empty,#sns-body #asset-classification:empty{display:none}
+#sns-body .asset-tabs button[aria-pressed="true"]{background:#F3E3D9;color:#873E26;border-color:#D2AC96}
+#sns-body .asset-channel-list{list-style:none;padding:0;margin:0;border-top:1px solid #DCD6CF}
+#sns-body .asset-channel-list li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto auto;align-items:center;gap:6px 12px;padding:8px 2px;border-bottom:1px solid #DCD6CF;font-size:13px;min-width:0}
+#sns-body .asset-channel-list small{min-width:0;color:#615C56}
+@media(max-width:510px){#sns-body .asset-channel-list li{grid-template-columns:minmax(0,1fr) auto}
+#sns-body .asset-channel-list li>:nth-child(2){grid-row:2;grid-column:1}
+#sns-body .asset-channel-list li>:nth-child(4){grid-column:2;text-align:right}
+#sns-body .asset-tabs button{padding:6px 9px;font-size:12px;min-height:38px}
+#sns-body .sc-top{flex-wrap:wrap}#sns-body .sc-mets{gap:5px}}
+</style></head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
@@ -1987,7 +2000,7 @@ body[data-lock="1"] #pensive-insights{display:none}
       <p class="chat-gate-sub">채널 ID·핸들은 공개 저장소·공개 JSON에 두지 않고, 로그인 뒤 Firebase 에서만 읽습니다.</p>
     </div>
 
-    <div class="sns-body" id="sns-body" hidden><div class="asset-tabs" role="group" aria-label="SNS 화면"><button type="button" data-asset-tab="overview" aria-pressed="true">한눈에 보기</button><button type="button" data-asset-tab="channels" aria-pressed="false">채널 관리</button><button type="button" data-asset-tab="growth" aria-pressed="false">성장 분석</button></div><section id="asset-overview"><div class="sns-sum" id="asset-counts"></div><h3>핵심 운영 채널</h3><div class="sns-grid" id="asset-core"></div><h3>채널 관리 알림</h3><div id="asset-alerts"></div><button type="button" class="qlink" data-asset-tab="channels">전체 채널 보기 →</button></section><section id="asset-management" hidden><h3>채널 운영 분류</h3><p id="asset-classification" role="status"></p><div class="asset-tabs" id="asset-filters" role="group" aria-label="채널 분류"></div><div id="asset-list"></div></section><section id="asset-growth" hidden><h3>성장 분석</h3><p>기존 수집 자료의 확정값만 표시합니다. 이력이 부족한 지표에는 성장률을 표시하지 않습니다.</p><div id="asset-growth-data"></div></section>
+    <div class="sns-body" id="sns-body" hidden><div class="asset-tabs" role="group" aria-label="SNS 화면"><button type="button" data-asset-tab="overview" aria-pressed="true">한눈에 보기</button><button type="button" data-asset-tab="channels" aria-pressed="false">채널 관리</button><button type="button" data-asset-tab="growth" aria-pressed="false">성장 분석</button></div><section id="asset-overview"><div class="sns-sum" id="asset-counts"></div><h3>핵심 운영 채널</h3><div class="sns-grid" id="asset-core"></div><div id="asset-alerts" role="status"></div><button type="button" class="qlink" data-asset-tab="channels">전체 채널 보기 →</button></section><section id="asset-management" hidden><h3>채널 운영 분류</h3><p id="asset-classification" role="status"></p><div class="asset-tabs" id="asset-filters" role="group" aria-label="채널 분류"></div><div id="asset-list"></div></section><section id="asset-growth" hidden><h3>성장 분석</h3><div id="asset-growth-data"></div></section>
       <!-- 플랫폼별 채널 현황판 — 2026-12-01 대표님 지시로 04·05 위(최상단)로 올렸습니다 (블로그 카드만 자리 고정, 나머지는 할당이 없어 먼저 보이는 편이 읽기 좋음) -->
       <section class="sns-board" aria-labelledby="sns-board-t">
         <div class="sns-bhead">
@@ -2251,6 +2264,11 @@ body[data-lock="1"] #pensive-insights{display:none}
   const WS_HIDDEN_LS = "pickle.wsHidden.v1";
   let wsHidden = {};
   let officeLoaded = false;   // 승인 계정으로 실데이터를 받아 둔 상태인가
+  let visitorAverage=null, assetRows=null;
+  Promise.all([import("./modules/sns/visitor-average.mjs?v=20261211-rolling5"),import("./modules/sns/asset-rows.mjs?v=20261211-compact")]).then(([m,rows])=>{
+    visitorAverage=m.visitorAverage;assetRows=rows;
+    if(officeLoaded){renderBlogs();renderSns();}
+  }).catch(()=>{});
 
   /* ---------------- 01 승인 상태 (localStorage) ---------------- */
   let approvalsDone = {};
@@ -3350,6 +3368,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
     if (toSns) {
       assetTab = "growth";
+      assetBlogDetail = no === "04";
       assetShow();
       if (no === "04") markSnsHits(agentId);
     } else if (agentId) setFilter(agentId);
@@ -4703,31 +4722,16 @@ body[data-lock="1"] #pensive-insights{display:none}
     const board = sns.channel_board || {};
     const g = snsBlogGroup(board);
     const channels = g ? (g.channels || []) : (sns.channels || []).filter((c) => c.kind === "blog");
-    const todayYmd = kstNow().ymd;
     list.innerHTML = channels.length ? channels.map((c) => {
       const idx = c.index || {};
       const hasIdx = idx.score != null;
-      const vis = Array.isArray(c.visitors_7d) ? c.visitors_7d : [];
-      const known = vis.filter((v) => v != null);
-      /* 일평균은 오늘(집계 중)을 빼고 전일까지 확정된 날만으로 계산합니다. */
-      const done = vis.filter((v, i) => v != null && weekDayYmd(i) && weekDayYmd(i) < todayYmd);
-      /* 수집 스크립트가 요일 위치를 알고 계산한 일평균(visitors_avg_done)을 먼저 씁니다.
-         RTDB 는 배열의 빈 칸(null)을 지워 오므로 화면에서 다시 세면 요일이 밀릴 수 있습니다. */
-      const agg = (c.visitors_avg_done != null && c.visitor_done_days)
-        ? { avg: c.visitors_avg_done, days: c.visitor_done_days }
-        : (done.length ? { avg: Math.round(done.reduce((a, b) => a + b, 0) / done.length), days: done.length } : null);
-      const sum = c.visitors_total != null ? c.visitors_total : null;
+      const visitor=assetVisitor(c);
       const status = String(c.status || "");
       const badge = status && status !== "운영중" ? '<span class="bc-st">' + esc(status) + "</span>" : "";
       const avatar = c.avatar
         ? '<img src="' + esc(c.avatar) + '" alt="" width="34" height="34" loading="lazy" />'
         : esc(String(c.name || c.topic || "블로그").slice(0, 1));
       const idxVal = hasIdx ? (idx.score + " / 100" + (idx.label ? " · " + idx.label : "")) : "미동기화";
-      const visVal = agg ? num(agg.avg) + "명" : "미동기화";
-      const visSub = agg
-        ? "전일까지 " + agg.days + "일 기준" + (sum != null ? " · 구간 합 " + num(sum) + "명(" + (c.visitor_days || known.length) + "일)" : "")
-        : (c.visitors_state === "비공개" ? "방문자수 비공개"
-          : (vis.some((v) => v != null) ? "오늘 집계 중 · 전일 확정값 없음" : "아직 수집 전"));
       return '<article class="blogcard" data-owner-id="' + esc(c.owner_id || ownerId(c.owner) || "") + '">' +
         '<div class="bc-top">' +
           '<span class="bc-av' + (c.avatar ? "" : " txt") + '" aria-hidden="true">' + avatar + "</span>" +
@@ -4739,8 +4743,8 @@ body[data-lock="1"] #pensive-insights{display:none}
             '<b class="' + (hasIdx ? "" : "na") + '">' + esc(idxVal) + "</b></div>" +
             '<div class="idx-bar' + (hasIdx ? "" : " na") + '"><i style="width:' + (hasIdx ? idx.score : 0) + '%"></i></div></div>' +
           "<div><div class=\"vis-top\"><span>방문자 일평균</span>" +
-            '<b class="' + (agg ? "" : "na") + '">' + esc(visVal) + "</b></div>" +
-            '<div class="vis-sub">' + esc(visSub) + "</div></div>" +
+            '<b class="' + (visitor.v!=="미수집" ? "" : "na") + '">' + esc(visitor.v) + "</b></div>" +
+            '<div class="vis-sub">' + esc(visitor.sub) + "</div></div>" +
         "</div>" +
         (idxDetail(idx) || idxEmpty()) +
       "</article>";
@@ -4785,32 +4789,23 @@ body[data-lock="1"] #pensive-insights{display:none}
 
   /* 채널 한 장 — 상태 배지 · 핸들 · 담당 · 실측 지표(있을 때만) · 수집 상태 안내 */
   function assetVisitor(c) {
-    const metric=assetMetricRows(c).find(m=>/^방문자(?:수)?$/.test(String(m.k||"")));
-    const range=String(metric?.sub||"").match(/(\d{1,2})[.\/](\d{1,2})\s*[~～–-]\s*(\d{1,2})[.\/](\d{1,2})/);
-    const today=kstNow().ymd;
-    const missing={v:"미수집",sub:"5일 확정값 필요"};
-    if(!range||!/^\d{4}-\d{2}-\d{2}$/.test(today))return missing;
-    const date=(y,m,d)=>{const v=new Date(Date.UTC(y,m-1,d));return v.getUTCMonth()===m-1&&v.getUTCDate()===d?v:null;};
-    const y=Number(today.slice(0,4));
-    let end=date(y,+range[3],+range[4]);
-    if(!end)return missing;
-    if(end.toISOString().slice(0,10)>today)end=date(y-1,+range[3],+range[4]);
-    if(!end||end.toISOString().slice(0,10)>=today)return missing;
-    let start=date(end.getUTCFullYear(),+range[1],+range[2]);
-    if(!start)return missing;
-    if(start>end)start=date(end.getUTCFullYear()-1,+range[1],+range[2]);
-    const raw=String(metric?.v??"").trim(), n=Number(raw.replace(/[,명\s]/g,""));
-    if(!start||(end-start)/86400000+1!==5||!raw||!/^\d[\d,\s]*명?$/.test(raw)||!Number.isSafeInteger(n)||n<0)return missing;
-    const expected=new Date(today+"T00:00:00Z");expected.setUTCDate(expected.getUTCDate()-1);
-    return {v:num(Math.round(n/5))+"명",sub:metric.sub+(end.getTime()===expected.getTime()?" · 전일까지":" · 과거 데이터")};
+    const x=visitorAverage?.(c,sns);
+    if(x?.average==null)return {v:"미수집",sub:x?.delayed?"수집 지연 · 확정된 5일 자료 없음":"확정된 5일 자료 필요"};
+    const value=new Intl.NumberFormat("ko-KR",{maximumFractionDigits:1}).format(x.average);
+    return {v:value+"명",sub:x.from+"~"+x.through+(x.delayed?" · 수집 지연 · 직전 정상값":" · 전일까지")};
   }
   function assetMetricRows(c){return Array.isArray(c?.metrics)?c.metrics.filter(m=>m&&typeof m==="object"&&!Array.isArray(m)&&typeof m.k==="string"):[];}
   function assetIsBlog(c){return c.kind==="blog"||/blog\.naver\.com/i.test(String(c.handle||""));}
   function assetMetrics(c){
-    const m=assetMetricRows(c).filter(x=>!assetIsBlog(c)||!/^방문자(?:수)?$/.test(String(x.k||"")));
-    if(!assetIsBlog(c))return m;
-    const v=assetVisitor(c);
-    return [{k:"최근 5일 일평균 방문자",...v},{k:"방문자 증감률",v:"—",sub:"직전 5일 자료 필요"},...m,{k:"블로그 지수",v:c.index?.score!=null?String(c.index.score):"미수집"},{k:"키워드 1위 / TOP3",v:"—"}];
+    const m=assetMetricRows(c).filter(x=>!assetIsBlog(c)||!/^방문자(?:수)?(?:\s*(?:증감률|성장률))?$/.test(String(x.k||"")));
+    const unique=assetRows?.uniqueMetrics??(x=>x);
+    if(!assetIsBlog(c))return unique(m);
+    const v=assetVisitor(c), index=c.index?.score;
+    const rank=m.some(x=>/TOP\s*3|키워드.*1위/i.test(x.k));
+    const measured=Number.isFinite(index)?[{k:"블로그 지수",v:String(index),sub:snsStamp(c.index.as_of)||undefined}]:[];
+    return unique([{k:"최근 5일 일평균 방문자",...v},...measured,...m,
+      ...(!measured.length?[{k:"블로그 지수",v:"미수집"}]:[]),
+      ...(!rank?[{k:"키워드 1위 / TOP3",v:"미연동"}]:[])]);
   }
   function snsCard(c) {
     const tone = SNS_TONE[c.status] || "pending";
@@ -4842,27 +4837,31 @@ body[data-lock="1"] #pensive-insights{display:none}
 
  
   const assetTiers = ["핵심 운영", "육성 운영", "보유 자산"];
-  let assetTab = "overview", assetFilter = "전체";
+  let assetTab = "overview", assetFilter = "전체", assetBlogDetail = false;
 
   function assetRender(board) {
     const counts = $("#asset-counts"), core = $("#asset-core"), alerts = $("#asset-alerts"),
       list = $("#asset-list"), filters = $("#asset-filters"), status = $("#asset-classification");
     if (!counts) return;
     const groups=Array.isArray(board?.groups)?board.groups:null;
-    const rows=groups?.flatMap(g=>Array.isArray(g?.channels)?g.channels.filter(c=>c&&typeof c==="object"&&!Array.isArray(c)):[])||[];
+    const rows=assetRows?.uniqueChannels(groups)||[];
     const tier=c=>assetTiers.includes(c.operating_tier)?c.operating_tier:"미분류";
     const classified=rows.filter(c=>tier(c)!=="미분류");
     const tile=(label,value)=>'<div class="sns-tile"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>';
-    counts.innerHTML=tile("전체 채널",groups?String(rows.length):"미확인")+assetTiers.map(t=>tile(t,classified.length?String(rows.filter(c=>tier(c)===t).length):"미확인")).join("");
+    const connected=!!groups&&!!assetRows;
+    counts.innerHTML=tile("전체 채널",connected?String(rows.length):"미연동")+assetTiers.map(t=>tile(t,classified.length?String(rows.filter(c=>tier(c)===t).length):"미연동")).join("");
     const primary=rows.filter(c=>tier(c)==="핵심 운영");
     core.innerHTML=primary.length?primary.map(snsCard).join(""):emptyNote("핵심 운영 분류 미연동");
-    alerts.textContent=(rows.length-classified.length)+"개 채널 운영 분류 미확인 · 방문자 최신 기준 확인 필요";
-    status.textContent="운영 분류는 원장 기준이며 수집 상태와 별개입니다.";
+    const unclassified=rows.length-classified.length;
+    alerts.textContent=!connected?"채널 원본 미연동":unclassified?"미분류 "+unclassified+"개":"";
+    status.textContent=!connected?"채널 원본 미연동":"";
     filters.innerHTML=["전체",...assetTiers,"미분류"].map(t=>'<button type="button" data-asset-filter="'+esc(t)+'" aria-pressed="'+(assetFilter===t)+'">'+esc(t)+'</button>').join("");
     const selected=rows.filter(c=>assetFilter==="전체"||tier(c)===assetFilter);
-    list.innerHTML=selected.length?'<div class="sns-grid">'+selected.map(snsCard).join("")+'</div>':emptyNote("해당 분류의 연결된 채널 없음");
+    list.innerHTML=selected.length?'<ul class="asset-channel-list">'+selected.map(c=>
+      '<li><b>'+esc(c.name||c.id)+'</b><small>'+esc(c.handle||'')+'</small><span>'+esc(tier(c))+'</span><small>'+esc(c.owner||'미지정')+'</small></li>'
+    ).join("")+'</ul>':emptyNote(connected?"해당 분류의 채널 없음":"채널 원본 미연동");
     const growth=$("#asset-growth-data");
-    if(growth)growth.innerHTML='<div class="sns-sum">'+["성장","유지","하락"].map(t=>tile(t,"미확인")).join("")+'</div><h3>블로그 성장 비교</h3><div class="sns-grid">'+rows.filter(assetIsBlog).map(snsCard).join("")+'</div><h3>기타 플랫폼 성장 현황</h3><div class="sns-grid">'+rows.filter(c=>!assetIsBlog(c)).map(snsCard).join("")+'</div>';
+    if(growth)growth.innerHTML=emptyNote("성장 분석 자료 미연동");
     assetShow();
   }
 
@@ -4875,7 +4874,10 @@ body[data-lock="1"] #pensive-insights{display:none}
     });
     const board = body.querySelector(".sns-board");
     if (board) board.hidden = true;
-    ["#s4", "#s5"].forEach(sel => { const el = $(sel); if (el) el.hidden = assetTab !== "growth"; });
+    // Retain the detailed blog screen for its existing anchor, not as a duplicate growth card grid.
+    const blog = $("#s4"), keywords = $("#s5");
+    if (blog) blog.hidden = assetTab !== "growth" || !assetBlogDetail;
+    if (keywords) keywords.hidden = assetTab !== "growth";
     body.querySelectorAll(".asset-tabs [data-asset-tab]").forEach(el =>
       el.setAttribute("aria-pressed", String(el.dataset.assetTab === assetTab)));
   }
@@ -4885,6 +4887,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     if (!button) return;
     if (button.dataset.assetTab) {
       assetTab = button.dataset.assetTab;
+      assetBlogDetail = false;
       assetShow();
     } else {
       assetFilter = button.dataset.assetFilter;

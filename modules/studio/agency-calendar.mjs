@@ -42,6 +42,8 @@ export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={
 .winter-studio .agency-calendar .agency-grid>button{display:block!important;width:100%!important;min-width:0!important;max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;font-size:12px;padding:4px!important;min-height:48px}
 .winter-studio .agency-calendar .agency-grid>div{display:block!important;margin:0!important;min-width:0}
 .winter-studio .agency-calendar .agency-grid>small{text-align:center;margin:0;padding:4px 0}
+.winter-studio .agency-calendar .agency-grid .agency-count{display:none}
+@media(max-width:700px){.winter-studio .agency-calendar .agency-grid .agency-item{display:none}.winter-studio .agency-calendar .agency-grid .agency-count{display:block;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}}
 .winter-studio .agency-calendar .agency-toolbar{display:flex!important;flex-wrap:wrap;gap:4px;margin:0 0 6px!important}
 .winter-studio .agency-calendar .agency-toolbar button{min-height:28px;padding:4px 9px;font-size:12px}
 .winter-studio .agency-calendar .agency-kpis{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -59,13 +61,23 @@ export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={
  for(const [label,value,max] of [['월 블로그 발행 목표',model?.blog,10],['계약 소진',current?.used,10],['당근 새소식 · 정산 제외',model?.carrot,null]]){const c=el(kpis,'article');el(c,'small',label);el(c,'strong',value==null?'미확인':value+(max?' / '+max:'회'));if(max&&value!=null){const p=el(c,'progress');p.max=max;p.value=Math.min(value,max);}}
  const layout=el(box,'div',null,'agency-layout'),cal=el(layout,'article'),bar=el(cal,'div',null,'agency-toolbar');
  const shift=n=>{const [y,m]=state.month.split('-').map(Number);state.month=new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7);state.day=state.month+'-01';redraw();};
- btn(bar,'‹',()=>shift(-1));el(bar,'h4',state.month.replace('-','년 ')+'월');btn(bar,'›',()=>shift(1));
+ btn(bar,'‹',()=>shift(-1)).setAttribute('aria-label','이전 달');el(bar,'h4',state.month.replace('-','년 ')+'월');btn(bar,'›',()=>shift(1)).setAttribute('aria-label','다음 달');
  const filters=el(cal,'div',null,'agency-toolbar');for(const f of ['전체','블로그','당근']){const b=btn(filters,f,()=>{state.filter=f;redraw();});b.setAttribute('aria-pressed',String(state.filter===f));}
  const grid=el(cal,'div',null,'agency-grid');for(const d of ['일','월','화','수','목','금','토'])el(grid,'small',d);
  const [y,m]=state.month.split('-').map(Number);for(let i=0;i<new Date(Date.UTC(y,m-1,1)).getUTCDay();i++)el(grid,'div');
  const visible=(model?.events||[]).filter(e=>state.filter==='전체'||e.kind===state.filter);
- for(let d=1;d<=new Date(Date.UTC(y,m,0)).getUTCDate();d++){const key=state.month+'-'+String(d).padStart(2,'0');const b=btn(grid,String(d),()=>{state.day=key;redraw();});b.setAttribute('aria-pressed',String(state.day===key));for(const e of visible.filter(e=>e.date===key))el(b,'span',e.kind+(e.done?' ✓':' ·'),e.kind==='블로그'?'agency-blog':'agency-carrot');}
- el(cal,'small','블로그: 유료 계약 · 당근: 무료 서비스 · ✓ 발행 완료');
+ for(let d=1;d<=new Date(Date.UTC(y,m,0)).getUTCDate();d++){
+  const key=state.month+'-'+String(d).padStart(2,'0');
+  const b=btn(grid,String(d),()=>{state.day=key;redraw();});b.setAttribute('aria-pressed',String(state.day===key));
+  const events=visible.filter(e=>e.date===key),counts=[];
+  for(const [kind,style,short] of [['블로그','agency-blog','블'],['당근','agency-carrot','당']]){
+   const total=events.filter(e=>e.kind===kind).length;if(!total)continue;
+   counts.push(kind+' '+total+'건');el(b,'span',short+total,style+' agency-count').setAttribute('aria-hidden','true');
+  }
+  for(const e of events)el(b,'span',e.kind+(e.done?' ✓':' ·'),(e.kind==='블로그'?'agency-blog':'agency-carrot')+' agency-item').setAttribute('aria-hidden','true');
+  b.setAttribute('aria-label',key+(counts.length?' · '+counts.join(' · '):model?' · 일정 없음':' · 원본 미연결'));
+ }
+ el(cal,'small','블로그(블): 유료 계약 · 당근(당): 무료 서비스 · ✓ 발행 완료');
  const side=el(layout,'div',null,'agency-side'),detail=el(side,'article');el(detail,'h4',state.day+' 일정');
  const selected=visible.filter(e=>e.date===state.day);if(!selected.length)el(detail,'small',model?'확인된 일정 없음':'원본 미연결');for(const e of selected)el(detail,'p',e.kind+' · '+(e.title||e.id)+' · '+(e.done?'발행 완료':'예정'));
  const settle=el(side,'article');el(settle,'h4','대행비 정산 관리');

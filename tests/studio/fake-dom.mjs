@@ -8,6 +8,7 @@ export function createDom() {
         ownerDocument: doc,
         children: [],
         attributes: {},
+        style: {},
         className: '',
         _text: '',
         disabled: false,
