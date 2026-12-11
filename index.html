@@ -1762,6 +1762,46 @@ body[data-lock="1"] #pensive-insights{display:none}
   </div>
 
   <main id="main">
+<style>
+/* Desktop Home only: use the HQ reference palette without changing shared components. */
+@media (min-width:1024px){
+  body.office-home {
+    --home-shell:#fcf9f7;--home-line:#e6dcd6;--home-shadow:0 2px 6px #56333512;
+    --home-violet:#6942a9;--home-violet-soft:#f0e5fa;--home-violet-border:#e2d3f2;
+    --home-rose:#ad3b5b;--home-rose-soft:#f9e6ed;--home-rose-border:#f1d6df
+  }
+  body.office-home #main {background:#f6f1ed}
+  body.office-home #view-board .stage-card,
+  body.office-home #ws-home-slot #ws,
+  body.office-home #av-home-tasks,
+  body.office-home #office-home-links .oh-card {
+    background:var(--home-shell);border-color:var(--home-line);box-shadow:var(--home-shadow)
+  }
+  body.office-home #office-home-links .oh-card .oh-icon {
+    background:var(--home-violet-soft);border-color:var(--home-violet-border);color:var(--home-violet)
+  }
+  body.office-home #office-home-links .oh-card:is([href="#board"],[href*="building=poniq"]) {
+    background:var(--home-violet-soft);border-color:var(--home-violet-border)
+  }
+  body.office-home #office-home-links .oh-card:is([href="#board"],[href*="building=poniq"]) .oh-icon {
+    background:#faf4ff
+  }
+  body.office-home #office-home-links .oh-card:is([href*="building=automation"],[href*="lounge=1"]) .oh-icon {
+    background:var(--home-rose-soft);border-color:var(--home-rose-border);color:var(--home-rose)
+  }
+  body.office-home #office-home-links .oh-card:hover {border-color:#ac93c3}
+  body.office-home #office-home-links .oh-title {color:#25202b}
+  body.office-home #home-schedule-title {color:var(--home-rose)}
+  body.office-home #ws-home-slot #ws .ws-row.is-today {background:var(--home-rose-soft)}
+  body.office-home #ws-home-slot #ws .ws-row.is-today :is(.ws-day b,.ws-day small) {color:var(--home-rose)}
+  body.office-home #office-home-links .oh-chat {
+    background:#7446bb;border-color:#7446bb;color:#fff;box-shadow:var(--home-shadow)
+  }
+  body.office-home #office-home-links .oh-chat:hover {background:#60359e;border-color:#60359e;color:#fff}
+  body.office-home #office-home-links .oh-back {color:var(--home-violet)}
+  body.office-home #office-home-links :is(.oh-card,.oh-chat,.oh-back):focus-visible {outline-color:var(--home-violet)}
+}
+</style>
 <section id="office-home-links" aria-label="홈 업무 대시보드">
 <section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
 <section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" class="card home-tasks-note"><p>업무 원장 미연결 · 내 할 일은 아직 표시되지 않습니다.</p></div></section>
