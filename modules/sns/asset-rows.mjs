@@ -10,7 +10,7 @@ export function uniqueChannels(groups){
       if(!c||typeof c!=='object'||Array.isArray(c)||c.sample===true)continue;
       const handle=normalized(c.handle).replace(/^https?:\/\//,'').replace(/\/$/,'');
       const id=normalized(c.id), name=normalized(c.name);
-      const key=canonicalBlogId(id) || ((handle&&handle!=='—')?'handle:'+handle:(id?'id:'+id:name?'name:'+normalized(g.id)+':'+name:null));
+      const key=canonicalBlogId(id) || (id?'id:'+id:handle&&handle!=='—'?'handle:'+normalized(g.id||g.name)+':'+handle:name?'name:'+normalized(g.id||g.name)+':'+name:null);
       if(!key)continue;
       const existing=seen.get(key);
       if(!existing){seen.set(key,{...c,metrics:[...(Array.isArray(c.metrics)?c.metrics:[])]});continue;}
