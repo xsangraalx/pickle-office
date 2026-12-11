@@ -1550,7 +1550,7 @@ html.revenue-route[data-village-access="allowed"] #revenue-page{display:block;ma
    풀 3D WebGL · 절차적 지오메트리 · 공개 데이터만
    ============================================================ */
 import * as THREE from 'three';
-import { bindPoniqEntry } from './modules/poniq/village-entry.mjs?v=20261209-progress';
+import { bindPoniqEntry } from './modules/poniq/village-entry.mjs?v=20261211-hq-links';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -5812,7 +5812,8 @@ const poniqEntry = bindPoniqEntry(document.getElementById('poniqBoard'), {
   returnToMap: returnToVillage
 });
 function openPoniqBoard() {
-  return poniqEntry.open();
+  const requested = new URLSearchParams(location.search);
+  return poniqEntry.open(requested.get("building")==="poniq" ? requested.get("poniqTab") : undefined);
 }
 
 function selectBuilding(id, opts = {}) {

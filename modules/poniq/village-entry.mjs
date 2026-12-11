@@ -66,7 +66,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     body.append(message);
   }
 
-  function open() {
+  function open(initialTab = 'overview') {
     if (!session() || typeof dialog.showModal !== 'function') return false;
     if (dialog.open) return true;
     const uid = session();
@@ -75,7 +75,8 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     unsubscribe = access().onAuthChange(() => {
       if (session() !== uid && dialog.open) goBack();
     });
-    drawUnavailable();
+    const selected=['overview','operations','sourcing'].indexOf(initialTab);
+    drawUnavailable(Math.max(0,selected));
     return true;
   }
 
