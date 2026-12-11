@@ -1706,7 +1706,7 @@ body[data-lock="1"] #pensive-insights{display:none}
 #sns-body .asset-channel-list li>:nth-child(4){grid-column:2;text-align:right}
 #sns-body .asset-tabs button{padding:6px 9px;font-size:12px;min-height:38px}
 #sns-body .sc-top{flex-wrap:wrap}#sns-body .sc-mets{gap:5px}}
-</style></head>
+</style><style>#sns-body .asset-tabs{gap:4px;margin:6px 0}#sns-body .asset-tabs button{padding:5px 8px;font-size:12px;min-height:32px;border-radius:8px}#sns-body .sns-ch{padding:8px}#sns-body .sc-mets{gap:5px}#sns-body .sc-mets b{font-size:14px}#sns-body .sc-h{font-size:11px;overflow-wrap:anywhere}#sns-body .sc-own{font-size:11px}#sns-body .sns-grid{gap:6px}#sns-body .sc-mets small{font-size:10px}</style></head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
@@ -4951,8 +4951,8 @@ body[data-lock="1"] #pensive-insights{display:none}
     const latest = c.latest_post_at ? " · 최근 발행 " + esc(String(c.latest_post_at).slice(0, 10)) : "";
     return '<article class="sns-ch">' +
       '<div class="sc-top"><span class="sc-n" title="' + esc(c.name) + '">' + esc(c.name) + "</span>" +
-        '<span class="sc-badge" data-tone="' + esc(tone) + '">' + esc(c.status) + "</span></div>" +
-      '<span class="sc-h">' + esc(c.handle || "—") + "</span>" +
+        '<span class="sc-badge" data-tone="' + esc(tone) + '">' + esc(c.status || "수집 상태 미확인") + "</span></div>" +
+      '<span class="sc-h">' + esc(assetTiers.includes(c.operating_tier)?c.operating_tier:"분류 미확인") + " · " + esc(c.handle || "—") + "</span>" +
       (c.topic ? '<span class="sc-topic">' + esc(c.topic) + "</span>" : "") +
       '<span class="sc-own">담당 <b>' + esc(c.owner || "미지정") + "</b>" +
         (c.owner_note ? "<em>· " + esc(c.owner_note) + "</em>" : "") + esc(latest) + "</span>" +
@@ -4993,9 +4993,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     status.textContent=!connected?"채널 원본 미연동":"";
     filters.innerHTML=["전체",...assetTiers,"미분류"].map(t=>'<button type="button" data-asset-filter="'+esc(t)+'" aria-pressed="'+(assetFilter===t)+'">'+esc(t)+'</button>').join("");
     const selected=rows.filter(c=>assetFilter==="전체"||tier(c)===assetFilter);
-    list.innerHTML=selected.length?'<ul class="asset-channel-list">'+selected.map(c=>
-      '<li><b>'+esc(c.name||c.id)+'</b><small>'+esc(c.handle||'')+'</small><span>'+esc(tier(c))+'</span><small>'+esc(c.owner||'미지정')+'</small></li>'
-    ).join("")+'</ul>':emptyNote(connected?"해당 분류의 채널 없음":"채널 원본 미연동");
+    list.innerHTML=selected.length?'<div class="sns-grid">'+selected.map(c=>snsCard(c)).join("")+'</div>':emptyNote(connected?"해당 분류의 채널 없음":"채널 원본 미연동");
     const growth=$("#asset-growth-data");
     if(growth)growth.innerHTML=emptyNote("성장 분석 자료 미연동");
     assetShow();
