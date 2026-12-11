@@ -1763,8 +1763,7 @@ body[data-lock="1"] #pensive-insights{display:none}
 
   <main id="main">
 <style>
-/* Desktop Home only: use the HQ reference palette without changing shared components. */
-@media (min-width:1024px){
+/* Home palette at every viewport; layout remains responsive. */
   body.office-home {
     --home-shell:#fcf9f7;--home-line:#e6dcd6;--home-shadow:0 2px 6px #56333512;
     --home-violet:#6942a9;--home-violet-soft:#f0e5fa;--home-violet-border:#e2d3f2;
@@ -1800,7 +1799,6 @@ body[data-lock="1"] #pensive-insights{display:none}
   body.office-home #office-home-links .oh-chat:hover {background:#60359e;border-color:#60359e;color:#fff}
   body.office-home #office-home-links .oh-back {color:var(--home-violet)}
   body.office-home #office-home-links :is(.oh-card,.oh-chat,.oh-back):focus-visible {outline-color:var(--home-violet)}
-}
 </style>
 <section id="office-home-links" aria-label="홈 업무 대시보드">
 <section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
