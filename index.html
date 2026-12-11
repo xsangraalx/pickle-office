@@ -1693,7 +1693,7 @@ body.office-hq #hq-agents .d-task{overflow:hidden;text-overflow:ellipsis;white-s
 #pensive-insights .sins-body{overflow:visible;padding-bottom:20px}
 body[data-lock="1"] #pensive-insights{display:none}
 </style>
-<style>#sns-body .sns-ch{background:#F9F6F2;border:1px solid #DCD6CF}#sns-body .sc-mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sns-body .sc-mets b{font-size:1.2rem}#sns-body .asset-tabs{flex-wrap:wrap}#sns-body .sns-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#sns-body .sns-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>body.office-hq #ws-original-slot{display:none!important}</style></head>
+<style>#sns-body .sns-ch{background:#F9F6F2;border:1px solid #DCD6CF}#sns-body .sc-mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sns-body .sc-mets b{font-size:1.2rem}#sns-body .asset-tabs{flex-wrap:wrap}#sns-body .sns-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#sns-body .sns-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>body.office-hq #ws-original-slot{display:none!important}</style><style>#sns-body .asset-tabs{gap:6px;margin-bottom:10px}#sns-body .sns-grid{gap:8px}#sns-body .sns-ch{padding:10px}#sns-body .sc-mets{gap:6px}#sns-body .sc-mets b{font-size:1rem}#sns-body #asset-overview h3,#sns-body #asset-management h3,#sns-body #asset-growth h3{font-size:15px;margin:12px 0 6px}#sns-body #asset-alerts{font-size:12px;margin-bottom:8px}#sns-body [hidden]{display:none!important}</style></head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 
@@ -4856,13 +4856,13 @@ body[data-lock="1"] #pensive-insights{display:none}
     counts.innerHTML=tile("전체 채널",groups?String(rows.length):"미확인")+assetTiers.map(t=>tile(t,classified.length?String(rows.filter(c=>tier(c)===t).length):"미확인")).join("");
     const primary=rows.filter(c=>tier(c)==="핵심 운영");
     core.innerHTML=primary.length?primary.map(snsCard).join(""):emptyNote("핵심 운영 분류 미연동");
-    alerts.textContent=(rows.length-classified.length)+"개 채널 운영 분류 미확인 · 방문자 최신 기준 확인 필요";
+    alerts.textContent=groups ? (rows.length-classified.length)+"개 채널 운영 분류 미확인 · 방문자 최신 기준 확인 필요" : "채널 원본 미연결 · 운영 분류 확인 불가";
     status.textContent="운영 분류는 원장 기준이며 수집 상태와 별개입니다.";
     filters.innerHTML=["전체",...assetTiers,"미분류"].map(t=>'<button type="button" data-asset-filter="'+esc(t)+'" aria-pressed="'+(assetFilter===t)+'">'+esc(t)+'</button>').join("");
     const selected=rows.filter(c=>assetFilter==="전체"||tier(c)===assetFilter);
     list.innerHTML=selected.length?'<div class="sns-grid">'+selected.map(snsCard).join("")+'</div>':emptyNote("해당 분류의 연결된 채널 없음");
     const growth=$("#asset-growth-data");
-    if(growth)growth.innerHTML='<div class="sns-sum">'+["성장","유지","하락"].map(t=>tile(t,"미확인")).join("")+'</div><h3>블로그 성장 비교</h3><div class="sns-grid">'+rows.filter(assetIsBlog).map(snsCard).join("")+'</div><h3>기타 플랫폼 성장 현황</h3><div class="sns-grid">'+rows.filter(c=>!assetIsBlog(c)).map(snsCard).join("")+'</div>';
+    if(growth)growth.innerHTML=emptyNote("비교 기간 원본이 확인되면 성장 분석을 표시합니다.");
     assetShow();
   }
 
