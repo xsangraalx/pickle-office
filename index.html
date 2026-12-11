@@ -2320,7 +2320,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   let wsHidden = {};
   let officeLoaded = false;   // 승인 계정으로 실데이터를 받아 둔 상태인가
   let visitorAverage=null, assetRows=null;
-  Promise.all([import("./modules/sns/visitor-average.mjs?v=20261211-rolling5"),import("./modules/sns/asset-rows.mjs?v=20261211-compact")]).then(([m,rows])=>{
+  Promise.all([import("./modules/sns/visitor-average.mjs?v=20261211-rolling5"),import("./modules/sns/asset-rows.mjs?v=20261212-channel-id")]).then(([m,rows])=>{
     visitorAverage=m.visitorAverage;assetRows=rows;
     if(officeLoaded){renderBlogs();renderSns();}
   }).catch(()=>{});
@@ -4952,7 +4952,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     return '<article class="sns-ch">' +
       '<div class="sc-top"><span class="sc-n" title="' + esc(c.name) + '">' + esc(c.name) + "</span>" +
         '<span class="sc-badge" data-tone="' + esc(tone) + '">' + esc(c.status || "수집 상태 미확인") + "</span></div>" +
-      '<span class="sc-h">' + esc(assetTiers.includes(c.operating_tier)?c.operating_tier:"분류 미확인") + " · " + esc(c.handle || "—") + "</span>" +
+      '<span class="sc-h">' + esc(assetTiers.includes(c.operating_tier)||c.operating_tier==="미분류"?c.operating_tier:"분류 미확인") + " · " + esc(c.handle || "—") + "</span>" +
       (c.topic ? '<span class="sc-topic">' + esc(c.topic) + "</span>" : "") +
       '<span class="sc-own">담당 <b>' + esc(c.owner || "미지정") + "</b>" +
         (c.owner_note ? "<em>· " + esc(c.owner_note) + "</em>" : "") + esc(latest) + "</span>" +
@@ -4981,17 +4981,17 @@ body[data-lock="1"] #pensive-insights{display:none}
     if (!counts) return;
     const groups=Array.isArray(board?.groups)?board.groups:null;
     const rows=assetRows?.uniqueChannels(groups)||[];
-    const tier=c=>assetTiers.includes(c.operating_tier)?c.operating_tier:"미분류";
-    const classified=rows.filter(c=>tier(c)!=="미분류");
+    const tier=c=>assetTiers.includes(c.operating_tier)?c.operating_tier:c.operating_tier==="미분류"?"미분류":"분류 미확인";
+    const classified=rows.filter(c=>assetTiers.includes(tier(c)));
     const tile=(label,value)=>'<div class="sns-tile"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>';
     const connected=!!groups&&!!assetRows;
     counts.innerHTML=tile("전체 채널",connected?String(rows.length):"미연동")+assetTiers.map(t=>tile(t,classified.length?String(rows.filter(c=>tier(c)===t).length):"미연동")).join("");
     const primary=rows.filter(c=>tier(c)==="핵심 운영");
     core.innerHTML=primary.length?primary.map(snsCard).join(""):emptyNote("핵심 운영 분류 미연동");
-    const unclassified=rows.length-classified.length;
-    alerts.textContent=!connected?"채널 원본 미연동":unclassified?"미분류 "+unclassified+"개":"";
+    const unclassified=rows.filter(c=>tier(c)==="미분류").length; const unknown=rows.filter(c=>tier(c)==="분류 미확인").length;
+    alerts.textContent=!connected?"채널 원본 미연동":[unclassified?"미분류 "+unclassified+"개":"",unknown?"분류 미확인 "+unknown+"개":""].filter(Boolean).join(" · ");
     status.textContent=!connected?"채널 원본 미연동":"";
-    filters.innerHTML=["전체",...assetTiers,"미분류"].map(t=>'<button type="button" data-asset-filter="'+esc(t)+'" aria-pressed="'+(assetFilter===t)+'">'+esc(t)+'</button>').join("");
+    filters.innerHTML=["전체",...assetTiers,"미분류","분류 미확인"].map(t=>'<button type="button" data-asset-filter="'+esc(t)+'" aria-pressed="'+(assetFilter===t)+'">'+esc(t)+'</button>').join("");
     const selected=rows.filter(c=>assetFilter==="전체"||tier(c)===assetFilter);
     list.innerHTML=selected.length?'<div class="sns-grid">'+selected.map(c=>snsCard(c)).join("")+'</div>':emptyNote(connected?"해당 분류의 채널 없음":"채널 원본 미연동");
     const growth=$("#asset-growth-data");
