@@ -4517,7 +4517,11 @@ body[data-lock="1"] #pensive-insights{display:none}
   }
   window.addEventListener("pickle:sheets-ready",()=>readPoniqCalendar());
   window.addEventListener("pickle:sheets-authorized",()=>readPoniqCalendar(true));
-  window.addEventListener("hashchange",()=>{if(!location.hash||["#home","#board"].includes(location.hash))void readPoniqCalendar();});
+  window.addEventListener("hashchange",()=>{
+    if(!location.hash||["#home","#board"].includes(location.hash))void readPoniqCalendar();
+    // Same-document navigation keeps the owner session and the data already loaded.
+    renderHqToday();
+  });
   window.addEventListener("pickle:auth-cleared",()=>{resetPoniqCalendar();renderWeeklySchedule();});
   function currentReviewDeadlineRows() {return Array.isArray(office.deadlines)?office.deadlines:null;}
   function currentDeadlineRows() {
