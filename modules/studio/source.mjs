@@ -20,6 +20,8 @@ export function channelView(raw,name,now=Date.now()) {
   const staleWeek=!!weekEnd && weekEnd<todayKst && !feedThrough;
 
   const published=(account,date)=>{
+    const evidence=raw?.publicationEvidence?.[account];
+    if(Array.isArray(evidence?.rows))return measurement(evidence.rows,date,'count');
     const value=measurement(raw?.publicationDays?.[account],date,'count');
     if(feedThrough)return date<=feedThrough?value:null;
     if(staleWeek)return value===0?null:value;
@@ -90,7 +92,8 @@ export function blogItems(raw,name,view,now=Date.now()){
     if(r?.channel && r.channel!==name || r?.account && r.account!==account)continue;
     collect(r);
   }
-  for(const r of [...view.rows,...view.recovered])if(r.item?.account===account && (!r.item.channel || r.item.channel===name))collect(r.item);
+  if(!Array.isArray(raw?.publicationEvidence?.[account]?.rows))
+    for(const r of [...view.rows,...view.recovered])if(r.item?.account===account && (!r.item.channel || r.item.channel===name))collect(r.item);
   for(const id of ambiguous)records.delete(id);
   return [...records.values()];
 }

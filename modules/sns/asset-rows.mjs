@@ -2,6 +2,20 @@ import {canonicalBlogId} from './visitor-average.mjs';
 export const ASSET_TIERS=['핵심 운영','육성 운영','보유 자산'];
 export const tierOf=c=>ASSET_TIERS.includes(c?.operating_tier)?c.operating_tier:'미분류';
 const normalized=v=>String(v??'').trim().normalize('NFKC').toLowerCase();
+const blogScopes=new Set(['blog','naver-blog']);
+const explicitBlogId=/^(?:nb-(?:beauty|living|health)|(?:beauty|living|health)-main)$/;
+function channelKey(c,g,id,name,handle){
+  const platform=normalized(c.platform);
+  const group=normalized(c.group)||normalized(g.id);
+  const scope=platform||group;
+  const blogId=canonicalBlogId(id);
+  if(blogId&&(blogScopes.has(scope)||(!scope&&explicitBlogId.test(id))))return 'blog:'+blogId;
+  // Roster IDs are authoritative. A handle can be shared across platforms
+  // and across services within the same platform group (e.g. clip and shop).
+  if(id)return JSON.stringify(['id',scope,id]);
+  const usableHandle=handle&&handle!=='—'?handle:'';
+  return usableHandle||name?JSON.stringify(['legacy',scope,usableHandle,name]):null;
+}
 export function uniqueChannels(groups){
   const seen=new Map();
   for(const g of groups??[]){
@@ -10,7 +24,7 @@ export function uniqueChannels(groups){
       if(!c||typeof c!=='object'||Array.isArray(c)||c.sample===true)continue;
       const handle=normalized(c.handle).replace(/^https?:\/\//,'').replace(/\/$/,'');
       const id=normalized(c.id), name=normalized(c.name);
-      const key=canonicalBlogId(id) || (id?'id:'+id:handle&&handle!=='—'?'handle:'+normalized(g.id||g.name)+':'+handle:name?'name:'+normalized(g.id||g.name)+':'+name:null);
+      const key=channelKey(c,g,id,name,handle);
       if(!key)continue;
       const existing=seen.get(key);
       if(!existing){seen.set(key,{...c,metrics:[...(Array.isArray(c.metrics)?c.metrics:[])]});continue;}

@@ -1,0 +1,66 @@
+// The existing owner bridge supplies workbook IDs, the owner principal and the shared read-only transport.
+export const poniqRanges = Object.freeze({
+  launch: Object.freeze(["'출시 업무 관리'!A1:H1000","'1. 진행현황'!B3:D1000","'5. 마진 계산'!E3:F3"]),
+  sourcing: Object.freeze(["'01_제품 소싱 DB'!A1:S1000","'04_샘플 후보'!K2:O1000"])
+});
+const str = value => String(value ?? '').trim();
+function number(value) {
+  const s = str(value).replaceAll(',','').replace(/%$/,'');
+  return /^-?\d+(?:\.\d+)?$/.test(s) ? Number(s) : null;
+}
+function rows(result, index, columns) {
+  const [header, ...data] = result?.valueRanges?.[index]?.values ?? [];
+  if (!header || columns.some(([col,name])=>str(header[col])!==name)) {
+    throw Object.assign(new Error('원장 열 구성을 확인해야 합니다.'),{code:'sheet_shape'});
+  }
+  return data;
+}
+const states = new Set(['완료','취소','예정','보류','진행 중']);
+const filterOf = ({stage,decision}) => /도입 확정|발주 확정/.test(decision) ? '도입 확정' :
+  /샘플|배송/.test(stage) ? '샘플 확인' : '검토 중';
+export function projectPoniq(main, sourcing) {
+  const ids=new Set();
+  const tasks=rows(main,0,[[0,'업무 ID'],[1,'출시 단계'],[2,'업무명'],[3,'담당자'],[4,'마감일'],[5,'진행 상태']])
+    .filter(r=>str(r[0])).map(r=>{
+      const id=str(r[0]), name=str(r[2]), state=str(r[5]);
+      if(ids.has(id)||!name) throw Object.assign(new Error('업무 원장의 ID 또는 제목 확인이 필요합니다.'),{code:'sheet_shape'});
+      ids.add(id);
+      return {id,stage:str(r[1]),name,owner:str(r[3]),due:str(r[4]),status:states.has(state)?state:'상태 미확인'};
+    });
+  const active=tasks.filter(x=>x.status!=='취소'), done=active.filter(x=>x.status==='완료').length;
+  const byStage=[...new Set(active.map(x=>x.stage).filter(Boolean))].map(stage=>{
+    const group=active.filter(x=>x.stage===stage);
+    return {stage,total:group.length,done:group.filter(x=>x.status==='완료').length};
+  });
+  const recent=rows(main,1,[[0,'착수일'],[1,'완료일'],[2,'내용']])
+    .filter(r=>/발주|생산|선적|출고|입항|통관|입고|잔금|배송|물류/.test(str(r[2])))
+    .map(r=>({startedAt:str(r[0]),finishedAt:str(r[1]),content:str(r[2])}));
+  const order=main?.valueRanges?.[2]?.values?.[0];
+  const products=rows(sourcing,0,[[0,'제품ID'],[3,'제품명'],[6,'진행단계'],[7,'공급가(원)'],[8,'MOQ'],[12,'예상이익률'],[14,'최종판정'],[15,'다음조치일']])
+    .filter(r=>str(r[0])&&str(r[3])).map(r=>{
+      const x={name:str(r[3]),stage:str(r[6]),supplyPriceKrw:number(r[7]),moq:number(r[8]),
+        expectedMarginPct:number(r[12]),decision:str(r[14]),nextActionAt:str(r[15])};
+      return {...x,filter:filterOf(x)};
+    }).filter(x=>!['보류','취소','반려'].includes(x.decision));
+  const samples=rows(sourcing,1,[[0,'제품 ID'],[1,'제품명'],[2,'현재 진행 단계'],[4,'샘플 구매 상태']])
+    .filter(r=>str(r[0])&&str(r[1])&&!/^(보류|취소|반려)$/.test(str(r[4])))
+    .map(r=>({name:str(r[1]),stage:str(r[2]),status:str(r[4])}));
+  const observedAt=Math.min(main.observedAt,sourcing.observedAt);
+  return {
+    observedAt:Number.isFinite(observedAt)?new Date(observedAt).toISOString():null,
+    stale:!!(main.stale||sourcing.stale),
+    launch:{tasks,active:active.length,done,byStage,progressPct:active.length?Math.round(done/active.length*100):null},
+    orderTotal:str(order?.[0])==='총 발주수량'?number(order[1]):null,
+    logistics:{recent},sourcing2026:{status:'connected',products,count:products.length,samples,sampleCount:samples.length}
+  };
+}
+export function createPoniqSheetSource({reader, getPrincipal, launchWorkbookId, sourcingWorkbookId}) {
+  return async function readPoniq({refresh=false,signal}={}) {
+    const principal=getPrincipal();
+    if (!principal) throw Object.assign(new Error('owner_required'),{code:'owner_required'});
+    const read=(spreadsheetId,ranges)=>reader.readRanges({spreadsheetId,ranges,principal,refresh,signal});
+    const [launch,sourcing]=await Promise.all([read(launchWorkbookId,poniqRanges.launch),read(sourcingWorkbookId,poniqRanges.sourcing)]);
+    if(signal?.aborted || getPrincipal()!==principal) throw Object.assign(new Error('session_changed'),{code:'session_changed'});
+    return projectPoniq(launch,sourcing);
+  };
+}

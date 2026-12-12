@@ -1802,7 +1802,7 @@ body[data-lock="1"] #pensive-insights{display:none}
 </style>
 <section id="office-home-links" aria-label="홈 업무 대시보드">
 <section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
-<section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" class="card home-tasks-note"><p>업무 원장 미연결 · 내 할 일은 아직 표시되지 않습니다.</p></div></section>
+<section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" class="card home-tasks-note"><p>업무 원장 미연결 · 내 할 일은 아직 표시되지 않습니다.</p></div><div id="av-home-settlement" class="card home-tasks-note" data-agency-settlement hidden></div></section>
 <a class="oh-chat" href="#chat"><span aria-hidden="true">◇</span> AI 비서실 바로가기 →</a>
 <h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>확인 · 업무 · 일정</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">🎯</span><b>CEO 전략실</b><small>경영 전략 · 만다라트 · 비전</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📊</span><b>SNS 자산관리센터</b><small>채널 · 지수 · 성장 · 성과</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 사업 운영 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>보유 종목 · 거래 · 리서치</small></a><a class="oh-card" href="village.html?building=automation"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 세컨드 브레인</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이 · 여가</small></a><a class="oh-card" href="#pensive"><span class="oh-icon" aria-hidden="true">🔮</span><b>펜시브</b><small>발견 · 영감 · 인사이트</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p></section>
     <!-- 로그인 전: 이 화면에서 비공개 일정과 업무 데이터는 불러오지 않습니다. -->
@@ -1839,7 +1839,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         </section>
       </section>
       <section class="card hq-section" id="hq-decisions" aria-labelledby="hq-decision-title">
-        <div class="hq-panel-head"><h2 id="hq-decision-title"><svg class="hq-pc-only hq-sketch-icon hq-icon-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 9-9m-4 0h4v4"/></svg>대표 의사결정 필요</h2><span id="hq-decision-count" class="hq-pc-only hq-count" aria-live="polite"></span></div><div id="hq-decision-list"></div>
+        <div class="hq-panel-head"><h2 id="hq-decision-title"><svg class="hq-pc-only hq-sketch-icon hq-icon-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 9-9m-4 0h4v4"/></svg>대표 의사결정 필요</h2><span id="hq-decision-count" class="hq-pc-only hq-count" aria-live="polite"></span></div><div id="hq-decision-list"></div><div id="av-hq-settlement" class="home-tasks-note" data-agency-settlement hidden></div>
         <details id="hq-technical" hidden><summary>기술·연결 상태 <span id="hq-tech-count"></span></summary><ul id="hq-tech-list"></ul></details>
       </section>
       <section class="card hq-section hq-pc-only" id="hq-today" aria-labelledby="hq-today-title">
@@ -2320,7 +2320,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   let wsHidden = {};
   let officeLoaded = false;   // 승인 계정으로 실데이터를 받아 둔 상태인가
   let visitorAverage=null, assetRows=null;
-  Promise.all([import("./modules/sns/visitor-average.mjs?v=20261211-rolling5"),import("./modules/sns/asset-rows.mjs?v=20261212-channel-id")]).then(([m,rows])=>{
+  Promise.all([import("./modules/sns/visitor-average.mjs?v=20261211-rolling5"),import("./modules/sns/asset-rows.mjs?v=20261212-integrated")]).then(([m,rows])=>{
     visitorAverage=m.visitorAverage;assetRows=rows;
     if(officeLoaded){renderBlogs();renderSns();}
   }).catch(()=>{});
@@ -8885,5 +8885,8 @@ window.addEventListener('hashchange',syncPensive);
 try{window.firebase?.auth?.().onAuthStateChanged(syncPensive);}catch(e){}
 syncPensive();
 </script>
+<script type="module" src="./js/agency-settlement-host.js?v=owner-review-1"></script>
+<script type="module" src="./modules/sheets/office-host.mjs"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-owner"></script>
 </body>
 </html>

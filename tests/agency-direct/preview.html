@@ -1,0 +1,38 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대행 화면 통합 검수 · 합성 입력</title>
+<style>body{font:15px/1.4 system-ui,sans-serif;background:#eeeae4;margin:12px}.shell{max-width:75rem;margin:auto;display:grid;gap:10px}.surface{background:#f9f6f2;border:1px solid #dcd6cf;padding:10px;min-width:0}.surface :is(h2,p){margin:2px 0 5px}button{min-height:32px}#studio{min-width:0}</style>
+</head><body><main class="shell">
+<p>합성 입력 · 운영 화면 아님</p>
+<div><button id="grant">검수 데이터 표시</button> <button id="again">홈·본사 다시 확인</button> <button id="out">검수 로그아웃</button></div>
+<section class="surface"><h2>메인 홈 · 남은 할 일</h2><div id="home"></div></section>
+<section class="surface"><h2>본사 · 대표 의사결정 필요</h2><div id="hq"></div></section>
+<section class="surface"><h2>자동화 스튜디오</h2><div id="studio"></div></section>
+</main><script type="module">
+import {mountStudio} from '../../modules/studio/panel.mjs';
+import {createPageTransport} from '../../modules/studio/page-source.mjs';
+import {createAgencyOwnerBridge} from '../../modules/studio/agency-owner-bridge.mjs';
+import {mountAgencySettlementPanels} from '../../modules/studio/agency-settlement-panel.mjs';
+let uid='fixture-owner',status=200,rounds=0;const requests=[];
+const asOf=Date.UTC(2026,11,11),scope='https://www.googleapis.com/auth/spreadsheets.readonly',id='fixture_workbook_ag';
+function fetchFixture(url){
+  requests.push(url.searchParams.getAll('ranges'));
+  if(status!==200)return Promise.resolve(new Response('{}',{status}));
+  const rows=[[],['No.','발행일','진행 현황','블로그 제목','URL'],...Array.from({length:10},(_,i)=>[i+1,'2026-12-10','발행완료','합성 업무'])];
+  const payment=rounds?[['1차','정산 완료']]:[['1차','']];
+  const full=rows.map((r,i)=>i===0?[...Array(9),...payment[0]]:r);
+  const valueRanges=(requests.at(-1).length===2?[rows.map(r=>r.slice(0,3)),payment]:[full,[['원고 ID','발행일','원고 작성일','콘텐츠 유형','원본 블로그 제목','당근 소식 제목']],[['ID','발행일','원고 유형','상태']]]).map(values=>({values}));
+  return Promise.resolve(new Response(JSON.stringify({spreadsheetId:id,valueRanges})));
+}
+const getPrincipal=()=>uid;
+const bridge=createAgencyOwnerBridge({getPrincipal,workbookId:id,now:()=>asOf,fetchImpl:fetchFixture,initTokenClient:o=>({requestAccessToken(){o.callback({scope,expires_in:3600,access_token:'fixture-read-token'});}})});
+window.OfficeSheets=bridge;
+const owner={uid:'fixture-owner',getIdToken(){throw Error('This route must not read RTDB or fetch an ID token');}};
+window.firebase={auth:()=>({currentUser:uid?owner:null})};
+window.VillageAccess={authState:()=>({signedIn:!!uid,uid}),authorize:()=>!!uid};window.PAV_OWNER_VERIFIED=true;window.PAV_OWNER_VERIFY={uid:'fixture-owner',result:'verified'};
+const node=id=>document.getElementById(id);
+const mount=mountAgencySettlementPanels({hosts:[node('home'),node('hq')],bridge,getPrincipal});
+window.__fixture={requests,paid:()=>rounds=1,setStatus:n=>status=n};
+node('grant').onclick=async()=>{await bridge.authorizeFromClick();await mount.refresh();mountStudio(node('studio'),{initialChannel:'대행',transport:createPageTransport,now:()=>asOf});};
+node('again').onclick=async()=>{await mount.refresh({force:true});};
+node('out').onclick=()=>{uid=null;window.dispatchEvent(new CustomEvent('pickle:auth-cleared'));document.dispatchEvent(new CustomEvent('pav:owner-checked'));};
+</script></body></html>

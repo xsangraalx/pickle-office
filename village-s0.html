@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Pickle AI Village · 겨울 AI 마을</title>
-<meta name="description" content="피클 AI 빌리지 — 겨울 설원 위 3D AI 마을. 4개 구역 10개 건물, 인형의 집 구조로 내부가 보이는 웹 3D 공간." />
-<meta name="theme-color" content="#F7F1E6" />
+<title>Pickle Office · 업무 공간</title>
+<meta name="description" content="Pickle Office 업무 공간" />
+<meta name="theme-color" content="#EEEAE4" />
 <meta name="color-scheme" content="light" />
 <link rel="stylesheet" href="integration/functional-upgrade/panel/panel.css" />
 <link rel="stylesheet" href="integration/investment-center/interior/interior.css" />
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="js/village-final.css?v=20261204c" />
 <!-- VILLAGE-V1.2-P1 — 기존 패널 안쪽 확장 섹션 스타일(새 대시보드 아님) -->
 <link rel="stylesheet" href="modules/p1/p1.css" />
-<link rel="stylesheet" href="modules/poniq/business-panel.css" />
+<link rel="stylesheet" href="modules/poniq/business-panel.css?v=20261209-progress" />
 <link rel="stylesheet" href="js/village-p08.css" />
 <link rel="stylesheet" href="js/village-p11.css?v=20261204-recipients1" />
 <!-- 자동화 스튜디오 패널 (자동화 스튜디오 건물을 누르면 열린다) -->
@@ -1176,9 +1176,94 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
 }
 
 </style>
-</head>
-<body>
-<div id="app">
+<style>
+#studioBoard.is-open{position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important;transform:none!important;background:#f7f4eb!important;display:flex!important;flex-direction:column!important;z-index:9999!important;box-sizing:border-box}
+#studioBoard.is-open>.p-head{flex:none;padding:16px 24px;background:#fff;border-bottom:1px solid #dedfd8}
+#studioBoard.is-open>#studioBody{flex:1;overflow:auto;width:100%;max-width:1280px;margin:0 auto;padding:20px 24px;box-sizing:border-box;align-content:start}
+#studioBoard .winter-studio>nav{max-width:660px;width:100%}
+#studioBoard .winter-studio>.studio-channels{max-width:660px;width:100%}
+@media(min-width:900px){#studioBoard.is-open>#studioBody{max-width:none;margin-inline:0}#studioBoard .winter-studio>nav{grid-template-columns:repeat(3,minmax(0,1fr))}#studioBoard .winter-studio .st-block{padding:12px}}
+/* Studio desktop accents follow the Home/HQ palette without changing panel behavior. */
+@media(min-width:1024px){
+  body #studioBoard.is-open{background:#f6f1ed!important}
+  body #studioBoard.is-open>.p-head{background:#fcf9f7;border-color:#e6dcd6}
+  body #studioBoard .winter-studio{background:transparent}
+  body #studioBoard .winter-studio>.studio-channels{background:transparent}
+  body #studioBoard .winter-studio :is(.st-block,.st-card){background:#fcf9f7;border-color:#e6dcd6;box-shadow:0 2px 6px #56333512}
+  body #studioBoard .winter-studio>nav button[aria-pressed="true"]{background:#7446bb;border-color:#7446bb;color:#fff}
+  body #studioBoard .winter-studio>.studio-channels button[aria-pressed="true"]{background:#f0e5fa;border-color:#e2d3f2;color:#543283}
+}
+@media(max-width:600px){#studioBoard.is-open>.p-head{padding:12px 16px}#studioBoard.is-open>#studioBody{padding:12px}}
+</style>
+<style>
+html,body,#app{background:#f7f4eb!important}
+#stage,#labels,#flatVillage,#buildingScene,.stage-tools,.hint,#panel-left,#hqdLeft,#hqdB{display:none!important}
+#hud-top{background:#fff!important;color:#24352b!important}
+#app #panel-right{background:#fff!important;color:#24352b!important}
+#office-return{position:fixed;top:12px;left:12px;z-index:46;background:#fff;color:#385441;border:1px solid #ddd;border-radius:8px;padding:9px 14px;text-decoration:none}
+#app.board-open #office-return{display:none}
+#studioBoard .p-head .pt .eyebrow{display:none}
+</style>
+<style>.common-office-nav{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:#eeeee4;padding:12px;z-index:10001;border-right:1px solid #dedfd3;box-sizing:border-box;color:#354435}.common-office-nav summary{display:none}.common-office-nav nav{display:grid;gap:7px}.common-office-nav a{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:9px;text-decoration:none;color:#354435;font-size:14px;white-space:nowrap}.common-office-nav a span{width:18px;color:#527653;text-align:center}.common-office-nav a[aria-current=page]{background:#527653;color:white}.common-office-nav a[aria-current=page] span{color:white}.common-office-nav a:hover{background:#dfe7d8;color:#354435}@media(max-width:760px){.common-office-nav{top:0;bottom:auto;width:100%;padding:5px 12px;max-height:80dvh}.common-office-nav summary{display:list-item;padding:8px;cursor:pointer}.common-office-nav nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.common-office-nav a{font-size:12px;padding:9px 5px;white-space:normal}}#office-return{display:none!important}#app{left:220px!important;width:calc(100% - 220px)!important}#studioBoard.is-open{left:220px!important;width:calc(100% - 220px)!important}#panel-right{width:auto!important;left:16px!important;right:16px!important}#poniqBoard[open]{position:fixed!important;inset:0 0 0 220px!important;margin:0!important;width:calc(100% - 220px)!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important}dialog .common-office-nav{position:fixed} @media(max-width:760px){#app{left:0!important;top:44px!important;width:100%!important;height:calc(100% - 44px)!important}#studioBoard.is-open{left:0!important;top:44px!important;width:100%!important;height:calc(100dvh - 44px)!important}#poniqBoard[open]{inset:44px 0 0!important;width:100%!important;height:calc(100dvh - 44px)!important}}</style>
+<script>if(new URLSearchParams(location.search).get('stocklab')==='1')document.documentElement.classList.add('av-stocklab-page');</script>
+<style>
+#av-stocklab-page{display:none}
+.av-stocklab-page #app{display:none!important}
+.av-stocklab-page #av-stocklab-page{display:block;box-sizing:border-box;position:relative;margin-left:220px;height:100dvh;min-width:0;background:#f4f5f9}
+#av-stocklab-page .sl3--page{position:relative;inset:auto;z-index:auto;height:100%}
+#av-stocklab-page .sl3--page .sl3-sheet{position:relative;inset:auto;max-width:none;height:100%;margin:0;border:0;border-radius:0;box-shadow:none}
+#av-stocklab-page .av-stocklab-loading{margin:0;padding:20px;color:#354435}
+#av-stocklab-page .sl3-body{min-height:0}
+@media(max-width:760px){.av-stocklab-page #av-stocklab-page{margin:44px 0 0;height:calc(100dvh - 44px)}}
+</style><link rel="stylesheet" href="assets/css/office-workbench.css?v=20261209-home" />
+<link rel="stylesheet" href="assets/css/window-ornament.css?v=1" />
+<style id="ceo-strategy-layout">
+#ceo-strategy{display:none}
+html.ceo-route[data-village-access="allowed"] #ceo-strategy{display:block}
+html.ceo-route,html.ceo-route body{height:auto;min-height:100%;overflow:auto;background:#EEEAE4}
+html.ceo-route #app{visibility:hidden;pointer-events:none}
+html.ceo-route #app:has(#planner:not([hidden])){visibility:visible;pointer-events:auto;z-index:10002;background:transparent!important}
+html.ceo-route #app:has(#planner:not([hidden])) > :not(#planner):not(#modal){visibility:hidden!important;pointer-events:none!important}
+html.ceo-route #ceo-strategy{margin-left:220px;padding:22px;max-width:1300px;color:#242321;box-sizing:border-box}
+#ceo-strategy .ceo-card{background:#F9F6F2;border:1px solid #DCD6CF;border-radius:12px;padding:16px}
+#ceo-strategy h1{font-size:24px;margin:0 0 5px}#ceo-strategy h2{font-size:19px;margin:6px 0 10px}
+#ceo-strategy p{color:#78736D;margin:0;line-height:1.6}
+#ceo-strategy .ceo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+#ceo-strategy .ceo-action{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;text-decoration:none;color:#242321;font:inherit;cursor:pointer;min-width:0}
+#ceo-strategy .ceo-action:hover{border-color:#C87953;background:#F3E3D9}
+#ceo-strategy .ceo-icon{font-size:20px;color:#A65332}
+#ceo-strategy .ceo-head{margin-bottom:12px}
+#ceo-strategy .ceo-vision{margin-top:12px}
+#ceo-strategy .ceo-vision a{color:#A65332}
+@media(max-width:760px){html.ceo-route #ceo-strategy{margin:0;padding:12px 12px 22px}html.ceo-route #village-office-nav{position:sticky;top:0;max-height:none}#ceo-strategy .ceo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#ceo-strategy .ceo-card{padding:12px}#ceo-strategy .ceo-grid>:last-child{grid-column:1/-1}}
+</style><script>if(new URLSearchParams(location.search).get('hq')==='1')document.documentElement.classList.add('ceo-route');</script><style>
+#cafe-page{display:none}
+html.cafe-route,html.cafe-route body{height:auto!important;min-height:100%;overflow:auto!important;background:#EEEAE4}
+html.cafe-route[data-village-access="allowed"] #app{display:none!important}
+html.cafe-route[data-village-access="allowed"] #cafe-page{display:block;margin-left:220px;padding:24px;min-width:0}
+html.cafe-route .cl-overlay{position:relative!important;inset:auto!important;z-index:auto!important;padding:0!important;background:none!important;display:block}
+html.cafe-route .cl-shell{width:100%!important;height:auto!important;max-height:none!important;border-radius:16px;box-shadow:none;animation:none}
+html.cafe-route .cl-body{overflow:visible!important;max-height:none!important}
+html.cafe-route [data-cl-act="close"]{display:none!important}
+@media(max-width:760px){html.cafe-route[data-village-access="allowed"] #cafe-page{margin:0;padding:12px}html.cafe-route #village-office-nav{position:sticky;top:0;max-height:none}}
+</style><script>if(new URLSearchParams(location.search).get('lounge')==='1')document.documentElement.classList.add('cafe-route');</script><style>
+#revenue-page{display:none}
+html.revenue-route,html.revenue-route body{height:auto!important;min-height:100%;overflow:auto!important;background:#EEEAE4}
+html.revenue-route[data-village-access="allowed"] #app{display:none!important}
+html.revenue-route[data-village-access="allowed"] #revenue-page{display:block;margin-left:220px;padding:24px;min-width:0}
+@media(max-width:760px){html.revenue-route[data-village-access="allowed"] #revenue-page{margin:0;padding:12px}html.revenue-route #village-office-nav{position:sticky;top:0;max-height:none}}
+</style><script>if(new URLSearchParams(location.search).get('building')==='revenue')document.documentElement.classList.add('revenue-route');</script></head>
+<body><aside id="village-office-nav" class="common-office-nav"><span class="av-window-controls av-window-controls-desktop" aria-hidden="true"><i></i><i></i><i></i></span><details open><summary><span class="av-window-controls av-window-controls-mobile" aria-hidden="true"><i></i><i></i><i></i></span>업무 공간</summary><nav aria-label="업무 공간"><a data-space="home" href="./"><span aria-hidden="true">⌂</span>홈</a><a data-space="board" href="index.html#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="index.html#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="index.html#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a></nav></details></aside>
+<main id="av-stocklab-page" aria-label="주식연구소"><p class="av-stocklab-loading" role="status">주식연구소를 불러오는 중입니다…</p></main>
+<main id="revenue-page" aria-label="수익관리센터"><div id="revenue-page-root"></div></main><main id="cafe-page" aria-label="카페 라운지"></main><main id="ceo-strategy" aria-label="CEO 전략실">
+<header class="ceo-head"><h1>CEO 전략실</h1><p>비전 · 경영 목표 · 성장 전략</p></header>
+<section class="ceo-card ceo-vision"><p>장기 비전</p><h2 id="ceo-vision-title">장기 목표</h2><p id="ceo-vision-status">기존 만다라트의 비공개 목표를 확인하는 중입니다.</p><button type="button" class="btn" data-ceo-planner="life">장기 비전 보기</button></section>
+<h2 style="margin-top:16px">경영 목표</h2>
+<div class="ceo-grid">
+<button type="button" class="ceo-card ceo-action" data-ceo-planner="mandalart"><span class="ceo-icon" aria-hidden="true">▦</span><b>만다라트</b><p>연간 목표 및 실행 전략</p></button>
+<a class="ceo-card ceo-action" href="https://docs.google.com/spreadsheets/d/1x6WS8iPeAALTxmSFoKsaEtGlH-uKWEeuYCFHSHfOhw0/edit?gid=652014986" target="_blank" rel="noopener noreferrer"><span class="ceo-icon" aria-hidden="true">▥</span><b>KPI 관리</b><p>기존 KPI 관리 시트 열기</p></a>
+<button type="button" class="ceo-card ceo-action" id="ceo-insights"><span class="ceo-icon" aria-hidden="true">✧</span><b>무작위 인사이트</b><p>새로운 아이디어와 관점</p></button>
+</div><p id="ceo-action-status" role="status" style="margin-top:16px"></p></main><div id="app"><a id="office-return" href="./">← Pickle Office 홈</a>
   <div id="stage" aria-hidden="true"></div>
   <section id="flatVillage" hidden aria-label="평면 마을 지도"></section><section id="buildingScene" hidden aria-label="건물 상세 장면"><div class="scene-window">
 <div class="scene-head"><div><p class="scene-kicker">PICKLE VILLAGE</p><h2 id="sceneTitle"></h2><div class="scene-chips" id="sceneChips"></div></div>
@@ -1243,6 +1328,7 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
     <div class="hq-actions">
       <a data-hq-open="schedule" href="index.html#s3" aria-label="오늘 일정과 마감 열기"><span>오늘·마감</span></a>
       <a data-hq-open="replies" href="index.html#chat"><span>새 답장</span></a>
+      <a id="hqInsightsOpen" href="village.html?hq=1&amp;insights=1"><span>무작위 인사이트</span></a>
     </div>
   </nav>
   <aside id="panel-left" class="panel" aria-label="마을 탐색">
@@ -1474,7 +1560,7 @@ html[data-village-access="allowed"] #app:has(#loading:not(.is-out)) > #hqQuick{d
    풀 3D WebGL · 절차적 지오메트리 · 공개 데이터만
    ============================================================ */
 import * as THREE from 'three';
-import { bindPoniqEntry } from './modules/poniq/village-entry.mjs';
+import { bindPoniqEntry } from './modules/poniq/village-entry.mjs?v=20261211-poniq-sheets';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -5736,7 +5822,8 @@ const poniqEntry = bindPoniqEntry(document.getElementById('poniqBoard'), {
   returnToMap: returnToVillage
 });
 function openPoniqBoard() {
-  return poniqEntry.open();
+  const requested = new URLSearchParams(location.search);
+  return poniqEntry.open(requested.get("building")==="poniq" ? requested.get("poniqTab") : undefined);
 }
 
 function selectBuilding(id, opts = {}) {
@@ -7475,50 +7562,7 @@ function buildingKpiSection(b) {
       break;
     }
     case 'revenue': {
-      /* VILLAGE-V1.2-P 2 — 연/월 선택형. 실패는 '연동 오류', 기록 없음은 '미연동'으로 적고 0원으로 채우지 않는다. */
-      const apiR = window.PAV_FINAL;
-      const periods = (apiR && typeof apiR.revenueFor === 'function')
-        ? apiR.revenueFor({ year: REV_PICK.year, month: REV_PICK.month })
-        : null;
-      const cur = periods && periods.current ? periods.current : (revenue || null);
-      const connected = Boolean(cur && cur.status === 'connected');
-      const failed = Boolean(cur && cur.status === 'error');
-      const months = periods && Array.isArray(periods.availableMonths) ? periods.availableMonths : [];
-      const years = periods && Array.isArray(periods.availableYears) ? periods.availableYears : [];
-      const none = failed ? '<b class="none">연동 오류</b>' : '<b class="none">미연동</b>';
-      const money = value => (value === null || value === undefined) ? (failed ? '연동 오류' : '미연동') : Number(value).toLocaleString('ko-KR') + '원';
-      const rate = connected && cur.achievementRate != null ? cur.achievementRate : null;
-      const opt = (value, label, selected) => `<option value="${plX(value)}"${selected ? ' selected' : ''}>${plX(label)}</option>`;
-      const picker = `<div class="rev-pick">
-        <label>연도<select data-rev-year>${opt('', years.length ? '전체' : '기록 없음', REV_PICK.year == null)}${years.map(y => opt(String(y), y + '년', Number(REV_PICK.year) === Number(y))).join('')}</select></label>
-        <label>월<select data-rev-month>${opt('', months.length ? '최근' : '기록 없음', REV_PICK.month == null)}${months.map(m => opt(String(m), String(m).slice(5) + '월', String(REV_PICK.month) === String(m))).join('')}</select></label>
-        <span class="rev-basis">${cur && cur.revenueBasis === 'net_profit' ? '순이익 기준' : cur && cur.revenueBasis === 'gross' ? '매출 기준' : '기준 미확인'}</span>
-      </div>`;
-      cards = [
-        kpiCard('월 목표 달성률', rate == null ? none : `<b>${rate}%</b>`, rate == null ? '' : `<div class="kpi-bar"><i style="width:${Math.max(0, Math.min(100, rate))}%"></i></div>`),
-        kpiCard('목표금액', connected ? kpiValue(cur.monthlyGoal, '원') : none),
-        kpiCard('달성금액', connected ? kpiValue(cur.actualAmount, '원') : none),
-        kpiCard('남은 목표금액', connected ? kpiValue(cur.remainingToGoal, '원') : none)
-      ];
-      const byType = (cur && cur.byIncomeType) || {};
-      const extraRows = [
-        ['기준월', connected && cur.month ? plX(cur.month) : (failed ? '연동 오류' : '미연동')],
-        ['예상 수익', money(connected ? cur.expectedRevenue : null)],
-        ['확정 수익', money(connected ? cur.confirmedRevenue : null)],
-        ['실입금', money(connected ? cur.actualDeposit : null)],
-        ['근로수익', money(byType.earned)], ['사업수익', money(byType.business)], ['투자수익', money(byType.investment)]
-      ].map(([label, value]) => `<div class="sysrow"><span class="sk">${label}</span><span class="sv">${value}</span></div>`).join('');
-      if (failed) {
-        return `<div class="sec-h">핵심 KPI · 시각화 <span class="num">수익</span></div>
-          <div class="kpi-grid">${cards.join('')}</div>
-          ${picker}
-          <p class="kpi-note">수익 데이터를 불러오지 못했습니다(연동 오류). 값을 0원으로 바꿔 표시하지 않습니다${cur && cur.errorMessage ? ' · ' + plX(cur.errorMessage) : ''}.</p>`;
-      }
-      return `<div class="sec-h">핵심 KPI · 시각화 <span class="num">수익</span></div>
-        <div class="kpi-grid">${cards.join('')}</div>
-        ${picker}
-        ${extraRows}
-        <p class="kpi-note">${plX(connected ? '실데이터 · 읽기 전용' : (ops && ops.status === 'connected' ? '수익 기록 없음 — 0으로 채우지 않습니다' : '데이터 연동 전 — 0으로 채우지 않습니다'))} · 채널별 비중은 원본 시트에서 확인합니다.</p>`;
+      return '<div id="revenue-dashboard-root"></div>';
     }
     case 'learning':
       cards = [kpiCard('AI 학습', '<b class="none">미연동</b>'), kpiCard('독서', '<b class="none">미연동</b>'), kpiCard('완료 과정', '<b class="none">미연동</b>'), kpiCard('기록', '<b class="none">미연동</b>')];
@@ -7619,9 +7663,10 @@ function cafeLoungeEntryHtml() {
 }
 
 let cafeLoungeModule = null;
+window.loadOfficeLounge = () => import('./modules/cafe/cafe-lounge.mjs');
 async function openCafeLoungePanel() {
   try {
-    if (!cafeLoungeModule) cafeLoungeModule = await import('./modules/cafe/cafe-lounge.mjs');
+    if (!cafeLoungeModule) cafeLoungeModule = await window.loadOfficeLounge();
     window.PAV_CAFE_LOUNGE = {
       open: () => cafeLoungeModule.openCafeLounge(),
       close: () => cafeLoungeModule.closeCafeLounge(),
@@ -8395,6 +8440,7 @@ function openPlanner(tab) {
   renderPlanner();
   plLoadModule().then(() => { if (PL_STATE.open) renderPlanner(); });
 }
+window.PAV_OPEN_CEO_PLANNER = openPlanner;
 function closePlanner() {
   const root = el('planner');
   if (!root) return;
@@ -9585,7 +9631,7 @@ function closeStudioBoard() {
   try { document.dispatchEvent(new CustomEvent('pav:studio-board', { detail: { open: false } })); } catch (e) { }
 }
 const studioCloseBtn = el('studioClose');
-if (studioCloseBtn) studioCloseBtn.addEventListener('click', closeStudioBoard);
+if (studioCloseBtn) studioCloseBtn.addEventListener('click', () => { location.href='./'; });
 
 
 function sbLabel(target) {
@@ -11205,7 +11251,7 @@ setTimeout(() => {
 }, 420);
 
 /* ?hq=1 — 검증·시연용: 처음부터 본사 상세 뷰로 연다(건물 클릭과 같은 경로). */
-if (pageFlag('hq') === '1') {
+if (pageFlag('hq') === '1' && !document.documentElement.classList.contains('ceo-route')) {
   setTimeout(() => { try { openHqDetail({ dur: 0.6 }); } catch (e) { } }, 700);
 }
 
@@ -11364,11 +11410,9 @@ function tick(now) {
 
   const sec = Math.floor(now / 1000);
   if (sec !== clockSec) { clockSec = sec; paintClock(); }
-  requestAnimationFrame(tick);
+  /* 업무 전용 모드: 장식용 3D 프레임 반복 중지 */
 }
-requestAnimationFrame(tick);
-loadFurniture();
-loadWeather();
+/* 장식용 애니메이션·가구·날씨 로딩 중지. 기존 업무 모듈은 유지. */
 
 /* ============================================================
    개인 커스텀 NPC — 모듈(modules/custom-npc)에 넘기는 읽기 전용 훅
@@ -11483,35 +11527,86 @@ window.PICKLE_VILLAGE = {
     else window.addEventListener('load', start, { once: true });
   })();
 </script>
-<!-- [?lounge=1] 카페 라운지를 바로 연다 — 모바일 확인·미리보기용. 제품 동작(건물 클릭)은 그대로다. -->
 <script type="module">
-  window.addEventListener('load', () => {
-    try {
-      const readFlag = (name) => {
-        const q = new URLSearchParams(location.search);
-        if (q.has(name)) return q.get(name);
-        const f = q.get('f');
-        if (f && f.includes('?')) return new URLSearchParams(f.slice(f.indexOf('?') + 1)).get(name);
-        return null;
-      };
-      const flag = readFlag('lounge');
-      if (flag !== '1') return;
-      /* 건물 목록의 '카페 라운지'를 누른 것과 같게 연다(라운지 모듈은 이 때만 내려받는다). */
-      let tries = 0;
-      const tick = () => {
-        const btn = document.querySelector('[data-b="cafe"]');
-        if (btn) { try { btn.click(); } catch (e) { } return; }
-        if (tries++ < 20) setTimeout(tick, 300);
-      };
-      setTimeout(tick, 600);
-    } catch (e) { }
-  }, { once: true });
+if(new URLSearchParams(location.search).get('lounge')==='1'){
+ const host=document.getElementById('cafe-page');
+ let opened=false;
+ async function open(){
+  if(opened||document.documentElement.dataset.villageAccess!=='allowed')return;
+  opened=true;
+  try{
+   const mod=await window.loadOfficeLounge();
+   await mod.openCafeLounge({focus:false});
+   const root=document.querySelector('.cl-overlay');
+   if(root){host.append(root);root.setAttribute('role','region');root.removeAttribute('aria-modal');document.documentElement.classList.remove('cl-lock');}
+  }catch(e){host.textContent='카페 라운지를 불러오지 못했습니다. 새로고침해 주세요.';}
+ }
+ new MutationObserver(open).observe(document.documentElement,{attributes:true,attributeFilter:['data-village-access']});
+ open();
+}
 </script>
 <!-- 주식연구소 3탭 — 주식연구소 건물을 고르면 '주식연구소 3탭' 버튼이 붙는다. ?stocklab=1 바로 열기 · ?stocklab=demo 합성 데모 -->
-<script type="module" src="js/village-stocklab.js?v=20261206d"></script>
+<script type="module" src="js/village-stocklab.js?v=20261209-page"></script>
 <!-- 무작위 인사이트 — 하단 독 `인사이트` 버튼 · 러닝센터 `무작위 인사이트` · ?insights=1 · ?insights=demo -->
 <script type="module" src="js/village-insights.js?v=20261207a"></script>
 <!-- 자동화 스튜디오 패널 — `자동화 스튜디오` 건물 클릭 시 modules/studio 패널을 붙인다. ?demo=1 은 합성 자료 -->
-<script type="module" src="js/village-studio.js?v=20261209-night1"></script>
+<script type="module" src="js/village-studio.js?v=20261211-agency-routing-qa"></script>
+<script>window.addEventListener('load',function(){const id=new URLSearchParams(location.search).get('building');if(!['poniq','life','automation'].includes(id))return;let n=0;function open(){const b=document.querySelector('[data-flat-b="'+id+'"]')||document.querySelector('[data-b="'+id+'"]');if(b){b.click();return;}if(n++<30)setTimeout(open,300);}setTimeout(open,600);},{once:true});</script>
+<script>(()=>{const n=document.querySelector('#village-office-nav'),q=new URLSearchParams(location.search),k=q.get('stocklab')==='1'?'stocklab':q.get('building')||(q.has('stocklab')?'stocklab':q.has('hq')?'hq':q.has('lounge')?'lounge':'');n.querySelector('[data-space="'+k+'"]')?.setAttribute('aria-current','page');if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;const d=document.querySelector('#poniqBoard');if(d){const clone=n.cloneNode(true);clone.removeAttribute('id');d.prepend(clone);}})();</script><script type="module">
+import {openBoard} from './js/village-insights.js?v=20261207a';
+const link=document.getElementById('hqInsightsOpen');
+link?.addEventListener('click',async event=>{
+ if(document.documentElement.dataset.villageAccess!=='allowed')return;
+ event.preventDefault();
+ try{await openBoard(window);}catch(error){location.href=link.href;}
+});
+</script>
+<script type="module">
+import {openBoard} from './js/village-insights.js?v=20261207a';
+if(document.documentElement.classList.contains('ceo-route')){
+ const status=document.getElementById('ceo-action-status');
+ const allowed=()=>document.documentElement.dataset.villageAccess==='allowed';
+ const nav=document.querySelector('#village-office-nav details');if(nav&&matchMedia('(max-width:760px)').matches)nav.open=false;
+ const vision=()=>{const d=allowed()?window.PAV_PRIVATE_MANDALART:null;const v=d?.vision;document.getElementById('ceo-vision-title').textContent=typeof v==='string'&&v.trim()?v:'장기 목표';document.getElementById('ceo-vision-status').textContent=typeof v==='string'&&v.trim()?'기존 만다라트 연동':'장기 비전은 기존 Life Planner에서 확인할 수 있습니다.';};
+ document.querySelectorAll('[data-ceo-planner]').forEach(b=>b.addEventListener('click',()=>{if(!allowed())return;if(typeof window.PAV_OPEN_CEO_PLANNER==='function'){status.textContent='';window.PAV_OPEN_CEO_PLANNER(b.dataset.ceoPlanner);}else status.textContent='목표 관리 모듈을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.';}));
+ document.getElementById('ceo-insights').addEventListener('click',async()=>{if(!allowed())return;try{await openBoard(window);status.textContent='';}catch(e){status.textContent='인사이트를 열지 못했습니다. 다시 시도해 주세요.';}});
+ new MutationObserver(vision).observe(document.documentElement,{attributes:true,attributeFilter:['data-village-access']});
+ document.addEventListener('pav:ops-updated',vision);document.addEventListener('pav:owner-checked',vision);window.addEventListener('load',vision);vision();
+}
+</script><script type="module">
+import {mountRevenue} from './js/revenue-dashboard.mjs';
+let root=null, redraw=null;
+function attach(){
+ const next=document.getElementById(document.documentElement.classList.contains('revenue-route')?'revenue-page-root':'revenue-dashboard-root');
+ if(!next||!window.PAV_FINAL||document.documentElement.dataset.villageAccess!=='allowed')return;
+ if(next!==root){redraw?.destroy?.();root=next;redraw=mountRevenue(root,window.PAV_FINAL);}
+}
+const observer=new MutationObserver(attach);
+observer.observe(document.body,{childList:true,subtree:true});
+observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-village-access']});
+document.addEventListener('pav:ops-updated',()=>{attach();if(root?.isConnected&&redraw)redraw();});
+attach();
+</script>
+<style>
+.revenue-dashboard{background:#EEEAE4;color:#242321;padding:12px;border-radius:12px;min-width:0}
+.revenue-dashboard h2{font-size:20px;margin:0 0 4px}.revenue-dashboard h3{font-size:16px;margin:14px 0 6px}
+.rev-controls,.rev-controls>[role=group]{display:flex;flex-wrap:wrap;gap:5px}
+.rev-controls{margin:8px 0}
+.rev-controls button{background:#F9F6F2;color:#242321;border:1px solid #DCD6CF;border-radius:7px;padding:5px 6px;min-height:30px;cursor:pointer;font-size:12px}
+.rev-controls button[aria-pressed=true]{background:#F3E3D9;color:#A65332}
+.rev-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,114px),1fr));gap:6px}
+.rev-cards section{background:#F9F6F2;border:1px solid #DCD6CF;border-radius:8px;padding:7px 8px;min-width:0}
+.rev-cards span,.rev-cards strong{display:block;overflow-wrap:anywhere}
+.rev-cards span{font-size:12px;color:#78736D}.rev-cards strong{margin-top:4px;font-size:15px}
+.rev-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;padding:4px 0 8px;text-align:center}
+.rev-chart div{display:flex;min-width:0;min-height:76px;flex-direction:column;align-items:center;justify-content:end;gap:3px}
+.rev-chart i{display:block;width:min(55%,18px);background:#C87953;border-radius:2px}.rev-chart small{font-size:10px;overflow-wrap:anywhere;line-height:1.1}
+.rev-chart .rev-bar-zero{height:2px}.rev-chart .rev-bar-missing{height:2px;background:#DCD6CF}
+.revenue-dashboard a{color:#A65332}.revenue-dashboard p{font-size:12px;color:#78736D;margin:4px 0 6px}
+@media(max-width:700px){.rev-chart{grid-template-columns:repeat(6,minmax(0,1fr))}.rev-controls>[aria-label="집계 기간"]{flex-basis:100%}}
+@media(max-width:380px){.rev-chart{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<script type="module" src="./modules/sheets/office-host.mjs"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-owner"></script>
 </body>
 </html>

@@ -1,15 +1,67 @@
+function collected(value) {
+  if (!value || !Number.isFinite(Date.parse(value))) return '미확인';
+  return new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
+}
 const screens = ['한눈에 보기', '기존 사업 운영', '신규 소싱 검토'];
 
 export function bindPoniqEntry(dialog, { access, returnToMap }) {
   const body = dialog.querySelector('[data-poniq-body]');
-  let unsubscribe, mapControl;
+  let unsubscribe, mapControl, snapshot, current, busy, status, tab = 0, chosen = '전체';
+  const win = dialog.ownerDocument.defaultView;
+  const bridge = () => win.OfficeSheets;
+  const owner = () => {
+    const api = access(), auth = api?.authState?.(), provider = bridge();
+    if (auth?.state !== 'signed_in' || !api.authorize?.() || !auth.uid ||
+        !(api.canAccess?.('mandalart')?.allowed === true ||
+          (win.PAV_OWNER_VERIFIED === true && win.PAV_OWNER_VERIFY?.uid === auth.uid)) ||
+        provider?.getPrincipal?.() !== auth.uid) return null;
+    return auth.uid;
+  };
+  const items = value => Array.isArray(value) ? value.filter(x => x && typeof x === 'object') : [];
+  const stages = ['제조·샘플','통관·물류','판매 준비','광고·리뷰','첫 판매'];
+  const show = () => { if (current && dialog.open) draw(tab, chosen); };
+  async function load({ refresh = false } = {}) {
+    const run = current, uid = owner(), provider = bridge();
+    if (!run || busy || !uid || typeof provider?.readPoniq !== 'function') return;
+    busy = true;
+    status = refresh ? '포니크 원본 갱신 중…' : '구글시트 원본 조회 중…';
+    show();
+    try {
+      if (refresh && provider.isPoniqAuthorized?.() === false) await provider.authorizePoniq();
+      if (current !== run || owner() !== uid || provider !== bridge()) return;
+      const result = await provider.readPoniq({refresh, signal:run.signal});
+      if (current !== run || owner() !== uid || provider !== bridge()) return;
+      snapshot = result;
+      status = result.stale ? '갱신 실패 · 마지막 정상 데이터를 표시합니다.' : '';
+    } catch (err) {
+      if (current !== run || owner() !== uid) return;
+      if (['access_denied','owner_required','session_changed'].includes(err?.code)) snapshot = null;
+      status = (err?.code === 'consent_required' ? '구글시트 읽기 연결이 필요합니다. 새로고침을 눌러 연결해 주세요.' : '구글시트 원본을 조회하지 못했습니다.') +
+        (snapshot ? ' 마지막 정상 데이터를 표시합니다.' : '');
+    } finally {
+      if (current === run) { busy = false; show(); }
+    }
+  }
+  function ownerChanged() {
+    if (!current || !dialog.open) return;
+    if (!owner()) { snapshot = null; show(); return; }
+    if (!snapshot) load();
+  }
   const session = () => {
     const api = access();
     const auth = api?.authState();
     return api?.authorize() && auth?.state === 'signed_in' ? auth.uid : null;
   };
 
+  function resetAuthorization() { bridge()?.clearPoniq?.(); goBack(); }
+
   function clear() {
+    current?.abort();
+    current = null; busy = false; snapshot = null;
+    dialog.ownerDocument.removeEventListener('pav:owner-checked', ownerChanged);
+    dialog.ownerDocument.removeEventListener('pickle:auth-cleared', resetAuthorization);
+    win.removeEventListener('pickle:sheets-ready',ownerChanged);
+    win.removeEventListener('pickle:auth-cleared',resetAuthorization);
     unsubscribe?.();
     unsubscribe = undefined;
     body.replaceChildren();
@@ -23,7 +75,9 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     requestAnimationFrame(() => requestAnimationFrame(() => control?.focus({ preventScroll: true })));
   }
 
-  function drawUnavailable(index = 0, filter = '전체') {
+  function draw(index = 0, filter = '전체') {
+    tab = index; chosen = filter;
+    const data = owner() ? snapshot : null;
     body.replaceChildren();
     const doc = dialog.ownerDocument;
     const nav = doc.createElement('nav');
@@ -35,48 +89,115 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
       tab.setAttribute('aria-pressed', String(i === index));
       tab.onclick = () => {
         if (!session()) return goBack();
-        drawUnavailable(i);
+        draw(i);
         body.querySelectorAll('nav button')[i]?.focus();
       };
       nav.append(tab);
     });
-    const message = doc.createElement('p');
-    message.textContent = '운영 자료 미연결. 실제 업무·재고·소싱 정보는 표시되지 않습니다.';
-    message.setAttribute('role', 'status');
-    const make=(tag,txt,parent,cls)=>{const e=doc.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e;};
+    const make=(tag,txt,parent,cls)=>{const e=doc.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e;};
     body.append(nav);
-    const refresh=make('button','새로고침',body,'pq-refresh');refresh.type='button';refresh.disabled=true;refresh.title='구글시트 연결 후 사용 가능';
+    const refresh=make('button','새로고침',body,'pq-refresh');
+    refresh.type='button'; refresh.disabled=!owner() || typeof bridge()?.readPoniq !== 'function' || busy; refresh.onclick=()=>load({refresh:true});
+    const message=make('p',status || (data ? '구글시트 원장 · 마지막 수집: ' + collected(data.observedAt) :
+      owner() || !bridge() ? '구글시트 원본 미연결' : '대표 전용 · 소유자 확인이 필요합니다.'),body);
+    message.setAttribute('role','status');
+    if (status && data) make('p','마지막 정상 수집: '+collected(data.observedAt),body);
     const section=(title)=>{const el=make('section','',body,'pq-card');make('h3',title,el);return el;};
-    const row=(parent,label,value)=>{const el=make('div','',parent,'pq-row');make('span',label,el);make('strong',value,el);};
+    const row=(parent,label,value)=>{const el=make('div','',parent,'pq-row');make('span',label,el);make('strong',value ?? '미확인',el);};
+    const launch=data?.launch, tasks=items(launch?.tasks), product=items(data?.products);
+    const taskRow=(container,t)=>row(container,t.name ?? '업무명 미확인',
+       [t.status||'상태 미확인',t.owner,t.due?'마감 '+t.due:'마감 미정'].filter(Boolean).join(' · '));
     if(index===0){
-      const tasks=section('지금 할 일');make('p','업무 원본 미연결',tasks);
-      const pipeline=section('출시 진행 현황');const progress=make('div','',pipeline,'pq-progress');make('div','—%',progress,'pq-ring');const info=make('div','',progress);make('strong','— / — 완료',info);make('p','현재 단계 미확인',info);make('p','완료 확인된 업무만 집계',info);
-      const steps=make('div','',pipeline,'pq-steps');['제조·샘플','통관·물류','판매 준비','광고·리뷰','첫 판매'].forEach(label=>{const step=make('span',label,steps);make('small','— / —',step);});
-      const products=section('제품별 재고');const detail=make('button','상세 보기 ›',products,'pq-filter');detail.onclick=()=>drawUnavailable(1);row(products,'제품군 / 입고 예정 / 판매 가능','미확인');make('p','입고 예정은 판매 가능 재고에 포함하지 않습니다.',products);
-      const sourcing=section('신규 소싱 검토');const candidate=make('button','후보 보기 ›',sourcing,'pq-filter');candidate.onclick=()=>drawUnavailable(2);
-      const history=make('details','',body,'pq-card');make('summary','완료 이력 · 건물 정보',history);make('p','구글시트 미연결',history);
+      const due=section('지금 할 일');
+      const pending=tasks.filter(t=>!['완료','취소'].includes(t.status)).sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999')));
+      if(!pending.length) make('p',launch?'미완료 업무 없음':'업무 원본 미연결',due);
+      pending.forEach(t=>taskRow(due,t));
+      const pipeline=section('출시 진행 현황'), progress=make('div','',pipeline,'pq-progress');
+      make('div',typeof launch?.progressPct==='number'?launch.progressPct+'%':'—%',progress,'pq-ring');
+      const info=make('div','',progress);
+      make('strong',launch?launch.done+' / '+launch.active+' 완료':'— / — 완료',info);
+      make('p','취소 업무 제외',info);
+      const steps=make('div','',pipeline,'pq-steps');
+      const breakdown=items(launch?.byStage);
+      [...new Set([...stages,...breakdown.map(t=>t.stage).filter(Boolean)])].forEach(label=>{
+        const hit=breakdown.find(t=>t.stage===label);
+        make('small',hit?hit.done+' / '+hit.total:launch?'기록 없음':'— / —',make('span',label,steps));
+      });
+      const products=section('제품별 재고');make('p','판매 가능 재고는 별도 연동 예정입니다.',products);
+      make('button','기존 사업 운영 ›',products,'pq-filter').onclick=()=>draw(1);
+      make('button','신규 소싱 검토 ›',section('신규 소싱 검토'),'pq-filter').onclick=()=>draw(2);
+      const history=make('details','',body,'pq-card');make('summary','완료 이력',history);
+      const done=tasks.filter(t=>t.status==='완료');
+      done.forEach(t=>taskRow(history,t));
+      if(!done.length) make('p',launch?'완료 기록 없음':'업무 원본 미연결',history);
     }else if(index===1){
-      const summary=section('제품 운영 현황');['판매 제품','입고 예정','판매 가능 재고','리뷰 목표'].forEach(label=>row(summary,label,'미확인'));
-      Object.entries({'발주·생산':['제품별 발주 수량','생산 상태','잔금 일정'],'선적·통관·입고':['출고일','입항일','통관 상태','입고 예정일'],'3PL 물류':['계약 상태','입고 수량','출고 가능 여부'],'상세페이지·상품 등록':['디자인 진행 상태','스마트스토어 등록'],'판매·재고·리뷰':['판매량','가용 재고','리뷰 달성률']}).forEach(([label,fields])=>{const el=section(label);fields.forEach(f=>row(el,f,'미확인'));});
+      const orders=section('발주·생산');
+      product.forEach(t=>row(orders,t.model ?? '모델 미확인',typeof t.orderedQty==='number'?t.orderedQty.toLocaleString('ko-KR')+'개 발주':null));
+      if(!product.length) make('p',data?'모델별 발주 기록 없음':'발주 원본 미연결',orders);
+      if (data?.orderTotal != null) row(orders,'원장 기준 발주 수량',data.orderTotal+'개');
+      const production=tasks.filter(t=>t.stage==='제조·샘플'&&t.status!=='취소'&&t.status!=='완료');
+      production.forEach(t=>taskRow(orders,t));
+      const logistics=section('선적·통관·입고');
+      const entries=items(data?.logistics?.recent);
+      entries.slice().reverse().forEach(t=>row(logistics,t.content ?? '내용 미확인',t.finishedAt ? t.finishedAt+' 완료' : t.startedAt ? t.startedAt+' 기록 · 완료 미확인' : '일자 미확인'));
+      if(!entries.length) make('p',data?'선적·통관·입고 기록 없음':'물류 원본 미연결',logistics);
+      const stock=section('판매·재고');row(stock,'판매 가능 재고','별도 연동 예정');row(stock,'매출','별도 연동 예정');
     }else{
-      const summary=section('소싱 현황');['검토 중','샘플 확인','도입 확정'].forEach(label=>row(summary,label,'미확인'));
-      const candidates=section('소싱 후보 제품');const filters=make('div','',candidates,'pq-steps');['전체','검토 중','샘플 확인','도입 확정'].forEach(label=>{const b=make('button',label,filters,'pq-filter');b.type='button';b.setAttribute('aria-pressed',String(filter===label));b.onclick=()=>session()?drawUnavailable(index,label):goBack();});make('p','구글시트 연결 후 제품별 카드 표시',candidates);['공급업체','제품 단가','최소 발주 수량','예상 판매가','예상 마진율','샘플 진행 상태','다음 할 일'].forEach(f=>row(candidates,f,'미확인'));const actions=make('div','',candidates,'pq-steps');['견적서','제품 자료','원본 시트'].forEach(label=>{const b=make('button',label,actions,'pq-filter');b.disabled=true;});
+      const primary=data?.sourcing2026;
+      const currentCandidates=section('2026년 소싱 대상 리스트');
+      if(primary?.status!=='connected'){
+        make('p',primary?.status==='error'?'별도 소싱 원장 갱신 실패 · 확인 필요':'별도 소싱 원장 미연동',currentCandidates);
+      } else {
+        const products=items(primary.products);
+        row(currentCandidates,'제품 후보',typeof primary.count==='number'?primary.count+'건':null);
+        row(currentCandidates,'샘플 후보',typeof primary.sampleCount==='number'?primary.sampleCount+'건':null);
+        const won=v=>typeof v==='number'?v.toLocaleString('ko-KR')+'원':null;
+        products.filter(t=>!['보류','취소','반려'].includes(t.decision) && (filter==='전체'||t.filter===filter)).forEach(t=>{
+          row(currentCandidates,t.name || '제품명 미확인',t.stage || '단계 미확인');
+          const detail=[t.supplyPriceKrw==null?null:'공급가 '+won(t.supplyPriceKrw),
+            t.moq==null?null:'최소 수량 '+t.moq,
+            t.expectedMarginPct==null?null:'예상 마진율 '+t.expectedMarginPct+'%',
+            t.nextActionAt?'다음 조치일 '+t.nextActionAt:null].filter(Boolean);
+          if(detail.length) make('p',detail.join(' · '),currentCandidates);
+        });
+        if(!products.length) make('p',primary.count===0?'등록된 제품 후보가 없습니다.':'제품 상세 기록을 확인할 수 없습니다.',currentCandidates);
+        const samples=filter==='전체'||filter==='샘플 확인' ? items(primary.samples) : [];
+        samples.forEach(t=>row(currentCandidates,t.name||t.productName||'샘플 후보',t.stage||t.status||null));
+        const changed=collected(primary.file?.updatedAt);
+        if(changed!=='미확인') make('p','원장 마지막 수정: '+changed,currentCandidates);
+      }
+      const candidates=section('기존 속눈썹 소싱 탭');
+      const filters=make('div','',candidates,'pq-steps');
+      for(const label of ['전체','검토 중','샘플 확인','도입 확정']){
+        const b=make('button',label,filters,'pq-filter');b.type='button';b.setAttribute('aria-pressed',String(filter===label));
+        b.onclick=()=>draw(index,label);
+      }
+      const source=data?.newSourcing;
+      const matches=items(source?.items).filter(t=>!['보류','취소'].includes(t.status) && (filter==='전체'||t.status===filter));
+      matches.forEach(t=>row(candidates,t.name ?? '제품명 미확인',t.status || '상태 미확인'));
+      if(!matches.length) make('p',!source?'기존 소싱 탭 미연동':filter==='전체'&&source.count===0?
+        '기존 속눈썹 소싱 탭에 등록된 후보가 없습니다.' : '이 조건으로 확인된 후보가 없습니다.',candidates);
     }
-    message.textContent='구글시트 미연결 · 실제 현황 확인 불가';
-    body.append(message);
   }
 
   function open(initialTab = 'overview') {
     if (!session() || typeof dialog.showModal !== 'function') return false;
     if (dialog.open) return true;
     const uid = session();
+    current = new AbortController();
+    status = '';
+    dialog.ownerDocument.addEventListener('pav:owner-checked', ownerChanged);
+    dialog.ownerDocument.addEventListener('pickle:auth-cleared', resetAuthorization);
+    win.addEventListener('pickle:sheets-ready',ownerChanged);
+    win.addEventListener('pickle:auth-cleared',resetAuthorization);
     mapControl = dialog.ownerDocument.querySelector('[data-flat-b="poniq"]');
     dialog.showModal();
     unsubscribe = access().onAuthChange(() => {
-      if (session() !== uid && dialog.open) goBack();
+      if (session() !== uid && dialog.open) resetAuthorization();
     });
     const selected=['overview','operations','sourcing'].indexOf(initialTab);
-    drawUnavailable(Math.max(0,selected));
+    draw(Math.max(0,selected));
+    if(owner()) load();
     return true;
   }
 

@@ -314,7 +314,29 @@ async function readNode(win,path,token){
 
 /* 화면 안에서만 쓰는 읽기 전용 세션 — 소유자로 확인된 동안에만 노드를 읽습니다. */
 export function createPageTransport(win,{now=Date.now()}={}){
-  const active=()=>!!snsOwnerUid(win)&&win.firebase?.auth()?.currentUser?.uid===snsOwnerUid(win);
+  const initialUser=win.firebase?.auth()?.currentUser;
+  const active=()=>!!initialUser&&win.firebase?.auth()?.currentUser===initialUser&&snsOwnerUid(win)===initialUser.uid;
+  function ownerSession(){
+    if(!active())throw Error('소유자 확인 필요');
+    const user=win.firebase.auth().currentUser, uid=user.uid;
+    return ()=>active()&&win.firebase.auth().currentUser===user&&snsOwnerUid(win)===uid;
+  }
+  async function readAgency({force=false}={}){
+    const sameSession=ownerSession();
+    const sheets=win.OfficeSheets;
+    if(typeof sheets?.readAgencyRanges!=='function')throw Error('대행 원장 인증 미연결');
+    let agencyReadAt=null,agencyDirectStale=false;
+    const data=await readAgencySheets(async ranges=>{
+      const response=await sheets.readAgencyRanges(ranges,{force});
+      if(Array.isArray(response))return response;
+      const observedAt=response?.observedAt??response?.readAt;
+      if(Number.isFinite(observedAt)&&observedAt>0)agencyReadAt=observedAt;
+      agencyDirectStale=response?.stale===true;
+      return response?.valueRanges;
+    });
+    if(!sameSession()||win.OfficeSheets!==sheets)throw Error('세션 변경');
+    return {agencyDirectSheets:data,agencyDirectStatus:'available',agencyReadAt,agencyDirectStale};
+  }
   async function read(){
     if(!active())throw Error('소유자 확인 필요');
     const user=win.firebase.auth().currentUser;
@@ -332,16 +354,7 @@ export function createPageTransport(win,{now=Date.now()}={}){
     const [sns,office,studio,legacy]=settled.map(result=>result.status==='fulfilled'?result.value:null);
     if(!sns&&!office&&!studio&&!legacy)throw Error('원본 조회 불가');
     const raw=buildStudioRaw({sns,office,studio:studio||legacy?mergeStudioNodes(studio,legacy):null,now:typeof now==='function'?now():now});
-    // Shared owner-authorized reader, injected by the common authentication layer.
-    // Do not fall back to a copied agency ledger or request new OAuth scopes here.
-    let agencyDirectSheets=null,agencyDirectStatus='unlinked';
-    const reader=win.OfficeSheets?.readAgencyRanges;
-    if(typeof reader==='function'&&sameSession()){
-      try{agencyDirectSheets=await readAgencySheets(ranges=>reader.call(win.OfficeSheets,ranges));agencyDirectStatus='available';}
-      catch{agencyDirectStatus='error';}
-    }
-    if(!sameSession())throw Error('세션 변경');
-    return {...raw,agencyDirectSheets,agencyDirectStatus,detailStatus:detailStatus(settled.slice(2))};
+    return {...raw,detailStatus:detailStatus(settled.slice(2))};
   }
-  return {active,read};
+  return {active,read,readAgency};
 }
