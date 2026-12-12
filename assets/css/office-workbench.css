@@ -415,3 +415,28 @@ body #view-chat .msg-body > .bubble, body #view-board .msg-body > .bubble {
   #hq-lite .hq-quick .hq-buttons{justify-content:flex-end}
   #hq-lite .hq-quick small{grid-column:2/-1}
 }
+
+/* HQ only: reuse the desktop reference colors, without its two-column layout. */
+@media (max-width:1023px) {
+  body.office-hq {
+    --hq-shell:#fcf9f7;--hq-stroke:#e6dcd6;
+    --hq-violet:#6942a9;--hq-violet-soft:#f0e5fa;--hq-violet-border:#e2d3f2;
+    --hq-rose:#ad3b5b;--hq-rose-soft:#f9e6ed;--hq-rose-border:#f1d6df;
+    --hq-shadow:0 2px 6px #56333512;
+    background:#f6f1ed
+  }
+  body.office-hq #main{background:#f6f1ed}
+  body.office-hq #office-sidebar.common-office-nav{background:var(--hq-shell);border-color:var(--hq-stroke)}
+  body.office-hq #office-sidebar.common-office-nav a span{color:var(--hq-violet)}
+  body.office-hq #office-sidebar.common-office-nav a[aria-current=page]{background:#fae4d8;color:#913b25}
+  body.office-hq #office-sidebar.common-office-nav a[aria-current=page] span{color:inherit}
+  body.office-hq #hq-lite>.hq-section{background:var(--hq-shell);border-color:var(--hq-stroke);box-shadow:var(--hq-shadow)}
+  body.office-hq #hq-lite #hq-decisions{border-color:var(--hq-rose-border)}
+  body.office-hq #hq-lite #hq-decision-title{color:var(--hq-rose)}
+  body.office-hq #hq-lite :is(#hq-agents-title,#hq-chat-title,.hq-chat-head a){color:var(--hq-violet)}
+  body.office-hq #hq-lite :is(#hq-agents .desk,.hq-work){background:#faf4ff;border-color:var(--hq-violet-border)}
+  body.office-hq #hq-decisions .hq-decision-row{background:var(--hq-rose-soft);border-color:var(--hq-rose-border)}
+  body.office-hq #hq-chat #chat-send{background:#7446bb;border-color:#7446bb;color:#fff}
+  body.office-hq #hq-chat #chat-send:enabled:hover{background:#60359e;border-color:#60359e}
+  body.office-hq #hq-lite :is(a,button):focus-visible{outline-color:var(--hq-violet)}
+}
