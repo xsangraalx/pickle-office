@@ -1777,6 +1777,13 @@ body[data-lock="1"] #pensive-insights{display:none}
     margin:0 0 12px;border-radius:14px;background:var(--home-shell);
   }
   #av-home-village-art img{display:block;width:100%;height:auto}
+  #av-home-village-art .village-art-hq-retouch{
+    position:absolute;left:54.4258%;top:16.6844%;width:5.8612%;height:10.2019%;
+    background:url("assets/home-village-hq-retouch.webp") center/100% 100% no-repeat;
+    mask-image:radial-gradient(ellipse closest-side,#000 78%,transparent 100%);
+    pointer-events:none;
+  }
+
   #av-home-village-art .village-art-motion{
     position:absolute;inset:0;pointer-events:none;
     background:var(--village-art) center/100% 100% no-repeat;
@@ -1869,6 +1876,7 @@ body[data-lock="1"] #pensive-insights{display:none}
 <section id="office-home-links" aria-label="홈 업무 대시보드">
 <figure id="av-home-village-art">
   <img src="assets/home-village-art.webp" width="1672" height="941" loading="lazy" decoding="async" alt="노을 진 바닷가 AI 마을. 본사와 양쪽 건물 사이의 광장에 피카츄, 잠만보와 펭귄이 있어요.">
+  <span aria-hidden="true" class="village-art-hq-retouch"></span>
   <span aria-hidden="true" class="village-art-motion village-art-pika"></span>
   <span aria-hidden="true" class="village-art-motion village-art-snorlax"></span>
   <span aria-hidden="true" class="village-art-motion village-art-penguin"></span>
