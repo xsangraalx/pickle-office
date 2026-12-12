@@ -1,6 +1,6 @@
 import {createOwnerSheetReader} from '../sheets/owner-sheet-reader.mjs';
 import {agencyRanges} from './agency-sheet.mjs';
-import {agencySettlementRanges,readSettlementProjection} from './agency-settlement-projection.mjs';
+import {agencySettlementRanges,readSettlementProjection} from './agency-settlement-projection.mjs?v=20261212-backlog';
 
 // Private runtime supplies only the workbook identifier and existing authenticated owner.
 export function createAgencyOwnerBridge({getPrincipal,workbookId,initTokenClient,fetchImpl,now=Date.now,reader:shared}){

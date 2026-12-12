@@ -24,7 +24,7 @@ test('studio selects the configured workbook and does not infer missing days',as
  initTokenClient:o=>({requestAccessToken(){o.callback({access_token:'fixture',expires_in:3600,scope:o.scope});}}),
  fetchImpl:async url=>{
    assert.match(String(url),/living_sheet/);
-   return Response.json({spreadsheetId:'living_sheet',valueRanges:[['ID','상태','주제','카테고리','발행일'],['최종제목'],['발행URL(선택)']].map(header=>({values:[header]}))});
+   return Response.json({spreadsheetId:'living_sheet',valueRanges:[['ID','상태','주제','카테고리','발행일'],['최종제목'],['발행URL(선택)'],['원고ID','발행일','대분류','세부태그','메인키워드','최종제목','발행URL']].map(header=>({values:[header]}))});
  }});
  await bridge.authorizeFromClick();
  const data=await bridge.readChannel('리빙');

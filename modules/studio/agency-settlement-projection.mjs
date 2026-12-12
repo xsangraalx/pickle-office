@@ -16,5 +16,5 @@ export function readSettlementProjection(vrs,asOf=new Date(Date.now()+9*3600000)
  const model=agencyModel({publications,settlements,carrot:[],drafts:[]},asOf.slice(0,7),asOf);
  if(!model||model.issues.length)throw Error('source_shape');
  const tasks=agencySettlementTasks(model),pending=new Set(tasks.map(t=>t.round));
- return {asOf,published:model.rounds.reduce((n,r)=>n+r.used,0),pending:tasks.length,rounds:model.rounds.map(r=>({round:r.round,used:r.used,status:agencySettlementComplete(r.settlement?.status)?'정산 완료':pending.has(r.round)?'정산 확인 필요':'진행 중'}))};
+ return {asOf,published:model.rounds.reduce((n,r)=>n+r.used,0),pending:tasks.length,tasks:tasks.map(({id,round,title})=>({id,round,title})),rounds:model.rounds.map(r=>({round:r.round,used:r.used,status:agencySettlementComplete(r.settlement?.status)?'정산 완료':pending.has(r.round)?'정산 확인 필요':'진행 중'}))};
 }

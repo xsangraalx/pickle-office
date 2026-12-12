@@ -97,7 +97,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     const evidence=source?.publicationEvidence?.[channels[channel]];
     if(evidence){
       const at=evidence.observedAt?new Date(evidence.observedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"}):"시각 미확인";
-      return pill(toolbar,"span",(evidence.stale?"조회 실패 · 마지막 조회 ":"원장 조회 ")+at,evidence.stale?"warn":"live");
+      return pill(toolbar,"span",((evidence.stale||feedCache.get(channel)?.stale)?"조회 실패 · 마지막 조회 ":"원장 조회 ")+at,(evidence.stale||feedCache.get(channel)?.stale)?"warn":"live");
     }
     if(!source)return null;
     const chip=freshnessChip(source.freshness,{sample:source.sample===true,observedAt:source.observedAt});
@@ -401,14 +401,15 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
         }
         const data=await job;
         if(!stopped&&session===current&&current.active()){
-          if(key==='agency'||typeof current.readAgency==='function')feedCache.set(key,{data,stale:false});
+          if(key==='agency'||typeof current.readAgency==='function'||key!=='studio')feedCache.set(key,{data,stale:false});
           if(seq===version)source=data;
         }
       } catch (failure) {
         if(seq===version){
           const revoked=['access_denied','session_changed','owner_required'].includes(failure?.code);
-          if(key==='agency'&&cached&&current.active()&&!revoked){feedCache.set(key,{data:cached.data,stale:true});source=cached.data;}
-          else {feedCache.delete(key);source=null;status=key==='agency'?'대행 원본 조회 불가 · 연결 상태를 확인해 주세요':key!=='studio'?'원장 조회 불가 · 원본 새로고침으로 다시 연결해 주세요':'원본 조회 불가 · 소유자 확인과 /officeData/sns 연결을 확인해 주세요';}
+          if(key!=='studio'&&cached&&current.active()&&!revoked){
+            feedCache.set(key,{data:cached.data,stale:true});source=cached.data;
+          } else {feedCache.delete(key);source=null;status=key==='agency'?'대행 원본 조회 불가 · 연결 상태를 확인해 주세요':key!=='studio'?'원장 조회 불가 · 원본 새로고침으로 다시 연결해 주세요':'원본 조회 불가 · 소유자 확인과 /officeData/sns 연결을 확인해 주세요';}
         }
       }
       if(seq===version){loading=false;draw();}

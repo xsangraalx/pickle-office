@@ -13,6 +13,16 @@ export function mountAgencySettlementPanels({hosts,bridge,getPrincipal,win=windo
         '원본 조회 '+time.format(value.observedAt)
       ].filter(Boolean).join(' · '):stateText[session?status:'owner'];
       host.replaceChildren(el);
+      if(fresh&&value.summary.tasks?.length){
+        const list=host.ownerDocument.createElement('ul');
+        list.setAttribute('aria-label','확인할 대행 정산');
+        for(const task of value.summary.tasks){
+          const item=host.ownerDocument.createElement('li');
+          item.textContent=task.title;
+          list.append(item);
+        }
+        host.append(list);
+      }
     }
   }
   function syncAuth(){

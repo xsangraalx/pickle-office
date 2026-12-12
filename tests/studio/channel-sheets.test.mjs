@@ -3,14 +3,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const now=Date.parse('2026-12-10T15:01:00Z'),account='fixture-account';
 const V=values=>({values});
-const legacy=(rows,posts=[],titles=[],channel='뷰티',coverage=[])=>parseStudioChannelSheet({channel,account,now,completePublicationDates:coverage,valueRanges:[
-  V([['ID','상태',channel==='뷰티'?'블로그':'주제','카테고리','발행일'],...rows]), V([['최종제목'],...titles]), V([['발행URL(선택)'],...posts])
+const A=(rows=[])=>V([['원고ID','발행일','대분류','세부태그','메인키워드','최종제목','발행URL'],...rows]);
+const URL=(id,host='blog.naver.com')=>'https://'+host+'/'+account+'/'+id;
+const archive=(id,when,url,title='published excerpt')=>[id,when,'','','',title,url];
+const legacy=(rows,posts=[],titles=[],channel='뷰티',coverage=[],ar=[])=>parseStudioChannelSheet({channel,account,now,completePublicationDates:coverage,valueRanges:[
+  V([['ID','상태',channel==='뷰티'?'블로그':'주제','카테고리','발행일'],...rows]), V([['최종제목'],...titles]), V([['발행URL(선택)'],...posts]), A(ar)
 ]});
 const health=(rows,post,archive,coverage=[])=>parseStudioChannelSheet({channel:'생건',account,now,completePublicationDates:coverage,valueRanges:[
- V([['번호','작성일','상태','카테고리','타겟 키워드','제목'],...rows]),V([['발행 URL'],...post]),V([['원고ID','발행일'],...archive])
+ V([['번호','작성일','상태','카테고리','타겟 키워드','제목'],...rows]),V([['발행 URL'],...post]),A(archive)
 ]});
 test('KST rolling 5 days across UTC midnight; future, today and reservations excluded',()=>{
- let s=legacy([['p','발행완료','','','2026-12-06'],['t','발행완료','','','2026-12-11'],['r','예약완료','','','2026-12-07'],['f','발행완료','','','2026-12-12']]);
+ let s=legacy([['p','발행완료','','','2026-12-06'],['t','발행완료','','','2026-12-11'],['r','예약완료','','','2026-12-07'],['f','발행완료','','','2026-12-12']],[[URL(1)],[URL(2)],[],[URL(4)]]);
  assert.deepEqual(s.publicationDays,[{date:'2026-12-06',count:1},...['07','08','09','10'].map(d=>({date:'2026-12-'+d,count:null}))]);
  assert.equal(s.issues.unknownPublishDate,1);
 });
@@ -27,7 +30,7 @@ test('health joins archive by ID and never treats 작성일 as 발행일',()=>{
 });
 test('publication item does not fabricate URL or surface unsupported state',()=>{
  let s=legacy([['p','발행완료','','','2026-12-06'],['d','검수필요'],['u','new marker'],['b','보류']],[['https://blog.naver.com/someone-else/24']],[['pub'],['draft'],['unknown'],['held']]);
- assert.equal(s.publicationDays[0].count,1);assert.equal(s.items.length,1);assert.equal(s.items[0].draftState,'검수 대기');assert.equal(s.manuscriptSeries.ready,null);
+ assert.equal(s.publicationDays[0].count,null);assert.equal(s.issues.unverifiedPublication,1);assert.equal(s.items.length,1);assert.equal(s.items[0].draftState,'검수 대기');assert.equal(s.manuscriptSeries.ready,null);
 });
 test('unknown status and invalid Gregorian dates prevent false zero',()=>{
  let s=legacy([['p','발행완료','','','2026-02-30'],['unknown','not-mapped']],[],[],'뷰티',['2026-12-10']);
@@ -39,8 +42,8 @@ test('strict mismatch, duplicate ID hard fail, no fallback to unrelated channel'
  assert.throws(()=>studioChannelRanges('대행'),/unknown_channel/);
 });
 test('shared bounded transport keeps observation time and stale signal',async()=>{
- let r=await readStudioChannelSheet({readRanges:x=>{assert.deepEqual(x.ranges,studioChannelRanges('리빙'));assert.equal(x.refresh,true);return {spreadsheetId:'fixture',valueRanges:[V([['ID','상태','주제','카테고리','발행일']]),V([['최종제목']]),V([['발행URL(선택)']])],observedAt:25,stale:true,error:'rate_limited'};},spreadsheetId:'fixture',principal:'owner',account,channel:'리빙',refresh:true,now});
- assert.equal(r.observedAt,25);assert.equal(r.stale,true);assert.equal(r.error,'rate_limited');assert.equal(r.publicationDays[4].count,null);
+ let r=await readStudioChannelSheet({readRanges:x=>{assert.deepEqual(x.ranges,studioChannelRanges('리빙'));assert.equal(x.refresh,true);return {spreadsheetId:'fixture-only-book',valueRanges:[V([['ID','상태','주제','카테고리','발행일']]),V([['최종제목']]),V([['발행URL(선택)']]),A()],observedAt:25,stale:true,error:'rate_limited'};},spreadsheetId:'fixture-only-book',principal:'owner',account,channel:'리빙',refresh:true,now});
+ assert.equal(r.sourceUrl,'https://docs.google.com/spreadsheets/d/fixture-only-book/edit');assert.equal(r.observedAt,25);assert.equal(r.stale,true);assert.equal(r.error,'rate_limited');assert.equal(r.publicationDays[4].count,null);
 });
 test('merges only selected channel without overwriting visits, rank or agency',()=>{
  let s=legacy([['p','발행완료','','','2026-12-06']]);
@@ -49,4 +52,16 @@ test('merges only selected channel without overwriting visits, rank or agency',(
  assert.equal(r.visitorDays,a.visitorDays);assert.equal(r.agencyDirectSheets,a.agencyDirectSheets);assert.equal(r.keyword_top3,a.keyword_top3);
  assert.deepEqual(r.manuscripts.series.map(x=>x.channel),['리빙','뷰티']);
  assert.equal(r.publicationEvidence[account].rows[4].count,null);assert.deepEqual(r.blogItems.other,[]);
+});
+
+test('archive and matching content count once; archive-only history is kept and URL variants de-duplicate',()=>{
+ const r=legacy([['one','발행완료','','','2026-12-06']],[[URL(11)]],[['same title']],'뷰티',[],
+   [archive('one','2026-12-06',URL(11,'m.blog.naver.com')+'/'),archive('dup','2026-12-06',URL(11)),archive('alone','2026-12-07',URL(12))]);
+ assert.deepEqual(r.publicationDays.map(x=>x.count),[1,1,null,null,null]);
+ assert.deepEqual(r.items.filter(x=>x.publishedUrl).map(x=>x.workId),['one','alone']);
+});
+test('ambiguous same URL on different dates is not fabricated as two posts',()=>{
+ const r=legacy([],[],[],'리빙',[],[archive('one','2026-12-06',URL(11)),archive('dup','2026-12-07',URL(11))]);
+ assert.deepEqual(r.publicationDays.map(x=>x.count),[null,null,null,null,null]);
+ assert.equal(r.issues.archiveConflicts,1);
 });
