@@ -1,4 +1,4 @@
-import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261212-backlog';
+import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261212-poniq-sku';
 import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs';
 import {createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261212-account';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';
