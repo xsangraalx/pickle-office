@@ -1252,7 +1252,14 @@ html.revenue-route,html.revenue-route body{height:auto!important;min-height:100%
 html.revenue-route[data-village-access="allowed"] #app{display:none!important}
 html.revenue-route[data-village-access="allowed"] #revenue-page{display:block;margin-left:220px;padding:24px;min-width:0}
 @media(max-width:760px){html.revenue-route[data-village-access="allowed"] #revenue-page{margin:0;padding:12px}html.revenue-route #village-office-nav{position:sticky;top:0;max-height:none}}
-</style><script>if(new URLSearchParams(location.search).get('building')==='revenue')document.documentElement.classList.add('revenue-route');</script></head>
+
+#poniq-route-fallback{display:none}
+html.poniq-route body #app{display:none!important}
+html.poniq-route #poniq-route-fallback{display:block;margin-left:220px;padding:24px;color:var(--av-ink)}
+#poniq-route-fallback h1{margin:0;font-size:22px}
+#poniq-route-fallback p{color:var(--av-muted)}
+@media(max-width:760px){html.poniq-route #poniq-route-fallback{margin:44px 0 0;padding:16px}}
+</style><script>const avBuilding=new URLSearchParams(location.search).get('building');if(avBuilding==='revenue')document.documentElement.classList.add('revenue-route');if(avBuilding==='poniq')document.documentElement.classList.add('poniq-route');</script></head>
 <body><aside id="village-office-nav" class="common-office-nav"><span class="av-window-controls av-window-controls-desktop" aria-hidden="true"><i></i><i></i><i></i></span><details open><summary><span class="av-window-controls av-window-controls-mobile" aria-hidden="true"><i></i><i></i><i></i></span>업무 공간</summary><nav aria-label="업무 공간"><a data-space="home" href="./"><span aria-hidden="true">⌂</span>홈</a><a data-space="board" href="index.html#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="index.html#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="index.html#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a></nav></details></aside>
 <main id="av-stocklab-page" aria-label="주식연구소"><p class="av-stocklab-loading" role="status">주식연구소를 불러오는 중입니다…</p></main>
 <main id="revenue-page" aria-label="수익관리센터"><div id="revenue-page-root"></div></main><main id="cafe-page" aria-label="카페 라운지"></main><main id="ceo-strategy" aria-label="CEO 전략실">
@@ -1549,6 +1556,8 @@ html.revenue-route[data-village-access="allowed"] #revenue-page{display:block;ma
   </header>
   <div data-poniq-body></div>
 </dialog>
+<main id="poniq-route-fallback" aria-labelledby="poniq-route-heading"><h1 id="poniq-route-heading">포니크 사업관</h1><p id="poniq-route-status" role="status">사업관을 여는 중입니다…</p><a href="./">홈으로 돌아가기</a></main>
+<script type="module" src="js/village-poniq-route.js?v=20261212-direct"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <!-- 실시간 대화 구독(2026-12-03): 같은 버전·같은 프로젝트. 없으면 화면은 REST 제한조회로 동작한다. -->
@@ -5817,13 +5826,13 @@ function overview(dur = 1.15) {
 }
 
 /* 선택 */
-const poniqEntry = bindPoniqEntry(document.getElementById('poniqBoard'), {
+const poniqEntry = document.documentElement.classList.contains('poniq-route') ? null : bindPoniqEntry(document.getElementById('poniqBoard'), {
   access: () => window.VillageAccess,
   returnToMap: returnToVillage
 });
 function openPoniqBoard() {
   const requested = new URLSearchParams(location.search);
-  return poniqEntry.open(requested.get("building")==="poniq" ? requested.get("poniqTab") : undefined);
+  return poniqEntry?.open(requested.get("building")==="poniq" ? requested.get("poniqTab") : undefined) ?? false;
 }
 
 function selectBuilding(id, opts = {}) {
@@ -11551,7 +11560,7 @@ if(new URLSearchParams(location.search).get('lounge')==='1'){
 <script type="module" src="js/village-insights.js?v=20261207a"></script>
 <!-- 자동화 스튜디오 패널 — `자동화 스튜디오` 건물 클릭 시 modules/studio 패널을 붙인다. ?demo=1 은 합성 자료 -->
 <script type="module" src="js/village-studio.js?v=20261212-backlog"></script>
-<script>window.addEventListener('load',function(){const id=new URLSearchParams(location.search).get('building');if(!['poniq','life','automation'].includes(id))return;let n=0;function open(){const b=document.querySelector('[data-flat-b="'+id+'"]')||document.querySelector('[data-b="'+id+'"]');if(b){b.click();return;}if(n++<30)setTimeout(open,300);}setTimeout(open,600);},{once:true});</script>
+<script>window.addEventListener('load',function(){const id=new URLSearchParams(location.search).get('building');if(!['life','automation'].includes(id))return;let n=0;function open(){const b=document.querySelector('[data-flat-b="'+id+'"]')||document.querySelector('[data-b="'+id+'"]');if(b){b.click();return;}if(n++<30)setTimeout(open,300);}setTimeout(open,600);},{once:true});</script>
 <script>(()=>{const n=document.querySelector('#village-office-nav'),q=new URLSearchParams(location.search),k=q.get('stocklab')==='1'?'stocklab':q.get('building')||(q.has('stocklab')?'stocklab':q.has('hq')?'hq':q.has('lounge')?'lounge':'');n.querySelector('[data-space="'+k+'"]')?.setAttribute('aria-current','page');if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;const d=document.querySelector('#poniqBoard');if(d){const clone=n.cloneNode(true);clone.removeAttribute('id');d.prepend(clone);}})();</script><script type="module">
 import {openBoard} from './js/village-insights.js?v=20261207a';
 const link=document.getElementById('hqInsightsOpen');
