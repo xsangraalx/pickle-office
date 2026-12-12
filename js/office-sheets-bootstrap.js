@@ -1,5 +1,5 @@
 import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261213-sns-roster';
-import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261213-sns-roster';
+import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261213-vertical';
 import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261213-sns-roster';
 import {createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261213-sns-roster';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';

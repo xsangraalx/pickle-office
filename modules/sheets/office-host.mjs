@@ -1,13 +1,17 @@
 import {studioChannelRanges,readStudioChannelSheet,applyStudioChannelSheet} from '../studio/channel-sheets.mjs?v=20261212-backlog';
 import {snsRosterRanges,projectSnsRoster} from '../sns/roster-sheet.mjs';
 import {channels} from '../studio/source.mjs';
-import {createOwnerSheetReader} from './owner-sheet-reader.mjs';
+import {createOwnerSheetReader} from './owner-sheet-reader.mjs?v=20261213-vertical';
+import {studioCrmRanges,parseStudioCrm} from '../studio/crm-source.mjs?v=20261213-crm';
 import {createAgencyOwnerBridge} from '../studio/agency-owner-bridge.mjs?v=20261212-backlog';
 import {agencyRanges} from '../studio/agency-sheet.mjs';
 import {agencySettlementRanges} from '../studio/agency-settlement-projection.mjs?v=20261212-backlog';
 import {createPoniqOwnerHost} from '../poniq/owner-sheets-host.mjs?v=20261212-poniq-home-agenda';
 import {poniqRanges} from '../poniq/sheet-source.mjs?v=20261212-poniq-home-agenda';
 
+const CRM_CHANNELS=new Set(["리빙","뷰티"]);
+const GROUPBUY_RANGES=Object.freeze(["'3. 공동구매'!A3:U","'3. 공동구매'!X3:X"]);
+const keyOk=x=>typeof x==='string'&&/^[\w-]{10,180}$/.test(x);
 export function installOfficeSheets(win,config){
   const {getPrincipal,workbookId,launchWorkbookId,sourcingWorkbookId,initTokenClient}=config;
   const ids=[workbookId,launchWorkbookId,sourcingWorkbookId];
@@ -18,11 +22,15 @@ export function installOfficeSheets(win,config){
   for(const [channel,id] of Object.entries(books)){
     if(!Object.hasOwn(channels,channel)||typeof id!=='string'||!/^[\w-]{10,180}$/.test(id)||[workbookId,launchWorkbookId,sourcingWorkbookId].includes(id))throw Error('invalid_channel_config');
     ids.push(id);
-    allowed[id]=[...new Set([...(allowed[id]||[]),...studioChannelRanges(channel)])];
+    allowed[id]=[...new Set([...(allowed[id]||[]),...studioChannelRanges(channel),...(CRM_CHANNELS.has(channel)?studioCrmRanges(channel):[])])];
   }
   const sns=config.snsWorkbookId;
   if(sns){if(!/^[\w-]{10,180}$/.test(sns)||ids.includes(sns))throw Error('invalid_sns_config');allowed[sns]=snsRosterRanges;}
-  const reader=createOwnerSheetReader({...config,allowlist:{...allowed,
+  const groupbuySource=principal=>{
+    const linked=win.OfficeGroupbuySource?.(principal);
+    return keyOk(linked)&&!ids.includes(linked)&&linked!==sns?linked:null;
+  };
+  const reader=createOwnerSheetReader({...config,extraAllowed:(principal,id,range)=>GROUPBUY_RANGES.includes(range)&&id===groupbuySource(principal),allowlist:{...allowed,
     [workbookId]:[...new Set([...agencyRanges,...agencySettlementRanges])],
     [launchWorkbookId]:poniqRanges.launch,[sourcingWorkbookId]:poniqRanges.sourcing
   }});
@@ -42,7 +50,23 @@ export function installOfficeSheets(win,config){
     if(principal!==getPrincipal())throw Object.assign(Error('session_changed'),{code:'session_changed'});
     return {...projectSnsRoster(response),error:response.error??null};
   }
-  const host=Object.freeze({hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
+  function hasCrm(channel){return CRM_CHANNELS.has(channel)&&hasChannel(channel)&&studioCrmRanges(channel).length>0;}
+  async function readCrm(channel,{force=false}={}){
+    const principal=getPrincipal();if(!principal||!hasCrm(channel))throw Object.assign(Error('crm_source_unconfigured'),{code:'crm_source_unconfigured'});
+    const result=await reader.readRanges({spreadsheetId:books[channel],ranges:studioCrmRanges(channel),principal,refresh:force});
+    if(principal!==getPrincipal())throw Object.assign(Error('session_changed'),{code:'session_changed'});
+    return parseStudioCrm({channel,valueRanges:result.valueRanges,observedAt:result.observedAt,stale:result.stale});
+  }
+  async function readGroupbuy({force=false}={}){
+    const principal=getPrincipal(),id=principal&&groupbuySource(principal);
+    if(!id)throw Object.assign(Error('groupbuy_source_unconfigured'),{code:'groupbuy_source_unconfigured'});
+    const result=await reader.readRanges({spreadsheetId:id,ranges:GROUPBUY_RANGES,principal,refresh:force,render:'UNFORMATTED_VALUE'});
+    if(getPrincipal()!==principal||groupbuySource(principal)!==id)throw Object.assign(Error('session_changed'),{code:'session_changed'});
+    const core=result.valueRanges?.[0]?.values??[], photo=result.valueRanges?.[1]?.values??[];
+    const values=Array.from({length:Math.max(core.length,photo.length)},(_,i)=>[...Array.from({length:21},(_,j)=>core[i]?.[j]??''),'','',photo[i]?.[0]??'']);
+    return {values,observedAt:result.observedAt,stale:result.stale,error:result.error??null};
+  }
+  const host=Object.freeze({hasCrmChannel:hasCrm,readCrm,readGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
   win.OfficeSheets=host;
   win.addEventListener('pickle:auth-cleared',reader.clear);
   win.addEventListener('pagehide',reader.clear);

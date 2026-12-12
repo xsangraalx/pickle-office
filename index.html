@@ -1708,6 +1708,15 @@ body[data-lock="1"] #pensive-insights{display:none}
 #sns-body .asset-tabs button{padding:6px 9px;font-size:12px;min-height:38px}
 #sns-body .sc-top{flex-wrap:wrap}#sns-body .sc-mets{gap:5px}}
 </style><style>#sns-body .asset-tabs{gap:4px;margin:6px 0}#sns-body .asset-tabs button{padding:5px 8px;font-size:12px;min-height:32px;border-radius:8px}#sns-body .sns-ch{padding:8px}#sns-body .sc-mets{gap:5px}#sns-body .sc-mets b{font-size:14px}#sns-body .sc-h{font-size:11px;overflow-wrap:anywhere}#sns-body .sc-own{font-size:11px}#sns-body .sns-grid{gap:6px}#sns-body .sc-mets small{font-size:10px}</style><link rel="stylesheet" href="./assets/css/sns-center.css?v=20261213-renew">
+<style>
+@media(max-width:760px){body.office-hq #hq-today:not([hidden]){display:block!important}#hq-today .hq-today-rows{list-style:none;padding:0;margin:4px 0;max-height:11em;overflow:auto}#hq-today .hq-today-rows li{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:5px;font-size:12px;padding:4px 0;border-top:1px solid var(--av-line)}#hq-today .hq-today-name{overflow-wrap:anywhere}}
+#sns-groupbuy-open{margin-left:auto;white-space:nowrap}
+#sns-groupbuy-dialog{width:min(980px,calc(100% - 20px));box-sizing:border-box;max-height:90dvh;background:var(--av-card);color:var(--av-ink);border:1px solid var(--av-line);border-radius:14px;padding:12px;overflow:auto}
+#sns-groupbuy-dialog::backdrop{background:#241b3860}
+#sns-groupbuy-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#sns-groupbuy-dialog>header h3{margin:0;font-size:16px}
+#sns-groupbuy-access{font-size:12px;color:var(--av-muted);margin:0 0 7px}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -1964,7 +1973,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         <div class="hq-panel-head"><h2 id="hq-decision-title"><svg class="hq-pc-only hq-sketch-icon hq-icon-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 9-9m-4 0h4v4"/></svg>대표 의사결정 필요</h2><span id="hq-decision-count" class="hq-pc-only hq-count" aria-live="polite"></span></div><div id="hq-decision-list"></div><div id="av-hq-settlement" class="home-tasks-note" data-agency-settlement hidden></div>
         <details id="hq-technical" hidden><summary>기술·연결 상태 <span id="hq-tech-count"></span></summary><ul id="hq-tech-list"></ul></details>
       </section>
-      <section class="card hq-section hq-pc-only" id="hq-today" aria-labelledby="hq-today-title">
+      <section class="card hq-section" id="hq-today" aria-labelledby="hq-today-title">
         <div class="hq-panel-head"><h2 id="hq-today-title"><svg class="hq-pc-only hq-sketch-icon hq-icon-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 10h18m-14 4h1m3 0h1m3 0h1m-9 3h1m3 0h1m3 0h1"/></svg>오늘 일정 바로 처리</h2><span id="hq-today-count" class="hq-count"></span></div>
         <div id="hq-today-list" aria-live="polite"></div>
         <a class="hq-list-link" href="#home" data-hq-agenda="week">이번 주 일정 보기 →</a>
@@ -2166,6 +2175,11 @@ body[data-lock="1"] #pensive-insights{display:none}
     <div class="learn-head">
       <span class="chat-live" id="sns-live" data-state="locked"><i aria-hidden="true"></i><span id="sns-live-text">로그인 필요</span></span>
       <h2 class="learn-title" id="sns-title">SNS 자산관리센터</h2>
+      <button class="ws-restore" type="button" id="sns-groupbuy-open" hidden>공동구매 관리</button>
+      <dialog id="sns-groupbuy-dialog" aria-labelledby="sns-groupbuy-title">
+        <header><h3 id="sns-groupbuy-title">공동구매 관리</h3><button class="ws-restore" id="sns-groupbuy-close" type="button">닫기</button></header>
+        <p id="sns-groupbuy-access" role="status" hidden></p><div id="sns-groupbuy-body"></div>
+      </dialog>
       
     </div>
 
@@ -4264,7 +4278,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   function wsStableKey(prefix,id) {return prefix+"-id|"+wsSafeKey(String(id).replace(/[%|]/g,c=>"%"+c.charCodeAt(0).toString(16).toUpperCase()));}
   function wsScheduleKeyIndex() {
     const byKey=new Map(), ids=new Map(), raw=[];
-    const dates=Array.isArray(weekPlan?.days)?weekPlan.days:[], today=kstTodayISO();
+    const dates=scheduleDaysWithGroupbuy(Array.isArray(weekPlan?.days)?weekPlan.days:[]), today=kstTodayISO();
     for (const day of dates) for(const event of Array.isArray(day?.events)?day.events:[]) {
       const id=event?.id==null?"":String(event.id);
       const label=String(event?.short||event?.summary||"");
@@ -4436,7 +4450,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   }
   function wsBind() {
     const list=$("#ws-body"),btn=$("#ws-restore"),restores=$("#ws-restore-list"),refresh=$("#ws-refresh");
-    if(refresh&&!refresh.dataset.wsBound){refresh.dataset.wsBound="1";refresh.onclick=()=>{if(Date.now()-scheduleRequestedAt>=15000)void readPoniqCalendar(true);return refreshScheduleSnapshot(true);};}
+    if(refresh&&!refresh.dataset.wsBound){refresh.dataset.wsBound="1";refresh.onclick=()=>{if(Date.now()-scheduleRequestedAt>=15000){void readPoniqCalendar(true);void readGroupbuy(true);}return refreshScheduleSnapshot(true);};}
     if(list&&!list.dataset.wsBound){
       list.dataset.wsBound="1";
       list.addEventListener("change",e=>{
@@ -4540,6 +4554,93 @@ body[data-lock="1"] #pensive-insights{display:none}
     renderHqToday();
   });
   window.addEventListener("pickle:auth-cleared",()=>{resetPoniqCalendar();renderWeeklySchedule();});
+  let groupbuyState=null,groupbuyRequest=null,groupbuyReadAt=-Infinity,groupbuyPanel=null;
+  const groupbuyView=()=>import("./modules/sns/groupbuy-view.mjs?v=20261213-groupbuy");
+  const groupbuyParser=()=>import("./modules/sns/groupbuy-sheet.mjs?v=20261213-groupbuy");
+  const groupbuyRoute=()=>["","#home","#board"].includes(location.hash);
+  // Reuse the existing signed-in blog-operations link, no stored extra ID.
+  window.OfficeGroupbuySource=principal=>{
+    if(!principal||principal!==officeGateUid||!officeLoaded)return null;
+    const source=office?.links?.sheets?.blog_ops;
+    return source?.id??null;
+  };
+  function renderGroupbuyPanel(){
+    if(!$("#sns-groupbuy-dialog")?.open)return;
+    const note=$("#sns-groupbuy-access");
+    const host=window.OfficeSheets;
+    const msg=!host?.hasGroupbuy?.()?"기존 공동구매 원장 연결을 확인하지 못했어요."
+      :!host.isAuthorized?.()?"SNS 화면의 기존 구글시트 읽기 연결 후 확인할 수 있어요."
+      :groupbuyRequest&&!groupbuyState?"원장 확인 중…":groupbuyState?.status==="error"?"공동구매 원장을 읽지 못했어요."
+      :groupbuyState?.status==="stale"?"갱신을 확인하지 못해 마지막 조회를 표시합니다.":"";
+    note.textContent=msg;note.hidden=!msg;
+    groupbuyPanel?.render?.(groupbuyState??{rows:null,status:groupbuyRequest?"loading":"unlinked"});
+  }
+  function clearGroupbuy() {
+    groupbuyState=null;groupbuyRequest=null;groupbuyReadAt=-Infinity;
+    const d=$("#sns-groupbuy-dialog");if(d?.open)d.close();
+    groupbuyPanel?.render?.({rows:null,status:"owner_required"});
+    groupbuyPanel?.cleanup?.();
+    $("#sns-groupbuy-body")?.replaceChildren();groupbuyPanel=null;
+  }
+  async function readGroupbuy(force=false) {
+    if(!groupbuyRoute()&&!$("#sns-groupbuy-dialog")?.open)return;
+    const host=window.OfficeSheets, owner=host?.getPrincipal?.();
+    if(!host?.hasGroupbuy?.()||!owner||owner!==officeGateUid||!host.isAuthorized?.()){renderGroupbuyPanel();return;}
+    if(groupbuyRequest||(!force&&Date.now()-groupbuyReadAt<60000))return groupbuyRequest;
+    groupbuyReadAt=Date.now();
+    const generation=officeGateGeneration;
+    const current=()=>generation===officeGateGeneration&&owner===officeGateUid&&host===window.OfficeSheets&&host.getPrincipal()===owner&&host.hasGroupbuy();
+    const job=Promise.resolve().then(async()=>{
+      try{
+        const [data,parser]=await Promise.all([host.readGroupbuy({force}),groupbuyParser()]);
+        if(!current())return;
+        const next=parser.parseGroupbuySheet(data.values,{observedAt:data.observedAt});
+        const rows=Array.isArray(next)?next:next?.rows;
+        if(!Array.isArray(rows))throw Error("groupbuy_projection_invalid");
+        groupbuyState={rows,observedAt:data.observedAt,status:data.stale?"stale":"ready",events:parser.groupbuyScheduleEvents(rows)};
+      }catch(e){
+        if(!current())return;
+        const previous=groupbuyState&&!["access_denied","owner_required","session_changed"].includes(e?.code)?groupbuyState:null;
+        groupbuyState=previous?{...previous,status:"stale"}:{rows:null,events:[],status:"error"};
+      }finally{
+        if(groupbuyRequest===job)groupbuyRequest=null;
+        if(current()){renderGroupbuyPanel();renderWeeklySchedule();updateScheduleHeader();}
+      }
+    });
+    groupbuyRequest=job;renderGroupbuyPanel();updateScheduleHeader();return job;
+  }
+  const groupbuyOpen=$("#sns-groupbuy-open"), groupbuyDialog=$("#sns-groupbuy-dialog");
+  groupbuyOpen?.addEventListener("click",async()=>{
+    if(!officeLoaded||!officeGateUid||!groupbuyDialog||groupbuyDialog.open)return;
+    const generation=officeGateGeneration;
+    groupbuyDialog.showModal();
+    renderGroupbuyPanel();
+    try{
+      const mod=await groupbuyView();
+      if(generation!==officeGateGeneration||!officeLoaded||!groupbuyDialog.open)return;
+      groupbuyPanel=groupbuyPanel??mod.mountGroupbuy($("#sns-groupbuy-body"),{onRefresh:()=>readGroupbuy(true)});
+      renderGroupbuyPanel();void readGroupbuy();
+    }catch{const note=$("#sns-groupbuy-access");note.textContent="공동구매 화면을 불러오지 못했어요.";note.hidden=false;}
+  });
+  $("#sns-groupbuy-close")?.addEventListener("click",()=>groupbuyDialog?.close());
+  for(const event of ["hashchange","pickle:sheets-ready"])window.addEventListener(event,()=>void readGroupbuy());
+  window.addEventListener("pickle:sheets-authorized",()=>void readGroupbuy(true));
+  window.addEventListener("pickle:auth-cleared",clearGroupbuy);
+  function scheduleDaysWithGroupbuy(planDays){
+    const days=new Map((planDays||[]).map(d=>[d.date,{...d,events:[...(Array.isArray(d.events)?d.events:[])]}]));
+    const today=kstTodayISO(), until=new Date(Date.parse(today+"T00:00:00Z")+6*86400000).toISOString().slice(0,10);
+    for(const event of groupbuyState?.events??[]){
+      if(event.date<today||event.date>until)continue;
+      const day=days.get(event.date)??{date:event.date,events:[]};
+      if(day.events.some(x=>x.id===event.id||String(x.summary||x.short).trim()===event.title))continue;
+      day.events.push({id:event.id,summary:event.title,category:"공동구매",groupbuySource:true,stage:event.kind,sheetRow:event.sheetRow,allDay:true});
+      days.set(event.date,day);
+    }
+    return [...days.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  }
+  function hasDirectGroupbuyStart(row,date) {
+    return row.sheetTab==="3. 공동구매"&&(groupbuyState?.events??[]).some(e=>e.kind==="start"&&e.date===date&&Number.isSafeInteger(e.sheetRow)&&e.sheetRow===Number(row.sheetRow));
+  }
   function currentReviewDeadlineRows() {return Array.isArray(office.deadlines)?office.deadlines:null;}
   function currentDeadlineRows() {
     const base=currentReviewDeadlineRows();
@@ -4558,7 +4659,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     wsRefreshStatus="", officeGateGeneration=0, officeGateUid="";
   function updateScheduleHeader() {
     const button=$("#ws-refresh"), status=$("#ws-refresh-status");
-    if(button){const busy=!!(deadlineRefresh||poniqCalendarPending);button.disabled=busy;button.textContent=busy?"일정 확인 중…":"↻ 일정 새로고침";}
+    if(button){const busy=!!(deadlineRefresh||poniqCalendarPending||groupbuyRequest);button.disabled=busy;button.textContent=busy?"일정 확인 중…":"↻ 일정 새로고침";}
     if(status){const note=wsFilter==="poniq"&&poniqCalendarState==="stale"?"포니크 일정 갱신 실패 · 기존 일정 유지":"";status.textContent=[wsRefreshStatus,note].filter(Boolean).join(" · ");status.hidden=!status.textContent;}
   }
   function refreshDeadlineSnapshot() { return refreshScheduleSnapshot(false); }
@@ -4667,7 +4768,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     if(!officeLoaded||!onHeadquarters()){
       root.replaceChildren();count.textContent="일정 미확인";return;
     }
-    const today=kstTodayISO(),day=weekPlan?.days?.find?.(r=>String(r?.date||"").slice(0,10)===today);
+    const today=kstTodayISO(),day=scheduleDaysWithGroupbuy(weekPlan?.days).find(r=>String(r?.date||"").slice(0,10)===today);
     const planKnown=Array.isArray(day?.events),deadlineRows=currentDeadlineRows();
     const completeSource=planKnown&&Array.isArray(deadlineRows);
     const index=wsScheduleKeyIndex(),seen=new Set(),rows=[];
@@ -4682,7 +4783,7 @@ body[data-lock="1"] #pensive-insights{display:none}
       rows.push({title,tag,time:String(ev.time||"").trim()|| (ev.allDay?"종일":""),done:false});
     }
     for(const d of deadlineRows||[]){
-      if(!d||d.sample===true||String(d.due||"").slice(0,10)!==today||!keep(index.deadline(d)))continue;
+      if(!d||d.sample===true||String(d.due||"").slice(0,10)!==today||hasDirectGroupbuyStart(d,today)||!keep(index.deadline(d)))continue;
       const g=wsDeadlineGroup(d);
       rows.push({title:deadlineTitle(d),tag:g.filter==="poniq"?"포니크":g.filter==="review"?"블로그":"업무",time:"오늘 마감",done:deadlineDone(d)});
     }
@@ -4772,7 +4873,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     wsBind();
     const plan = weekPlan && Array.isArray(weekPlan.days) ? weekPlan : null;
     /* 로그인 전·일정 데이터 없음 — 카드 자체를 감춥니다(개인 일정은 인증 전에는 내려오지 않습니다) */
-    if (!officeLoaded || (wsFilter !== 'review' && (!plan || !plan.days.length) && !currentDeadlineRows())) {
+    if (!officeLoaded || (wsFilter !== 'review' && (!plan || !plan.days.length) && !currentDeadlineRows()&&!groupbuyState?.events?.length)) {
       sec.hidden = true;
       list.innerHTML = "";
       wsSyncHead();
@@ -4792,7 +4893,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     });
     const todayOk = /^\d{4}-\d{2}-\d{2}$/.test(today);
     const dayMap = new Map();
-    const planDays = (plan?.days || [])
+    const planDays = scheduleDaysWithGroupbuy(plan?.days || [])
       .map((d) => ({ date: String((d && d.date) || "").slice(0, 10), events: (d && Array.isArray(d.events)) ? d.events : [] }))
       .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date))
       /* 자정을 넘긴 직후 서버 푸시(00:05) 전이라도 지난 날짜는 화면에 남기지 않습니다 — 표시 범위·일수도 남은 날 기준으로 계산됩니다. */
@@ -4852,11 +4953,12 @@ body[data-lock="1"] #pensive-insights{display:none}
         if(wsFilter==="review"||(wsFilter==="poniq"&&!isPoniq))return;
         const time = ev && ev.time ? '<b>' + esc(ev.time) + "</b>"
           : (ev && ev.allDay ? '<b class="ws-allday">종일</b>' : "");
-        chips.push('<label class="ws-chip'+(isPoniq?' ws-poniq':'')+'"'+wsHideAttrs(key,short)+
+        chips.push('<label class="ws-chip'+(isPoniq?' ws-poniq':'')+'"'+wsHideAttrs(key,ev.groupbuySource?"공동구매 일정":short)+
           ' title="' + esc(full) + '">' + wsCheckbox(short) + '<span>' + esc(short) + '</span>' + (time ? " " + time : "") + "</label>");
       });
       for (const { d: deadline, due, dd, group } of openDeadlines) {
         if (dd == null ? !isToday : (due !== d.date && !(isToday && dd < 0))) continue;
+        if(hasDirectGroupbuyStart(deadline,d.date))continue;
         const title = String(deadline.campaign || deadline.title || "마감");
         const shownLabel = group.name || group.label;
         const name = shownLabel && !title.startsWith("[" + shownLabel + "]") ? "[" + shownLabel + "] " + title : title;
@@ -5143,6 +5245,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     const gate = $("#sns-gate"), body = $("#sns-body"), live = $("#sns-live"), txt = $("#sns-live-text"), noteEl = $("#sns-gate-note");
     if (gate) gate.hidden = !on;
     if (body) body.hidden = on;
+    if(groupbuyOpen)groupbuyOpen.hidden=on;
     if (live) live.setAttribute("data-state", on ? (note ? "offline" : "locked") : "live");
     if (txt) txt.textContent = on ? (note ? "불러오기 실패" : "로그인 필요") : "인증됨";
     if (noteEl) { noteEl.textContent = on && note ? note : ""; noteEl.hidden = !(on && note); }
@@ -5262,6 +5365,7 @@ body[data-lock="1"] #pensive-insights{display:none}
       const gateUid=user?.uid||user?.raw?.uid||"";
       if(gateUid!==officeGateUid){
         resetPoniqCalendar();
+        clearGroupbuy();
         clearSnsRoster();
         if (gateUid && officeLoaded) {
           officeLoaded=false;office={};sns={};weekPlan=null;wsHidden={};wsRestoreOpen=false;
@@ -5296,6 +5400,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         applyLock(false);
         bootData();
         void readPoniqCalendar();
+        void readGroupbuy();
         // 본사에서 넘어오면 로그인과 데이터 표시가 끝난 뒤 원래 해당 섹션으로 간다.
         const section = location.hash === "#s1" ? "s1" : location.hash === "#s3" ? "s3" : "";
         if (section) window.requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ block: "start" }));
@@ -8955,6 +9060,6 @@ syncPensive();
   <div data-poniq-body></div>
 </dialog>
 <script type="module" src="./js/home-poniq-route.mjs?v=20261212-home-route"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261213-sns-roster"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261213-vertical"></script>
 </body>
 </html>

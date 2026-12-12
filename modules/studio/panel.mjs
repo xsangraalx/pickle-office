@@ -3,6 +3,7 @@ import {stages} from './studio-daangn.mjs?v=20261207h';
 import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261212-publication-qa';
 import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
 import {copyText} from './clipboard.mjs?v=20261207h';
+import {createStudioCrmPane} from './crm-pane.mjs';
 
 /* 자동화 스튜디오 패널 — 한눈에 보기 / 원고 관리 / 발행 관리 (+ 대행).
  *
@@ -47,6 +48,7 @@ const STUDIO_STYLE=`
 @media(max-width:700px){.winter-studio{gap:6px}.winter-studio .st-block,.winter-studio .st-card{padding:8px}.winter-studio nav button,.winter-studio .studio-channels button{font-size:13px;min-width:0;white-space:normal}.winter-studio .st-actions>.st-btn{max-width:100%;white-space:normal}}
 .winter-studio .st-ms{display:grid;gap:6px}
 .winter-studio .st-empty{color:#66736a;font-size:13px}
+.winter-studio .st-toolbar .crm-entry{margin-inline-start:auto;background:#5e3e83;color:#fff;border-color:#5e3e83}
 `;
 const COPY_FAILED='원고를 복사하지 못했습니다. 본문을 직접 선택해 주세요.';
 const COPY_EMPTY='복사할 원고 본문이 연결되지 않았습니다.';
@@ -61,6 +63,11 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   const outcomes=new Map(), feedCache=new Map(), inFlight=new Map();
   const selectedFeed=()=>channel==='대행'&&typeof session?.readAgency==='function'?'agency':win.OfficeSheets?.hasChannel?.(channel)?channel:'studio';
   const doc=root.ownerDocument;
+  const crm=createStudioCrmPane({win,getBridge:()=>session?.active()?win.OfficeSheets:null,redraw:draw,
+    onOpenDraft(nextChannel,workId,workState){
+      crm.close();channel=nextChannel;menu=workState==='발행 완료'?'발행 관리':'원고 관리';
+      workFilter='전체';workQuery=workId??'';workLimit=20;reset('switch');
+    }});
   function node(parent,tag,label){
     const el=doc.createElement(tag);
     if(label!=null)el.textContent=label;
@@ -349,7 +356,8 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     else if(!root.classList)root.className='winter-studio';
     node(root,'style',STUDIO_STYLE);
     const nav=node(root,'nav');nav.setAttribute('aria-label','스튜디오 메뉴');
-    for(const name of TAB_LABELS)tab(nav,name,name===menu,v=>{menu=v;});
+    for(const name of TAB_LABELS)tab(nav,name,!crm.isOpen()&&name===menu,v=>{crm.close();menu=v;});
+    if(crm.isOpen()){crm.render(root);return;}
     const selector=node(root,'div');selector.className='studio-channels';selector.setAttribute('role','group');selector.setAttribute('aria-label','채널');
     for(const name of [...Object.keys(channels),'대행'])tab(selector,name,name===channel,v=>{const before=selectedFeed();channel=v;if(selectedFeed()!==before)reset('switch');});
     if(!session?.active()){
@@ -359,6 +367,8 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     }
     const toolbar=node(root,'div');toolbar.className='st-toolbar';const refresh=node(toolbar,'button','원본 새로고침');refresh.className='st-btn';
     refresh.type='button';refresh.disabled=loading;
+    const crmEntry=node(toolbar,'button','CRM 관리');crmEntry.type='button';crmEntry.className='st-btn crm-entry';
+    crmEntry.onclick=()=>{crm.open(channel);draw();};
     refresh.onclick=async()=>{
       if(stopped || loading || !session.active())return;
       const current=session, bridge=win.OfficeSheets;
@@ -447,9 +457,10 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   win.addEventListener('pickle:sheets-ready',reset);
   win.addEventListener('pickle:sheets-authorized',reset);
   win.addEventListener('pickle:sheets-connection',draw);
-  win.addEventListener('pickle:auth-cleared',reset);
-  const cleanup=()=>{stopped=true;version++;clearTimeout(timer);if(toastTimer)clearTimeout(toastTimer);source=null;feedCache.clear();inFlight.clear();root.replaceChildren();
-    if(typeof unsubscribe==='function')unsubscribe();win.document.removeEventListener('pav:owner-checked',reset);win.removeEventListener('pagehide',cleanup);win.removeEventListener('pickle:sheets-ready',reset);win.removeEventListener('pickle:sheets-authorized',reset);win.removeEventListener('pickle:sheets-connection',draw);win.removeEventListener('pickle:auth-cleared',reset);};
+  const clearCrm=()=>{crm.clear();reset();};
+  win.addEventListener('pickle:auth-cleared',clearCrm);
+  const cleanup=()=>{stopped=true;version++;clearTimeout(timer);if(toastTimer)clearTimeout(toastTimer);source=null;feedCache.clear();inFlight.clear();crm.clear();root.replaceChildren();
+    if(typeof unsubscribe==='function')unsubscribe();win.document.removeEventListener('pav:owner-checked',reset);win.removeEventListener('pagehide',cleanup);win.removeEventListener('pickle:sheets-ready',reset);win.removeEventListener('pickle:sheets-authorized',reset);win.removeEventListener('pickle:sheets-connection',draw);win.removeEventListener('pickle:auth-cleared',clearCrm);};
   win.addEventListener('pagehide',cleanup);
   return cleanup;
 }

@@ -3,7 +3,7 @@ const SCOPE='https://www.googleapis.com/auth/spreadsheets.readonly';
 const ORIGIN='https://sheets.googleapis.com';
 const SAFE_ID=/^[\w-]{10,180}$/;
 const error=code=>Object.assign(new Error(code),{code});
-export function createOwnerSheetReader({getPrincipal, allowlist, initTokenClient, fetchImpl=fetch, now=Date.now, ttlMs=60000, timeoutMs=12000}){
+export function createOwnerSheetReader({getPrincipal, allowlist, extraAllowed=null, initTokenClient, fetchImpl=fetch, now=Date.now, ttlMs=60000, timeoutMs=12000}){
   const allowed=new Map(Object.entries(allowlist??{}).map(([id,ranges])=>[id,new Set(ranges)]));
   let owner=null, revision=0, lease=null, granting=null;
   const cache=new Map(), pending=new Map(), connections=new Set(), cooldown=new Map();
@@ -55,14 +55,14 @@ export function createOwnerSheetReader({getPrincipal, allowlist, initTokenClient
     work.then(finish,finish);
     return work;
   }
-  async function request(id,ranges,token,key,principal,rev){
+  async function request(id,ranges,token,key,principal,rev,render){
     const c=new AbortController();
     connections.add(c);
     const t=setTimeout(()=>c.abort(),timeoutMs);
     try{
       const url=new URL('/v4/spreadsheets/'+id+'/values:batchGet',ORIGIN);
       for(const range of ranges)url.searchParams.append('ranges',range);
-      url.searchParams.set('valueRenderOption','FORMATTED_VALUE');
+      url.searchParams.set('valueRenderOption',render);
       const res=await fetchImpl(url,{headers:{Authorization:'Bearer '+token},credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:c.signal});
       if(current()!==principal||revision!==rev)throw error('session_changed');
       if(res.status===401){if(lease?.token===token)lease=null;throw error('consent_required');}
@@ -89,12 +89,13 @@ export function createOwnerSheetReader({getPrincipal, allowlist, initTokenClient
       throw error(code);
     }finally{clearTimeout(t);connections.delete(c);}
   }
-  function readRanges({spreadsheetId:id,ranges,principal,refresh=false,signal}){
+  function readRanges({spreadsheetId:id,ranges,principal,refresh=false,signal,render='FORMATTED_VALUE'}){
     requireOwner(principal);
+    if(!['FORMATTED_VALUE','UNFORMATTED_VALUE'].includes(render))throw error('range_not_allowed');
     if(!SAFE_ID.test(id)||!Array.isArray(ranges)||!ranges.length||ranges.length>16||
-        new Set(ranges).size!==ranges.length||ranges.some(r=>!allowed.get(id)?.has(r)))throw error('range_not_allowed');
+        new Set(ranges).size!==ranges.length||ranges.some(r=>!allowed.get(id)?.has(r)&&extraAllowed?.(principal,id,r)!==true))throw error('range_not_allowed');
     if(signal?.aborted) return Promise.reject(error('cancelled'));
-    const rev=revision,key=JSON.stringify([id,ranges]);
+    const rev=revision,key=JSON.stringify([id,ranges,render]);
     const saved=cache.get(key);
     if((cooldown.get(id)??0)>now())return saved?Promise.resolve({...structuredClone(saved.body),observedAt:saved.observedAt,stale:true,error:'rate_limited'}):Promise.reject(error('rate_limited'));
     if(!refresh&&saved&&now()-saved.observedAt<ttlMs)return Promise.resolve({...structuredClone(saved.body),observedAt:saved.observedAt,stale:false});
@@ -104,7 +105,7 @@ export function createOwnerSheetReader({getPrincipal, allowlist, initTokenClient
     }
     let work=pending.get(key);
     if(!work){
-      work=request(id,ranges,lease.token,key,principal,rev);
+      work=request(id,ranges,lease.token,key,principal,rev,render);
       pending.set(key,work);
       const finish=()=>{if(pending.get(key)===work)pending.delete(key);};
       work.then(finish,finish);
