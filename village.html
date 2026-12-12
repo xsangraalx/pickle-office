@@ -17,7 +17,7 @@
 <!-- VILLAGE-V1.2-P1 — 기존 패널 안쪽 확장 섹션 스타일(새 대시보드 아님) -->
 <link rel="stylesheet" href="modules/p1/p1.css" />
 <link rel="stylesheet" href="modules/poniq/business-panel.css?v=20261209-progress" />
-<link rel="stylesheet" href="modules/poniq/v5.css?v=20261212-v5-labels" />
+<link rel="stylesheet" href="modules/poniq/v5.css?v=20261212-v5-filters" />
 <link rel="stylesheet" href="js/village-p08.css" />
 <link rel="stylesheet" href="js/village-p11.css?v=20261204-recipients1" />
 <!-- 자동화 스튜디오 패널 (자동화 스튜디오 건물을 누르면 열린다) -->
@@ -1558,7 +1558,7 @@ html.poniq-route #poniq-route-fallback{display:block;margin-left:220px;padding:2
   <div data-poniq-body></div>
 </dialog>
 <main id="poniq-route-fallback" aria-labelledby="poniq-route-heading"><h1 id="poniq-route-heading">포니크 사업관</h1><p id="poniq-route-status" role="status">사업관을 여는 중입니다…</p><a href="./">홈으로 돌아가기</a></main>
-<script type="module" src="js/village-poniq-route.js?v=20261212-v5-labels"></script>
+<script type="module" src="js/village-poniq-route.js?v=20261212-v5-filters"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <!-- 실시간 대화 구독(2026-12-03): 같은 버전·같은 프로젝트. 없으면 화면은 REST 제한조회로 동작한다. -->
@@ -1570,7 +1570,7 @@ html.poniq-route #poniq-route-fallback{display:block;margin-left:220px;padding:2
    풀 3D WebGL · 절차적 지오메트리 · 공개 데이터만
    ============================================================ */
 import * as THREE from 'three';
-import { bindPoniqEntry } from './modules/poniq/village-entry.mjs?v=20261212-poniq-v5-labels';
+import { bindPoniqEntry } from './modules/poniq/village-entry.mjs?v=20261212-poniq-v5-filters';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';

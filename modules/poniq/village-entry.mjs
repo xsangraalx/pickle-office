@@ -1,4 +1,4 @@
-import {renderPoniqV5,v5Tabs} from './v5-view.mjs?v=20261212-v5-labels';
+import {renderPoniqV5,v5Tabs} from './v5-view.mjs?v=20261212-v5-filters';
 function collected(value) {
   if (!value || !Number.isFinite(Date.parse(value))) return '미확인';
   return new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
@@ -29,6 +29,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
     const active = doc.activeElement;
     const key = (el) => el ? [el.tagName, el.className, el.textContent.trim()].join(' ') : '';
     const isSearch = v5 && active?.className === 'search';
+    const activeSaleFilter = v5 ? active?.getAttribute?.('data-sale-filter') : null;
     const selection = isSearch ? [active.selectionStart,active.selectionEnd] : null;
     const boardScroll = v5 ? body.querySelector('.board')?.scrollLeft : undefined;
     const focusKey = body.contains(active) && /^(BUTTON|SUMMARY)$/.test(active?.tagName) ? key(active) : '';
@@ -39,6 +40,8 @@ export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
     if (focusKey) [...body.querySelectorAll('button, summary')].find(el => key(el) === focusKey && !el.disabled)?.focus({preventScroll:true});
     if (boardScroll != null && body.querySelector('.board')) body.querySelector('.board').scrollLeft = boardScroll;
     if (selection) { const next=body.querySelector('.search'); next?.focus({preventScroll:true}); next?.setSelectionRange(...selection); }
+    if (activeSaleFilter) [...body.querySelectorAll('[data-sale-filter]')]
+      .find(el=>el.getAttribute('data-sale-filter')===activeSaleFilter)?.focus({preventScroll:true});
     dialog.scrollTop = scrollTop;
   }
   function stopTimer() {

@@ -13,6 +13,26 @@ const qty=n=>Number.isFinite(n)?n.toLocaleString('ko-KR')+'개':null;
 const entries=x=>Array.isArray(x)?x:[];
 const lane=t=>t.status==='예정'?'진행 전':t.status==='진행 중'?'진행 중':'확인 필요';
 const openTasks=tasks=>tasks.filter(t=>!['완료','취소'].includes(t.status));
+const saleStages=['통관·물류','판매 준비','광고·리뷰','첫 판매'];
+const dueLabels={overdue:'기한 지남',today:'오늘 마감',upcoming:'예정 마감',undated:'마감 미정',unknown:'날짜 확인 필요'};
+const kstToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+export function dueBucket(value,today=kstToday()){
+  const text=String(value??'').trim();
+  if(!text)return 'undated';
+  const m=text.match(/^(\d{4})[-/.]\s*(\d{1,2})[-/.]\s*(\d{1,2})\.?$/);
+  if(!m)return 'unknown';
+  const key=m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  const date=new Date(key+'T00:00:00Z');
+  if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==key)return 'unknown';
+  return key<today?'overdue':key===today?'today':'upcoming';
+}
+export function saleChecklist(tasks,filters={},today=kstToday()){
+  return openTasks(entries(tasks)).filter(t=>saleStages.includes(t.stage)&&
+    (!filters.stage||filters.stage===t.stage)&&
+    (!filters.owner||filters.owner===(t.owner||'담당 미정'))&&
+    (!filters.due||filters.due===dueBucket(t.due,today))&&
+    (!filters.status||filters.status===(t.status||'상태 미확인')));
+}
 function safeLink(v) {
   try { const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null; }
   catch { return null; }
@@ -215,9 +235,79 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
     }
   } else if(page==='channels'){
     const [c]=section(main,'채널별 준비 상태');empty(c,false,'');
-    const [check]=section(main,'판매 시작 전 확인');
-    const sale=pending.filter(t=>['통관·물류','판매 준비','광고·리뷰','첫 판매'].includes(t.stage));
-    sale.forEach(t=>taskRow(check,t));if(!sale.length)empty(check,launch,'표시할 판매 준비 업무 없음');
+    const [check,checkHead]=section(main,'판매 시작 전 확인','card sale-check');
+    const badge=make(checkHead,'span','sale-count');badge.setAttribute('role','status');
+    if(!launch){
+      empty(check,false,'');
+    }else{
+      const today=kstToday(), sale=saleChecklist(tasks,{},today);
+      const owners=[...new Set(sale.map(t=>t.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+      let chosen=typeof filter==='object'&&filter!==null?{...filter}:{};
+      const toolbar=make(check,'div','sale-filters');
+      const selectors={};
+      const unique=(a)=>[...new Set(a)].map(x=>[x,x]);
+      const dimensions=[
+        ['stage','분류',unique(sale.map(t=>t.stage))],
+        ['owner','담당자',unique([...owners,...(sale.some(t=>!t.owner)?['담당 미정']:[])])],
+        ['due','마감',Object.entries(dueLabels)],
+        ['status','상태',unique(sale.map(t=>t.status||'상태 미확인'))]
+      ];
+      for(const [key,label,list] of dimensions){
+        const field=make(toolbar,'label','sale-filter');
+        make(field,'span',null,label);
+        const select=make(field,'select','select');
+        select.setAttribute('data-sale-filter',key);
+        const selected=chosen[key]||'';
+        const options=[['','전체'],...list];
+        if(selected&&!options.some(([v])=>v===selected))options.push([selected,selected]);
+        for(const [v,text] of options){const option=make(select,'option',null,text);option.value=v;}
+        select.value=selected;selectors[key]=select;
+      }
+      const reset=click(toolbar,'초기화',()=>{
+        chosen={};Object.values(selectors).forEach(el=>{el.value='';});commit();
+      },'btn small');
+      const wrap=make(check,'div','sale-tablewrap');
+      const grid=make(wrap,'table','sale-table');grid.setAttribute('aria-label','판매 시작 전 남은 업무');
+      const heads=['업무명','분류','담당자','마감','상태'];
+      const tr=make(make(grid,'thead'),'tr');
+      for(const h of heads){make(tr,'th',null,h).scope='col';}
+      const rows=make(grid,'tbody'), message=make(check,'p','empty');
+      function commit(){
+        change(index,chosen,{redraw:false});
+        paint();
+      }
+      const filterChip=(parent,label,key,value,cls)=>{
+        const chip=click(parent,label,()=>{
+          selectors[key].value=chosen[key]===value?'':value;
+          chosen[key]=selectors[key].value;commit();selectors[key].focus();
+        },'sale-chip '+cls);
+        chip.setAttribute('aria-pressed',String(chosen[key]===value));
+        chip.title='이 항목으로 필터링';
+      };
+      function paint(){
+        const matched=saleChecklist(tasks,chosen,today);
+        badge.textContent=(Object.values(chosen).some(Boolean)?'필터 결과 ':'남은 업무 ')+matched.length+'건';
+        reset.disabled=!Object.values(chosen).some(Boolean);
+        rows.replaceChildren();
+        wrap.hidden=!matched.length;message.hidden=!!matched.length;
+        message.textContent=sale.length?'선택한 조건에 맞는 남은 업무가 없습니다.':'남은 판매 준비 업무가 없습니다.';
+        for(const t of matched){
+          const r=make(rows,'tr');
+          const fields=heads.map(h=>{const td=make(r,'td');td.dataset.label=h;return td;});
+          make(fields[0],'strong',null,t.name);
+          filterChip(fields[1],t.stage,'stage',t.stage,'sale-stage');
+          const o=t.owner||'담당 미정';
+          const color=t.owner?'sale-owner-'+(owners.indexOf(t.owner)%6):'sale-owner-empty';
+          filterChip(fields[2],o,'owner',o,color);
+          const bucket=dueBucket(t.due,today);
+          filterChip(fields[3],t.due||'미정','due',bucket,'sale-due '+(bucket==='overdue'?'sale-overdue':''));
+          const state=t.status||'상태 미확인';
+          filterChip(fields[4],state,'status',state,state==='진행 중'?'p-progress':state==='보류'?'p-check':'p-before');
+        }
+      }
+      for(const [key,select] of Object.entries(selectors))select.onchange=()=>{chosen[key]=select.value;commit();};
+      paint();
+    }
   } else {
     const cards=make(main,'div','grid docgrid');
     const docs=new Map();
