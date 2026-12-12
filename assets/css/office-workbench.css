@@ -2,32 +2,22 @@
    owning components; the workbench supplies the palette and common chrome. */
 :root {
   color-scheme: light;
-  --av-bg: #eeeae4;
-  --av-nav: #f4f0eb;
-  --av-surface: #f1ede8;
-  --av-card: #f9f6f2;
-  --av-control: #fffdf9;
-  --av-line: #dcd6cf;
-  --av-ink: #242321;
-  --av-muted: #6f6963;
-  --av-accent: #c87953;
-  --av-link: #9c4b2c;
-  --av-active: #a65332;
-  --av-hover: #98482b;
-  --av-on-active: #ffffff;
-  --av-secondary: #429ba3;
-  --av-focus: #9c4b2c;
-  --av-urgent-line: #b74e48;
-  --av-chart-1: #c87953;
-  --av-chart-2: #429ba3;
-  --av-chart-3: #aaa198;
-  --av-active-soft: #f3e3d9;
-  --av-ok: #326f73;
-  --av-ok-bg: #e5eeea;
-  --av-warn: #835320;
-  --av-warn-bg: #f4eadb;
-  --av-danger: #a84641;
-  --av-danger-bg: #f5e7e3;
+  --av-bg:#f9f5f2; --av-nav:#faf7f4; --av-surface:#f5efeb;
+  --av-card:#fcf9f7; --av-control:#fffdfd; --av-line:#e6dcd6;
+  --av-ink:#25202b; --av-muted:#645a68;
+  --av-active:#7446bb; --av-on-active:#fff; --av-hover:#60359e;
+  --av-accent:#8254c4; --av-link:#6942a9; --av-focus:#6942a9;
+  --av-lavender:#f0e5fa; --av-lavender-line:#e2d3f2; --av-lavender-ink:#543283;
+  --av-pink:#f9e6ed; --av-pink-line:#f1d6df; --av-pink-ink:#ad3b5b;
+  --av-peach:#fae4d8; --av-peach-line:#efd7cb; --av-peach-ink:#903e38;
+  --av-green:#e1f0e3; --av-green-ink:#255f46;
+  --av-blue:#e4eefb; --av-blue-ink:#234d80;
+  --av-shadow:0 2px 6px #56333512;
+  --av-secondary:#6893c6; --av-urgent-line:#b74e48;
+  --av-chart-1:var(--av-accent); --av-chart-2:var(--av-secondary); --av-chart-3:#c59bd2;
+  --av-active-soft:var(--av-lavender); --av-ok:var(--av-green-ink); --av-ok-bg:var(--av-green);
+  --av-warn:#7c4331; --av-warn-bg:var(--av-peach);
+  --av-danger:#a84641; --av-danger-bg:var(--av-pink);
   --av-border: 1px solid var(--av-line);
   --av-radius: 11px;
   /* Legacy Office, Village and Learning aliases. Status greens stay semantic. */
@@ -242,9 +232,7 @@ body #view-chat :is(.chat-len[data-warn="1"],.chat-note) {color:var(--av-warn)}
   body #view-chat .bubble {font-size:14px}
 }
 
-/* Warm neutral: selection is a tint in navigation, a filled state in tabs.
-   The brighter terracotta is decorative; primary fills are deepened so
-   white labels remain readable on compact controls. */
+/* Reference palette: pastel navigation/selection and purple primary actions. */
 body :is(.topbar,#hud-top) {background:var(--av-bg)}
 body :is(.common-office-nav,#office-sidebar.common-office-nav) a[aria-current="page"] {
   background:var(--av-active-soft);color:var(--av-link);
@@ -264,7 +252,7 @@ body .ws-day .ws-date,body .ws-day small,body .ws-day b {color:var(--av-muted)}
 body .ws-home-due.is-overdue,body .hr-row.hr-over {border-color:var(--av-urgent-line)}
 body :is(.ws-checkbox input,#ws-body input[type=checkbox]) {accent-color:var(--av-active)}
 body .sl3 .sl3-tab[aria-selected=true] :is(.sl3-sublabel,.sl3-tab-copy,.sl3-tab-title,.sl3-tab-sub) {color:inherit}
-/* CSS-based charts keep their current labels/data and use warm accents. */
+/* CSS charts reuse the common palette without touching numeric data. */
 body :is(.comp-bar i,.rev-meter i,.rev-bar i,.meter-fill,.progress-fill) {
   background:var(--av-chart-1);box-shadow:none
 }
@@ -331,14 +319,14 @@ body #view-chat .msg-body > .bubble, body #view-board .msg-body > .bubble {
 /* Reference palette, limited to the desktop HQ workbench. */
 @media (min-width:1024px){
   body.office-hq #view-board .board{max-width:none}
-  body.office-hq{background:#f6f1ed}
-  body.office-hq #office-sidebar.common-office-nav a[aria-current=page]{background:#fae4d8;color:#913b25}
+  body.office-hq{background:var(--av-bg)}
+  body.office-hq #office-sidebar.common-office-nav a[aria-current=page]{background:var(--av-peach);color:var(--av-peach-ink)}
   body.office-hq #office-sidebar.common-office-nav a[aria-current=page] span{color:inherit}
   body.office-hq #hq-lite{
-    --hq-shell:#fcf9f7;--hq-stroke:#e6dcd6;--hq-ink:#25202b;
-    --hq-violet:#6942a9;--hq-violet-soft:#f0e5fa;--hq-violet-border:#e2d3f2;
-    --hq-rose:#ad3b5b;--hq-rose-soft:#f9e6ed;--hq-rose-border:#f1d6df;
-    --hq-green:#255f46;--hq-green-soft:#e1f0e3;--hq-shadow:0 2px 6px #56333512;
+    --hq-shell:var(--av-card);--hq-stroke:var(--av-line);--hq-ink:var(--av-ink);
+    --hq-violet:var(--av-link);--hq-violet-soft:var(--av-lavender);--hq-violet-border:var(--av-lavender-line);
+    --hq-rose:var(--av-pink-ink);--hq-rose-soft:var(--av-pink);--hq-rose-border:var(--av-pink-line);
+    --hq-green:var(--av-green-ink);--hq-green-soft:var(--av-green);--hq-shadow:var(--av-shadow);
     grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px
   }
   body.office-hq #hq-lite>#hq-shortcuts{
@@ -381,9 +369,9 @@ body #view-chat .msg-body > .bubble, body #view-board .msg-body > .bubble {
   #hq-decision-list .hq-decision-meta{font-size:12px;color:#594c5c}
   #hq-lite .hq-today-rows li{padding:5px 0}
   #hq-lite .hq-today-rows .hq-row-action{background:var(--hq-violet-soft);border-color:var(--hq-violet-border);border-radius:8px;font-weight:650}
-  #hq-agent-table tr[data-hq-agent="gomdeng"] .d-title{background:#f9e6ed;color:#923b51}
+  #hq-agent-table tr[data-hq-agent="gomdeng"] .d-title{background:var(--av-pink);color:var(--av-pink-ink)}
   #hq-agent-table tr:is([data-hq-agent="porori"],[data-hq-agent="mungchi"]) .d-title{background:var(--hq-green-soft);color:var(--hq-green)}
-  #hq-agent-table tr:is([data-hq-agent="kkoomi"],[data-hq-agent="chati"]) .d-title{background:#e4eefb;color:#234d80}
+  #hq-agent-table tr:is([data-hq-agent="kkoomi"],[data-hq-agent="chati"]) .d-title{background:var(--av-blue);color:var(--av-blue-ink)}
   #hq-agent-table .d-state[data-state="approve"]{background:var(--hq-rose-soft);color:var(--hq-rose)}
 
   #hq-lite .hq-quick .hq-buttons :is(a,button),body.office-hq #hq-agent-table .hq-row-action{
@@ -401,13 +389,13 @@ body #view-chat .msg-body > .bubble, body #view-board .msg-body > .bubble {
   #hq-agent-table .hq-role-list span+span{background:#f8eddf;color:#70502d;margin-top:2px}
   #hq-agent-table .d-state,.hq-today-rows .hq-done-label{background:var(--hq-green-soft);color:var(--hq-green)}
   #hq-agent-table .d-state:is([data-state="rest"],[data-state="idle"]){background:#efeae7;color:#5e5754}
-  #hq-agent-table .d-state:is([data-state="live"],[data-state="review"],[data-state="handoff"]){background:#e4eefb;color:#234d80}
+  #hq-agent-table .d-state:is([data-state="live"],[data-state="review"],[data-state="handoff"]){background:var(--av-blue);color:var(--av-blue-ink)}
   #hq-agent-table .d-state[data-state="error"]{background:var(--av-danger-bg);color:var(--av-danger)}
   #hq-lite .hq-today-tag{background:var(--hq-violet-soft);color:#543283}
   #hq-lite .hq-today-rows li{border-color:var(--hq-stroke)}
   #hq-lite :is(.hq-today-rows .hq-row-action,.hq-list-link,.hq-chat-head a){color:var(--hq-violet)}
-  body.office-hq #hq-chat #chat-send{background:#7446bb;border-color:#7446bb;color:#fff}
-  body.office-hq #hq-chat #chat-send:enabled:hover{background:#60359e;border-color:#60359e}
+  body.office-hq #hq-chat #chat-send{background:var(--av-active);border-color:var(--av-active);color:var(--av-on-active)}
+  body.office-hq #hq-chat #chat-send:enabled:hover{background:var(--av-hover);border-color:var(--av-hover)}
 }
 
 @media (min-width:1360px){
@@ -419,16 +407,16 @@ body #view-chat .msg-body > .bubble, body #view-board .msg-body > .bubble {
 /* HQ only: reuse the desktop reference colors, without its two-column layout. */
 @media (max-width:1023px) {
   body.office-hq {
-    --hq-shell:#fcf9f7;--hq-stroke:#e6dcd6;
-    --hq-violet:#6942a9;--hq-violet-soft:#f0e5fa;--hq-violet-border:#e2d3f2;
-    --hq-rose:#ad3b5b;--hq-rose-soft:#f9e6ed;--hq-rose-border:#f1d6df;
-    --hq-shadow:0 2px 6px #56333512;
-    background:#f6f1ed
+    --hq-shell:var(--av-card);--hq-stroke:var(--av-line);
+    --hq-violet:var(--av-link);--hq-violet-soft:var(--av-lavender);--hq-violet-border:var(--av-lavender-line);
+    --hq-rose:var(--av-pink-ink);--hq-rose-soft:var(--av-pink);--hq-rose-border:var(--av-pink-line);
+    --hq-shadow:var(--av-shadow);
+    background:var(--av-bg)
   }
-  body.office-hq #main{background:#f6f1ed}
+  body.office-hq #main{background:var(--av-bg)}
   body.office-hq #office-sidebar.common-office-nav{background:var(--hq-shell);border-color:var(--hq-stroke)}
   body.office-hq #office-sidebar.common-office-nav a span{color:var(--hq-violet)}
-  body.office-hq #office-sidebar.common-office-nav a[aria-current=page]{background:#fae4d8;color:#913b25}
+  body.office-hq #office-sidebar.common-office-nav a[aria-current=page]{background:var(--av-peach);color:var(--av-peach-ink)}
   body.office-hq #office-sidebar.common-office-nav a[aria-current=page] span{color:inherit}
   body.office-hq #hq-lite>.hq-section{background:var(--hq-shell);border-color:var(--hq-stroke);box-shadow:var(--hq-shadow)}
   body.office-hq #hq-lite #hq-decisions{border-color:var(--hq-rose-border)}
@@ -436,7 +424,94 @@ body #view-chat .msg-body > .bubble, body #view-board .msg-body > .bubble {
   body.office-hq #hq-lite :is(#hq-agents-title,#hq-chat-title,.hq-chat-head a){color:var(--hq-violet)}
   body.office-hq #hq-lite :is(#hq-agents .desk,.hq-work){background:#faf4ff;border-color:var(--hq-violet-border)}
   body.office-hq #hq-decisions .hq-decision-row{background:var(--hq-rose-soft);border-color:var(--hq-rose-border)}
-  body.office-hq #hq-chat #chat-send{background:#7446bb;border-color:#7446bb;color:#fff}
-  body.office-hq #hq-chat #chat-send:enabled:hover{background:#60359e;border-color:#60359e}
+  body.office-hq #hq-chat #chat-send{background:var(--av-active);border-color:var(--av-active);color:var(--av-on-active)}
+  body.office-hq #hq-chat #chat-send:enabled:hover{background:var(--av-hover);border-color:var(--av-hover)}
   body.office-hq #hq-lite :is(a,button):focus-visible{outline-color:var(--hq-violet)}
+}
+
+/* Home phone schedule: compact shared list, not a second schedule component. */
+@media (max-width:680px) {
+  body.office-home #home-schedule-title{font-size:17px;line-height:1.25;font-weight:700;margin-bottom:5px}
+  body.office-home #ws-home-slot{margin:0 0 8px}
+  body.office-home #ws-home-slot #ws{padding:7px;border-radius:10px}
+  body.office-home #ws-home-slot #ws .ws-head{margin:0 0 3px;gap:3px 6px;align-items:center}
+  body.office-home #ws-home-slot #ws .ws-head h2{margin:0;display:block;min-width:0;font-size:11px;line-height:1.25;font-weight:500}
+  body.office-home #ws :is(.ws-heading-label,#ws-count){display:none!important}
+  body.office-home #ws #ws-range{font-size:11px;font-weight:500;overflow-wrap:anywhere}
+  body.office-home #ws .ws-tools{gap:4px;max-width:100%}
+  body.office-home #ws .ws-tools button,body.office-home #ws .ws-restore-list button{font-size:10px;min-height:24px;padding:2px 5px;font-weight:600}
+  body.office-home #ws #ws-refresh-status{font-size:10px;line-height:1.25;margin:0 0 2px;font-weight:400;color:var(--av-muted)}
+  body.office-home #ws .ws-filters{gap:4px;margin:3px 0 4px}
+  body.office-home #ws .ws-filters button{height:28px;min-height:28px;min-width:0;font-size:11px;font-weight:600;line-height:1.12;padding:1px 2px;border-radius:7px;overflow-wrap:anywhere}
+  body.office-home #ws #ws-body{gap:0;min-width:0}
+  body.office-home #ws #ws-body .ws-row{grid-template-columns:52px minmax(0,1fr);min-height:22px;gap:4px;padding:0 3px;border:0;border-radius:0;box-shadow:none}
+  body.office-home #ws #ws-body .ws-row+.ws-row{box-shadow:inset 0 1px var(--av-line)}
+  body.office-home #ws #ws-body .ws-row:has(label) .ws-day{align-self:start;padding-top:8px}
+  body.office-home #ws #ws-body .ws-row.is-today{border-radius:4px}
+  body.office-home #ws #ws-body .ws-row .ws-day{display:flex!important;flex-direction:row!important;align-items:center!important;gap:2px!important;white-space:nowrap;min-width:0}
+  body.office-home #ws #ws-body .ws-row .ws-day b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  body.office-home #ws #ws-body .ws-row .ws-day small{font-size:11px;font-weight:500;line-height:1.1}
+  body.office-home #ws #ws-body .ws-in{display:grid;min-width:0;gap:0;padding:0}
+  body.office-home #ws #ws-body .ws-in>.ws-none{font-size:10px;font-weight:400;line-height:1.2;color:var(--av-muted)}
+  body.office-home #ws #ws-body :is(.ws-chip,.ws-due){display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;min-width:0;min-height:28px;gap:4px;margin:0;padding:2px 0;background:transparent;border:0;border-radius:0;box-shadow:none;line-height:1.2;font-size:12px;font-weight:500;white-space:normal;overflow:visible}
+  body.office-home #ws #ws-body .ws-in label+label{box-shadow:inset 0 1px var(--av-line)}
+  body.office-home #ws #ws-body :is(.ws-chip>span,.ws-due-title){font-size:12px;font-weight:500;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+  body.office-home #ws #ws-body .ws-review[data-kind="뷰티"] .ws-due-title{color:#914960}
+  body.office-home #ws #ws-body .ws-review[data-kind="리빙"] .ws-due-title{color:#326f73}
+  body.office-home #ws #ws-body .ws-poniq .ws-due-title{color:#705d83}
+  body.office-home #ws #ws-body :is(.ws-chip,.ws-due)>b{font-size:11px;font-weight:600;line-height:1.2;margin:0;justify-self:end;text-align:right;max-width:62px;overflow-wrap:anywhere}
+  body.office-home #ws #ws-body .ws-check{width:14px;height:14px;margin:0;flex:none}
+  body.office-home #ws #ws-body .home-review-item{margin:0;min-width:0;border-bottom:1px solid var(--av-line)}
+  body.office-home #ws #ws-body .home-review-item .hr-row{display:grid;grid-template-columns:57px 14px minmax(0,1fr) auto;grid-template-rows:minmax(13px,auto) auto;min-height:28px;margin:0;padding:1px 3px;column-gap:4px;row-gap:0;align-items:center;background:transparent;border:0;border-radius:0;box-shadow:none}
+  body.office-home #ws .home-review-item .hr-check-dd{display:contents}
+  body.office-home #ws .home-review-item .hr-check-dd .ws-check{grid-column:2;grid-row:1/3}
+  body.office-home #ws .home-review-item .hr-dd{grid-column:4;grid-row:1/3;justify-self:end;font-size:11px;font-weight:600;padding:0}
+  body.office-home #ws .home-review-item .hr-row>span:nth-child(2){grid-column:3;grid-row:1/3;min-width:0}
+  body.office-home #ws .home-review-item .hr-date{grid-column:1;grid-row:1/3}
+  body.office-home #ws .home-review-item .hr-date small{display:none}
+  body.office-home #ws .home-review-item .hr-date b{display:block;font-size:11px;font-weight:500;line-height:1.05;overflow-wrap:anywhere}
+  body.office-home #ws .home-review-item.ws-same-review-day .hr-date{visibility:hidden}
+  body.office-home #ws .home-review-item .hr-title{font-size:12px;font-weight:500;line-height:1.1;overflow-wrap:anywhere}
+  body.office-home #ws .home-review-item .hr-meta{font-size:10px;font-weight:400;line-height:1.05}
+  body.office-home #ws #ws-body .home-review-item .hr-state{grid-column:4;grid-row:2;font-size:10px;font-weight:400;line-height:1.05;text-align:right;max-width:63px;overflow-wrap:anywhere}
+  body.office-home #ws #ws-body .home-review-item .hr-dd{grid-row:1}
+}
+
+/* Match the latest reference: warm white, lavender selection, rose today. */
+@media (max-width:680px) {
+  body.office-home #office-home-links #home-schedule-title{color:#25202b;font-size:17px!important;line-height:1.25;font-weight:700;margin-bottom:5px}
+  body.office-home #ws-home-slot section#ws{background:var(--av-card);border-color:var(--av-line);box-shadow:none}
+  body.office-home #ws-home-slot section#ws .ws-filters button[aria-pressed=true]{background:var(--av-lavender);border-color:var(--av-lavender-line);color:var(--av-lavender-ink)}
+  body.office-home #ws-home-slot section#ws .ws-row.is-today{background:var(--av-pink)}
+  body.office-home #ws-home-slot section#ws .ws-row.is-today :is(.ws-day b,.ws-day small){color:var(--av-pink-ink)}
+}
+
+/* Apply reference colors at shared interface boundaries, independent of viewport. */
+body :is(.common-office-nav,#office-sidebar.common-office-nav) a[aria-current="page"] {
+  background:var(--av-peach);color:var(--av-peach-ink);
+}
+body :is(.common-office-nav,#office-sidebar.common-office-nav) a[aria-current="page"] span {color:inherit}
+body :is(.ws-filters button,.asset-tabs button,.learn-tabs button)[aria-pressed=true],
+body :is(.learn-tabs button,.modetab)[aria-selected=true],
+body #poniqBoard .pq-filter[aria-pressed=true],
+body #studioBoard .winter-studio :is(.st-nav button,.studio-channels button)[aria-pressed=true] {
+  background:var(--av-lavender);border-color:var(--av-lavender-line);color:var(--av-lavender-ink);
+}
+body :is(.ws-filters button,.asset-tabs button,.learn-tabs button)[aria-pressed=true]:hover {
+  background:var(--av-lavender);border-color:var(--av-accent);color:var(--av-lavender-ink);
+}
+body #ws-body .ws-row.is-today {background:var(--av-pink)}
+body #ws-body .ws-row.is-today :is(.ws-day b,.ws-day small){color:var(--av-pink-ink)}
+body :is(.learn-add,.msg-editor-btn.save,.comp-go){background:var(--av-active);border-color:var(--av-active);color:var(--av-on-active)}
+body :is(.learn-add,.msg-editor-btn.save,.comp-go):hover{background:var(--av-hover);border-color:var(--av-hover);color:var(--av-on-active)}
+body #view-sns .sns-chip[aria-pressed=true],
+body #planner :is(.pl-tab,.pl-bucket,.pl-period,.pl-year,.pl-seg button).is-on{
+  background:var(--av-lavender);border-color:var(--av-lavender-line);color:var(--av-lavender-ink)
+}
+body #planner .pl-seg{background:var(--av-surface);border-color:var(--av-line)}
+body .sins{
+  --sins-bg:var(--av-bg);--sins-surface:var(--av-card);--sins-line:var(--av-line);--sins-line-soft:var(--av-surface);
+  --sins-ink:var(--av-ink);--sins-ink-soft:var(--av-muted);--sins-ink-mute:var(--av-muted);
+  --sins-navy:var(--av-active);--sins-indigo:var(--av-link);--sins-violet:var(--av-link);
+  --sins-emerald:var(--av-green-ink);--sins-coral:var(--av-pink-ink);--sins-sky:var(--av-blue-ink)
 }
