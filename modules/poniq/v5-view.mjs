@@ -55,7 +55,7 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
   };
   const click=(parent,text,fn,cls='btn')=>{const b=make(parent,'button',cls,text);b.type='button';b.onclick=fn;return b;};
   const go=(parent,text,target,cls)=>click(parent,text,()=>change(v5Tabs.indexOf(target)),cls);
-  const root=make(body,'div','pqv5 shell');
+  const root=make(body,'div','pqv5 shell'+(data?'':' is-unlinked'));
   const aside=make(root,'aside','sidebar');
   const brand=make(aside,'div','brand');make(brand,'div','mark','p');
   make(make(brand,'div','brandname','poniq'),'small',null,'LAUNCH DESK');
@@ -152,7 +152,7 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
     const lower=make(main,'div','grid cols');
     const [stock,sh]=section(lower,'제품별 재고 스냅샷');go(sh,'제품 보기','operations','btn small');
     if(entries(data?.products).length){
-      table(stock,['제품 / SKU','발주 수량','판매 가능 재고'],data.products.map(t=>[t.model,qty(t.orderedQty),'재고 원장 미연결']));
+      table(stock,['제품 / SKU','발주 수량','판매 가능 재고'],data.products.map(t=>[t.model,qty(t.orderedQty),'재고 원장 미연결'])).classList.add('pq-stock-snapshot');
     } else empty(stock,data,'제품별 발주 수량을 확인할 수 없습니다.');
     make(stock,'p','footerhint','발주 수량은 실입고 및 판매 가능 재고와 별개입니다.');
     const [orders]=section(lower,'현재 발주 요약');row(orders,'원장 기준 발주 수량',qty(data?.orderTotal)||'미확인');
@@ -193,7 +193,7 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
     search.oninput=modify;sc.onchange=modify;click(ctl,'초기화',()=>{search.value='';sc.value='';modify();},'btn small');
     populate();
   } else if(page==='operations'){
-    const sub=make(main,'div','subnav');make(sub,'label',null,'제품 · 발주 상세');
+    const sub=make(main,'div','pq-product-nav');make(sub,'label',null,'제품 · 발주 상세');
     const subButtons=make(sub,'div','toolbar');go(subButtons,'공급처 · 비용 상세','suppliers','btn small soft');go(subButtons,'신규 소싱 검토','sourcing','btn small');
     make(main,'p','note','발주 수량은 입고·판매 가능 재고가 아닙니다. 원가·판매가·순이익은 마진 계산 시트의 계획값입니다.');
     const [inventory]=section(main,'속눈썹 발주 · 제품별 손익 참고');
