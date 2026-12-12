@@ -1696,6 +1696,7 @@ body[data-lock="1"] #pensive-insights{display:none}
 <style>#sns-body .sns-ch{background:var(--av-card);border:1px solid var(--av-line)}#sns-body .sc-mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sns-body .sc-mets b{font-size:1.2rem}#sns-body .asset-tabs{flex-wrap:wrap}#sns-body .sns-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#sns-body .sns-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><style>body.office-hq #ws-original-slot{display:none!important}</style><style>#sns-body .asset-tabs{gap:6px;margin-bottom:10px}#sns-body .sns-grid{gap:8px}#sns-body .sns-ch{padding:10px}#sns-body .sc-mets{gap:6px}#sns-body .sc-mets b{font-size:1rem}#sns-body #asset-overview h3,#sns-body #asset-management h3,#sns-body #asset-growth h3{font-size:15px;margin:12px 0 6px}#sns-body #asset-alerts{font-size:12px;margin-bottom:8px}#sns-body [hidden]{display:none!important}
 #sns-body .svc,#sns-body .sns-ch,#sns-body .sc-top,#sns-body .sc-mets>span{min-width:0}
 #sns-body .sc-h,#sns-body .sc-mets small,#sns-body .sc-mets b,#sns-body .asset-channel-list li{overflow-wrap:anywhere}
+#view-sns .learn-head .office-sheets-connect{flex:0 1 auto;max-width:100%}
 #sns-body #asset-alerts:empty,#sns-body #asset-classification:empty{display:none}
 #sns-body .asset-tabs button[aria-pressed="true"]{background:#F3E3D9;color:#873E26;border-color:#D2AC96}
 #sns-body .asset-channel-list{list-style:none;padding:0;margin:0;border-top:1px solid #DCD6CF}
@@ -2176,7 +2177,7 @@ body[data-lock="1"] #pensive-insights{display:none}
       <p class="chat-gate-sub">채널 ID·핸들은 공개 저장소·공개 JSON에 두지 않고, 로그인 뒤 Firebase 에서만 읽습니다.</p>
     </div>
 
-    <div class="sns-body" id="sns-body" hidden><div class="asset-tabs" role="group" aria-label="SNS 화면"><button type="button" data-asset-tab="overview" aria-pressed="true">한눈에 보기</button><button type="button" data-asset-tab="channels" aria-pressed="false">채널 관리</button><button type="button" data-asset-tab="growth" aria-pressed="false">성장 분석</button></div><section id="asset-overview"><div class="sns-sum" id="asset-counts"></div><h3>핵심 운영 채널</h3><div class="sns-grid" id="asset-core"></div><div id="asset-alerts" role="status"></div><button type="button" class="qlink" data-asset-tab="channels">전체 채널 보기 →</button></section><section id="asset-management" hidden><h3>채널 운영 분류</h3><p id="asset-classification" role="status"></p><div class="asset-tabs" id="asset-filters" role="group" aria-label="채널 분류"></div><div id="asset-list"></div></section><section id="asset-growth" hidden><h3>성장 분석</h3><div id="asset-growth-data"></div></section>
+    <div class="sns-body" id="sns-body" hidden><p id="asset-classification" role="status" role="status"></p><div class="asset-tabs" role="group" aria-label="SNS 화면"><button type="button" data-asset-tab="overview" aria-pressed="true">한눈에 보기</button><button type="button" data-asset-tab="channels" aria-pressed="false">채널 관리</button><button type="button" data-asset-tab="growth" aria-pressed="false">성장 분석</button></div><section id="asset-overview"><div class="sns-sum" id="asset-counts"></div><h3>핵심 운영 채널</h3><div class="sns-grid" id="asset-core"></div><div id="asset-alerts" role="status"></div><button type="button" class="qlink" data-asset-tab="channels">전체 채널 보기 →</button></section><section id="asset-management" hidden><h3>채널 운영 분류</h3><div class="asset-tabs" id="asset-filters" role="group" aria-label="채널 분류"></div><div id="asset-list"></div></section><section id="asset-growth" hidden><h3>성장 분석</h3><div id="asset-growth-data"></div></section>
       <!-- 플랫폼별 채널 현황판 — 2026-12-01 대표님 지시로 04·05 위(최상단)로 올렸습니다 (블로그 카드만 자리 고정, 나머지는 할당이 없어 먼저 보이는 편이 읽기 좋음) -->
       <section class="sns-board" aria-labelledby="sns-board-t">
         <div class="sns-bhead">
@@ -5261,22 +5262,56 @@ body[data-lock="1"] #pensive-insights{display:none}
   const assetTiers = ["핵심 운영", "육성 운영", "보유 자산"];
   let assetTab = "overview", assetFilter = "전체", assetBlogDetail = false;
 
-  function assetRender(board) {
+  let snsRoster=null,snsRosterHost=null,snsRosterJob=null,snsRosterStatus="",snsRosterDue=0;
+  function clearSnsRoster() {
+    snsRoster=null;snsRosterHost=null;snsRosterJob=null;snsRosterStatus="";snsRosterDue=0;
+    if(officeLoaded)assetRender(sns.channel_board);
+  }
+  async function readSnsRoster(force=false) {
+    const host=window.OfficeSheets;
+    const uid=host?.getPrincipal?.();
+    if(location.hash!=="#sns"||!uid||uid!==officeGateUid||!host.hasSnsRoster?.()||!host.isAuthorized?.())return;
+    if(snsRosterHost!==host){clearSnsRoster();snsRosterHost=host;}
+    if(snsRosterJob||(!force&&Date.now()<snsRosterDue))return;
+    const job={};snsRosterJob=job;snsRosterDue=Date.now()+60000;
+    const current=()=>snsRosterJob===job&&window.OfficeSheets===host&&host.getPrincipal()===uid&&officeGateUid===uid;
+    try{
+      const next=await host.readSnsRoster({force});
+      if(!current())return;
+      snsRoster=next;
+      snsRosterStatus=next.stale?"분류 갱신 지연 · 마지막 정상 자료":"";
+    }catch(e){
+      if(!current())return;
+      if(e?.code==="access_denied")snsRoster=null;
+      snsRosterStatus=snsRoster?"분류 갱신 실패 · 마지막 정상 자료":"운영 분류 원장을 읽지 못했어요.";
+    }finally{
+      if(current()){snsRosterJob=null;if(officeLoaded)assetRender(sns.channel_board);}
+    }
+  }
+  for(const type of ["hashchange","pickle:sheets-ready"])window.addEventListener(type,()=>void readSnsRoster());
+  window.addEventListener("pickle:sheets-authorized",()=>void readSnsRoster(true));
+  window.addEventListener("pickle:auth-cleared",clearSnsRoster);
+  import("./modules/sns/roster-sheet.mjs").then(roster=>{
+    mergeSnsRoster=roster.combineSnsRoster;void readSnsRoster();
+  }).catch(()=>{});
+  let mergeSnsRoster;
+  function assetRender(snapshot) {
+    const board=mergeSnsRoster?.(snsRoster,snapshot)||snapshot;
     const counts = $("#asset-counts"), core = $("#asset-core"), alerts = $("#asset-alerts"),
       list = $("#asset-list"), filters = $("#asset-filters"), status = $("#asset-classification");
     if (!counts) return;
     const groups=Array.isArray(board?.groups)?board.groups:null;
     const rows=assetRows?.uniqueChannels(groups)||[];
     const tier=c=>assetTiers.includes(c.operating_tier)?c.operating_tier:c.operating_tier==="미분류"?"미분류":"분류 미확인";
-    const classified=rows.filter(c=>assetTiers.includes(tier(c)));
+    const hasClassifications=!!snsRoster||rows.some(c=>tier(c)!=="분류 미확인");
     const tile=(label,value)=>'<div class="sns-tile"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>';
     const connected=!!groups&&!!assetRows;
-    counts.innerHTML=tile("전체 채널",connected?String(rows.length):"미연동")+assetTiers.map(t=>tile(t,classified.length?String(rows.filter(c=>tier(c)===t).length):"미연동")).join("");
+    counts.innerHTML=tile("전체 채널",connected?String(rows.length):"미연동")+assetTiers.map(t=>tile(t,hasClassifications?String(rows.filter(c=>tier(c)===t).length):"미연동")).join("");
     const primary=rows.filter(c=>tier(c)==="핵심 운영");
-    core.innerHTML=primary.length?primary.map(snsCard).join(""):emptyNote("핵심 운영 분류 미연동");
+    core.innerHTML=primary.length?primary.map(snsCard).join(""):emptyNote(hasClassifications?"핵심 운영 채널 없음":"운영 분류 원장 미연결");
     const unclassified=rows.filter(c=>tier(c)==="미분류").length; const unknown=rows.filter(c=>tier(c)==="분류 미확인").length;
     alerts.textContent=!connected?"채널 원본 미연동":[unclassified?"미분류 "+unclassified+"개":"",unknown?"분류 미확인 "+unknown+"개":""].filter(Boolean).join(" · ");
-    status.textContent=!connected?"채널 원본 미연동":"";
+    status.textContent=snsRosterStatus||(!connected?"채널 원본 미연동":!hasClassifications?"채널 목록은 열렸지만 운영 분류 원장은 아직 연결되지 않았어요.":"");
     filters.innerHTML=["전체",...assetTiers,"미분류","분류 미확인"].map(t=>'<button type="button" data-asset-filter="'+esc(t)+'" aria-pressed="'+(assetFilter===t)+'">'+esc(t)+'</button>').join("");
     const selected=rows.filter(c=>assetFilter==="전체"||tier(c)===assetFilter);
     list.innerHTML=selected.length?'<div class="sns-grid">'+selected.map(c=>snsCard(c)).join("")+'</div>':emptyNote(connected?"해당 분류의 채널 없음":"채널 원본 미연동");
@@ -5317,6 +5352,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   });
 
   function renderSns() {
+    void readSnsRoster();
     const board = (sns && sns.channel_board) || null;
     assetRender(board);
     const sumEl = $("#sns-sum"), chipsEl = $("#sns-chips"), groupsEl = $("#sns-groups"), asofEl = $("#sns-asof");
@@ -5505,6 +5541,7 @@ body[data-lock="1"] #pensive-insights{display:none}
       const gateUid=user?.uid||user?.raw?.uid||"";
       if(gateUid!==officeGateUid){
         resetPoniqCalendar();
+        clearSnsRoster();
         if (gateUid && officeLoaded) {
           officeLoaded=false;office={};sns={};weekPlan=null;wsHidden={};wsRestoreOpen=false;
           clearDataUI();applyLock(true);snsSetGate(true);
@@ -9199,6 +9236,6 @@ syncPensive();
   <div data-poniq-body></div>
 </dialog>
 <script type="module" src="./js/home-poniq-route.mjs?v=20261212-home-route"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-shared-reads"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261213-sns-roster"></script>
 </body>
 </html>

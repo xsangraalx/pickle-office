@@ -10,6 +10,7 @@ export function installSharedSheetsConnect(win){
   box.append(btn,output);
   let busyHost=null,lastOwner=null,wasReady=false;
   function target(){
+    if(win.location.hash==='#sns'&&win.OfficeSheets?.hasSnsRoster?.())return doc.querySelector('#view-sns .learn-head');
     return doc.querySelector('#poniqBoard[open] > header')||
       doc.querySelector('#studioBoard.is-open:not([hidden]) .p-head')||
       doc.querySelector('body.office-hq #hq-lite .hq-top')||

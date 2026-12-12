@@ -1,4 +1,5 @@
 import {studioChannelRanges,readStudioChannelSheet,applyStudioChannelSheet} from '../studio/channel-sheets.mjs?v=20261212-backlog';
+import {snsRosterRanges,projectSnsRoster} from '../sns/roster-sheet.mjs';
 import {channels} from '../studio/source.mjs';
 import {createOwnerSheetReader} from './owner-sheet-reader.mjs';
 import {createAgencyOwnerBridge} from '../studio/agency-owner-bridge.mjs?v=20261212-backlog';
@@ -19,6 +20,8 @@ export function installOfficeSheets(win,config){
     ids.push(id);
     allowed[id]=[...new Set([...(allowed[id]||[]),...studioChannelRanges(channel)])];
   }
+  const sns=config.snsWorkbookId;
+  if(sns){if(!/^[\w-]{10,180}$/.test(sns)||ids.includes(sns))throw Error('invalid_sns_config');allowed[sns]=snsRosterRanges;}
   const reader=createOwnerSheetReader({...config,allowlist:{...allowed,
     [workbookId]:[...new Set([...agencyRanges,...agencySettlementRanges])],
     [launchWorkbookId]:poniqRanges.launch,[sourcingWorkbookId]:poniqRanges.sourcing
@@ -32,7 +35,14 @@ export function installOfficeSheets(win,config){
     if(!principal||principal!==getPrincipal())throw Error('session_changed');
     return applyStudioChannelSheet({},result);
   }
-  const host=Object.freeze({hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
+  async function readSnsRoster({force=false}={}){
+    const principal=getPrincipal();
+    if(!principal||!sns)throw Object.assign(Error('sns_source_unconfigured'),{code:'sns_source_unconfigured'});
+    const response=await reader.readRanges({spreadsheetId:sns,ranges:snsRosterRanges,principal,refresh:force});
+    if(principal!==getPrincipal())throw Object.assign(Error('session_changed'),{code:'session_changed'});
+    return {...projectSnsRoster(response),error:response.error??null};
+  }
+  const host=Object.freeze({hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
   win.OfficeSheets=host;
   win.addEventListener('pickle:auth-cleared',reader.clear);
   win.addEventListener('pagehide',reader.clear);

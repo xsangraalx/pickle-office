@@ -1,4 +1,4 @@
-import {normalizeDeviceConfig} from './device-config.mjs';
+import {normalizeDeviceConfig} from './device-config.mjs?v=20261213-sns-roster';
 
 // Reuse the existing per-UID private settings namespace. Only connection
 // identifiers live here; no authorization tokens, sheet rows or duplicate ledgers.
@@ -40,5 +40,28 @@ export function createAccountConfigStore({databaseURL,getUser,getPrincipal,fetch
     try{const {value}=await request(uid,{method:'PUT',body:clean,etag:current.etag});return normalizeDeviceConfig(value);}
     catch(e){if(e.status!==412)throw e;const latest=await load(uid);if(!latest.config)throw e;return latest.config;}
   }
-  return Object.freeze({load,saveIfMissing});
+  async function addSnsWorkbook(uid,id){
+    const sessionOwner=getUser();
+    const unchanged=()=>getUser()===sessionOwner&&getPrincipal()===uid;
+    if(typeof id!=='string'||!/^[\w-]{10,180}$/.test(id))throw Error('invalid_sns_workbook');
+    const {value,etag}=await request(uid);
+    if(!unchanged())throw Error('session_changed');
+    if(!value||Array.isArray(value)||!etag)throw Error('missing_existing_account_config');
+    const current=normalizeDeviceConfig(value);
+    if(current.snsWorkbookId){
+      if(current.snsWorkbookId===id)return current;
+      throw Error('sns_workbook_already_set');
+    }
+    const body={...value,snsWorkbookId:id};
+    normalizeDeviceConfig(body);
+    // Existing private settings only, conditional on exactly the copy just read.
+    try{await request(uid,{method:'PUT',body,etag});}
+    catch(e){if(e?.status!==412)throw e;}
+    if(!unchanged())throw Error('session_changed');
+    const confirmed=(await load(uid)).config;
+    if(!unchanged())throw Error('session_changed');
+    if(confirmed?.snsWorkbookId!==id)throw Error('sns_workbook_not_saved');
+    return confirmed;
+  }
+  return Object.freeze({load,saveIfMissing,addSnsWorkbook});
 }
