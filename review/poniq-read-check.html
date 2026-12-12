@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>포니크 원장 읽기 검수</title>
+<style>body{margin:24px;font:16px system-ui;background:#f4f0eb;color:#242321}main{max-width:34rem;margin:auto}button{padding:.65rem}#status{line-height:1.55}</style>
+<script>
+  // Capture config before any third-party scripts load. Never write it to disk or send it as a URL parameter.
+  window.poniqReadCheck=new URLSearchParams(location.hash.slice(1));
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+</script>
+</head><body><main><h1>포니크 원장 읽기 검수</h1><p>지정한 원장 두 개를 읽고 연결 결과만 표시합니다. 원장은 수정하지 않습니다.</p>
+<button type="button" id="read" disabled>Google 읽기 확인</button><p id="status" role="status"></p></main>
+<script type="module">
+import {createPoniqOwnerHost} from './poniq/owner-sheets-host.mjs';
+const params=window.poniqReadCheck;
+delete window.poniqReadCheck;
+const [client,launch,sourcing]=['client','launch','sourcing'].map(key=>params.get(key)||'');
+const status=document.querySelector('#status'), button=document.querySelector('#read');
+if(!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(client)||![launch,sourcing].every(x=>/^[\w-]{20,100}$/.test(x))||launch===sourcing){
+  status.textContent='이 검수 페이지에 제공된 연결 설정이 없습니다.';
+}else{
+  const gis=document.createElement('script');gis.src='https://accounts.google.com/gsi/client';gis.async=true;
+  gis.onerror=()=>{status.textContent='Google 인증 모듈을 불러오지 못했습니다.'};
+  gis.onload=()=>{
+    let active=true;
+    const host=createPoniqOwnerHost({
+      getPrincipal:()=>active?'read-check':null,launchWorkbookId:launch,sourcingWorkbookId:sourcing,
+      initTokenClient:opts=>google.accounts.oauth2.initTokenClient({...opts,client_id:client})
+    });
+    addEventListener('pagehide',()=>{active=false;host.clearPoniq()},{once:true});
+    button.disabled=false;
+    button.onclick=async()=>{
+      button.disabled=true;
+      status.textContent='읽기 확인 중…';
+      try{
+        if(!host.isPoniqAuthorized())await host.authorizePoniq();
+        const data=await host.readPoniq({refresh:true});
+        status.textContent=data.stale?'최신 읽기 확인 실패 · 마지막 정상 응답만 확인됐습니다.':
+          '두 원장 읽기 성공 · 업무 '+data.launch.tasks.length+'건 · 소싱 후보 '+data.sourcing2026.count+'건';
+      }catch(e){
+        status.textContent=({consent_unavailable:'Google 인증 창을 완료하지 못했습니다.',consent_required:'Google 읽기 권한이 필요합니다.',access_denied:'선택한 Google 계정으로 원장을 읽을 수 없습니다.',rate_limited:'Google 조회 한도에 도달했습니다.',sheet_shape:'원장 열 구성이 검수 기준과 다릅니다.'})[e.code]||'구글시트 읽기를 완료하지 못했습니다.';
+      }finally{button.disabled=false;}
+    };
+  };
+  document.head.append(gis);
+}
+</script></body></html>
