@@ -1,0 +1,44 @@
+import {normalizeDeviceConfig} from './device-config.mjs';
+
+// Reuse the existing per-UID private settings namespace. Only connection
+// identifiers live here; no authorization tokens, sheet rows or duplicate ledgers.
+export const accountConfigPath=uid=>{
+  if(typeof uid!=='string'||!uid||/[.#$\[\]/]/.test(uid))throw Error('owner_required');
+  return 'insightsPrivate/'+encodeURIComponent(uid)+'/settings/officeSheets';
+};
+export function createAccountConfigStore({databaseURL,getUser,getPrincipal,fetchImpl=fetch}){
+  async function session(uid){
+    const user=getUser();
+    if(!uid||getPrincipal()!==uid||user?.uid!==uid)throw Error('owner_required');
+    const token=await user.getIdToken();
+    if(!token||getUser()!==user||getPrincipal()!==uid)throw Error('session_changed');
+    return {user,token};
+  }
+  async function request(uid,{method='GET',body,etag}={}){
+    const {user,token}=await session(uid);
+    const url=new URL('/'+accountConfigPath(uid)+'.json',databaseURL);
+    url.searchParams.set('auth',token);
+    const headers={'X-Firebase-ETag':'true'};
+    if(body!==undefined)headers['Content-Type']='application/json';
+    if(etag)headers['If-Match']=etag;
+    const r=await fetchImpl(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+    if(getUser()!==user||getPrincipal()!==uid)throw Error('session_changed');
+    if(!r.ok)throw Object.assign(Error('account_config_'+r.status),{status:r.status});
+    const value=await r.json();
+    if(getUser()!==user||getPrincipal()!==uid)throw Error('session_changed');
+    return {value,etag:r.headers.get('etag')};
+  }
+  async function load(uid){
+    const {value,etag}=await request(uid);
+    return {config:value===null?null:normalizeDeviceConfig(value),etag};
+  }
+  async function saveIfMissing(uid,config){
+    const clean=normalizeDeviceConfig(config);
+    const current=await load(uid);
+    if(current.config)return current.config;
+    if(!current.etag)throw Error('missing_account_config_etag');
+    try{const {value}=await request(uid,{method:'PUT',body:clean,etag:current.etag});return normalizeDeviceConfig(value);}
+    catch(e){if(e.status!==412)throw e;const latest=await load(uid);if(!latest.config)throw e;return latest.config;}
+  }
+  return Object.freeze({load,saveIfMissing});
+}

@@ -1,11 +1,12 @@
 import {installOfficeSheets} from '../modules/sheets/office-host.mjs';
 import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs';
+import {createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261212-account';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';
 import {createOwnerVerifier} from '../integration/access-control/owner-verify.mjs';
 import {FIREBASE_PUBLIC_CONFIG} from '../integration/access-control/config.mjs';
 
 const village=!!document.querySelector('script[src*="village-access-boot"]');
-let verified=null,revision=0,auth=null,settings=null,gis=null,configOwner=null;
+let verified=null,revision=0,auth=null,settings=null,gis=null,configOwner=null,inFlight=null;
 function principal(){
  const current=window.firebase?.auth()?.currentUser;
  return current && (village?snsOwnerUid(window)===current.uid:verified===current) ? current.uid:null;
@@ -20,37 +21,39 @@ function loadGIS(){
  }).catch(e=>{gis=null;throw e;});
  return gis;
 }
-function showSettings(uid){
- settings?.remove();settings=null;
- if(!uid||window.OfficeSheets)return;
- const panel=document.createElement('details');panel.style.cssText='position:fixed;bottom:12px;right:12px;z-index:9999;background:#fff;color:#222;border:1px solid #aaa;border-radius:8px;padding:10px;max-width:min(340px,90vw);max-height:75vh;overflow:auto';
- const summary=document.createElement('summary');summary.textContent='구글시트 원장 연결 설정';panel.append(summary);
- const desc=document.createElement('p');desc.textContent='기존 개인용 OAuth와 원장 ID만 이 기기에 저장됩니다. 비밀번호, 비밀키 및 토큰은 입력하지 않습니다.';panel.append(desc);
- const form=document.createElement('form'), fields={};
- const labels={clientId:'기존 OAuth 웹 클라이언트 ID',workbookId:'대행 원장 ID',launchWorkbookId:'포니크 출시 원장 ID',sourcingWorkbookId:'포니크 소싱 원장 ID',리빙:'리빙 원장 ID',뷰티:'뷰티 원장 ID',생건:'생건 원장 ID'};
- for(const [key,label] of Object.entries(labels)){
-  const row=document.createElement('label');row.style.display='block';row.textContent=label;
-  const input=document.createElement('input');input.autocomplete='off';input.spellcheck=false;input.style.width='100%';input.required=!['리빙','뷰티','생건'].includes(key);
-  row.append(input);form.append(row);fields[key]=input;
- }
- const file=document.createElement('input');file.type='file';file.accept='.json,application/json';
+const accountStore=createAccountConfigStore({databaseURL:FIREBASE_PUBLIC_CONFIG.databaseURL,getPrincipal:principal,getUser:()=>auth?.currentUser,fetchImpl:(...args)=>window.fetch(...args)});
+function removeSettings(){settings?.remove();settings=null;}
+function showSettings(uid,{error=false}={}){
+ removeSettings();
+ if(!uid||principal()!==uid||window.OfficeSheets)return;
+ const panel=document.createElement('details');
+ panel.id='office-sheets-account-setup';
+ panel.style.cssText='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;z-index:9999;background:#fff;color:#222;border:1px solid #aaa;border-radius:10px;padding:9px 12px;max-width:min(280px,85vw);font:13px system-ui;box-shadow:0 2px 12px #0002';
+ const summary=document.createElement('summary');summary.textContent=error?'원장 연결 재시도':'구글시트 계정 연결';panel.append(summary);
  const msg=document.createElement('p');msg.setAttribute('role','status');
- file.addEventListener('change',async()=>{
-  if(principal()!==uid||!file.files[0])return;
-  try{const imported=JSON.parse(await file.files[0].text());const hasClient=!!imported.clientId;const b=normalizeDeviceConfig({...imported,clientId:imported.clientId||'123-import.apps.googleusercontent.com'});if(!hasClient)b.clientId='';if(principal()!==uid)return;
-   for(const k of Object.keys(fields))fields[k].value=b[k]??b.studioWorkbookIds[k]??'';
-  }catch{msg.textContent='기존 설정 JSON의 항목을 확인해 주세요';}
- });
- const save=document.createElement('button');save.type='submit';save.textContent='이 기기에 연결 설정 저장';
- form.append(file,save,msg);panel.append(form);
- form.onsubmit=async e=>{
-  e.preventDefault();if(principal()!==uid)return;
-  try{
-   const v=Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,i.value.trim()]));
-   const b=normalizeDeviceConfig({...v,studioWorkbookIds:{리빙:v.리빙,뷰티:v.뷰티,생건:v.생건}});
-   localStorage.setItem(configStorageKey(uid),JSON.stringify(b));await activate(uid,b);
-  }catch(error){msg.textContent=error.message||'연결 설정을 확인해 주세요';}
- };
+ msg.textContent=error?'계정 설정을 불러오지 못했습니다. 다시 연결해 주세요.':'최초 한 번만 기존 설정 파일을 선택하면 다른 기기에서도 자동으로 연결됩니다.';
+ panel.append(msg);
+ if(error){
+  const retry=document.createElement('button');retry.type='button';retry.textContent='다시 연결';
+  retry.onclick=()=>{removeSettings();void sync();};panel.append(retry);
+ }else{
+  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
+  const choose=document.createElement('button');choose.type='button';choose.textContent='계정 연결 설정 불러오기';choose.onclick=()=>file.click();
+  panel.append(choose,file);
+  file.addEventListener('change',async()=>{
+   if(principal()!==uid||!file.files[0])return;
+   choose.disabled=true;msg.textContent='계정 연결 설정 저장 중…';
+   try{
+    const b=normalizeDeviceConfig(JSON.parse(await file.files[0].text()));
+    if(principal()!==uid)return;
+    const shared=await accountStore.saveIfMissing(uid,b);
+    if(principal()!==uid)return;
+    msg.textContent='계정 설정 저장 완료';
+    await activate(uid,shared);
+   }catch{if(principal()===uid)msg.textContent='계정 연결 설정을 저장하지 못했습니다. 기존 설정 파일 또는 연결 상태를 확인해 주세요.';}
+   finally{choose.disabled=false;file.value='';}
+  });
+ }
  document.body.append(panel);settings=panel;
 }
 async function activate(uid,b){
@@ -59,18 +62,36 @@ async function activate(uid,b){
  configOwner=uid;
  installOfficeSheets(window,{...b,getPrincipal:()=>principal()===uid?uid:null,
   initTokenClient:opts=>window.google.accounts.oauth2.initTokenClient({...opts,client_id:b.clientId,login_hint:auth?.currentUser?.email})});
- settings?.remove();settings=null;
+ removeSettings();
 }
 async function sync(){
  const uid=principal();
  if(configOwner&&configOwner!==uid){window.OfficeSheets?.clear();delete window.OfficeSheets;configOwner=null;window.dispatchEvent(new Event('pickle:auth-cleared'));}
- if(!uid){settings?.remove();settings=null;return;}
+ if(!uid){removeSettings();return;}
  if(window.OfficeSheets)return;
- try{
-  const saved=localStorage.getItem(configStorageKey(uid));
-  if(saved){await activate(uid,normalizeDeviceConfig(JSON.parse(saved)));return;}
- }catch{}
- showSettings(uid);
+ if(inFlight?.uid===uid)return inFlight.promise;
+ const job={uid};
+ inFlight=job;
+ job.promise=(async()=>{
+  try{
+   const saved=await accountStore.load(uid);
+   if(principal()!==uid)return;
+   if(saved.config){await activate(uid,saved.config);return;}
+   // Migration is automatic for an already configured browser.
+   let old=null;
+   try{const raw=localStorage.getItem(configStorageKey(uid));if(raw)old=normalizeDeviceConfig(JSON.parse(raw));}catch{}
+   if(old){
+    const shared=await accountStore.saveIfMissing(uid,old);
+    if(principal()!==uid)return;
+    try{localStorage.removeItem(configStorageKey(uid));}catch{}
+    await activate(uid,shared);return;
+   }
+   showSettings(uid);
+  }catch{
+   if(principal()===uid)showSettings(uid,{error:true});
+  }finally{if(inFlight===job)inFlight=null;}
+ })();
+ return job.promise;
 }
 function start(){
  try{auth=window.firebase?.auth();}catch{return;}
