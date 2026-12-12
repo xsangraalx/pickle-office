@@ -37,7 +37,7 @@ function showSettings(uid){
  const msg=document.createElement('p');msg.setAttribute('role','status');
  file.addEventListener('change',async()=>{
   if(principal()!==uid||!file.files[0])return;
-  try{const b=normalizeDeviceConfig(JSON.parse(await file.files[0].text()));if(principal()!==uid)return;
+  try{const imported=JSON.parse(await file.files[0].text());const hasClient=!!imported.clientId;const b=normalizeDeviceConfig({...imported,clientId:imported.clientId||'123-import.apps.googleusercontent.com'});if(!hasClient)b.clientId='';if(principal()!==uid)return;
    for(const k of Object.keys(fields))fields[k].value=b[k]??b.studioWorkbookIds[k]??'';
   }catch{msg.textContent='기존 설정 JSON의 항목을 확인해 주세요';}
  });
