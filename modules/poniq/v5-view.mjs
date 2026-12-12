@@ -33,6 +33,14 @@ export function saleChecklist(tasks,filters={},today=kstToday()){
     (!filters.due||filters.due===dueBucket(t.due,today))&&
     (!filters.status||filters.status===(t.status||'상태 미확인')));
 }
+export function groupOperations(tasks,recent){
+  const followUps=openTasks(entries(tasks)).filter(t=>t.stage==='제조·샘플');
+  const checks=[],done=[];
+  for(const item of [...entries(recent)].reverse()){
+    (String(item.finishedAt??'').trim()?done:checks).push(item);
+  }
+  return {followUps,checks,done};
+}
 function safeLink(v) {
   try { const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null; }
   catch { return null; }
@@ -202,10 +210,48 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
       ['손익 계획 확인',data?orderRows.filter(p=>Number.isFinite(p.estimatedProfit)).length+'개 SKU':'—']]){
       const c=make(totals,'article','card stat');make(c,'div','stathead',label);make(c,'div','statnum',value);
     }
-    const [log]=section(main,'발주·생산·선적·통관·입고');
-    const recent=entries(data?.logistics?.recent);for(const v of [...recent].reverse())row(log,v.content,v.finishedAt?v.finishedAt+' 완료':v.startedAt?v.startedAt+' 기록 · 완료 미확인':'일자 미확인');
-    pending.filter(t=>t.stage==='제조·샘플').forEach(t=>taskRow(log,t));
-    if(!recent.length&&!pending.some(t=>t.stage==='제조·샘플'))empty(log,data,'표시할 발주·물류 기록 없음');
+    const [log]=section(main,'발주·생산·물류','card ops-timeline');
+    const {followUps,checks,done}=groupOperations(tasks,data?.logistics?.recent);
+    const block=(parent,label,total)=>{
+      const h=make(parent,'div','ops-heading');
+      make(h,'h3',null,label);
+      if(total!=null)make(h,'span','ops-count',total+'건');
+    };
+    const event=(parent,v,isDone)=>{
+      const r=make(parent,'li','ops-event');
+      const contents=make(r,'div','ops-content');
+      const source=String(v.content??'').trim();
+      const parts=source.split(/ (?:—|→) /,2);
+      const title=parts.length>1&&parts[0].length>=5 ? parts[0] : source;
+      make(contents,'strong',null,title||'기록 내용 미확인');
+      // The remainder comes from the original note, with no truncation.
+      if(title!==source)make(contents,'p',null,source.slice(title.length+3));
+      const meta=make(r,'div','ops-meta');
+      make(meta,'span','ops-date',isDone ? v.finishedAt : v.startedAt ? v.startedAt+' 기록' : '일자 미확인');
+      pill(meta,isDone?'완료':'확인 필요').textContent=isDone?'완료':'완료 미확인';
+    };
+    if(!data){
+      empty(log,false,'');
+    }else{
+      block(log,'지금 할 일',launch?followUps.length:null);
+      const openRows=make(log,'div','ops-open');
+      followUps.forEach(t=>taskRow(openRows,t));
+      if(!followUps.length)empty(openRows,launch,'남은 제조·샘플 업무가 없습니다.');
+      const review=make(log,'div','ops-review');
+      block(review,'완료 확인이 필요한 물류 기록',checks.length);
+      if(checks.length){
+        const list=make(review,'ul','ops-list');
+        checks.forEach(v=>event(list,v,false));
+      }else empty(review,!!data.logistics,'완료 확인이 필요한 기록이 없습니다.');
+      if(done.length){
+        const archive=make(log,'details','ops-archive');
+        const summary=make(archive,'summary',null);
+        make(summary,'span',null,'완료 이력');
+        make(summary,'span','ops-count',done.length+'건');
+        const list=make(archive,'ul','ops-list');
+        done.forEach(v=>event(list,v,true));
+      }
+    }
   } else if(page==='suppliers'||page==='sourcing'){
     go(main,'제품 관리로 돌아가기','operations','btn small soft');
     const [c,h]=section(main,page==='suppliers'?'확인된 공급가 · 최소 발주 수량':'2026년 소싱 대상 리스트');

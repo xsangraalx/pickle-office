@@ -1,4 +1,4 @@
-import {renderPoniqV5,v5Tabs} from './v5-view.mjs?v=20261212-v5-filters';
+import {renderPoniqV5,v5Tabs} from './v5-view.mjs?v=20261212-v5-log';
 function collected(value) {
   if (!value || !Number.isFinite(Date.parse(value))) return '미확인';
   return new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
