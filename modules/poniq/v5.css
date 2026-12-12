@@ -250,3 +250,13 @@
 #poniqBoard .pqv5 .product-table table{min-width:910px}
 #poniqBoard .pqv5 .product-table td:nth-child(8){color:var(--rose);font-weight:700}
 #poniqBoard .pqv5 .product-totals{margin:15px 0}
+
+/* Compact, legible task properties on the overview and checklist. */
+#poniqBoard .pqv5 .taskline{display:grid;grid-template-columns:minmax(135px,1fr) minmax(0,1.15fr) auto;gap:8px 12px;align-items:center}
+#poniqBoard .pqv5 .taskline-title{color:#30292b;font-size:13px;line-height:1.55}
+#poniqBoard .pqv5 .taskline-details{display:flex;align-items:center;gap:5px 9px;flex-wrap:wrap;min-width:0;color:#50464a;font-size:12px;line-height:1.55}
+#poniqBoard .pqv5 .taskline-stage{border-radius:6px;background:#f4e9ed;color:#71354b;padding:3px 7px;font-weight:650;overflow-wrap:anywhere}
+#poniqBoard .pqv5 .taskline-key{color:#6c5e62;font-weight:500}
+#poniqBoard .pqv5 .taskline .pill{justify-self:end;font-size:11px}
+@media(max-width:1200px){#poniqBoard .pqv5 .focus .taskline{grid-template-columns:minmax(0,1fr) auto}.pqv5 .focus .taskline-details{grid-column:1/-1;grid-row:2}}
+@media(max-width:760px){#poniqBoard .pqv5 .taskline{grid-template-columns:minmax(0,1fr) auto}.pqv5 .taskline-details{grid-column:1/-1;grid-row:2}}

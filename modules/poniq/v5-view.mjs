@@ -76,7 +76,19 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
     const a=make(parent,'a','btn small',label);a.href=safeLink(url);a.target='_blank';a.rel='noopener noreferrer';
   };
   const meta=t=>[t.stage,t.owner,t.due?'마감 '+t.due:'마감 미정'].filter(Boolean).join(' · ');
-  const taskRow=(parent,t)=>pill(row(parent,t.name,meta(t)),t.status);
+  const taskRow=(parent,t)=>{
+    const item=make(parent,'div','minirow taskline');
+    make(item,'strong','taskline-title',t.name);
+    const detail=make(item,'div','taskline-details');
+    if(t.stage)make(detail,'span','taskline-stage',t.stage);
+    const ownerLabel=make(detail,'span','taskline-person');
+    make(ownerLabel,'span','taskline-key','담당 ');
+    make(ownerLabel,'span',null,t.owner||'미정');
+    const dueLabel=make(detail,'span','taskline-due');
+    make(dueLabel,'span','taskline-key','마감 ');
+    make(dueLabel,'span',null,t.due||'미정');
+    pill(item,t.status);
+  };
   const table=(parent,head,rows)=>{
     const wrap=make(parent,'div','tablewrap');const t=make(wrap,'table');const headers=make(make(t,'thead'),'tr');
     for(const label of head){make(headers,'th',null,label).scope='col';}

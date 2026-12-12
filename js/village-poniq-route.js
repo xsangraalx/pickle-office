@@ -1,4 +1,4 @@
-import {bindPoniqEntry} from '../modules/poniq/village-entry.mjs?v=20261212-poniq-v5';
+import {bindPoniqEntry} from '../modules/poniq/village-entry.mjs?v=20261212-poniq-v5-labels';
 
 const query = new URLSearchParams(location.search);
 if (query.get('building') === 'poniq') {
