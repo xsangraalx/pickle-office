@@ -4641,18 +4641,25 @@ body[data-lock="1"] #pensive-insights{display:none}
         if(!response.ok)throw Error("schedule read failed");
         return response.json();
       };
-      const [deadlines,weekly]=await Promise.all([read("/officeData/office/deadlines.json"),
+      const [dr,wr]=await Promise.allSettled([read("/officeData/office/deadlines.json"),
         includeWeek?read("/officeData/weeklySchedule.json"):null]);
       const isRow=row=>row&&typeof row==="object"&&!Array.isArray(row);
-      if(!Array.isArray(deadlines)||!deadlines.every(isRow))throw Error("invalid deadlines");
-      if(includeWeek&&(!isRow(weekly)||!Array.isArray(weekly.days)||!weekly.days.length||
-         !weekly.days.every(day=>isRow(day)&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day.date)&&
-           (day.events==null||Array.isArray(day.events)&&day.events.every(isRow)))))throw Error("invalid calendar");
-      if(!current()||office!==oldOffice||weekPlan!==oldWeek)return;
-      if(includeWeek)weekPlan=weekly;
-      office.deadlines=deadlines;deadlineReadError=false;
-      renderDeadlines();
-      renderWeeklySchedule();
+      const deadlines=dr.value,weekly=wr.value;
+      const goodDead=dr.status==="fulfilled"&&Array.isArray(deadlines)&&deadlines.every(isRow);
+      const goodWeek=includeWeek&&wr.status==="fulfilled"&&isRow(weekly)&&Array.isArray(weekly.days)&&
+        weekly.days.length>0&&weekly.days.every(day=>isRow(day)&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day.date)&&
+          (day.events==null||Array.isArray(day.events)&&day.events.every(isRow)));
+      if(!current())return;
+      const appliedDead=goodDead&&office===oldOffice;
+      const appliedWeek=goodWeek&&weekPlan===oldWeek;
+      if(appliedWeek)weekPlan=weekly;
+      if(appliedDead)office.deadlines=deadlines;
+      if(office===oldOffice)deadlineReadError=!goodDead;
+      if(includeWeek&&(!goodDead||!goodWeek)){
+        wsRefreshStatus=goodDead||goodWeek?"일부 갱신 실패 · 해당 기존 일정 유지":"갱신 실패 · 기존 일정 유지";
+      }
+      if(appliedDead)renderDeadlines();else if(!goodDead)renderHomeRemaining();
+      if(appliedWeek||appliedDead)renderWeeklySchedule();
     })();
     deadlineRefresh=request;
     updateScheduleHeader();

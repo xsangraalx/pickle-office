@@ -56,12 +56,19 @@ export function parseStudioChannelSheet({channel,account,valueRanges,now=Date.no
   const archiveRows=table(valueRanges[h?2:3],archiveHeaders,1000);
   const today=dayKey(now+9*HOUR);
   const dates=Array.from({length:5},(_,i)=>dayKey(now+9*HOUR-(5-i)*DAY));
-  const archive=new Map(), archiveClaims=new Map(), invalidIds=new Set();
+  const archive=new Map(), archiveClaims=new Map(), invalidIds=new Set(), legacyPosts=[];
   let invalidArchive=0;
   for(const row of archiveRows){
     const id=norm(row[0]), date=validDate(row[1]), title=norm(row[5]), url=naverPostUrl(row[6],account);
     if(!row.some(c=>norm(c)))continue;
-    if(!ID.test(id)||!date||date>today){invalidArchive++;continue;}
+    if(!date||date>today){invalidArchive++;continue;}
+    // Legacy Living exports may lack a manuscript ID; an account-bound canonical URL
+    // still identifies the actual published post. Keep it separate from manuscript IDs.
+    if(channel==='리빙'&&!id&&url){
+      legacyPosts.push({workId:'archive-naver-'+url.split('/').at(-1),title,publishedOn:date,publishedUrl:url});
+      continue;
+    }
+    if(!ID.test(id)){invalidArchive++;continue;}
     const stored={workId:id,publishedOn:date,publishedUrl:url,title};
     const former=archiveClaims.get(id);
     if(former&&(former.publishedOn!==date||(former.publishedUrl&&url&&former.publishedUrl!==url))){
@@ -100,10 +107,11 @@ export function parseStudioChannelSheet({channel,account,valueRanges,now=Date.no
     }
   }
   const byUrl=new Map(), ambiguousUrls=new Set();
-  for(const item of publicationById.values()){
+  for(const item of [...publicationById.values(),...legacyPosts]){
     const existing=byUrl.get(item.publishedUrl);
     if(existing&&existing.publishedOn!==item.publishedOn){ambiguousUrls.add(item.publishedUrl);archiveConflicts++;}
-    if(!existing||(!existing.title&&item.title))byUrl.set(item.publishedUrl,item);
+    if(!existing)byUrl.set(item.publishedUrl,item);
+    else if(!existing.title&&item.title)byUrl.set(item.publishedUrl,{...existing,title:item.title});
   }
   const posts=[];
   for(const [url,item] of byUrl){
