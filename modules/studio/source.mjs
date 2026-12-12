@@ -15,13 +15,14 @@ export function channelView(raw,name,now=Date.now()) {
   const account=channels[name];
   const tracking=name==='생건'?'mirca1004':account;
 
-  const todayKst=new Date(now+9*3600000).toISOString().slice(0,10);
   const feedThrough=dateText(raw?.feedThrough), weekEnd=dateText(raw?.weekEnd);
+  const todayKst=new Date(now+9*3600000).toISOString().slice(0,10);
+  const yesterdayKst=new Date(now+9*3600000-day).toISOString().slice(0,10);
   const staleWeek=!!weekEnd && weekEnd<todayKst && !feedThrough;
+  const direct=raw?.publicationEvidence?.[account];
 
   const published=(account,date)=>{
-    const evidence=raw?.publicationEvidence?.[account];
-    if(Array.isArray(evidence?.rows))return measurement(evidence.rows,date,'count');
+    if(Array.isArray(direct?.rows))return measurement(direct.rows,date,'count');
     const value=measurement(raw?.publicationDays?.[account],date,'count');
     if(feedThrough)return date<=feedThrough?value:null;
     if(staleWeek)return value===0?null:value;
@@ -46,7 +47,7 @@ export function channelView(raw,name,now=Date.now()) {
   return {account,ranking:classified?ranking:null,rows,recovered,days,
     feedThrough:feedThrough||null,
     weekEnd:weekEnd||null,
-    metricDelayed:(!!feedThrough && feedThrough<todayKst)||staleWeek};
+    metricDelayed:Array.isArray(direct?.rows)?direct.stale===true:(!!feedThrough && feedThrough<yesterdayKst)||staleWeek};
 }
 /* 원고 본문 — 클립보드로 복사할 텍스트. 길이만 제한하고 태그를 해석하지 않는다(화면은 textContent). */
 export function draftBody(value){

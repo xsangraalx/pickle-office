@@ -1,6 +1,6 @@
 import {renderAgencyCalendar,renderAgencyDrafts} from './agency-calendar.mjs?v=20261211-verified4';
 import {stages} from './studio-daangn.mjs?v=20261207h';
-import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261209-status';
+import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261212-publication-qa';
 import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
 import {copyText} from './clipboard.mjs?v=20261207h';
 
@@ -294,7 +294,9 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   function daily(view){
     const box=node(root,'section');box.className='st-block';node(box,'h4','최근 5일 발행 현황');
     tiles(box,view.days.slice(-5).map(d=>[String(d.date).slice(5).replace('-','.'),d.published]));
-    if(view.metricDelayed)node(box,'small','— 미수집');
+    const hasMissing=view.days.some(d=>d.published==null);
+    if(view.metricDelayed||feedCache.get(channel)?.stale)node(box,'small','수집 지연 · 마지막으로 확인한 발행 건수');
+    if(hasMissing)node(box,'small','—는 미수집 또는 미확인, 0은 확인된 발행 없음');
   }
   function overviewMetrics(view){
     const mine=(source?.manuscripts?.series||[]).filter(e=>{const x=String(e.channel||e.name||'');return channel==='생건'?/생건|생활건강/.test(x):x.includes(channel);});

@@ -64,16 +64,25 @@ function weekRows(channel,week,field){
   return dates.map((date,i)=>({date,value:count(values[i])})).filter(row=>row.value!==null);
 }
 
-/* 발행량 — RSS로 확인된 편수(오늘 포함). */
+/* RSS 원본은 오늘을 포함한 주간 슬롯이며, 화면에서는 확정 5일만 표시합니다. */
 export function publicationDays(sns){
-  const out={};
+  const byAccount=new Map();
   for(const channel of Array.isArray(sns?.channels)?sns.channels:[]){
     const account=CHANNEL_ACCOUNTS[channel?.id];
     if(!account||channel?.sample===true)continue;
     const rows=weekRows(channel,sns.week,'publish_7d');
-    if(rows.length)out[account]=rows.map(row=>({date:row.date,count:row.value}));
+    if(!rows.length)continue;
+    if(!byAccount.has(account))byAccount.set(account,new Map());
+    const values=byAccount.get(account);
+    for(const {date,value} of rows){
+      // Count the same channel/day once. Conflicting reports are unknown.
+      if(!values.has(date))values.set(date,value);
+      else if(values.get(date)!==value)values.set(date,null);
+    }
   }
-  return out;
+  return Object.fromEntries([...byAccount].map(([account,values])=>[account,
+    [...values].sort(([a],[b])=>a.localeCompare(b)).map(([date,count])=>({date,count}))
+  ]));
 }
 
 /* 방문자수 — 집계가 끝난 날만. 오늘 값은 빼고 어제까지 씁니다.

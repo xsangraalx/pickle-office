@@ -211,3 +211,25 @@ test('the demo fixture passes the same link and item checks as the live data', (
     assert.equal(raw.visitorDays[account].length, 5);
   }
 });
+
+test('duplicate channel reports preserve confirmed observations and never pass a conflicting zero', () => {
+  const a=channel('beauty-main',{publish_7d:[2,0,null,4,null,null,90]});
+  const b=channel('beauty-main',{publish_7d:[2,3,1,null,null,null,90]});
+  for(const channels of [[a,b],[b,a]]){
+    const out=publicationDays({week,channels}).xsangraalx;
+    assert.deepEqual(out.slice(0,4).map(x=>x.count),[2,null,1,4]);
+  }
+});
+
+test('five-day publication window crosses Monday and uses direct freshness for the active channel',()=>{
+  const now=Date.parse('2026-12-07T00:03:00+09:00');
+  const rows=[{date:'2026-12-06',count:0},{date:'2026-12-07',count:10}];
+  const k='xsangraalx', use=stale=>({feedThrough:'2026-12-01',publicationEvidence:{[k]:{rows,stale}}});
+  const view=channelView(use(false),'뷰티',now);
+  assert.deepEqual(view.days.map(x=>x.date),['2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06']);
+  assert.deepEqual(view.days.map(x=>x.published),[null,null,null,null,0]);
+  assert.equal(view.metricDelayed,false);
+  assert.equal(channelView(use(true),'뷰티',now).metricDelayed,true);
+  assert.equal(channelView({feedThrough:'2026-12-06'},'뷰티',now).metricDelayed,false);
+  assert.equal(channelView({feedThrough:'2026-12-05'},'뷰티',now).metricDelayed,true);
+});

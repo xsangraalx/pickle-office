@@ -11560,7 +11560,7 @@ if(new URLSearchParams(location.search).get('lounge')==='1'){
 <!-- 무작위 인사이트 — 하단 독 `인사이트` 버튼 · 러닝센터 `무작위 인사이트` · ?insights=1 · ?insights=demo -->
 <script type="module" src="js/village-insights.js?v=20261207a"></script>
 <!-- 자동화 스튜디오 패널 — `자동화 스튜디오` 건물 클릭 시 modules/studio 패널을 붙인다. ?demo=1 은 합성 자료 -->
-<script type="module" src="js/village-studio.js?v=20261212-backlog"></script>
+<script type="module" src="js/village-studio.js?v=20261212-publication-qa"></script>
 <script>window.addEventListener('load',function(){const id=new URLSearchParams(location.search).get('building');if(!['life','automation'].includes(id))return;let n=0;function open(){const b=document.querySelector('[data-flat-b="'+id+'"]')||document.querySelector('[data-b="'+id+'"]');if(b){b.click();return;}if(n++<30)setTimeout(open,300);}setTimeout(open,600);},{once:true});</script>
 <script>(()=>{const n=document.querySelector('#village-office-nav'),q=new URLSearchParams(location.search),k=q.get('stocklab')==='1'?'stocklab':q.get('building')||(q.has('stocklab')?'stocklab':q.has('hq')?'hq':q.has('lounge')?'lounge':'');n.querySelector('[data-space="'+k+'"]')?.setAttribute('aria-current','page');if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;const d=document.querySelector('#poniqBoard');if(d){const clone=n.cloneNode(true);clone.removeAttribute('id');d.prepend(clone);}})();</script><script type="module">
 import {openBoard} from './js/village-insights.js?v=20261207a';
