@@ -4408,16 +4408,17 @@ body[data-lock="1"] #pensive-insights{display:none}
     const explicit = [d.kind, d.type, d.category, d.categoryTag, d.project, d.platform];
     const title = String(d.campaign || d.title || "");
     const prefix = (title.match(/^\s*\[([^\]]+)\]/) || [])[1] || "";
-    if (/포니크|\bponiq\b/i.test([...explicit, prefix, title].join(" "))) return { filter: "poniq", label: "포니크" };
+    const sourceReview = ["1. 제품","2. 방문","3. 공동구매","4. 기자단","5. 구매평"].includes(d.sheetTab) && Number.isSafeInteger(Number(d.sheetRow)) && Number(d.sheetRow) > 0;
+    if (!sourceReview && /포니크|\bponiq\b/i.test([...explicit, prefix, title].join(" "))) return { filter: "poniq", label: "포니크" };
     const tags = [...explicit, prefix].join(" ");
-    if (/공동\s*구매|그룹바이|공구|\bgroupbuy\b|대행|\bagency\b/i.test(tags)) return { filter: "all", label: "" };
+    if (!sourceReview && /공동\s*구매|그룹바이|공구|\bgroupbuy\b|대행|\bagency\b/i.test(tags)) return { filter: "all", label: "" };
     const identity = [d.account, d.channel, d.owner, d.platform].join(" ");
     const beauty = /뷰티|곰뎅|xsangraalx|\bbeauty\b/i;
     const living = /리빙|꼬미|mirca1004|\bliving\b/i;
     const channel = String(d.channel || d.account || "");
     const label = beauty.test(channel) ? "뷰티" : living.test(channel) ? "리빙" : beauty.test(tags) ? "뷰티" : living.test(tags) ? "리빙"
       : beauty.test(identity) ? "뷰티" : living.test(identity) ? "리빙" : "";
-    const reviewEvidence=/체험단|리뷰|제품|방문|\breview\b/i.test(tags+" "+title)||/레뷰|서울오빠/i.test(String(d.platform||""));
+    const reviewEvidence=sourceReview||/체험단|리뷰|제품|방문|\breview\b/i.test(tags+" "+title)||/레뷰|서울오빠/i.test(String(d.platform||""));
     return reviewEvidence
       ? { filter: "review", label: label || "미분류", name: label && /리빙|뷰티/.test(channel) ? channel : label && /리빙|뷰티/.test(prefix) ? prefix : "" } : { filter: "all", label: "" };
   }
