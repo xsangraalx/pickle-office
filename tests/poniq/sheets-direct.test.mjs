@@ -43,3 +43,25 @@ test('계정이 바뀌면 진행 중 응답 폐기',async()=>{
  uid='other';finish(main);
  await assert.rejects(out,{code:'session_changed'});
 });
+test('자료 URL은 실제 헤더를 확인한 경우에만 화면으로 전달',()=>{
+ const src=structuredClone(main);
+ src.valueRanges[0].values[0].push('완료일','관련 자료 URL');
+ src.valueRanges[0].values[1].push('','https://example.org/approved');
+ assert.equal(projectPoniq(src,secondary).launch.tasks[0].link,'https://example.org/approved');
+ src.valueRanges[0].values[0][7]='연결하지 않는 열';
+ assert.equal(projectPoniq(src,secondary).launch.tasks[0].link,undefined);
+});
+test('SKU 발주 수량은 원장의 모델별 값만 사용하며 판매 가능 재고로 취급하지 않음',()=>{
+ const src=structuredClone(main);
+ src.valueRanges[3]={values:[['모델명','발주수량(개)'],['QA-2','12'],['QA-3','5'],['취소 품목','0'],['QA-4','']]};
+ const view=projectPoniq(src,secondary);
+ assert.deepEqual(view.products,[{model:'QA-2',orderedQty:12},{model:'QA-3',orderedQty:5}]);
+ assert.equal(view.products[0].availableStock,undefined);
+ assert.equal(view.orderTotal,1234);
+ assert.deepEqual(projectPoniq(main,secondary).products,[]);
+});
+test('손익 표는 원장 헤더 기준으로만 매칭하고 미수집을 0으로 바꾸지 않음',()=>{
+ const src=structuredClone(main);
+ src.valueRanges[3]={values:[['모델명','발주수량(개)','판매가/개(원)','총 원가/개(원)','순이익/개(원)','순이익률'],['QA-1','12','1,000','','0','0%']]};
+ assert.deepEqual(projectPoniq(src,secondary).products,[{model:'QA-1',orderedQty:12,plannedPrice:1000,estimatedUnitCost:null,estimatedProfit:0,estimatedProfitPct:0}]);
+});

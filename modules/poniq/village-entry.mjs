@@ -1,3 +1,4 @@
+import {renderPoniqV5,v5Tabs} from './v5-view.mjs?v=20261212-v5';
 function collected(value) {
   if (!value || !Number.isFinite(Date.parse(value))) return '미확인';
   return new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
@@ -6,11 +7,12 @@ const POLL_MS = 5 * 60_000;
 const CONNECT = '구글시트 읽기 연결이 필요합니다. 새로고침을 눌러 연결해 주세요.';
 const screens = ['한눈에 보기', '기존 사업 운영', '신규 소싱 검토'];
 
-export function bindPoniqEntry(dialog, { access, returnToMap }) {
+export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
   const body = dialog.querySelector('[data-poniq-body]');
   let unsubscribe, mapControl, snapshot, current, busy, status, tab = 0, chosen = '전체';
   const doc = dialog.ownerDocument, win = doc.defaultView;
   let timer, nextReadAt = 0;
+  if (v5) dialog.setAttribute('data-poniq-v5','');
   const bridge = () => win.OfficeSheets;
   const owner = () => {
     const api = access(), auth = api?.authState?.(), provider = bridge();
@@ -26,12 +28,17 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     if (!current || !dialog.open) return;
     const active = doc.activeElement;
     const key = (el) => el ? [el.tagName, el.className, el.textContent.trim()].join(' ') : '';
+    const isSearch = v5 && active?.className === 'search';
+    const selection = isSearch ? [active.selectionStart,active.selectionEnd] : null;
+    const boardScroll = v5 ? body.querySelector('.board')?.scrollLeft : undefined;
     const focusKey = body.contains(active) && /^(BUTTON|SUMMARY)$/.test(active?.tagName) ? key(active) : '';
     const historyOpen = body.querySelector('details')?.open;
     const scrollTop = dialog.scrollTop;
     draw(tab, chosen);
     if (historyOpen && body.querySelector('details')) body.querySelector('details').open = true;
     if (focusKey) [...body.querySelectorAll('button, summary')].find(el => key(el) === focusKey && !el.disabled)?.focus({preventScroll:true});
+    if (boardScroll != null && body.querySelector('.board')) body.querySelector('.board').scrollLeft = boardScroll;
+    if (selection) { const next=body.querySelector('.search'); next?.focus({preventScroll:true}); next?.setSelectionRange(...selection); }
     dialog.scrollTop = scrollTop;
   }
   function stopTimer() {
@@ -124,6 +131,28 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     tab = index; chosen = filter;
     const data = owner() ? snapshot : null;
     body.replaceChildren();
+    if (v5) {
+      const ownerReady = !!owner();
+      renderPoniqV5(body,{data,index,filter,busy,observed:collected(data?.observedAt),
+        status: ownerReady ? status : '대표 전용 · 소유자 확인이 필요합니다.',
+        canRefresh: ownerReady && typeof bridge()?.readPoniq === 'function',
+        refresh: () => load({manual:true}),
+        change(next,filter='전체',{redraw=true}={}) {
+          if(!session()) return goBack();
+          if(!redraw){chosen=filter;return;}
+          const same=next===tab;
+          const y=dialog.scrollTop;
+          draw(next,filter);
+          dialog.scrollTop=same?y:0;
+          if(!same) {
+            const title=body.querySelector('h1');
+            title?.setAttribute('tabindex','-1');
+            title?.focus({preventScroll:true});
+          }
+        }
+      });
+      return;
+    }
     const doc = dialog.ownerDocument;
     const nav = doc.createElement('nav');
     nav.setAttribute('aria-label', '포니크 화면');
@@ -242,7 +271,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     unsubscribe = access().onAuthChange(() => {
       if (session() !== uid && dialog.open) resetAuthorization();
     });
-    const selected=['overview','operations','sourcing'].indexOf(initialTab);
+    const selected=(v5?v5Tabs:['overview','operations','sourcing']).indexOf(initialTab);
     draw(Math.max(0,selected));
     poll();
     return true;

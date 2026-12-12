@@ -1,0 +1,252 @@
+/* V5: all styles scoped to the PONIQ dialog. */
+#poniqBoard .pqv5{--ink:#30292b;--muted:#8a7d80;--line:#eee6e6;--paper:#fff;--bg:#fbf7f6;--pink:#c96c82;--pink2:#f8e9ed;--rose:#a34961;--green:#55816a;--greenbg:#eaf4ed;--amber:#a27433;--amberbg:#f8f0df;--blue:#657d9d;--bluebg:#edf2f8;--shadow:0 8px 28px #6847500b;--radius:18px}
+#poniqBoard .pqv5 *{box-sizing:border-box}
+#poniqBoard .pqv5{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:14px}
+#poniqBoard .pqv5 button,#poniqBoard .pqv5 input,#poniqBoard .pqv5 select,#poniqBoard .pqv5 textarea{font:inherit}
+#poniqBoard .pqv5 button{cursor:pointer}
+#poniqBoard .pqv5.shell{display:flex;min-height:calc(100dvh - 69px)}
+#poniqBoard .pqv5 .sidebar{width:244px;flex-shrink:0;padding:26px 16px;border-right:1px solid var(--line);background:#fffaf9;position:sticky;align-self:start;top:69px;height:calc(100dvh - 69px);z-index:5}
+#poniqBoard .pqv5 .brand{display:flex;align-items:center;gap:11px;padding:2px 10px 28px}
+#poniqBoard .pqv5 .mark{width:38px;height:38px;border-radius:14px;background:#f5dce3;display:grid;place-items:center;color:#a94661;font-weight:800;font-size:19px}
+#poniqBoard .pqv5 .brandname{font-size:18px;font-weight:800;letter-spacing:.07em}
+#poniqBoard .pqv5 .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;letter-spacing:.02em;margin-top:2px}
+#poniqBoard .pqv5 .navlabel{font-size:10px;color:#b5a6a9;letter-spacing:.12em;padding:10px 12px 7px}
+#poniqBoard .pqv5 .nav{display:grid;gap:5px}
+#poniqBoard .pqv5 .nav button{border:0;background:transparent;border-radius:12px;padding:11px 12px;color:#756a6c;text-align:left;display:flex;align-items:center;gap:12px;font-size:13px}
+#poniqBoard .pqv5 .nav button.active,#poniqBoard .pqv5 .nav button:hover{background:var(--pink2);color:var(--rose);font-weight:700}
+#poniqBoard .pqv5 .icon{width:19px;text-align:center;font-size:16px}
+#poniqBoard .pqv5 .sidefoot{position:absolute;left:20px;right:20px;bottom:22px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:11px;line-height:1.6}
+#poniqBoard .pqv5 .sidefoot b{color:var(--rose)}
+#poniqBoard .pqv5 .main{margin-left:0;width:calc(100% - 244px);padding:30px 38px 70px;max-width:1600px}
+#poniqBoard .pqv5 .topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+#poniqBoard .pqv5 .crumb{color:var(--muted);font-size:12px}
+#poniqBoard .pqv5 .crumb b{color:var(--ink)}
+#poniqBoard .pqv5 .actions{display:flex;gap:8px}
+#poniqBoard .pqv5 .btn{border:1px solid var(--line);background:white;border-radius:10px;padding:9px 13px;color:var(--ink);font-size:12px;font-weight:700}
+#poniqBoard .pqv5 .btn:hover{border-color:#d7acb6}
+#poniqBoard .pqv5 .btn.primary{background:var(--pink);border-color:var(--pink);color:white}
+#poniqBoard .pqv5 .btn.soft{background:var(--pink2);border-color:var(--pink2);color:var(--rose)}
+#poniqBoard .pqv5 .btn.small{padding:6px 9px;font-size:11px}
+#poniqBoard .pqv5 .page{display:none}
+#poniqBoard .pqv5 .page.active{display:block}
+#poniqBoard .pqv5 .hero{display:flex;justify-content:space-between;align-items:end;margin:0 0 25px}
+#poniqBoard .pqv5 .eyebrow{color:var(--rose);font-weight:700;font-size:11px;letter-spacing:.11em;text-transform:uppercase}
+#poniqBoard .pqv5 .hero h1{font-size:28px;margin:7px 0 7px;letter-spacing:-.04em}
+#poniqBoard .pqv5 .hero p{color:var(--muted);margin:0;line-height:1.65;font-size:13px}
+#poniqBoard .pqv5 .updated{font-size:11px;color:var(--muted);white-space:nowrap}
+#poniqBoard .pqv5 .grid{display:grid;gap:15px}
+#poniqBoard .pqv5 .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+#poniqBoard .pqv5 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:19px;box-shadow:var(--shadow)}
+#poniqBoard .pqv5 .stat{min-height:114px}
+#poniqBoard .pqv5 .stathead{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+#poniqBoard .pqv5 .statnum{font-size:26px;font-weight:800;margin-top:15px;letter-spacing:-.04em}
+#poniqBoard .pqv5 .statnote{font-size:11px;color:var(--muted);margin-top:4px}
+#poniqBoard .pqv5 .statnote.warn{color:var(--amber)}
+#poniqBoard .pqv5 .cols{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);margin-bottom:16px}
+#poniqBoard .pqv5 .sectionhead{display:flex;justify-content:space-between;align-items:center;margin:0 0 15px}
+#poniqBoard .pqv5 .sectionhead h2{font-size:15px;margin:0}
+#poniqBoard .pqv5 .sectionhead small{color:var(--muted);font-size:11px}
+#poniqBoard .pqv5 .focus{background:linear-gradient(120deg,#fff,#fff6f7);border-color:#f0dce1}
+#poniqBoard .pqv5 .focusrow{display:flex;gap:13px;align-items:flex-start}
+#poniqBoard .pqv5 .focusicon{width:36px;height:36px;border-radius:12px;background:var(--pink2);display:grid;place-items:center;color:var(--rose);flex-shrink:0}
+#poniqBoard .pqv5 .focus h3{margin:0 0 6px;font-size:14px}
+#poniqBoard .pqv5 .focus p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+#poniqBoard .pqv5 .pill{display:inline-flex;align-items:center;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap}
+#poniqBoard .pqv5 .p-done{color:var(--green);background:var(--greenbg)}
+#poniqBoard .pqv5 .p-progress{color:var(--blue);background:var(--bluebg)}
+#poniqBoard .pqv5 .p-check{color:var(--amber);background:var(--amberbg)}
+#poniqBoard .pqv5 .p-before{color:#7d7475;background:#f1eeee}
+#poniqBoard .pqv5 .rowlist{display:grid;gap:10px}
+#poniqBoard .pqv5 .minirow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f3eeee}
+#poniqBoard .pqv5 .minirow:last-child{border:0}
+#poniqBoard .pqv5 .minirow strong{font-size:12px}
+#poniqBoard .pqv5 .minirow small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+#poniqBoard .pqv5 .progresswrap{display:flex;gap:14px;align-items:center}
+#poniqBoard .pqv5 .ring{--pct:0;width:76px;height:76px;border-radius:50%;background:conic-gradient(var(--pink) calc(var(--pct)*1%),#f3e9ea 0);display:grid;place-items:center;flex-shrink:0}
+#poniqBoard .pqv5 .ring:after{content:attr(data-label);width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+#poniqBoard .pqv5 .timeline{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:10px}
+#poniqBoard .pqv5 .step{position:relative;padding-right:9px}
+#poniqBoard .pqv5 .step:before{content:'';position:absolute;top:7px;left:7px;right:-5px;height:2px;background:#eee3e5}
+#poniqBoard .pqv5 .step:last-child:before{display:none}
+#poniqBoard .pqv5 .dot{position:relative;width:15px;height:15px;border-radius:50%;background:#f1e7e8;border:3px solid #fff;box-shadow:0 0 0 1px #ead8dc;z-index:1}
+#poniqBoard .pqv5 .step.done .dot{background:#75a586;box-shadow:0 0 0 1px #75a586}
+#poniqBoard .pqv5 .step.current .dot{background:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+#poniqBoard .pqv5 .step b{font-size:10px;display:block;margin-top:9px}
+#poniqBoard .pqv5 .step small{font-size:9px;color:var(--muted);display:block;margin-top:4px}
+#poniqBoard .pqv5 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:white}
+#poniqBoard .pqv5 table{width:100%;border-collapse:collapse;min-width:780px}
+#poniqBoard .pqv5 th,#poniqBoard .pqv5 td{padding:12px 13px;text-align:left;border-bottom:1px solid #f2eeee;font-size:11px}
+#poniqBoard .pqv5 th{color:var(--muted);font-weight:600;background:#fffafa;position:sticky;top:0}
+#poniqBoard .pqv5 td strong{font-size:12px}
+#poniqBoard .pqv5 tr:last-child td{border-bottom:0}
+#poniqBoard .pqv5 .muted{color:var(--muted)}
+#poniqBoard .pqv5 .money{font-weight:700;white-space:nowrap}
+#poniqBoard .pqv5 .tabs{display:flex;gap:7px;margin:0 0 17px;flex-wrap:wrap}
+#poniqBoard .pqv5 .tab{background:#fff;border:1px solid var(--line);border-radius:20px;padding:8px 13px;color:#786e70;font-size:11px;font-weight:700}
+#poniqBoard .pqv5 .tab.active{background:var(--pink2);border-color:var(--pink2);color:var(--rose)}
+#poniqBoard .pqv5 .board{display:grid;grid-template-columns:repeat(3,minmax(180px,1fr));gap:12px;align-items:start;overflow:auto}
+#poniqBoard .pqv5 .lane{border-radius:16px;background:#f4efef;padding:11px;min-height:370px}
+#poniqBoard .pqv5 .lanehead{display:flex;justify-content:space-between;align-items:center;padding:3px 4px 12px;font-size:12px;font-weight:700}
+#poniqBoard .pqv5 .count{background:#fff;border-radius:20px;padding:3px 8px;color:var(--muted);font-size:10px}
+#poniqBoard .pqv5 .taskcard{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:9px;box-shadow:0 4px 12px #55393d08}
+#poniqBoard .pqv5 .tasktop{display:flex;justify-content:space-between;gap:8px}
+#poniqBoard .pqv5 .taskcard h3{font-size:12px;margin:0 0 7px;line-height:1.5}
+#poniqBoard .pqv5 .taskcard p{font-size:10px;line-height:1.5;color:var(--muted);margin:0 0 10px}
+#poniqBoard .pqv5 .taskmeta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:9px}
+#poniqBoard .pqv5 .tag{color:#8d6e76;background:#faf0f2;border-radius:6px;padding:4px 6px;font-size:9px}
+#poniqBoard .pqv5 .tasklink{display:inline-block;margin:0 0 9px;text-decoration:none}
+#poniqBoard .pqv5 .taskcard .edittask{border:0;background:none;color:#ad8b91;font-size:13px;padding:0 2px}
+#poniqBoard .pqv5 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#poniqBoard .pqv5 .search{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink);font-size:11px;min-width:190px}
+#poniqBoard .pqv5 .select{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px;font-size:11px;color:#655c5e}
+#poniqBoard .pqv5 .note{padding:11px 13px;border-radius:11px;background:#fcf7f1;color:#8a7148;font-size:11px;line-height:1.55;margin-bottom:14px}
+#poniqBoard .pqv5 .inputcell{width:90px;border:1px solid transparent;background:transparent;padding:5px 6px;border-radius:6px;font-size:11px}
+#poniqBoard .pqv5 .inputcell:hover,#poniqBoard .pqv5 .inputcell:focus{border-color:#edd5dc;background:#fff9fa;outline:0}
+#poniqBoard .pqv5 .inputcell.num{text-align:right}
+#poniqBoard .pqv5 .formula{font-weight:700;color:var(--rose);white-space:nowrap}
+#poniqBoard .pqv5 .productname{display:flex;align-items:center;gap:9px}
+#poniqBoard .pqv5 .productdot{width:8px;height:8px;border-radius:50%;background:var(--pink)}
+#poniqBoard .pqv5 .productdot.fix{background:#8ca9a1}
+#poniqBoard .pqv5 .subnav{display:flex;gap:9px;align-items:center;justify-content:space-between;margin:0 0 13px}
+#poniqBoard .pqv5 .subnav label{font-size:11px;font-weight:700}
+#poniqBoard .pqv5 .vendorcards{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
+#poniqBoard .pqv5 .vendorcard{position:relative}
+#poniqBoard .pqv5 .vendorcard h3{margin:0 0 6px;font-size:14px}
+#poniqBoard .pqv5 .vendorcard .vendorstatus{position:absolute;right:16px;top:16px}
+#poniqBoard .pqv5 .metriclist{display:grid;grid-template-columns:1fr 1fr;gap:0 15px;margin:14px 0}
+#poniqBoard .pqv5 .metric{padding:9px 0;border-bottom:1px solid #f1ebeb}
+#poniqBoard .pqv5 .metric small{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}
+#poniqBoard .pqv5 .metric b{font-size:12px}
+#poniqBoard .pqv5 .vendorfoot{display:flex;gap:7px;flex-wrap:wrap}
+#poniqBoard .pqv5 .docgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#poniqBoard .pqv5 .doc{padding:15px;display:flex;gap:11px;align-items:flex-start;min-height:93px}
+#poniqBoard .pqv5 .docico{width:34px;height:34px;background:#f7edef;border-radius:11px;display:grid;place-items:center;flex-shrink:0}
+#poniqBoard .pqv5 .doc h3{font-size:11px;margin:2px 0 5px}
+#poniqBoard .pqv5 .doc p{margin:0;color:var(--muted);font-size:10px;line-height:1.4}
+#poniqBoard .pqv5 .doc a{color:inherit;text-decoration:none}
+#poniqBoard .pqv5 .doc a:hover h3{color:var(--rose)}
+#poniqBoard .pqv5 .channels{grid-template-columns:repeat(3,minmax(0,1fr))}
+#poniqBoard .pqv5 .channel h3{margin:0;font-size:13px}
+#poniqBoard .pqv5 .channel p{color:var(--muted);font-size:11px;line-height:1.55;min-height:35px}
+#poniqBoard .pqv5 .channelhead{display:flex;justify-content:space-between;align-items:center}
+#poniqBoard .pqv5 .channel .channelmeta{font-size:10px;color:var(--muted);padding-top:11px;border-top:1px solid #f2eeee}
+#poniqBoard .pqv5 .empty{color:var(--muted);text-align:center;padding:30px;font-size:12px}
+#poniqBoard .pqv5 .modalbg{display:none;position:fixed;inset:0;background:#2b1c2080;z-index:10;align-items:center;justify-content:center;padding:18px}
+#poniqBoard .pqv5 .modalbg.open{display:flex}
+#poniqBoard .pqv5 .modal{background:white;border-radius:19px;width:min(560px,100%);max-height:90vh;overflow:auto;padding:22px;box-shadow:0 20px 70px #32192133}
+#poniqBoard .pqv5 .modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+#poniqBoard .pqv5 .modalhead h2{font-size:17px;margin:0}
+#poniqBoard .pqv5 .x{border:0;background:#f5eeee;border-radius:50%;width:30px;height:30px}
+#poniqBoard .pqv5 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#poniqBoard .pqv5 .field{display:grid;gap:6px}
+#poniqBoard .pqv5 .field.full{grid-column:1/-1}
+#poniqBoard .pqv5 .field label{font-size:10px;color:var(--muted);font-weight:700}
+#poniqBoard .pqv5 .field input,#poniqBoard .pqv5 .field select,#poniqBoard .pqv5 .field textarea{border:1px solid var(--line);border-radius:9px;padding:10px;font-size:12px;background:#fff}
+#poniqBoard .pqv5 .field textarea{min-height:70px;resize:vertical}
+#poniqBoard .pqv5 .modalactions{display:flex;justify-content:space-between;margin-top:17px}
+#poniqBoard .pqv5 .toast{position:fixed;bottom:23px;left:50%;transform:translate(-50%,20px);opacity:0;background:#33292b;color:white;border-radius:30px;padding:10px 16px;font-size:11px;transition:.2s;z-index:20;pointer-events:none}
+#poniqBoard .pqv5 .toast.show{transform:translate(-50%,0);opacity:1}
+#poniqBoard .pqv5 .mobiletop{display:none}
+#poniqBoard .pqv5 .footerhint{font-size:10px;color:var(--muted);padding-top:12px}
+#poniqBoard .pqv5 .comparison{grid-template-columns:repeat(2,minmax(0,1fr))}
+#poniqBoard .pqv5 .costbars{display:grid;gap:10px;margin-top:13px}
+#poniqBoard .pqv5 .costline{display:grid;grid-template-columns:95px 1fr 80px;gap:10px;align-items:center;font-size:10px}
+#poniqBoard .pqv5 .barbg{height:9px;background:#f4eeee;border-radius:10px;overflow:hidden}
+#poniqBoard .pqv5 .bar{height:100%;background:var(--pink);border-radius:10px}
+#poniqBoard .pqv5 .badge{font-size:9px;border-radius:20px;background:#f5f2f2;padding:4px 7px;color:#867b7d}
+#poniqBoard .pqv5 .doc-edit{display:none}
+#poniqBoard .pqv5 .doc.editing .doc-edit{display:block}
+#poniqBoard .pqv5 .doc.editing .doc-static{display:none}
+#poniqBoard .pqv5 .doc-edit input{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px;font-size:10px;margin:3px 0}
+@media(max-width:1050px){#poniqBoard .pqv5 .main{padding:26px 24px}
+#poniqBoard .pqv5 .stats{grid-template-columns:repeat(2,1fr)}
+#poniqBoard .pqv5 .docgrid{grid-template-columns:repeat(2,1fr)}
+
+}
+@media(max-width:700px){#poniqBoard .pqv5 .sidebar{display:none}
+#poniqBoard .pqv5 .main{margin:0;width:100%;padding:18px 15px 92px}
+#poniqBoard .pqv5 .topline{margin-bottom:20px}
+#poniqBoard .pqv5 .actions .btn.export{display:none}
+#poniqBoard .pqv5 .actions #refreshBtn{display:inline-flex}
+#poniqBoard .pqv5 .actions #refreshBtn{display:inline-flex}
+#poniqBoard .pqv5 .mobiletop{display:block}
+#poniqBoard .pqv5 .crumb{font-size:10px}
+#poniqBoard .pqv5 .hero{display:block;margin-bottom:19px}
+#poniqBoard .pqv5 .hero h1{font-size:23px}
+#poniqBoard .pqv5 .hero p{font-size:12px}
+#poniqBoard .pqv5 .updated{display:block;margin-top:11px}
+#poniqBoard .pqv5 .stats{gap:9px}
+#poniqBoard .pqv5 .stat{padding:14px;min-height:98px}
+#poniqBoard .pqv5 .statnum{font-size:22px;margin-top:11px}
+#poniqBoard .pqv5 .stathead{font-size:10px}
+#poniqBoard .pqv5 .statnote{font-size:9px}
+#poniqBoard .pqv5 .cols,#poniqBoard .pqv5 .vendorcards,#poniqBoard .pqv5 .comparison{grid-template-columns:1fr}
+#poniqBoard .pqv5 .card{padding:15px}
+#poniqBoard .pqv5 .docgrid{grid-template-columns:1fr 1fr;gap:8px}
+#poniqBoard .pqv5 .doc{padding:11px;min-height:88px;gap:8px}
+#poniqBoard .pqv5 .docico{width:28px;height:28px}
+#poniqBoard .pqv5 .doc h3{font-size:10px}
+#poniqBoard .pqv5 .doc p{font-size:9px}
+#poniqBoard .pqv5 .channels{grid-template-columns:1fr}
+#poniqBoard .pqv5 .board{grid-template-columns:repeat(3,245px);margin-right:-15px;padding-right:15px}
+#poniqBoard .pqv5 .toolbar{width:100%}
+#poniqBoard .pqv5 .toolbar .search{flex:1;min-width:100px}
+#poniqBoard .pqv5 .topline .actions{gap:5px}
+#poniqBoard .pqv5 .btn{padding:8px 10px}
+#poniqBoard .pqv5 .navbottom{position:fixed;z-index:7;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -5px 18px #4b27270b}
+#poniqBoard .pqv5 .navbottom button{border:0;background:none;color:#928689;font-size:9px;display:grid;justify-items:center;gap:3px;padding:3px}
+#poniqBoard .pqv5 .navbottom button.active{color:var(--rose);font-weight:800}
+#poniqBoard .pqv5 .navbottom .icon{font-size:16px}
+#poniqBoard .pqv5 .sectionhead h2{font-size:14px}
+#poniqBoard .pqv5 .formgrid{grid-template-columns:1fr}
+#poniqBoard .pqv5 .field.full{grid-column:auto}
+#poniqBoard .pqv5 .subnav{align-items:flex-start;flex-direction:column}
+#poniqBoard .pqv5 .mobile-hide{display:none}
+
+}
+@media(min-width:701px){#poniqBoard .pqv5 .navbottom{display:none}
+
+}
+
+
+#poniqBoard[data-poniq-v5][open]{inset:0;margin:0;width:100%;height:100dvh;max-height:none;max-width:none;border:0;border-radius:0;background:#fbf7f6;color:#30292b;overflow-x:hidden}
+#poniqBoard[data-poniq-v5]>header{min-height:52px;background:#fffaf9;border-color:#eee6e6;z-index:9}
+#poniqBoard[data-poniq-v5]>header button{border:1px solid #eee6e6;background:#fff;color:#a34961;border-radius:10px;padding:0 12px}
+#poniqBoard[data-poniq-v5] [data-poniq-body]{padding:0}
+#poniqBoard .pqv5 .main,#poniqBoard .pqv5 .grid>*{min-width:0}
+#poniqBoard .pqv5 :is(h1,h2,h3,p,small,strong,a){overflow-wrap:anywhere}
+#poniqBoard .pqv5 h2{font-size:15px;color:var(--ink)}
+#poniqBoard .pqv5 .sectionhead{gap:8px}
+#poniqBoard .pqv5 .sidebar .nav{display:grid;grid-template-columns:1fr}
+#poniqBoard .pqv5 .sidebar .nav button{border:0;border-radius:12px;background:transparent;color:#756a6c;text-align:left;padding:11px 12px}
+#poniqBoard .pqv5 .sidebar .nav button.active{background:var(--pink2);color:var(--rose)}
+#poniqBoard .pqv5 .pq-refresh{display:inline-flex;align-items:center;margin:0;color:var(--rose)}
+#poniqBoard .pqv5 .note{margin-top:0}
+#poniqBoard .pqv5 .minirow{gap:9px;flex-wrap:wrap}
+#poniqBoard .pqv5 .hero{gap:12px}
+#poniqBoard .pqv5 a.btn{display:inline-flex;text-decoration:none}
+#poniqBoard .pqv5 .navbottom{grid-template-columns:repeat(5,minmax(0,1fr))}
+#poniqBoard .pqv5 .navbottom button{border:0;background:transparent;color:#6b5b61;font-size:11px;padding:3px}
+#poniqBoard .pqv5 .navbottom button.active{color:var(--rose)}
+#poniqBoard .pqv5 .tablewrap table{min-width:460px}
+#poniqBoard .pqv5 .ring[data-label="—"]{background:#f3e9ea}
+#poniqBoard .pqv5 :focus-visible{outline:2px solid #a34961;outline-offset:2px}
+#poniqBoard .pqv5 .taskcard summary{cursor:pointer;color:var(--rose);font-size:11px}
+#poniqBoard .pqv5 .board .empty{padding:15px 4px}
+@media(max-width:700px){
+ #poniqBoard .pqv5 .navbottom{display:grid}
+ #poniqBoard .pqv5 .board{margin-right:0;padding:0;max-width:100%}
+ #poniqBoard .pqv5 .updated{white-space:normal}
+ #poniqBoard .pqv5 .stats,#poniqBoard .pqv5 .docgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+#poniqBoard .pqv5 input.search{display:block;max-width:100%}
+#poniqBoard .pqv5 .actions{flex-wrap:wrap;justify-content:flex-end}
+
+#poniqBoard .pqv5 .taskmeta{font-size:11px;gap:8px;flex-wrap:wrap;margin-top:7px}
+#poniqBoard .pqv5 .taskcard .btn{margin:3px 0 5px}
+#poniqBoard .pqv5 .taskcard h3{font-size:13px}
+
+#poniqBoard .pqv5 .product-table table{min-width:910px}
+#poniqBoard .pqv5 .product-table td:nth-child(8){color:var(--rose);font-weight:700}
+#poniqBoard .pqv5 .product-totals{margin:15px 0}

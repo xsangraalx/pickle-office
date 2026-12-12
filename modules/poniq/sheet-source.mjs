@@ -1,6 +1,6 @@
 // The existing owner bridge supplies workbook IDs, the owner principal and the shared read-only transport.
 export const poniqRanges = Object.freeze({
-  launch: Object.freeze(["'출시 업무 관리'!A1:H1000","'1. 진행현황'!B3:D1000","'5. 마진 계산'!E3:F3"]),
+  launch: Object.freeze(["'출시 업무 관리'!A1:H1000","'1. 진행현황'!B3:D1000","'5. 마진 계산'!E3:F3","'5. 마진 계산'!A13:Q30"]),
   sourcing: Object.freeze(["'01_제품 소싱 DB'!A1:S1000","'04_샘플 후보'!K2:O1000"])
 });
 const str = value => String(value ?? '').trim();
@@ -20,12 +20,14 @@ const filterOf = ({stage,decision}) => /도입 확정|발주 확정/.test(decisi
   /샘플|배송/.test(stage) ? '샘플 확인' : '검토 중';
 export function projectPoniq(main, sourcing) {
   const ids=new Set();
+  const taskHeaders=main?.valueRanges?.[0]?.values?.[0]??[];
+  const linkColumn=taskHeaders.findIndex(h=>/^(관련\s*자료(?:\s*URL|\s*링크)?|참고\s*자료(?:\s*URL|\s*링크)?)$/i.test(str(h)));
   const tasks=rows(main,0,[[0,'업무 ID'],[1,'출시 단계'],[2,'업무명'],[3,'담당자'],[4,'마감일'],[5,'진행 상태']])
     .filter(r=>str(r[0])).map(r=>{
       const id=str(r[0]), name=str(r[2]), state=str(r[5]);
       if(ids.has(id)||!name) throw Object.assign(new Error('업무 원장의 ID 또는 제목 확인이 필요합니다.'),{code:'sheet_shape'});
       ids.add(id);
-      return {id,stage:str(r[1]),name,owner:str(r[3]),due:str(r[4]),status:states.has(state)?state:'상태 미확인'};
+      return {id,stage:str(r[1]),name,owner:str(r[3]),due:str(r[4]),status:states.has(state)?state:'상태 미확인',...(linkColumn>=0?{link:str(r[linkColumn])}:{})};
     });
   const active=tasks.filter(x=>x.status!=='취소'), done=active.filter(x=>x.status==='완료').length;
   const byStage=[...new Set(active.map(x=>x.stage).filter(Boolean))].map(stage=>{
@@ -36,6 +38,24 @@ export function projectPoniq(main, sourcing) {
     .filter(r=>/발주|생산|선적|출고|입항|통관|입고|잔금|배송|물류/.test(str(r[2])))
     .map(r=>({startedAt:str(r[0]),finishedAt:str(r[1]),content:str(r[2])}));
   const order=main?.valueRanges?.[2]?.values?.[0];
+  const [skuHeader,...skuRows]=main?.valueRanges?.[3]?.values??[];
+  const orderProducts=[];
+  // This is an order plan, never a stock balance. Keep it optional for older ledgers.
+  if(str(skuHeader?.[0])==='모델명'&&str(skuHeader?.[1])==='발주수량(개)'){
+    const seen=new Set();
+    const col=name=>skuHeader.findIndex(h=>str(h)===name);
+    const fields={plannedPrice:'판매가/개(원)',estimatedUnitCost:'총 원가/개(원)',estimatedProfit:'순이익/개(원)',estimatedProfitPct:'순이익률'};
+    for(const r of skuRows){
+      const model=str(r[0]), orderedQty=number(r[1]);
+      if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/.test(model)||seen.has(model)||!Number.isSafeInteger(orderedQty)||orderedQty<=0)continue;
+      seen.add(model);
+      const estimates=Object.fromEntries(Object.entries(fields).flatMap(([key,header])=>{
+        const i=col(header);
+        return i<0?[]:[[key,number(r[i])]];
+      }));
+      orderProducts.push({model,orderedQty,...estimates});
+    }
+  }
   const products=rows(sourcing,0,[[0,'제품ID'],[3,'제품명'],[6,'진행단계'],[7,'공급가(원)'],[8,'MOQ'],[12,'예상이익률'],[14,'최종판정'],[15,'다음조치일']])
     .filter(r=>str(r[0])&&str(r[3])).map(r=>{
       const x={name:str(r[3]),stage:str(r[6]),supplyPriceKrw:number(r[7]),moq:number(r[8]),
@@ -51,7 +71,7 @@ export function projectPoniq(main, sourcing) {
     stale:!!(main.stale||sourcing.stale),
     launch:{tasks,active:active.length,done,byStage,progressPct:active.length?Math.round(done/active.length*100):null},
     orderTotal:str(order?.[0])==='총 발주수량'?number(order[1]):null,
-    logistics:{recent},sourcing2026:{status:'connected',products,count:products.length,samples,sampleCount:samples.length}
+    products:orderProducts,logistics:{recent},sourcing2026:{status:'connected',products,count:products.length,samples,sampleCount:samples.length}
   };
 }
 export function createPoniqSheetSource({reader, getPrincipal, launchWorkbookId, sourcingWorkbookId}) {
@@ -61,6 +81,9 @@ export function createPoniqSheetSource({reader, getPrincipal, launchWorkbookId, 
     const read=(spreadsheetId,ranges)=>reader.readRanges({spreadsheetId,ranges,principal,refresh,signal});
     const [launch,sourcing]=await Promise.all([read(launchWorkbookId,poniqRanges.launch),read(sourcingWorkbookId,poniqRanges.sourcing)]);
     if(signal?.aborted || getPrincipal()!==principal) throw Object.assign(new Error('session_changed'),{code:'session_changed'});
-    return projectPoniq(launch,sourcing);
+    const sheetUrl=id=>/^[A-Za-z0-9_-]{20,}$/.test(id)?'https://docs.google.com/spreadsheets/d/'+id+'/edit':null;
+    return {...projectPoniq(launch,sourcing),sourceLinks:{
+      launch:sheetUrl(launchWorkbookId),sourcing:sheetUrl(sourcingWorkbookId)
+    }};
   };
 }

@@ -1,4 +1,4 @@
-import {bindPoniqEntry} from '../modules/poniq/village-entry.mjs?v=20261212-poniq-auto-refresh';
+import {bindPoniqEntry} from '../modules/poniq/village-entry.mjs?v=20261212-poniq-v5';
 
 const query = new URLSearchParams(location.search);
 if (query.get('building') === 'poniq') {
@@ -7,7 +7,7 @@ if (query.get('building') === 'poniq') {
   const root = document.documentElement;
   const access = () => window.VillageAccess;
   // Use the same auth gate and panel as the map. Do not wait for a 3D node.
-  const board = bindPoniqEntry(dialog, {access, returnToMap: () => location.assign('./')});
+  const board = bindPoniqEntry(dialog, {access, v5:true, returnToMap: () => location.assign('./')});
   dialog.querySelector('[data-poniq-back]').textContent = '홈으로 돌아가기';
   const tab = query.get('poniqTab') || 'overview';
   const gate = new MutationObserver(tryOpen);
