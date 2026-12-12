@@ -338,3 +338,35 @@
  #poniqBoard .pqv5 .pq-stock-snapshot table{min-width:0;table-layout:fixed}
  #poniqBoard .pqv5 .pq-stock-snapshot :is(th,td){overflow-wrap:anywhere}
 }
+
+/* Overview: full-width launch flow, followed by a compact task table. */
+#poniqBoard .pqv5 :is(.overview-flow,.overview-focus){margin-bottom:16px}
+#poniqBoard .pqv5 .overview-flow-body{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px 24px}
+#poniqBoard .pqv5 .overview-flow .progresswrap b{white-space:nowrap}
+#poniqBoard .pqv5 .overview-flow .timeline{margin:0;grid-template-columns:repeat(5,minmax(0,1fr))}
+#poniqBoard .pqv5 .overview-flow .step b{overflow-wrap:anywhere;font-size:11px}
+#poniqBoard .pqv5 .overview-table th:first-child{width:38%}
+#poniqBoard .pqv5 .overview-chip{display:inline-block;max-width:100%;border-radius:6px;padding:3px 6px;font-size:11px;font-weight:650;line-height:1.4;overflow-wrap:anywhere}
+#poniqBoard .pqv5 .overview-chip small{display:block;font-size:inherit;font-weight:500}
+#poniqBoard .pqv5 .overview-due-overdue{background:#f9e6e5;color:#9c3c43}
+#poniqBoard .pqv5 :is(.overview-due-today,.overview-due-unknown){background:#f8f0df;color:#77521c}
+#poniqBoard .pqv5 .overview-due-upcoming{background:#edf2f8;color:#355a80}
+#poniqBoard .pqv5 .overview-field{display:none}
+@media(max-width:950px){
+ #poniqBoard .pqv5 .overview-flow-body{grid-template-columns:minmax(0,1fr);gap:12px}
+}
+@media(max-width:900px){
+ #poniqBoard .pqv5 .overview-flow .ring{width:53px;height:53px}
+ #poniqBoard .pqv5 .overview-flow .ring:after{width:40px;height:40px;font-size:11px}
+ #poniqBoard .pqv5 .overview-focus .sale-tablewrap{overflow:hidden}
+ #poniqBoard .pqv5 .overview-table{display:block}
+ #poniqBoard .pqv5 .overview-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #poniqBoard .pqv5 .overview-table tbody{display:block}
+ #poniqBoard .pqv5 .overview-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:9px 10px;border-bottom:1px solid var(--line)}
+ #poniqBoard .pqv5 .overview-table tbody tr:nth-child(even){background:#fcfafb}
+ #poniqBoard .pqv5 .overview-table tbody tr:last-child{border:0}
+ #poniqBoard .pqv5 .overview-table tbody td{display:block;border:0;padding:0;background:transparent}
+ #poniqBoard .pqv5 .overview-table tbody td:first-child{grid-column:1/-1}
+ #poniqBoard .pqv5 .overview-table tbody td strong{font-size:12px}
+ #poniqBoard .pqv5 .overview-field{display:block;margin-bottom:2px;font-size:10px;color:#6c5e62}
+}

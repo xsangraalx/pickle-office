@@ -33,6 +33,8 @@ export function saleChecklist(tasks,filters={},today=kstToday()){
     (!filters.due||filters.due===dueBucket(t.due,today))&&
     (!filters.status||filters.status===(t.status||'상태 미확인')));
 }
+const sortedOwners=tasks=>[...new Set(tasks.map(t=>t.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+const ownerClass=(owner,owners)=>owner?'sale-owner-'+(owners.indexOf(owner)%6):'sale-owner-empty';
 export function groupOperations(tasks,recent){
   const followUps=openTasks(entries(tasks)).filter(t=>t.stage==='제조·샘플');
   const checks=[],done=[];
@@ -134,20 +136,47 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
       ['확인 필요',launch?pending.filter(t=>lane(t)==='확인 필요').length:'—','보류·상태 미확인 포함'],
       ['발주 수량',qty(data?.orderTotal)??'—','판매 가능 재고와 별도']
     ]){const c=make(stats,'article','card stat');make(c,'div','stathead',label);make(c,'div','statnum',value);make(c,'div','statnote',sub);}
-    const cols=make(main,'div','grid cols');
-    const [focus,fh]=section(cols,'먼저 확인할 업무','card focus');go(fh,'전체 보드','board','btn small soft');
-    const focusItems=[...pending].sort((a,b)=>(lanes.indexOf(lane(b))-lanes.indexOf(lane(a)))||String(a.due||'9999').localeCompare(String(b.due||'9999'))).slice(0,4);
-    focusItems.forEach(t=>taskRow(focus,t)); if(!focusItems.length)empty(focus,launch,'미완료 업무 없음');
-    const [progress]=section(cols,'출시 흐름');
-    const prog=make(progress,'div','progresswrap'), ring=make(prog,'div','ring');
+    const [progress]=section(main,'출시 흐름','card overview-flow');
+    const flow=make(progress,'div','overview-flow-body');
+    const prog=make(flow,'div','progresswrap'), ring=make(prog,'div','ring');
     const pct=launch?.progressPct;ring.dataset.label=Number.isFinite(pct)?pct+'%':'—';
     if(Number.isFinite(pct))ring.style.setProperty('--pct',String(Math.min(100,Math.max(0,pct))));
     ring.setAttribute('aria-hidden','true');
     make(prog,'b',null,launch?launch.done+' / '+launch.active+' 완료':'— / — 완료');
-    const timeline=make(progress,'div','timeline');
+    const timeline=make(flow,'div','timeline');
     const current=stages.find(s=>{const x=entries(launch?.byStage).find(a=>a.stage===s);return x&&x.done<x.total;});
     for(const s of stages){const x=entries(launch?.byStage).find(a=>a.stage===s);const step=make(timeline,'div','step '+(x&&x.done===x.total?'done':s===current?'current':''));
       make(step,'div','dot');make(step,'b',null,s);make(step,'small',null,x?x.done+' / '+x.total:launch?'기록 없음':'—');
+    }
+    const [focus,fh]=section(main,'먼저 확인할 업무','card focus overview-focus');go(fh,'전체 보드','board','btn small soft');
+    const focusItems=[...pending].sort((a,b)=>(lanes.indexOf(lane(b))-lanes.indexOf(lane(a)))||String(a.due||'9999').localeCompare(String(b.due||'9999'))).slice(0,4);
+    if(!focusItems.length)empty(focus,launch,'미완료 업무 없음');
+    else{
+      const today=kstToday(), saleOwners=sortedOwners(saleChecklist(tasks,{},today));
+      const owners=[...saleOwners,...sortedOwners(pending).filter(owner=>!saleOwners.includes(owner))];
+      const headers=['업무명','분류','담당자','마감','상태'];
+      const wrap=make(focus,'div','sale-tablewrap');
+      const grid=make(wrap,'table','sale-table overview-table');
+      grid.setAttribute('aria-label','먼저 확인할 업무');
+      const head=make(make(grid,'thead'),'tr');
+      for(const label of headers)make(head,'th',null,label).scope='col';
+      const rows=make(grid,'tbody');
+      const tag=(parent,label,cls)=>make(parent,'span','overview-chip '+cls,label);
+      for(const t of focusItems){
+        const r=make(rows,'tr');
+        const [name,stage,owner,due,state]=headers.map((label,i)=>{
+          const cell=make(r,'td');
+          if(i>0)make(cell,'span','overview-field',label).setAttribute('aria-hidden','true');
+          return cell;
+        });
+        make(name,'strong',null,t.name);
+        tag(stage,t.stage||'미분류','sale-stage');
+        tag(owner,t.owner||'담당 미정',ownerClass(t.owner,owners));
+        const bucket=dueBucket(t.due,today);
+        const dueTag=tag(due,bucket==='undated'?dueLabels.undated:t.due,'sale-due overview-due-'+bucket);
+        if(bucket!=='undated')make(dueTag,'small',null,dueLabels[bucket]);
+        pill(state,t.status);
+      }
     }
     const lower=make(main,'div','grid cols');
     const [stock,sh]=section(lower,'제품별 재고 스냅샷');go(sh,'제품 보기','operations','btn small');
@@ -287,7 +316,7 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
       empty(check,false,'');
     }else{
       const today=kstToday(), sale=saleChecklist(tasks,{},today);
-      const owners=[...new Set(sale.map(t=>t.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+      const owners=sortedOwners(sale);
       let chosen=typeof filter==='object'&&filter!==null?{...filter}:{};
       const toolbar=make(check,'div','sale-filters');
       const selectors={};
@@ -343,7 +372,7 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
           make(fields[0],'strong',null,t.name);
           filterChip(fields[1],t.stage,'stage',t.stage,'sale-stage');
           const o=t.owner||'담당 미정';
-          const color=t.owner?'sale-owner-'+(owners.indexOf(t.owner)%6):'sale-owner-empty';
+          const color=ownerClass(t.owner,owners);
           filterChip(fields[2],o,'owner',o,color);
           const bucket=dueBucket(t.due,today);
           filterChip(fields[3],t.due||'미정','due',bucket,'sale-due '+(bucket==='overdue'?'sale-overdue':''));
