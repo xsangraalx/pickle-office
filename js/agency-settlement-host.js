@@ -1,4 +1,4 @@
-import {mountAgencySettlementPanels} from '../modules/studio/agency-settlement-panel.mjs?v=20261212-backlog';
+import {mountAgencySettlementPanels} from '../modules/studio/agency-settlement-panel.mjs?v=20261212-home-cleanup';
 let active=null;
 const buttons=new Set();
 function sync(){
@@ -15,6 +15,7 @@ function sync(){
     const controller=mountAgencySettlementPanels({hosts,bridge,getPrincipal:()=>bridge.getPrincipal()});
     active={bridge,release:controller.release,controller};
     for(const host of hosts){
+      if(host.id==="av-home-settlement")continue; // Home shows actionable settlements only.
       host.hidden=false;
       if(!bridge.authorizeFromClick)continue;
       const btn=document.createElement("button");btn.type="button";btn.textContent="대행 정산 새로고침";

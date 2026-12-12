@@ -1779,18 +1779,16 @@ body[data-lock="1"] #pensive-insights{display:none}
   body.office-home #office-home-links .oh-card .oh-icon {
     background:var(--home-violet-soft);border-color:var(--home-violet-border);color:var(--home-violet)
   }
-  body.office-home #office-home-links .oh-card:is([href="#board"],[href*="building=poniq"]) {
-    background:var(--home-violet-soft);border-color:var(--home-violet-border)
-  }
-  body.office-home #office-home-links .oh-card:is([href="#board"],[href*="building=poniq"]) .oh-icon {
-    background:#faf4ff
-  }
   body.office-home #office-home-links .oh-card:is([href*="building=automation"],[href*="lounge=1"]) .oh-icon {
     background:var(--home-rose-soft);border-color:var(--home-rose-border);color:var(--home-rose)
   }
   body.office-home #office-home-links .oh-card:hover {border-color:#ac93c3}
   body.office-home #office-home-links .oh-title {color:#25202b}
   body.office-home #home-schedule-title {color:var(--home-rose)}
+  @media (min-width:681px) {
+    body.office-home #ws-home-slot #ws-body .ws-row {grid-template-columns:minmax(100px,max-content) minmax(0,1fr);column-gap:12px}
+    body.office-home #ws-home-slot #ws .ws-tools :is(.ws-count,.ws-restore) {font-size:11px;font-weight:700;line-height:1.4}
+  }
   body.office-home #ws-home-slot #ws .ws-row.is-today {background:var(--home-rose-soft)}
   body.office-home #ws-home-slot #ws .ws-row.is-today :is(.ws-day b,.ws-day small) {color:var(--home-rose)}
   body.office-home #office-home-links .oh-chat {
@@ -1861,7 +1859,7 @@ body[data-lock="1"] #pensive-insights{display:none}
             <span class="ws-count" id="ws-count">일정 —</span><button class="ws-restore" id="ws-refresh" type="button" title="자동 동기화된 일정 저장본을 다시 읽습니다">↻ 일정 새로고침</button>
           </span>
         </div>
-        <p id="ws-refresh-status" role="status" class="ws-none"></p><ul id="ws-restore-list" class="ws-restore-list" aria-label="숨긴 일정 복원" hidden></ul>
+        <p id="ws-refresh-status" role="status" class="ws-none" hidden></p><ul id="ws-restore-list" class="ws-restore-list" aria-label="숨긴 일정 복원" hidden></ul>
         <div class="ws-filters" role="group" aria-label="일정 구분"><button type="button" data-ws-filter="all" aria-pressed="true">전체</button><button type="button" data-ws-filter="poniq" aria-pressed="false">포니크 사업</button><button type="button" data-ws-filter="review" aria-pressed="false">리뷰 마감</button></div>
         <ul class="ws-list" id="ws-body" aria-label="이번 주 일정 목록"></ul>
       </section></div>
@@ -4438,10 +4436,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   function updateScheduleHeader() {
     const button=$("#ws-refresh"), status=$("#ws-refresh-status");
     if(button){button.disabled=!!deadlineRefresh;button.textContent=deadlineRefresh?"일정 확인 중…":"↻ 일정 새로고침";}
-    const at=weekPlan?.generatedAt;
-    const stamp=typeof at==="string"&&/(?:Z|[+-]\d{2}:\d{2})$/.test(at)&&Number.isFinite(Date.parse(at))
-      ?new Intl.DateTimeFormat("ko-KR",{dateStyle:"short",timeStyle:"short",timeZone:TZ}).format(new Date(at))+" KST":"미확인";
-    if(status)status.textContent=[wsRefreshStatus,"캘린더 최종 동기화 "+stamp,"리뷰 원본 수집 시각 미확인"].filter(Boolean).join(" · ");
+    if(status){status.textContent=wsRefreshStatus;status.hidden=!wsRefreshStatus;}
   }
   function refreshDeadlineSnapshot() { return refreshScheduleSnapshot(false); }
   function refreshScheduleSnapshot(includeWeek) {
@@ -4451,7 +4446,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     const current=()=>officeLoaded&&generation===officeGateGeneration&&uid===officeGateUid&&
       uid===(window.OfficeAuth?.current?.()?.uid||window.OfficeAuth?.current?.()?.raw?.uid);
     const oldOffice=office, oldWeek=weekPlan;
-    if(includeWeek)scheduleRequestedAt=Date.now();
+    if(includeWeek){scheduleRequestedAt=Date.now();wsRefreshStatus='';}
     deadlineRequestedAt=Date.now();
     const request=(async()=>{
       const token=await user.raw.getIdToken();
@@ -4472,7 +4467,6 @@ body[data-lock="1"] #pensive-insights{display:none}
       if(!current()||office!==oldOffice||weekPlan!==oldWeek)return;
       if(includeWeek)weekPlan=weekly;
       office.deadlines=deadlines;deadlineReadError=false;
-      if(includeWeek)wsRefreshStatus="저장본 다시 읽음";
       renderDeadlines();
       renderWeeklySchedule();
     })();
@@ -8903,7 +8897,7 @@ window.addEventListener('hashchange',syncPensive);
 try{window.firebase?.auth?.().onAuthStateChanged(syncPensive);}catch(e){}
 syncPensive();
 </script>
-<script type="module" src="./js/agency-settlement-host.js?v=20261212-backlog"></script>
+<script type="module" src="./js/agency-settlement-host.js?v=20261212-home-cleanup"></script>
 <script type="module" src="./modules/sheets/office-host.mjs?v=20261212-backlog"></script>
 <script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-backlog"></script>
 </body>

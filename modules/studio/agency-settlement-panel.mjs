@@ -7,6 +7,7 @@ export function mountAgencySettlementPanels({hosts,bridge,getPrincipal,win=windo
     for(const host of hosts){
       const el=host.ownerDocument.createElement('p');el.setAttribute('role','status');
       const fresh=value&&session!=null&&getPrincipal()===session;
+      if(host.id==="av-home-settlement")host.hidden=!(fresh&&value.summary.pending>0);
       el.textContent=fresh?[
         value.stale?'갱신 실패 · 마지막 정상값':null,
         value.summary.pending?'확인할 대행 정산 '+value.summary.pending+'건':'확인할 대행 정산 없음',
