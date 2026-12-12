@@ -4374,7 +4374,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   }
   function wsBind() {
     const list=$("#ws-body"),btn=$("#ws-restore"),restores=$("#ws-restore-list"),refresh=$("#ws-refresh");
-    if(refresh&&!refresh.dataset.wsBound){refresh.dataset.wsBound="1";refresh.onclick=()=>refreshScheduleSnapshot(true);}
+    if(refresh&&!refresh.dataset.wsBound){refresh.dataset.wsBound="1";refresh.onclick=()=>{if(Date.now()-scheduleRequestedAt>=15000)void readPoniqCalendar(true);return refreshScheduleSnapshot(true);};}
     if(list&&!list.dataset.wsBound){
       list.dataset.wsBound="1";
       list.addEventListener("change",e=>{
@@ -4421,7 +4421,61 @@ body[data-lock="1"] #pensive-insights{display:none}
     return reviewEvidence
       ? { filter: "review", label: label || "미분류", name: label && /리빙|뷰티/.test(channel) ? channel : label && /리빙|뷰티/.test(prefix) ? prefix : "" } : { filter: "all", label: "" };
   }
-  function currentDeadlineRows() { return Array.isArray(office.deadlines) ? office.deadlines : null; }
+  const poniqCalendarModule=()=>import("./modules/poniq/office-calendar.mjs?v=20261212-poniq-calendar");
+  let poniqCalendar=null,poniqCalendarHost=null,poniqCalendarPending=null,poniqCalendarProjection=null,
+    poniqCalendarState="unlinked",poniqCalendarRequestedAt=-Infinity;
+  function resetPoniqCalendar(){
+    poniqCalendarPending?.controller.abort();
+    poniqCalendar=null;poniqCalendarHost=null;poniqCalendarPending=null;poniqCalendarState="unlinked";poniqCalendarRequestedAt=-Infinity;
+  }
+  function readPoniqCalendar(force=false) {
+    const host=window.OfficeSheets;
+    if(!officeLoaded||!officeGateUid||!host?.readPoniqSchedule||!host?.getPrincipal||host.getPrincipal()!==officeGateUid)return;
+    if(poniqCalendarHost&&poniqCalendarHost!==host)resetPoniqCalendar();
+    if(poniqCalendarPending)return poniqCalendarPending.promise;
+    if(!host.isPoniqAuthorized?.()) {
+      poniqCalendarState=poniqCalendar?"stale":"awaiting";
+      updateScheduleHeader();
+      return;
+    }
+    if(!force&&Date.now()-poniqCalendarRequestedAt<60000)return;
+    poniqCalendarRequestedAt=Date.now();
+    poniqCalendarHost=host;
+    const controller=new AbortController(), owner=officeGateUid;
+    const same=()=>!controller.signal.aborted&&officeGateUid===owner&&window.OfficeSheets===host&&host.getPrincipal()===owner;
+    const job={controller};
+    job.promise=(async()=>{
+      try{
+        const [result,projection]=await Promise.all([host.readPoniqSchedule({refresh:force,signal:controller.signal}),poniqCalendarModule()]);
+        if(!same())return;
+        if(result.stale){
+          poniqCalendarState=poniqCalendar?"stale":"error";
+          return;
+        }
+        poniqCalendarProjection=projection;
+        poniqCalendar={...projection.calendarDraft(result.tasks),allIds:result.tasks.map(x=>String(x.id)),observedAt:result.observedAt};
+        poniqCalendarState="ready";
+      }catch(error){
+        if(!same())return;
+        if(["access_denied","owner_required","session_changed"].includes(error?.code))poniqCalendar=null;
+        poniqCalendarState=poniqCalendar?"stale":"error";
+      }finally{
+        if(poniqCalendarPending===job)poniqCalendarPending=null;
+        if(same()){renderWeeklySchedule();updateScheduleHeader();}
+      }
+    })();
+    poniqCalendarPending=job;
+    updateScheduleHeader();
+    return job.promise;
+  }
+  window.addEventListener("pickle:sheets-ready",()=>readPoniqCalendar());
+  window.addEventListener("hashchange",()=>{if(!location.hash||["#home","#board"].includes(location.hash))void readPoniqCalendar();});
+  window.addEventListener("pickle:auth-cleared",()=>{resetPoniqCalendar();renderWeeklySchedule();});
+  function currentReviewDeadlineRows() {return Array.isArray(office.deadlines)?office.deadlines:null;}
+  function currentDeadlineRows() {
+    const base=currentReviewDeadlineRows();
+    return poniqCalendarProjection?.mergePoniqCalendarRows(base,poniqCalendar,row=>wsDeadlineGroup(row).filter)??base;
+  }
   function showReviewOwner(row) {
     if (!filterId || row.owner) return showOwner(row.owner);
     const g=wsDeadlineGroup(row);
@@ -4435,8 +4489,8 @@ body[data-lock="1"] #pensive-insights{display:none}
     wsRefreshStatus="", officeGateGeneration=0, officeGateUid="";
   function updateScheduleHeader() {
     const button=$("#ws-refresh"), status=$("#ws-refresh-status");
-    if(button){button.disabled=!!deadlineRefresh;button.textContent=deadlineRefresh?"일정 확인 중…":"↻ 일정 새로고침";}
-    if(status){status.textContent=wsRefreshStatus;status.hidden=!wsRefreshStatus;}
+    if(button){const busy=!!(deadlineRefresh||poniqCalendarPending);button.disabled=busy;button.textContent=busy?"일정 확인 중…":"↻ 일정 새로고침";}
+    if(status){const note=wsFilter==="poniq"&&poniqCalendarState==="stale"?"포니크 일정 갱신 실패 · 기존 일정 유지":"";status.textContent=[wsRefreshStatus,note].filter(Boolean).join(" · ");status.hidden=!status.textContent;}
   }
   function refreshDeadlineSnapshot() { return refreshScheduleSnapshot(false); }
   function refreshScheduleSnapshot(includeWeek) {
@@ -4579,7 +4633,8 @@ body[data-lock="1"] #pensive-insights{display:none}
       return;
     }
     const scheduleIndex=wsScheduleKeyIndex();
-    const allReviews=(currentDeadlineRows()||[]).filter(d=>d&&d.sample!==true&&!deadlineDone(d)&&wsDeadlineGroup(d).filter==="review");
+    const reviewSource=currentReviewDeadlineRows();
+    const allReviews=(reviewSource||[]).filter(d=>d&&d.sample!==true&&!deadlineDone(d)&&wsDeadlineGroup(d).filter==="review");
     const visibleReviews=allReviews.filter(d=>!wsHiddenItem(scheduleIndex.deadline(d))).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999"));
     const today = kstTodayISO();
     const deadlineRows = currentDeadlineRows();
@@ -4606,7 +4661,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     if (todayOk) {
       const dates = new Set(days.map(d => d.date));
       for (const item of openDeadlines) {
-        if (item.group.filter !== "review" || wsHiddenItem(scheduleIndex.deadline(item.d))) continue;
+        if (!(item.group.filter === "review" || item.d.poniqSheet===true) || wsHiddenItem(scheduleIndex.deadline(item.d))) continue;
         const date = item.dd == null || item.dd < 0 ? today : item.due;
         if (!dates.has(date)) { days.push({date,events:[]}); dates.add(date); }
       }
@@ -4616,18 +4671,25 @@ body[data-lock="1"] #pensive-insights{display:none}
       const labels={all:"전체",poniq:"포니크 사업",review:"리뷰 마감"};
       for(const tab of sec.querySelectorAll("[data-ws-filter]")){
         const key=tab.dataset.wsFilter,n=counts[key];
-        tab.textContent=labels[key]+(n==null?"":" · "+n+"건");
+        tab.textContent=labels[key]+(n==null||(key==="poniq"&&!poniqCalendar)?"":" · "+n+"건");
       }
     }
+    if (!days.length&&wsFilter==="poniq") {
+      tally({review:reviewSource?visibleReviews.length:null,poniq:poniqCalendar?0:null});
+      $("#ws-count").textContent=poniqCalendar?"일정 0건":"포니크 원장 일정 미확인";
+      $("#ws-range").textContent="표시할 날짜 없음";
+      list.innerHTML='<li class="ws-none">'+esc(poniqCalendar?.undated.length?"날짜 미정 업무 "+poniqCalendar.undated.length+"건 · 포니크 사업관에서 확인":poniqCalendar?"표시할 포니크 일정이 없어요.":"포니크 원장 일정을 아직 확인하지 못했어요.")+'</li>';
+      sec.hidden=false;wsSyncHead(scheduleIndex);return;
+    }
     if (!days.length&&!visibleReviews.length&&wsFilter!=="review") {
-      tally({review:currentDeadlineRows()?0:null});
+      tally({review:reviewSource?0:null});
       $("#ws-count").textContent="일정 미확인";
       sec.hidden = !currentDeadlineRows();
       list.innerHTML = sec.hidden ? "" : '<li class="ws-none">리뷰 마감 탭에서 미완료 리뷰를 확인할 수 있습니다.</li>';
       wsSyncHead(scheduleIndex);
       return;
     }
-    const counts={all:0,poniq:0,review:currentDeadlineRows()?visibleReviews.length:null};
+    const counts={all:0,poniq:0,review:reviewSource?visibleReviews.length:null};
     const visibleDates = [];
     list.innerHTML = days.map((d) => {
       const wk = dowOf(d.date);
@@ -4680,15 +4742,20 @@ body[data-lock="1"] #pensive-insights{display:none}
         previousReviewDate = due;
         return '<li class="home-review-item'+(sameDay?' ws-same-review-day':'')+'">'+reviewCardHtml(d,scheduleIndex.deadline(d)?.key)+'</li>';
       }).join("")||
-        '<li class="ws-none">'+(currentDeadlineRows()?"표시할 미완료 리뷰 없음":"리뷰 저장본 미확인")+'</li>';
+        '<li class="ws-none">'+(reviewSource?"표시할 미완료 리뷰 없음":"리뷰 저장본 미확인")+'</li>';
       const hidden=allReviews.length-visibleReviews.length;
-      $("#ws-count").textContent=currentDeadlineRows()?"리뷰 "+visibleReviews.length+"건"+(hidden?" · 숨긴 리뷰 "+hidden+"건":""):"건수 미확인";
+      $("#ws-count").textContent=reviewSource?"리뷰 "+visibleReviews.length+"건"+(hidden?" · 숨긴 리뷰 "+hidden+"건":""):"건수 미확인";
       $("#ws-range").textContent="미완료 전체";sec.hidden=false;wsSyncHead(scheduleIndex);return;
     }
     if(!days.length){
       $("#ws-count").textContent="일정 미확인";$("#ws-range").textContent="기간 미확인";
       list.innerHTML='<li class="ws-none">캘린더 저장본 미확인 · 리뷰 마감은 별도 탭에서 확인하세요.</li>';
       sec.hidden=false;wsSyncHead(scheduleIndex);return;
+    }
+    if(wsFilter==="poniq"){
+      const note=poniqCalendar?.undated.length?"날짜 미정 업무 "+poniqCalendar.undated.length+"건 · 포니크 사업관에서 확인"
+        :!poniqCalendar?"포니크 원장 일정을 아직 확인하지 못했어요.":"";
+      if(note)list.insertAdjacentHTML("beforeend",'<li class="ws-none">'+esc(note)+'</li>');
     }
     if(!list.innerHTML.trim())list.innerHTML='<li class="ws-none">표시할 일정 없음 · 숨김 일정 확인</li>';
     const when = $("#ws-range");
@@ -4703,7 +4770,7 @@ body[data-lock="1"] #pensive-insights{display:none}
       when.textContent = ranges.length ? ranges.join(", ")+" · "+visibleDates.length+"일" : "표시할 날짜 없음";
     }
     const count = $("#ws-count");
-    if (count) count.textContent = "일정 " + counts[wsFilter] + "건";
+    if (count) count.textContent = wsFilter==="poniq"&&!poniqCalendar?"포니크 원장 일정 미확인":"일정 " + counts[wsFilter] + "건";
     wsSyncHead(scheduleIndex);
     sec.hidden = false;
   }
@@ -5229,6 +5296,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     setUser(user) {
       const gateUid=user?.uid||user?.raw?.uid||"";
       if(gateUid!==officeGateUid){
+        resetPoniqCalendar();
         if (gateUid && officeLoaded) {
           officeLoaded=false;office={};sns={};weekPlan=null;wsHidden={};wsRestoreOpen=false;
           clearDataUI();applyLock(true);snsSetGate(true);
@@ -5261,6 +5329,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         setGateNote("");
         applyLock(false);
         bootData();
+        void readPoniqCalendar();
         // 본사에서 넘어오면 로그인과 데이터 표시가 끝난 뒤 원래 해당 섹션으로 간다.
         const section = location.hash === "#s1" ? "s1" : location.hash === "#s3" ? "s3" : "";
         if (section) window.requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ block: "start" }));
@@ -8899,6 +8968,6 @@ syncPensive();
 </script>
 <script type="module" src="./js/agency-settlement-host.js?v=20261212-home-cleanup"></script>
 <script type="module" src="./modules/sheets/office-host.mjs?v=20261212-backlog"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-backlog"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-poniq-home-agenda"></script>
 </body>
 </html>

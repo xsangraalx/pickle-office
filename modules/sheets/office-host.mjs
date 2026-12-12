@@ -4,8 +4,8 @@ import {createOwnerSheetReader} from './owner-sheet-reader.mjs';
 import {createAgencyOwnerBridge} from '../studio/agency-owner-bridge.mjs?v=20261212-backlog';
 import {agencyRanges} from '../studio/agency-sheet.mjs';
 import {agencySettlementRanges} from '../studio/agency-settlement-projection.mjs?v=20261212-backlog';
-import {createPoniqOwnerHost} from '../poniq/owner-sheets-host.mjs?v=20261212-poniq-sku';
-import {poniqRanges} from '../poniq/sheet-source.mjs?v=20261212-poniq-sku';
+import {createPoniqOwnerHost} from '../poniq/owner-sheets-host.mjs?v=20261212-poniq-home-agenda';
+import {poniqRanges} from '../poniq/sheet-source.mjs?v=20261212-poniq-home-agenda';
 
 export function installOfficeSheets(win,config){
   const {getPrincipal,workbookId,launchWorkbookId,sourcingWorkbookId,initTokenClient}=config;

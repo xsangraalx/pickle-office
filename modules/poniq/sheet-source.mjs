@@ -18,17 +18,20 @@ function rows(result, index, columns) {
 const states = new Set(['완료','취소','예정','보류','진행 중']);
 const filterOf = ({stage,decision}) => /도입 확정|발주 확정/.test(decision) ? '도입 확정' :
   /샘플|배송/.test(stage) ? '샘플 확인' : '검토 중';
-export function projectPoniq(main, sourcing) {
+export function projectPoniqLaunchTasks(main) {
   const ids=new Set();
   const taskHeaders=main?.valueRanges?.[0]?.values?.[0]??[];
   const linkColumn=taskHeaders.findIndex(h=>/^(관련\s*자료(?:\s*URL|\s*링크)?|참고\s*자료(?:\s*URL|\s*링크)?)$/i.test(str(h)));
-  const tasks=rows(main,0,[[0,'업무 ID'],[1,'출시 단계'],[2,'업무명'],[3,'담당자'],[4,'마감일'],[5,'진행 상태']])
+  return rows(main,0,[[0,'업무 ID'],[1,'출시 단계'],[2,'업무명'],[3,'담당자'],[4,'마감일'],[5,'진행 상태']])
     .filter(r=>str(r[0])).map(r=>{
       const id=str(r[0]), name=str(r[2]), state=str(r[5]);
       if(ids.has(id)||!name) throw Object.assign(new Error('업무 원장의 ID 또는 제목 확인이 필요합니다.'),{code:'sheet_shape'});
       ids.add(id);
       return {id,stage:str(r[1]),name,owner:str(r[3]),due:str(r[4]),status:states.has(state)?state:'상태 미확인',...(linkColumn>=0?{link:str(r[linkColumn])}:{})};
     });
+}
+export function projectPoniq(main, sourcing) {
+  const tasks=projectPoniqLaunchTasks(main);
   const active=tasks.filter(x=>x.status!=='취소'), done=active.filter(x=>x.status==='완료').length;
   const byStage=[...new Set(active.map(x=>x.stage).filter(Boolean))].map(stage=>{
     const group=active.filter(x=>x.stage===stage);
