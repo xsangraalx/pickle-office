@@ -1772,7 +1772,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   body.office-home #main {background:var(--av-bg)}
   body.office-home #view-board .stage-card,
   body.office-home #ws-home-slot #ws,
-  body.office-home #av-home-tasks,
+  body.office-home #av-home-tasks .ht-panel,
   body.office-home #office-home-links .oh-card {
     background:var(--home-shell);border-color:var(--home-line);box-shadow:var(--home-shadow)
   }
@@ -1782,7 +1782,6 @@ body[data-lock="1"] #pensive-insights{display:none}
   body.office-home #office-home-links .oh-card:is([href*="building=automation"],[href*="lounge=1"]) .oh-icon {
     background:var(--home-rose-soft);border-color:var(--home-rose-border);color:var(--home-rose)
   }
-  body.office-home #av-home-tasks .ht-group + .ht-group{border-top:1px solid var(--home-line);margin-top:8px;padding-top:8px}
   body.office-home #av-home-tasks .ht-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 4px}
   body.office-home #av-home-tasks .ht-head h3{margin:0;font-size:13px}
   body.office-home #av-home-tasks .ht-head a{font-size:11px;color:var(--home-violet);white-space:nowrap}
@@ -1801,7 +1800,23 @@ body[data-lock="1"] #pensive-insights{display:none}
   #hq-poniq-remaining ul{padding-left:16px}
   #hq-poniq-remaining :is(.ht-owner,.ht-due){margin-left:7px;color:var(--av-muted);font-size:11px}
   #hq-poniq-remaining .ht-due b{margin-left:4px}
-  @media(max-width:680px){body.office-home #av-home-tasks{padding:8px 10px}}
+  body.office-home #av-home-tasks:not([hidden]){display:grid;gap:10px;margin-bottom:14px}
+  body.office-home #av-home-tasks .ht-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+  body.office-home #av-home-tasks .ht-panel{min-width:0;margin:0;padding:10px 13px}
+  body.office-home #av-home-tasks .ht-switch{display:none}
+  body.office-home #av-home-tasks .ht-more{border-top:1px solid var(--home-line);margin-top:4px}
+  body.office-home #av-home-tasks .ht-more summary{padding:6px 0;color:var(--home-violet);font-size:11px;font-weight:700;cursor:pointer}
+  @media(max-width:680px){
+    body.office-home #av-home-tasks .ht-columns{grid-template-columns:minmax(0,1fr)}
+    body.office-home #av-home-tasks .ht-panel{padding:8px 10px}
+    body.office-home #av-home-tasks .ht-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    body.office-home #av-home-tasks .ht-switch button{border:1px solid var(--home-line);background:var(--home-shell);color:var(--av-ink);border-radius:8px;padding:6px 4px;min-height:34px;font:inherit;font-size:12px;cursor:pointer}
+    body.office-home #av-home-tasks .ht-switch button[aria-pressed=true]{background:var(--home-violet-soft);color:var(--home-violet);border-color:var(--home-violet-border);font-weight:700}
+    body.office-home #av-home-tasks[data-current=other] #ht-poniq,body.office-home #av-home-tasks[data-current=poniq] #ht-other{display:none}
+    body.office-home #av-home-tasks .ht-head h3{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+    body.office-home #av-home-tasks .ht-head:not(:has(a)){margin:0}
+    body.office-home #av-home-tasks .ht-head a{margin-left:auto}
+  }
   body.office-home #office-home-links .oh-card:hover {border-color:#ac93c3}
   body.office-home #office-home-links .oh-title {color:#25202b}
   body.office-home #home-schedule-title {color:var(--home-rose)}
@@ -1820,7 +1835,16 @@ body[data-lock="1"] #pensive-insights{display:none}
 </style>
 <section id="office-home-links" aria-label="홈 업무 대시보드">
 <section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
-<section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" class="card home-tasks-note" aria-labelledby="home-tasks-title" hidden></div><div id="av-home-settlement" class="card home-tasks-note" data-agency-settlement hidden></div></section>
+<section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" aria-labelledby="home-tasks-title" data-current="other" hidden>
+  <div class="ht-switch" role="group" aria-label="남은 할 일 분류">
+    <button type="button" data-ht-view="other" aria-pressed="true" aria-controls="ht-other">그 외 업무</button>
+    <button type="button" data-ht-view="poniq" aria-pressed="false" aria-controls="ht-poniq">포니크</button>
+  </div>
+  <div class="ht-columns">
+    <section class="card home-tasks-note ht-panel" id="ht-other" aria-label="그 외 업무"></section>
+    <section class="card home-tasks-note ht-panel" id="ht-poniq" aria-label="포니크"></section>
+  </div>
+</div></section>
 <a class="oh-chat" href="#chat"><span aria-hidden="true">◇</span> AI 비서실 바로가기 →</a>
 <h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>확인 · 업무 · 일정</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">🎯</span><b>CEO 전략실</b><small>경영 전략 · 만다라트 · 비전</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📊</span><b>SNS 자산관리센터</b><small>채널 · 지수 · 성장 · 성과</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 사업 운영 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>보유 종목 · 거래 · 리서치</small></a><a class="oh-card" href="village.html?building=automation"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 세컨드 브레인</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이 · 여가</small></a><a class="oh-card" href="#pensive"><span class="oh-icon" aria-hidden="true">🔮</span><b>펜시브</b><small>발견 · 영감 · 인사이트</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p></section>
     <!-- 로그인 전: 이 화면에서 비공개 일정과 업무 데이터는 불러오지 않습니다. -->
@@ -4642,39 +4666,72 @@ body[data-lock="1"] #pensive-insights{display:none}
   }
   // Both groups are projections of the existing authenticated schedule
   // sources. Hiding a row on the calendar does not complete its original task.
+  let homeSettlement=null;
+  window.OfficeHomeRemaining=Object.freeze({
+    updateSettlement(uid,value){
+      if(value&&(!uid||uid!==officeGateUid||window.OfficeSheets?.getPrincipal?.()!==uid))return;
+      homeSettlement=value?{uid,...value}:null;
+      renderHomeRemaining();
+    }
+  });
   function renderHomeRemaining() {
-    const root=$("#av-home-tasks");
-    if(!root)return;
-    root.hidden=!officeLoaded;
+    const root=$("#av-home-tasks"),other=$("#ht-other"),poniq=$("#ht-poniq");
+    if(!root||!other||!poniq)return;
     const hq=$("#hq-poniq-remaining"),hqBody=$("#hq-poniq-remaining-body");
-    if(!officeLoaded){root.replaceChildren();if(hq){hq.hidden=true;hqBody?.replaceChildren();}return;}
+    root.hidden=!officeLoaded;
+    if(!officeLoaded){
+      homeSettlement=null;other.replaceChildren();poniq.replaceChildren();root.dataset.current="other";
+      if(hq){hq.hidden=true;hqBody?.replaceChildren();}return;
+    }
+    if(!root.dataset.htBound){
+      root.dataset.htBound="1";
+      root.addEventListener("click",ev=>{
+        const button=ev.target.closest?.("[data-ht-view]");
+        if(!button||!root.contains(button))return;
+        root.dataset.current=button.dataset.htView;
+        for(const b of root.querySelectorAll("[data-ht-view]"))b.setAttribute("aria-pressed",String(b===button));
+      });
+    }
+    for(const b of root.querySelectorAll("[data-ht-view]"))b.setAttribute("aria-pressed",String(b.dataset.htView===root.dataset.current));
     const reviewSource=currentReviewDeadlineRows();
     const pendingReview=reviewSource?.filter(d=>d&&d.sample!==true&&!deadlineDone(d)&&
       wsDeadlineGroup(d).filter==="review"&&
       !d.cancelled&&!/(?:^|\s)(?:취소|철회|cancelled)(?:$|\s|[(:])/i.test(String(d.status||d.state||"")));
+    const settlement=homeSettlement?.uid===officeGateUid?homeSettlement:null;
+    const otherRows=[...(pendingReview||[]),
+      ...(settlement?.tasks||[]).filter(t=>typeof t?.title==="string"&&t.title.trim()).map(t=>({title:t.title,owner:"대행 정산"}))];
     const groups=[
-      {label:"리뷰",rows:pendingReview,note:deadlineReadError?"일정 갱신 실패 · 기존 목록 유지":"",missing:"리뷰 마감 원본 미확인"},
+      {label:"그 외 업무",rows:reviewSource||settlement?otherRows:null,
+        note:[!reviewSource?"리뷰 마감 원본 미확인":deadlineReadError?"리뷰 갱신 실패 · 기존 목록 유지":"",
+          settlement?.stale?"대행 정산 갱신 실패 · 기존 목록 유지":""].filter(Boolean).join(" · "),missing:"리뷰 마감 원본 미확인"},
       {label:"포니크",rows:poniqCalendar?[...poniqCalendar.dated,...poniqCalendar.undated]:null,
         note:poniqCalendarState==="stale"?"포니크 원장 갱신 실패 · 기존 목록 유지":"",
         missing:"포니크 원장 읽기 연결 미확인",href:"village.html?building=poniq&poniqTab=board"}
     ];
-    const renderGroup=(g)=>{
+    const renderGroup=(g,container,limit=4)=>{
       const rows=g.rows?.flatMap(item=>{
         const title=String(item.campaign||item.title||"").trim();
         const date=String(item.due||"").slice(0,10), due=daysUntil(date);
         return title?[{title,owner:item.owner,date,due}]:[];
       }).sort((a,b)=>(a.due??Infinity)-(b.due??Infinity)||a.title.localeCompare(b.title,"ko"));
       const name=g.label+(rows?" "+rows.length+"건":"");
-      const items=rows?.map(row=>'<li><div><strong class="ht-title">'+esc(row.title)+'</strong>'+
+      const item=row=>'<li><div><strong class="ht-title">'+esc(row.title)+'</strong>'+
         (row.owner?'<span class="ht-owner">'+esc(row.owner)+'</span>':'')+'</div><span class="ht-due'+(row.due<0?' is-overdue':'')+'">'+
-        (row.due==null?'마감 미정':esc(row.date)+'<b>'+esc(row.due<0?'기한 지남':row.due===0?'오늘 마감':'D-'+row.due)+'</b>')+'</span></li>').join("");
-      const message=!rows?g.missing:!rows.length?"남은 업무 없음":g.note;
-      return '<section class="ht-group"><header class="ht-head"><h3>'+esc(name)+'</h3>'+
+        (row.due==null?'마감 미정':esc(row.date)+'<b>'+esc(row.due<0?'기한 지남':row.due===0?'오늘 마감':'D-'+row.due)+'</b>')+'</span></li>';
+      const short=rows?.slice(0,limit), rest=rows?.slice(limit);
+      const list=items=>'<ul class="ht-list">'+items.map(item).join("")+'</ul>';
+      const message=!rows?g.missing:!rows.length?(g.note||"남은 업무 없음"):g.note;
+      const wasOpen=container.querySelector(".ht-more")?.open;
+      const html='<header class="ht-head"><h3>'+esc(name)+'</h3>'+
         (g.href?'<a href="'+g.href+'">업무 보드 보기</a>':'')+'</header>'+
-        (message?'<p class="ht-note">'+esc(message)+'</p>':'')+(items?'<ul class="ht-list">'+items+'</ul>':'')+'</section>';
+        (message?'<p class="ht-note">'+esc(message)+'</p>':'')+(short?.length?list(short):'')+
+        (rest?.length?'<details class="ht-more"'+(wasOpen?' open=""':'')+'><summary>더 보기 ('+rest.length+'건)</summary>'+list(rest)+'</details>':'');
+      if(container.innerHTML!==html)container.innerHTML=html;
+      return name;
     };
-    root.innerHTML=groups.map(renderGroup).join("");
-    if(hq&&hqBody){hq.hidden=false;hqBody.innerHTML=renderGroup(groups[1]);}
+    const names=[renderGroup(groups[0],other),renderGroup(groups[1],poniq)];
+    for(const [i,button] of [...root.querySelectorAll("[data-ht-view]")].entries())button.textContent=names[i];
+    if(hq&&hqBody){hq.hidden=false;renderGroup(groups[1],hqBody);}
   }
   function renderWeeklySchedule() {
     renderHomeRemaining();
@@ -9028,7 +9085,7 @@ window.addEventListener('hashchange',syncPensive);
 try{window.firebase?.auth?.().onAuthStateChanged(syncPensive);}catch(e){}
 syncPensive();
 </script>
-<script type="module" src="./js/agency-settlement-host.js?v=20261212-shared-reads"></script>
+<script type="module" src="./js/agency-settlement-host.js?v=20261212-home-task-split"></script>
 <script type="module" src="./modules/sheets/office-host.mjs?v=20261212-backlog"></script>
 <script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-shared-reads"></script>
 </body>

@@ -1,4 +1,4 @@
-import {mountAgencySettlementPanels} from '../modules/studio/agency-settlement-panel.mjs?v=20261212-home-cleanup';
+import {mountAgencySettlementPanels} from '../modules/studio/agency-settlement-panel.mjs?v=20261212-home-task-split';
 let active=null;
 function sync(){
   const bridge=window.OfficeSheets;
@@ -11,7 +11,7 @@ function sync(){
   if(active?.bridge!==bridge){
     active?.release();
     const hosts=[...document.querySelectorAll('[data-agency-settlement]')];
-    const controller=mountAgencySettlementPanels({hosts,bridge,getPrincipal:()=>bridge.getPrincipal()});
+    const controller=mountAgencySettlementPanels({hosts,bridge,getPrincipal:()=>bridge.getPrincipal(),onSummary:(uid,value)=>window.OfficeHomeRemaining?.updateSettlement(uid,value)});
     active={bridge,release:controller.release,controller};
     for(const host of hosts){if(host.id!=="av-home-settlement")host.hidden=false;}
   }

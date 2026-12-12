@@ -1,9 +1,10 @@
 // Both hosts render the same result; no ad-hoc zero and no interactive state stored.
-export function mountAgencySettlementPanels({hosts,bridge,getPrincipal,win=window}){
+export function mountAgencySettlementPanels({hosts,bridge,getPrincipal,win=window,onSummary}){
   let epoch=0,session=getPrincipal(), flight=null, value=null, status='idle',closed=false;
   const time=new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Seoul'});
   const stateText={idle:'대행 원장 미조회',loading:'대행 원장 조회 중',connect:'Google Sheets 읽기 연결 필요',failed:'대행 원장 조회 실패 · 확인 필요',owner:'소유자 확인 후 표시'};
   function render(){
+    onSummary?.(session,value&&session&&getPrincipal()===session?{tasks:value.summary.tasks||[],stale:value.stale===true}:null);
     for(const host of hosts){
       const el=host.ownerDocument.createElement('p');el.setAttribute('role','status');
       const fresh=value&&session!=null&&getPrincipal()===session;
