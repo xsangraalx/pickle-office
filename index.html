@@ -1795,6 +1795,12 @@ body[data-lock="1"] #pensive-insights{display:none}
   body.office-home #av-home-tasks .ht-due b{display:block;font-size:10px}
   body.office-home #av-home-tasks .ht-due.is-overdue b{color:var(--av-pink-ink)}
   body.office-home #av-home-tasks .ht-note{font-size:11px;color:var(--av-muted);padding:3px 0}
+  #hq-poniq-remaining {margin-top:10px;border-top:1px solid var(--av-line);padding-top:8px}
+  #hq-poniq-remaining summary{font-size:12px;font-weight:700;cursor:pointer}
+  #hq-poniq-remaining :is(h3,ul){margin:6px 0;font-size:12px}
+  #hq-poniq-remaining ul{padding-left:16px}
+  #hq-poniq-remaining :is(.ht-owner,.ht-due){margin-left:7px;color:var(--av-muted);font-size:11px}
+  #hq-poniq-remaining .ht-due b{margin-left:4px}
   @media(max-width:680px){body.office-home #av-home-tasks{padding:8px 10px}}
   body.office-home #office-home-links .oh-card:hover {border-color:#ac93c3}
   body.office-home #office-home-links .oh-title {color:#25202b}
@@ -1859,6 +1865,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         <div id="hq-today-list" aria-live="polite"></div>
         <a class="hq-list-link" href="#home" data-hq-agenda="week">이번 주 일정 보기 →</a>
       </section>
+      <details class="card hq-section" id="hq-poniq-remaining" hidden><summary>포니크 남은 업무</summary><div class="home-tasks-note" id="hq-poniq-remaining-body"></div></details>
       <section class="card hq-section" id="hq-chat" aria-labelledby="hq-chat-title">
         <div class="hq-chat-head"><h2 id="hq-chat-title"><svg class="hq-pc-only hq-sketch-icon hq-icon-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 8 0 0 1-9 8H8l-4 2 1-4A9 8 0 1 1 21 11Z"/><path d="M8 11h.01m4 0h.01m4 0h.01" stroke-width="2.6"/></svg>피클 대화창</h2><a href="#chat">전체 화면으로 보기 →</a></div>
         <div id="hq-chat-slot"></div>
@@ -4485,6 +4492,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     return job.promise;
   }
   window.addEventListener("pickle:sheets-ready",()=>readPoniqCalendar());
+  window.addEventListener("pickle:sheets-authorized",()=>readPoniqCalendar(true));
   window.addEventListener("hashchange",()=>{if(!location.hash||["#home","#board"].includes(location.hash))void readPoniqCalendar();});
   window.addEventListener("pickle:auth-cleared",()=>{resetPoniqCalendar();renderWeeklySchedule();});
   function currentReviewDeadlineRows() {return Array.isArray(office.deadlines)?office.deadlines:null;}
@@ -4638,7 +4646,8 @@ body[data-lock="1"] #pensive-insights{display:none}
     const root=$("#av-home-tasks");
     if(!root)return;
     root.hidden=!officeLoaded;
-    if(!officeLoaded){root.replaceChildren();return;}
+    const hq=$("#hq-poniq-remaining"),hqBody=$("#hq-poniq-remaining-body");
+    if(!officeLoaded){root.replaceChildren();if(hq){hq.hidden=true;hqBody?.replaceChildren();}return;}
     const reviewSource=currentReviewDeadlineRows();
     const pendingReview=reviewSource?.filter(d=>d&&d.sample!==true&&!deadlineDone(d)&&
       wsDeadlineGroup(d).filter==="review"&&
@@ -4649,7 +4658,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         note:poniqCalendarState==="stale"?"포니크 원장 갱신 실패 · 기존 목록 유지":"",
         missing:"포니크 원장 읽기 연결 미확인",href:"village.html?building=poniq&poniqTab=board"}
     ];
-    root.innerHTML=groups.map(g=>{
+    const renderGroup=(g)=>{
       const rows=g.rows?.flatMap(item=>{
         const title=String(item.campaign||item.title||"").trim();
         const date=String(item.due||"").slice(0,10), due=daysUntil(date);
@@ -4663,7 +4672,9 @@ body[data-lock="1"] #pensive-insights{display:none}
       return '<section class="ht-group"><header class="ht-head"><h3>'+esc(name)+'</h3>'+
         (g.href?'<a href="'+g.href+'">업무 보드 보기</a>':'')+'</header>'+
         (message?'<p class="ht-note">'+esc(message)+'</p>':'')+(items?'<ul class="ht-list">'+items+'</ul>':'')+'</section>';
-    }).join("");
+    };
+    root.innerHTML=groups.map(renderGroup).join("");
+    if(hq&&hqBody){hq.hidden=false;hqBody.innerHTML=renderGroup(groups[1]);}
   }
   function renderWeeklySchedule() {
     renderHomeRemaining();
@@ -9017,8 +9028,8 @@ window.addEventListener('hashchange',syncPensive);
 try{window.firebase?.auth?.().onAuthStateChanged(syncPensive);}catch(e){}
 syncPensive();
 </script>
-<script type="module" src="./js/agency-settlement-host.js?v=20261212-home-cleanup"></script>
+<script type="module" src="./js/agency-settlement-host.js?v=20261212-shared-reads"></script>
 <script type="module" src="./modules/sheets/office-host.mjs?v=20261212-backlog"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-poniq-home-agenda"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-shared-reads"></script>
 </body>
 </html>

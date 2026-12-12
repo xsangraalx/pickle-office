@@ -1558,7 +1558,7 @@ html.poniq-route #poniq-route-fallback{display:block;margin-left:220px;padding:2
   <div data-poniq-body></div>
 </dialog>
 <main id="poniq-route-fallback" aria-labelledby="poniq-route-heading"><h1 id="poniq-route-heading">포니크 사업관</h1><p id="poniq-route-status" role="status">사업관을 여는 중입니다…</p><a href="./">홈으로 돌아가기</a></main>
-<script type="module" src="js/village-poniq-route.js?v=20261212-v5-overview"></script>
+<script type="module" src="js/village-poniq-route.js?v=20261212-shared-reads"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <!-- 실시간 대화 구독(2026-12-03): 같은 버전·같은 프로젝트. 없으면 화면은 REST 제한조회로 동작한다. -->
@@ -1570,7 +1570,7 @@ html.poniq-route #poniq-route-fallback{display:block;margin-left:220px;padding:2
    풀 3D WebGL · 절차적 지오메트리 · 공개 데이터만
    ============================================================ */
 import * as THREE from 'three';
-import { bindPoniqEntry } from './modules/poniq/village-entry.mjs?v=20261212-poniq-overview';
+import { bindPoniqEntry } from './modules/poniq/village-entry.mjs?v=20261212-shared-reads';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -11560,7 +11560,7 @@ if(new URLSearchParams(location.search).get('lounge')==='1'){
 <!-- 무작위 인사이트 — 하단 독 `인사이트` 버튼 · 러닝센터 `무작위 인사이트` · ?insights=1 · ?insights=demo -->
 <script type="module" src="js/village-insights.js?v=20261207a"></script>
 <!-- 자동화 스튜디오 패널 — `자동화 스튜디오` 건물 클릭 시 modules/studio 패널을 붙인다. ?demo=1 은 합성 자료 -->
-<script type="module" src="js/village-studio.js?v=20261212-publication-qa"></script>
+<script type="module" src="js/village-studio.js?v=20261212-shared-reads"></script>
 <script>window.addEventListener('load',function(){const id=new URLSearchParams(location.search).get('building');if(!['life','automation'].includes(id))return;let n=0;function open(){const b=document.querySelector('[data-flat-b="'+id+'"]')||document.querySelector('[data-b="'+id+'"]');if(b){b.click();return;}if(n++<30)setTimeout(open,300);}setTimeout(open,600);},{once:true});</script>
 <script>(()=>{const n=document.querySelector('#village-office-nav'),q=new URLSearchParams(location.search),k=q.get('stocklab')==='1'?'stocklab':q.get('building')||(q.has('stocklab')?'stocklab':q.has('hq')?'hq':q.has('lounge')?'lounge':'');n.querySelector('[data-space="'+k+'"]')?.setAttribute('aria-current','page');if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;const d=document.querySelector('#poniqBoard');if(d){const clone=n.cloneNode(true);clone.removeAttribute('id');d.prepend(clone);}})();</script><script type="module">
 import {openBoard} from './js/village-insights.js?v=20261207a';
@@ -11617,6 +11617,6 @@ attach();
 @media(max-width:380px){.rev-chart{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <script type="module" src="./modules/sheets/office-host.mjs?v=20261212-poniq-sku"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-poniq-sku"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-shared-reads"></script>
 </body>
 </html>

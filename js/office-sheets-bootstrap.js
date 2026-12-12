@@ -1,3 +1,4 @@
+import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261212-shared-reads';
 import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261212-poniq-home-agenda';
 import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs';
 import {createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261212-account';
@@ -5,25 +6,54 @@ import {snsOwnerUid} from '../modules/studio/owner.mjs';
 import {createOwnerVerifier} from '../integration/access-control/owner-verify.mjs';
 import {FIREBASE_PUBLIC_CONFIG} from '../integration/access-control/config.mjs';
 
+installSharedSheetsConnect(window);
 const village=!!document.querySelector('script[src*="village-access-boot"]');
 let verified=null,revision=0,auth=null,settings=null,gis=null,configOwner=null,inFlight=null;
 function principal(){
  const current=window.firebase?.auth()?.currentUser;
  return current && (village?snsOwnerUid(window)===current.uid:verified===current) ? current.uid:null;
 }
+function publishConnection(status) {
+ if(window.OfficeSheetsConnectionStatus===status)return;
+ window.OfficeSheetsConnectionStatus=status;
+ window.dispatchEvent(new Event('pickle:sheets-connection'));
+}
+const bootstrapError=code=>Object.assign(Error(code),{code});
+function readExistingDeviceConfig(uid){
+ try{
+  const raw=localStorage.getItem(configStorageKey(uid));
+  return raw?normalizeDeviceConfig(JSON.parse(raw)):null;
+ }catch{return null;}
+}
 function loadGIS(){
  if(window.google?.accounts?.oauth2)return Promise.resolve();
  if(gis)return gis;
  gis=new Promise((resolve,reject)=>{
   const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
-  s.onload=()=>window.google?.accounts?.oauth2?resolve():reject(Error('Google 연결 모듈 미확인'));
-  s.onerror=()=>{s.remove();reject(Error('Google 연결 모듈 로딩 실패'));};document.head.append(s);
+  let done=false;
+  const finish=(ok)=>{
+   if(done)return;
+   done=true;clearTimeout(timer);s.onload=null;s.onerror=null;
+   if(ok)resolve();
+   else {s.remove();reject(bootstrapError('gis_unavailable'));}
+  };
+  const timer=setTimeout(()=>finish(false),12000);
+  s.onload=()=>finish(!!window.google?.accounts?.oauth2);
+  s.onerror=()=>finish(false);
+  document.head.append(s);
  }).catch(e=>{gis=null;throw e;});
  return gis;
 }
-const accountStore=createAccountConfigStore({databaseURL:FIREBASE_PUBLIC_CONFIG.databaseURL,getPrincipal:principal,getUser:()=>auth?.currentUser,fetchImpl:(...args)=>window.fetch(...args)});
+const accountStore=createAccountConfigStore({databaseURL:FIREBASE_PUBLIC_CONFIG.databaseURL,getPrincipal:principal,getUser:()=>auth?.currentUser,fetchImpl:(url,opts)=>window.fetch(url,{...opts,signal:AbortSignal.timeout(10000)})});
 function removeSettings(){settings?.remove();settings=null;}
-function showSettings(uid,{error=false}={}){
+const help={
+ config_denied:'현재 계정의 비공개 원장 설정을 읽을 수 없습니다. 접근 권한을 확인한 뒤 다시 시도해 주세요.',
+ config_invalid:'기존 계정의 원장 설정 형식을 확인해야 합니다.',
+ config_unavailable:'계정 설정 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+ gis_unavailable:'계정 설정은 읽었지만 Google 연결 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+ setup_unavailable:'계정 설정은 읽었지만 원장 연결을 시작하지 못했습니다.'
+};
+function showSettings(uid,{error=null}={}){
  removeSettings();
  if(!uid||principal()!==uid||window.OfficeSheets)return;
  const panel=document.createElement('details');
@@ -31,7 +61,7 @@ function showSettings(uid,{error=false}={}){
  panel.style.cssText='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;z-index:9999;background:#fff;color:#222;border:1px solid #aaa;border-radius:10px;padding:9px 12px;max-width:min(280px,85vw);font:13px system-ui;box-shadow:0 2px 12px #0002';
  const summary=document.createElement('summary');summary.textContent=error?'원장 연결 재시도':'구글시트 계정 연결';panel.append(summary);
  const msg=document.createElement('p');msg.setAttribute('role','status');
- msg.textContent=error?'계정 설정을 불러오지 못했습니다. 다시 연결해 주세요.':'최초 한 번만 기존 설정 파일을 선택하면 다른 기기에서도 자동으로 연결됩니다.';
+ msg.textContent=error?(help[error]||help.setup_unavailable):'최초 한 번만 기존 설정 파일을 선택하면 다른 기기에서도 자동으로 연결됩니다.';
  panel.append(msg);
  if(error){
   const retry=document.createElement('button');retry.type='button';retry.textContent='다시 연결';
@@ -56,39 +86,60 @@ function showSettings(uid,{error=false}={}){
  }
  document.body.append(panel);settings=panel;
 }
-async function activate(uid,b){
+async function activate(uid,b,status='ready'){
  await loadGIS();
  if(principal()!==uid||window.OfficeSheets)return;
+ try{
+  installOfficeSheets(window,{...b,getPrincipal:()=>principal()===uid?uid:null,
+   initTokenClient:opts=>window.google.accounts.oauth2.initTokenClient({...opts,client_id:b.clientId,login_hint:auth?.currentUser?.email})});
+ }catch{throw bootstrapError('setup_unavailable');}
  configOwner=uid;
- installOfficeSheets(window,{...b,getPrincipal:()=>principal()===uid?uid:null,
-  initTokenClient:opts=>window.google.accounts.oauth2.initTokenClient({...opts,client_id:b.clientId,login_hint:auth?.currentUser?.email})});
+ publishConnection(status);
  removeSettings();
 }
 async function sync(){
  const uid=principal();
  if(configOwner&&configOwner!==uid){window.OfficeSheets?.clear();delete window.OfficeSheets;configOwner=null;window.dispatchEvent(new Event('pickle:auth-cleared'));}
- if(!uid){removeSettings();return;}
+ if(!uid){removeSettings();publishConnection('owner_required');return;}
  if(window.OfficeSheets)return;
  if(inFlight?.uid===uid)return inFlight.promise;
  const job={uid};
  inFlight=job;
  job.promise=(async()=>{
   try{
-   const saved=await accountStore.load(uid);
+   publishConnection('checking');
+   let saved;
+   try{saved=await accountStore.load(uid);}
+   catch(failure){
+    if(principal()!==uid)return;
+    if([401,403].includes(failure?.status))throw bootstrapError('config_denied');
+    const transient=failure instanceof TypeError || ['AbortError','TimeoutError'].includes(failure?.name) ||
+      failure?.status===429 || failure?.status>=500;
+    if(!transient)throw bootstrapError(Number.isFinite(failure?.status)?'config_unavailable':'config_invalid');
+    // Reuse a pre-existing settings file on this browser only while the same
+    // authenticated owner is active. Never bypass a denial, and never create/copy data.
+    const previous=readExistingDeviceConfig(uid);
+    if(previous){await activate(uid,previous,'ready_existing_device');return;}
+    throw bootstrapError('config_unavailable');
+   }
    if(principal()!==uid)return;
    if(saved.config){await activate(uid,saved.config);return;}
    // Migration is automatic for an already configured browser.
-   let old=null;
-   try{const raw=localStorage.getItem(configStorageKey(uid));if(raw)old=normalizeDeviceConfig(JSON.parse(raw));}catch{}
+   const old=readExistingDeviceConfig(uid);
    if(old){
     const shared=await accountStore.saveIfMissing(uid,old);
     if(principal()!==uid)return;
     try{localStorage.removeItem(configStorageKey(uid));}catch{}
     await activate(uid,shared);return;
    }
+   publishConnection('config_missing');
    showSettings(uid);
-  }catch{
-   if(principal()===uid)showSettings(uid,{error:true});
+  }catch(failure){
+   if(principal()===uid){
+    const code=Object.hasOwn(help,failure?.code)?failure.code:'setup_unavailable';
+    publishConnection(code);
+    showSettings(uid,{error:code});
+   }
   }finally{if(inFlight===job)inFlight=null;}
  })();
  return job.promise;

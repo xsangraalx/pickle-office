@@ -4,7 +4,7 @@ function collected(value) {
   return new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
 }
 const POLL_MS = 5 * 60_000;
-const CONNECT = '구글시트 읽기 연결이 필요합니다. 새로고침을 눌러 연결해 주세요.';
+const CONNECT = '구글시트 읽기 연결이 필요합니다. 상단 연결 상태를 확인해 주세요.';
 const screens = ['한눈에 보기', '기존 사업 운영', '신규 소싱 검토'];
 
 export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
@@ -73,7 +73,10 @@ export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
       show();
     }
     try {
-      if (manual && provider.isPoniqAuthorized?.() === false) await provider.authorizePoniq();
+      if (manual && provider.isPoniqAuthorized?.() === false) {
+        if (win.OfficeSheetsConnect) {status=CONNECT;win.OfficeSheetsConnect.show();return;}
+        await provider.authorizePoniq();
+      }
       if (current !== run || owner() !== uid || provider !== bridge()) return;
       const result = await provider.readPoniq({refresh:true, signal:run.signal});
       if (current !== run || owner() !== uid || provider !== bridge()) return;
@@ -93,6 +96,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
       }
     }
   }
+  function sharedAuthorized(){nextReadAt=0;poll();}
   function ownerChanged() {
     if (!current || !dialog.open) return;
     if (!owner()) { snapshot = null; stopTimer(); show(); return; }
@@ -114,6 +118,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
     dialog.ownerDocument.removeEventListener('pav:owner-checked', ownerChanged);
     dialog.ownerDocument.removeEventListener('pickle:auth-cleared', resetAuthorization);
     win.removeEventListener('pickle:sheets-ready',ownerChanged);
+    win.removeEventListener('pickle:sheets-authorized',sharedAuthorized);
     win.removeEventListener('pickle:auth-cleared',resetAuthorization);
     doc.removeEventListener('visibilitychange',poll);
     win.removeEventListener('focus',poll);
@@ -266,6 +271,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
     dialog.ownerDocument.addEventListener('pav:owner-checked', ownerChanged);
     dialog.ownerDocument.addEventListener('pickle:auth-cleared', resetAuthorization);
     win.addEventListener('pickle:sheets-ready',ownerChanged);
+    win.addEventListener('pickle:sheets-authorized',sharedAuthorized);
     win.addEventListener('pickle:auth-cleared',resetAuthorization);
     doc.addEventListener('visibilitychange',poll);
     win.addEventListener('focus',poll);

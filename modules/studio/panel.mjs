@@ -101,7 +101,9 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     }
     if(!source)return null;
     const chip=freshnessChip(source.freshness,{sample:source.sample===true,observedAt:source.observedAt});
-    const el=pill(toolbar,'span',source.sample?chip.text:(source.freshness?.sheetAt?'시트 갱신 '+source.freshness.sheetAt:'시트 미확인'),chip.tone);
+    if(source.sample)return pill(toolbar,'span',chip.text,chip.tone);
+    const legacyAt=source.freshness?.feedAt||source.freshness?.sheetAt;
+    const el=pill(toolbar,'span',(legacyAt?'이전 저장본 · '+legacyAt:'이전 저장본 · 시각 미확인')+(!source.freshness?.sheetAt?' · 원본 시트 미확인':''),'warn');
     if(chip.title)el.title=chip.title;
     return el;
   }
@@ -127,15 +129,16 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       const x=String(entry.channel||entry.name||'');
       return keys.some(key=>x.includes(key)) && (channel==='생건'?x.includes('생활건강')||x.includes('생건'):x.includes(channel));
     });
-    if(!mine.length)return;
+    const detailed=mine.filter(e=>e.note||Number.isFinite(e.readyNow)||Number.isFinite(e.hold));
+    if(!detailed.length)return;
     const box=node(root,'section');box.className='st-block';
-    const asOf=typeof source?.manuscripts?.asOf==='string'?source.manuscripts.asOf:null;
-    node(box,'h4','원고 재고 현황');
-    for(const entry of mine){
+    node(box,'h4','원고 재고 상세');
+    for(const entry of detailed){
       const line=node(box,'div');
       line.className='st-ms';
       node(line,'strong',entry.name);
-      tiles(line,[['즉시 발행',entry.readyNow],['보유',entry.ready],['보류',entry.hold]]);
+      const detailMetrics=[['즉시 발행',entry.readyNow],['보류',entry.hold]].filter(([,value])=>Number.isFinite(value));
+      if(detailMetrics.length)tiles(line,detailMetrics);
       /* 시트 집계의 세부 설명(예: 보유 61건 구성) — 수치 옆에 근거를 같이 둔다. */
       if(entry.note){const detail=node(box,'details');node(detail,'summary','집계 기준');node(detail,'small',entry.note);}
     }
@@ -295,16 +298,22 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     const box=node(root,'section');box.className='st-block';node(box,'h4','최근 5일 발행 현황');
     tiles(box,view.days.slice(-5).map(d=>[String(d.date).slice(5).replace('-','.'),d.published]));
     const hasMissing=view.days.some(d=>d.published==null);
-    if(view.metricDelayed||feedCache.get(channel)?.stale)node(box,'small','수집 지연 · 마지막으로 확인한 발행 건수');
-    if(hasMissing)node(box,'small','—는 미수집 또는 미확인, 0은 확인된 발행 없음');
+    const direct=source?.publicationEvidence?.[view.account];
+    if(!direct&&!source?.sample)node(box,'small','이전 저장본 기준 · 최신 원장 직접 조회 아님');
+    else if(view.metricDelayed||feedCache.get(channel)?.stale)node(box,'small','수집 지연 · 마지막으로 확인한 발행 건수');
+    if(hasMissing)node(box,'small','빈 값은 미확인, 0은 확인된 발행 없음');
   }
   function overviewMetrics(view){
     const mine=(source?.manuscripts?.series||[]).filter(e=>{const x=String(e.channel||e.name||'');return channel==='생건'?/생건|생활건강/.test(x):x.includes(channel);});
     const sum=key=>mine.length&&mine.every(e=>Number.isFinite(e[key]))?mine.reduce((n,e)=>n+e[key],0):null;
-    const box=node(root,'section');box.className='st-block';tiles(box,[['3위 이탈',view.ranking?view.rows.length:null],['원고 재고',sum('ready')],['보완 진행',null]]);
+    const values=[['3위 이탈',view.ranking?view.rows.length:null],['원고 재고',sum('ready')]].filter(([,value])=>Number.isFinite(value));
+    const unavailable=[!view.ranking?'TOP 3 이탈 미연결':'',sum('ready')==null?'원고 재고 미확인':'','보완 진행 미확인'].filter(Boolean);
+    const box=node(root,'section');box.className='st-block';
+    if(values.length)tiles(box,values);
+    if(unavailable.length)node(box,'small',unavailable.join(' · '));
   }
   function ranks(view){
-    if(!view.ranking){const box=node(root,'section');box.className='st-block';node(box,'h4','TOP 3 이탈 키워드');node(box,'small','순위 원장 미연결');node(box,'h4','신규 원고 제작 필요');node(box,'small','미확인');node(box,'h4','기존 원고 보완 필요');node(box,'small','미확인');return;}
+    if(!view.ranking)return;
     const items=blogItems(source,channel,view,typeof now==='function'?now():now);
     const match=r=>items.find(x=>x.workId===(r.item?.workId||r.workId)&&x.state!=='발행 완료');
     const missing=view.rows.filter(r=>r.draftState==='원고 없음'&&!match(r));
@@ -354,11 +363,26 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       if(stopped || loading || !session.active())return;
       const current=session, bridge=win.OfficeSheets;
       if(selectedFeed()!=='studio' && bridge?.isAuthorized?.()===false){
+        if(win.OfficeSheetsConnect){win.OfficeSheetsConnect.show();return;}
         try{await bridge.authorizeFromClick();}
         catch{if(!stopped && current===session && current.active()){status='원장 읽기 연결을 확인해 주세요';draw();}return;}
       }
       if(!stopped && current===session && current.active() && bridge===win.OfficeSheets)reset(true);
     };
+    if(channel!=='대행' && !source?.sample){
+      const connection=win.OfficeSheetsConnectionStatus;
+      const reason=({
+        checking:'계정의 원장 연결 설정을 확인 중입니다.',
+        config_denied:'원장 연결 설정에 접근할 수 없습니다.',
+        config_invalid:'계정의 원장 연결 설정 형식을 확인해야 합니다.',
+        config_unavailable:'계정 설정을 읽지 못했습니다. 연결 재시도를 이용해 주세요.',
+        gis_unavailable:'Google 연결 모듈을 불러오지 못했습니다. 연결 재시도를 이용해 주세요.',
+        setup_unavailable:'원장 연결을 시작하지 못했습니다. 연결 재시도를 이용해 주세요.',
+        config_missing:'계정에 저장된 원장 연결 설정이 없습니다.'
+      })[connection];
+      if(reason)node(root,'p',reason);
+      else if(win.OfficeSheets && !win.OfficeSheets.hasChannel?.(channel))node(root,'p','이 채널의 원본 시트가 계정 설정에 없습니다.');
+    }
     if(loading){node(root,'p','원본 조회 중');return;}
     if(status){node(root,'p',status);return;}
     if(channel==='대행'){
@@ -411,7 +435,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
           const revoked=['access_denied','session_changed','owner_required'].includes(failure?.code);
           if(key!=='studio'&&cached&&current.active()&&!revoked){
             feedCache.set(key,{data:cached.data,stale:true});source=cached.data;
-          } else {feedCache.delete(key);source=null;status=key==='agency'?'대행 원본 조회 불가 · 연결 상태를 확인해 주세요':key!=='studio'?'원장 조회 불가 · 원본 새로고침으로 다시 연결해 주세요':'원본 조회 불가 · 소유자 확인과 /officeData/sns 연결을 확인해 주세요';}
+          } else {feedCache.delete(key);source=null;status=key==='agency'?'대행 원본 조회 불가 · 연결 상태를 확인해 주세요':key!=='studio'?'원장 조회 불가 · 구글시트 읽기 연결을 확인해 주세요':'원본 조회 불가 · 소유자 확인과 /officeData/sns 연결을 확인해 주세요';}
         }
       }
       if(seq===version){loading=false;draw();}
@@ -421,9 +445,11 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   const unsubscribe=win.VillageAccess?.onAuthChange?.(reset);
   win.document.addEventListener('pav:owner-checked',reset);
   win.addEventListener('pickle:sheets-ready',reset);
+  win.addEventListener('pickle:sheets-authorized',reset);
+  win.addEventListener('pickle:sheets-connection',draw);
   win.addEventListener('pickle:auth-cleared',reset);
   const cleanup=()=>{stopped=true;version++;clearTimeout(timer);if(toastTimer)clearTimeout(toastTimer);source=null;feedCache.clear();inFlight.clear();root.replaceChildren();
-    if(typeof unsubscribe==='function')unsubscribe();win.document.removeEventListener('pav:owner-checked',reset);win.removeEventListener('pagehide',cleanup);win.removeEventListener('pickle:sheets-ready',reset);win.removeEventListener('pickle:auth-cleared',reset);};
+    if(typeof unsubscribe==='function')unsubscribe();win.document.removeEventListener('pav:owner-checked',reset);win.removeEventListener('pagehide',cleanup);win.removeEventListener('pickle:sheets-ready',reset);win.removeEventListener('pickle:sheets-authorized',reset);win.removeEventListener('pickle:sheets-connection',draw);win.removeEventListener('pickle:auth-cleared',reset);};
   win.addEventListener('pagehide',cleanup);
   return cleanup;
 }

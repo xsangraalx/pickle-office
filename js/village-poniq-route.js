@@ -1,4 +1,4 @@
-import {bindPoniqEntry} from '../modules/poniq/village-entry.mjs?v=20261212-poniq-overview';
+import {bindPoniqEntry} from '../modules/poniq/village-entry.mjs?v=20261212-shared-reads';
 
 const query = new URLSearchParams(location.search);
 if (query.get('building') === 'poniq') {
