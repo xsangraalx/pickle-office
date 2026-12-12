@@ -1769,6 +1769,26 @@ body[data-lock="1"] #pensive-insights{display:none}
     --home-violet:var(--av-link);--home-violet-soft:var(--av-lavender);--home-violet-border:var(--av-lavender-line);
     --home-rose:var(--av-pink-ink);--home-rose-soft:var(--av-pink);--home-rose-border:var(--av-pink-line)
   }
+  /* The uploaded home illustration is reused as feathered motion layers. */
+  #av-home-village-art{display:none}
+  body.office-home #av-home-village-art{
+    --village-art:url("assets/home-village-art.webp");
+    display:block;position:relative;isolation:isolate;overflow:hidden;
+    margin:0 0 12px;border-radius:14px;background:var(--home-shell);
+  }
+  #av-home-village-art img{display:block;width:100%;height:auto}
+  #av-home-village-art .village-art-motion{
+    position:absolute;inset:0;pointer-events:none;
+    background:var(--village-art) center/100% 100% no-repeat;
+    mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--x) var(--y), #000 65%, transparent 100%);
+    animation:village-art-breathe var(--duration) ease-in-out infinite alternate;
+    transform-origin:var(--x) var(--y);
+  }
+  #av-home-village-art .village-art-pika{--x:76.6%;--y:74.9%;--rx:3.3%;--ry:4.8%;--rise:-.22%;--duration:1.8s}
+  #av-home-village-art .village-art-snorlax{--x:70.4%;--y:64.9%;--rx:5.2%;--ry:6.4%;--rise:-.24%;--duration:3.2s}
+  #av-home-village-art .village-art-penguin{--x:50%;--y:66%;--rx:5%;--ry:7.5%;--rise:-.23%;--duration:2.5s}
+  @keyframes village-art-breathe{from{transform:none}to{transform:translateY(var(--rise)) scale(1.014)}}
+  @media (prefers-reduced-motion:reduce){#av-home-village-art .village-art-motion{display:none}}
   body.office-home #main {background:var(--av-bg)}
   body.office-home #view-board .stage-card,
   body.office-home #ws-home-slot #ws,
@@ -1834,6 +1854,12 @@ body[data-lock="1"] #pensive-insights{display:none}
   body.office-home #office-home-links :is(.oh-card,.oh-chat,.oh-back):focus-visible {outline-color:var(--home-violet)}
 </style>
 <section id="office-home-links" aria-label="홈 업무 대시보드">
+<figure id="av-home-village-art">
+  <img src="assets/home-village-art.webp" width="1672" height="941" loading="lazy" decoding="async" alt="노을 진 바닷가 AI 마을. 본사와 양쪽 건물 사이의 광장에 피카츄, 잠만보와 펭귄이 있어요.">
+  <span aria-hidden="true" class="village-art-motion village-art-pika"></span>
+  <span aria-hidden="true" class="village-art-motion village-art-snorlax"></span>
+  <span aria-hidden="true" class="village-art-motion village-art-penguin"></span>
+</figure>
 <section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
 <section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" aria-labelledby="home-tasks-title" data-current="other" hidden>
   <div class="ht-switch" role="group" aria-label="남은 할 일 분류">
