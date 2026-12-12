@@ -2,12 +2,15 @@ function collected(value) {
   if (!value || !Number.isFinite(Date.parse(value))) return '미확인';
   return new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
 }
+const POLL_MS = 5 * 60_000;
+const CONNECT = '구글시트 읽기 연결이 필요합니다. 새로고침을 눌러 연결해 주세요.';
 const screens = ['한눈에 보기', '기존 사업 운영', '신규 소싱 검토'];
 
 export function bindPoniqEntry(dialog, { access, returnToMap }) {
   const body = dialog.querySelector('[data-poniq-body]');
   let unsubscribe, mapControl, snapshot, current, busy, status, tab = 0, chosen = '전체';
-  const win = dialog.ownerDocument.defaultView;
+  const doc = dialog.ownerDocument, win = doc.defaultView;
+  let timer, nextReadAt = 0;
   const bridge = () => win.OfficeSheets;
   const owner = () => {
     const api = access(), auth = api?.authState?.(), provider = bridge();
@@ -19,33 +22,71 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
   };
   const items = value => Array.isArray(value) ? value.filter(x => x && typeof x === 'object') : [];
   const stages = ['제조·샘플','통관·물류','판매 준비','광고·리뷰','첫 판매'];
-  const show = () => { if (current && dialog.open) draw(tab, chosen); };
-  async function load({ refresh = false } = {}) {
+  function show() {
+    if (!current || !dialog.open) return;
+    const active = doc.activeElement;
+    const key = (el) => el ? [el.tagName, el.className, el.textContent.trim()].join(' ') : '';
+    const focusKey = body.contains(active) && /^(BUTTON|SUMMARY)$/.test(active?.tagName) ? key(active) : '';
+    const historyOpen = body.querySelector('details')?.open;
+    const scrollTop = dialog.scrollTop;
+    draw(tab, chosen);
+    if (historyOpen && body.querySelector('details')) body.querySelector('details').open = true;
+    if (focusKey) [...body.querySelectorAll('button, summary')].find(el => key(el) === focusKey && !el.disabled)?.focus({preventScroll:true});
+    dialog.scrollTop = scrollTop;
+  }
+  function stopTimer() {
+    if (timer !== undefined) win.clearTimeout(timer);
+    timer = undefined;
+  }
+  function poll() {
+    stopTimer();
+    if (!current || !dialog.open || doc.visibilityState !== 'visible' || busy || !owner()) return;
+    if (bridge()?.isPoniqAuthorized?.() !== true) {
+      const message = CONNECT + (snapshot ? ' 마지막 정상 데이터를 표시합니다.' : '');
+      if (status !== message) { status = message; show(); }
+      return;
+    }
+    const delay = nextReadAt - Date.now();
+    if (delay > 0) timer = win.setTimeout(poll, delay);
+    else void load();
+  }
+  async function load({ manual = false } = {}) {
     const run = current, uid = owner(), provider = bridge();
-    if (!run || busy || !uid || typeof provider?.readPoniq !== 'function') return;
+    if (!run || busy || !uid || typeof provider?.readPoniq !== 'function' ||
+        (!manual && (doc.visibilityState !== 'visible' || provider.isPoniqAuthorized?.() !== true))) return;
+    stopTimer();
     busy = true;
-    status = refresh ? '포니크 원본 갱신 중…' : '구글시트 원본 조회 중…';
-    show();
+    const refreshButton = body.querySelector('.pq-refresh');
+    if (refreshButton) refreshButton.disabled = true;
+    if (manual || !snapshot) {
+      status = manual ? '포니크 원본 갱신 중…' : '구글시트 원본 조회 중…';
+      show();
+    }
     try {
-      if (refresh && provider.isPoniqAuthorized?.() === false) await provider.authorizePoniq();
+      if (manual && provider.isPoniqAuthorized?.() === false) await provider.authorizePoniq();
       if (current !== run || owner() !== uid || provider !== bridge()) return;
-      const result = await provider.readPoniq({refresh, signal:run.signal});
+      const result = await provider.readPoniq({refresh:true, signal:run.signal});
       if (current !== run || owner() !== uid || provider !== bridge()) return;
-      snapshot = result;
+      if (!result.stale || !snapshot) snapshot = result;
       status = result.stale ? '갱신 실패 · 마지막 정상 데이터를 표시합니다.' : '';
     } catch (err) {
-      if (current !== run || owner() !== uid) return;
+      if (current !== run || owner() !== uid || provider !== bridge()) return;
       if (['access_denied','owner_required','session_changed'].includes(err?.code)) snapshot = null;
-      status = (err?.code === 'consent_required' ? '구글시트 읽기 연결이 필요합니다. 새로고침을 눌러 연결해 주세요.' : '구글시트 원본을 조회하지 못했습니다.') +
+      status = (err?.code === 'consent_required' ? CONNECT : '구글시트 원본을 조회하지 못했습니다.') +
         (snapshot ? ' 마지막 정상 데이터를 표시합니다.' : '');
     } finally {
-      if (current === run) { busy = false; show(); }
+      if (current === run) {
+        busy = false;
+        nextReadAt = Date.now() + POLL_MS;
+        show();
+        poll();
+      }
     }
   }
   function ownerChanged() {
     if (!current || !dialog.open) return;
-    if (!owner()) { snapshot = null; show(); return; }
-    if (!snapshot) load();
+    if (!owner()) { snapshot = null; stopTimer(); show(); return; }
+    poll();
   }
   const session = () => {
     const api = access();
@@ -56,12 +97,16 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
   function resetAuthorization() { bridge()?.clearPoniq?.(); goBack(); }
 
   function clear() {
+    stopTimer();
+    nextReadAt = 0;
     current?.abort();
     current = null; busy = false; snapshot = null;
     dialog.ownerDocument.removeEventListener('pav:owner-checked', ownerChanged);
     dialog.ownerDocument.removeEventListener('pickle:auth-cleared', resetAuthorization);
     win.removeEventListener('pickle:sheets-ready',ownerChanged);
     win.removeEventListener('pickle:auth-cleared',resetAuthorization);
+    doc.removeEventListener('visibilitychange',poll);
+    win.removeEventListener('focus',poll);
     unsubscribe?.();
     unsubscribe = undefined;
     body.replaceChildren();
@@ -97,7 +142,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     const make=(tag,txt,parent,cls)=>{const e=doc.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e;};
     body.append(nav);
     const refresh=make('button','새로고침',body,'pq-refresh');
-    refresh.type='button'; refresh.disabled=!owner() || typeof bridge()?.readPoniq !== 'function' || busy; refresh.onclick=()=>load({refresh:true});
+    refresh.type='button'; refresh.disabled=!owner() || typeof bridge()?.readPoniq !== 'function' || busy; refresh.onclick=()=>load({manual:true});
     const message=make('p',status || (data ? '구글시트 원장 · 마지막 수집: ' + collected(data.observedAt) :
       owner() || !bridge() ? '구글시트 원본 미연결' : '대표 전용 · 소유자 확인이 필요합니다.'),body);
     message.setAttribute('role','status');
@@ -190,6 +235,8 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     dialog.ownerDocument.addEventListener('pickle:auth-cleared', resetAuthorization);
     win.addEventListener('pickle:sheets-ready',ownerChanged);
     win.addEventListener('pickle:auth-cleared',resetAuthorization);
+    doc.addEventListener('visibilitychange',poll);
+    win.addEventListener('focus',poll);
     mapControl = dialog.ownerDocument.querySelector('[data-flat-b="poniq"]');
     dialog.showModal();
     unsubscribe = access().onAuthChange(() => {
@@ -197,7 +244,7 @@ export function bindPoniqEntry(dialog, { access, returnToMap }) {
     });
     const selected=['overview','operations','sourcing'].indexOf(initialTab);
     draw(Math.max(0,selected));
-    if(owner()) load();
+    poll();
     return true;
   }
 
