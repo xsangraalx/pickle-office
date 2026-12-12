@@ -9176,6 +9176,29 @@ syncPensive();
 </script>
 <script type="module" src="./js/agency-settlement-host.js?v=20261212-home-task-split"></script>
 <script type="module" src="./modules/sheets/office-host.mjs?v=20261212-backlog"></script>
+<style>
+#poniqBoard[open]{position:fixed!important;inset:0 0 0 220px!important;margin:0!important;width:calc(100% - 220px)!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important}
+#poniqBoard [data-home-poniq-menu]{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:var(--av-nav,#eeeee4);padding:12px;z-index:10001;border-right:1px solid var(--av-line,#dedfd3);box-sizing:border-box;color:var(--av-ink,#354435)}
+#poniqBoard [data-home-poniq-menu] summary{display:none}
+#poniqBoard [data-home-poniq-menu] nav{display:grid;gap:7px}
+#poniqBoard [data-home-poniq-menu] a{display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:9px;text-decoration:none;color:var(--av-ink,#354435);font-size:14px;white-space:nowrap}
+#poniqBoard [data-home-poniq-menu] a span{width:18px;color:var(--av-active,#7446bb);text-align:center}
+#poniqBoard [data-home-poniq-menu] a[aria-current=page]{background:var(--av-active,#7446bb);color:white}
+#poniqBoard [data-home-poniq-menu] a[aria-current=page] span{color:white}
+#poniqBoard [data-home-poniq-menu] a:hover{background:var(--av-active-soft,#eee5fb);color:var(--av-ink,#354435)}
+@media(max-width:760px){
+ #poniqBoard[open]{inset:44px 0 0!important;width:100%!important;height:calc(100dvh - 44px)!important}
+ #poniqBoard [data-home-poniq-menu]{top:0;bottom:auto;width:100%;padding:5px 12px;max-height:80dvh}
+ #poniqBoard [data-home-poniq-menu] summary{display:list-item;padding:8px;cursor:pointer}
+ #poniqBoard [data-home-poniq-menu] nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ #poniqBoard [data-home-poniq-menu] a{font-size:12px;padding:9px 5px;white-space:normal}
+}
+</style>
+<dialog id="poniqBoard" aria-labelledby="homePoniqTitle">
+  <header><h2 id="homePoniqTitle">포니크 사업관</h2><button type="button" data-poniq-back autofocus>돌아가기</button></header>
+  <div data-poniq-body></div>
+</dialog>
+<script type="module" src="./js/home-poniq-route.mjs?v=20261212-home-route"></script>
 <script type="module" src="./js/office-sheets-bootstrap.js?v=20261212-shared-reads"></script>
 </body>
 </html>

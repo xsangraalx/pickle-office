@@ -7,7 +7,7 @@ const POLL_MS = 5 * 60_000;
 const CONNECT = '구글시트 읽기 연결이 필요합니다. 상단 연결 상태를 확인해 주세요.';
 const screens = ['한눈에 보기', '기존 사업 운영', '신규 소싱 검토'];
 
-export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
+export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false, verifyOwner }) {
   const body = dialog.querySelector('[data-poniq-body]');
   let unsubscribe, mapControl, snapshot, current, busy, status, tab = 0, chosen = '전체';
   const doc = dialog.ownerDocument, win = doc.defaultView;
@@ -17,8 +17,9 @@ export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
   const owner = () => {
     const api = access(), auth = api?.authState?.(), provider = bridge();
     if (auth?.state !== 'signed_in' || !api.authorize?.() || !auth.uid ||
-        !(api.canAccess?.('mandalart')?.allowed === true ||
-          (win.PAV_OWNER_VERIFIED === true && win.PAV_OWNER_VERIFY?.uid === auth.uid)) ||
+        !(typeof verifyOwner === 'function' ? verifyOwner(auth.uid) === true :
+          (api.canAccess?.('mandalart')?.allowed === true ||
+           (win.PAV_OWNER_VERIFIED === true && win.PAV_OWNER_VERIFY?.uid === auth.uid))) ||
         provider?.getPrincipal?.() !== auth.uid) return null;
     return auth.uid;
   };
@@ -289,5 +290,5 @@ export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false }) {
   dialog.querySelector('[data-poniq-back]').addEventListener('click', goBack);
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); goBack(); });
   dialog.addEventListener('close', () => { if (!dialog.open) clear(); });
-  return { open };
+  return { open, close() { if (dialog.open) dialog.close(); clear(); } };
 }
