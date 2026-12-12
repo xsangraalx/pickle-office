@@ -1786,14 +1786,24 @@ body[data-lock="1"] #pensive-insights{display:none}
 
   #av-home-village-art .village-art-motion{
     position:absolute;inset:0;pointer-events:none;
-    background:var(--village-art) center/100% 100% no-repeat;
-    mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--x) var(--y), #000 65%, transparent 100%);
-    animation:village-art-breathe var(--duration) ease-in-out infinite alternate;
-    transform-origin:var(--x) var(--y);
+    mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--x) var(--y),#000 65%,transparent 100%);
   }
-  #av-home-village-art .village-art-pika{--x:76.6%;--y:74.9%;--rx:3.3%;--ry:4.8%;--rise:-.22%;--duration:1.8s}
-  #av-home-village-art .village-art-snorlax{--x:70.4%;--y:64.9%;--rx:5.2%;--ry:6.4%;--rise:-.24%;--duration:3.2s}
-  #av-home-village-art .village-art-penguin{--x:50%;--y:66%;--rx:5%;--ry:7.5%;--rise:-.23%;--duration:2.5s}
+  #av-home-village-art .village-art-motion::before{
+    content:"";position:absolute;inset:0;
+    background:var(--village-art) center/100% 100% no-repeat;
+    transform-origin:var(--x) var(--y);
+    animation:village-wave var(--duration) ease-in-out infinite;
+    animation-delay:var(--delay);
+  }
+  #av-home-village-art .village-art-pika{
+    --x:76.4%;--y:75.35%;--rx:3.8%;--ry:5.5%;--hop:-1.55%;--lean:4deg;--duration:5.6s;--delay:-.7s
+  }
+  #av-home-village-art .village-art-melody{
+    --x:60.0%;--y:59.6%;--rx:4.5%;--ry:6.6%;--hop:-1.05%;--lean:-7deg;--duration:6.4s;--delay:-2s
+  }
+  #av-home-village-art .village-art-kuromi{
+    --x:7.0%;--y:63.15%;--rx:3.5%;--ry:5.3%;--hop:-1.35%;--lean:6deg;--duration:5.9s;--delay:-2.9s
+  }
   #av-home-village-art .village-art-link{
     position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);
     z-index:1;display:block;border-radius:8px;touch-action:manipulation;
@@ -1807,7 +1817,11 @@ body[data-lock="1"] #pensive-insights{display:none}
       background:rgb(255 255 255/.08);
     }
   }
-  @keyframes village-art-breathe{from{transform:none}to{transform:translateY(var(--rise)) scale(1.014)}}
+  @keyframes village-wave{
+    0%,16%,37%,100%{transform:none}
+    23%{transform:translateY(var(--hop)) rotate(var(--lean)) scale(1.055,.98)}
+    30%{transform:translateY(.26%) rotate(calc(-.4 * var(--lean))) scale(1.02,.99)}
+  }
   @media (prefers-reduced-motion:reduce){#av-home-village-art .village-art-motion{display:none}}
   body.office-home #main {background:var(--av-bg)}
   body.office-home #view-board .stage-card,
@@ -1875,11 +1889,11 @@ body[data-lock="1"] #pensive-insights{display:none}
 </style>
 <section id="office-home-links" aria-label="홈 업무 대시보드">
 <figure id="av-home-village-art">
-  <img src="assets/home-village-art.webp" width="1672" height="941" loading="lazy" decoding="async" alt="노을 진 바닷가 AI 마을. 본사와 양쪽 건물 사이의 광장에 피카츄, 잠만보와 펭귄이 있어요.">
+  <img src="assets/home-village-art.webp" width="1672" height="941" loading="lazy" decoding="async" alt="노을 진 바닷가 AI 마을. 본사와 양쪽 건물 사이의 광장에 피카츄, 마이멜로디, 쿠로미가 있어요.">
   <span aria-hidden="true" class="village-art-hq-retouch"></span>
   <span aria-hidden="true" class="village-art-motion village-art-pika"></span>
-  <span aria-hidden="true" class="village-art-motion village-art-snorlax"></span>
-  <span aria-hidden="true" class="village-art-motion village-art-penguin"></span>
+  <span aria-hidden="true" class="village-art-motion village-art-melody"></span>
+  <span aria-hidden="true" class="village-art-motion village-art-kuromi"></span>
   <a class="village-art-link" href="#board" aria-label="본사 오피스" title="본사 오피스" style="--x:41.3%;--y:11.4%;--w:16.8%;--h:10.5%"></a>
   <a class="village-art-link" href="village.html?building=poniq" aria-label="포니크 사업관" title="포니크 사업관" style="--x:10.5%;--y:30.1%;--w:16.2%;--h:9.6%"></a>
   <a class="village-art-link" href="village.html?building=automation" aria-label="자동화 스튜디오" title="자동화 스튜디오" style="--x:74.4%;--y:30.2%;--w:18.5%;--h:10.6%"></a>
