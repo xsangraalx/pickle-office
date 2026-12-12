@@ -1787,6 +1787,19 @@ body[data-lock="1"] #pensive-insights{display:none}
   #av-home-village-art .village-art-pika{--x:76.6%;--y:74.9%;--rx:3.3%;--ry:4.8%;--rise:-.22%;--duration:1.8s}
   #av-home-village-art .village-art-snorlax{--x:70.4%;--y:64.9%;--rx:5.2%;--ry:6.4%;--rise:-.24%;--duration:3.2s}
   #av-home-village-art .village-art-penguin{--x:50%;--y:66%;--rx:5%;--ry:7.5%;--rise:-.23%;--duration:2.5s}
+  #av-home-village-art .village-art-link{
+    position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);
+    z-index:1;display:block;border-radius:8px;touch-action:manipulation;
+  }
+  #av-home-village-art .village-art-link:focus-visible{
+    outline:2px solid #fff;outline-offset:-2px;box-shadow:inset 0 0 0 4px #5a3383;
+  }
+  @media (hover:hover){
+    #av-home-village-art .village-art-link:hover{
+      box-shadow:inset 0 0 0 2px #fff,0 0 10px #c393ff;
+      background:rgb(255 255 255/.08);
+    }
+  }
   @keyframes village-art-breathe{from{transform:none}to{transform:translateY(var(--rise)) scale(1.014)}}
   @media (prefers-reduced-motion:reduce){#av-home-village-art .village-art-motion{display:none}}
   body.office-home #main {background:var(--av-bg)}
@@ -1859,6 +1872,15 @@ body[data-lock="1"] #pensive-insights{display:none}
   <span aria-hidden="true" class="village-art-motion village-art-pika"></span>
   <span aria-hidden="true" class="village-art-motion village-art-snorlax"></span>
   <span aria-hidden="true" class="village-art-motion village-art-penguin"></span>
+  <a class="village-art-link" href="#board" aria-label="본사 오피스" title="본사 오피스" style="--x:41.3%;--y:11.4%;--w:16.8%;--h:10.5%"></a>
+  <a class="village-art-link" href="village.html?building=poniq" aria-label="포니크 사업관" title="포니크 사업관" style="--x:10.5%;--y:30.1%;--w:16.2%;--h:9.6%"></a>
+  <a class="village-art-link" href="village.html?building=automation" aria-label="자동화 스튜디오" title="자동화 스튜디오" style="--x:74.4%;--y:30.2%;--w:18.5%;--h:10.6%"></a>
+  <a class="village-art-link" href="village.html?stocklab=1" aria-label="주식연구소" title="주식연구소" style="--x:10.5%;--y:65.1%;--w:13.8%;--h:6.2%"></a>
+  <a class="village-art-link" href="#sns" aria-label="콘텐츠 자산창고 · SNS 자산관리센터" title="콘텐츠 자산창고 · SNS 자산관리센터" style="--x:10.5%;--y:71.3%;--w:15%;--h:5.8%"></a>
+  <a class="village-art-link" href="#learning" aria-label="교육 연구소 · AI 러닝센터" title="교육 연구소 · AI 러닝센터" style="--x:10.5%;--y:77.1%;--w:15%;--h:5.8%"></a>
+  <a class="village-art-link" href="village.html?building=revenue" aria-label="데이터 분석실 · 수익관리센터" title="데이터 분석실 · 수익관리센터" style="--x:78.7%;--y:64.9%;--w:14%;--h:6.2%"></a>
+  <a class="village-art-link" href="village.html?building=automation&amp;studioChannel=agency" aria-label="대행 운영관 · 자동화 스튜디오 대행" title="대행 운영관 · 자동화 스튜디오 대행" style="--x:78.7%;--y:71.1%;--w:15%;--h:5.9%"></a>
+  <a class="village-art-link" href="village.html?building=life" aria-label="라이프 라운지 · Life House" title="라이프 라운지 · Life House" style="--x:78.7%;--y:77%;--w:15%;--h:5.8%"></a>
 </figure>
 <section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
 <section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" aria-labelledby="home-tasks-title" data-current="other" hidden>
