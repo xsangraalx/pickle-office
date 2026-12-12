@@ -1782,6 +1782,20 @@ body[data-lock="1"] #pensive-insights{display:none}
   body.office-home #office-home-links .oh-card:is([href*="building=automation"],[href*="lounge=1"]) .oh-icon {
     background:var(--home-rose-soft);border-color:var(--home-rose-border);color:var(--home-rose)
   }
+  body.office-home #av-home-tasks .ht-group + .ht-group{border-top:1px solid var(--home-line);margin-top:8px;padding-top:8px}
+  body.office-home #av-home-tasks .ht-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 4px}
+  body.office-home #av-home-tasks .ht-head h3{margin:0;font-size:13px}
+  body.office-home #av-home-tasks .ht-head a{font-size:11px;color:var(--home-violet);white-space:nowrap}
+  body.office-home #av-home-tasks .ht-list{margin:0;padding:0;list-style:none}
+  body.office-home #av-home-tasks .ht-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 10px;padding:6px 0}
+  body.office-home #av-home-tasks .ht-list li + li{border-top:1px solid var(--home-line)}
+  body.office-home #av-home-tasks .ht-title{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+  body.office-home #av-home-tasks .ht-owner{display:block;color:var(--av-muted);font-size:11px;margin-top:2px;overflow-wrap:anywhere}
+  body.office-home #av-home-tasks .ht-due{font-size:11px;color:var(--av-muted);white-space:nowrap;text-align:right}
+  body.office-home #av-home-tasks .ht-due b{display:block;font-size:10px}
+  body.office-home #av-home-tasks .ht-due.is-overdue b{color:var(--av-pink-ink)}
+  body.office-home #av-home-tasks .ht-note{font-size:11px;color:var(--av-muted);padding:3px 0}
+  @media(max-width:680px){body.office-home #av-home-tasks{padding:8px 10px}}
   body.office-home #office-home-links .oh-card:hover {border-color:#ac93c3}
   body.office-home #office-home-links .oh-title {color:#25202b}
   body.office-home #home-schedule-title {color:var(--home-rose)}
@@ -1800,7 +1814,7 @@ body[data-lock="1"] #pensive-insights{display:none}
 </style>
 <section id="office-home-links" aria-label="홈 업무 대시보드">
 <section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
-<section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" class="card home-tasks-note"><p>업무 원장 미연결 · 내 할 일은 아직 표시되지 않습니다.</p></div><div id="av-home-settlement" class="card home-tasks-note" data-agency-settlement hidden></div></section>
+<section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" class="card home-tasks-note" aria-labelledby="home-tasks-title" hidden></div><div id="av-home-settlement" class="card home-tasks-note" data-agency-settlement hidden></div></section>
 <a class="oh-chat" href="#chat"><span aria-hidden="true">◇</span> AI 비서실 바로가기 →</a>
 <h2 class="oh-title">업무 공간</h2><div class="oh-grid"><a class="oh-card" href="#board"><span class="oh-icon" aria-hidden="true">🏢</span><b>본사 오피스</b><small>확인 · 업무 · 일정</small></a><a class="oh-card" href="village.html?hq=1"><span class="oh-icon" aria-hidden="true">🎯</span><b>CEO 전략실</b><small>경영 전략 · 만다라트 · 비전</small></a><a class="oh-card" href="#sns"><span class="oh-icon" aria-hidden="true">📊</span><b>SNS 자산관리센터</b><small>채널 · 지수 · 성장 · 성과</small></a><a class="oh-card" href="village.html?building=poniq"><span class="oh-icon" aria-hidden="true">🛍</span><b>포니크 사업관</b><small>제품 · 사업 운영 · 소싱</small></a><a class="oh-card" href="village.html?building=revenue"><span class="oh-icon" aria-hidden="true">💰</span><b>수익관리센터</b><small>매출 · 순이익 · 정산</small></a><a class="oh-card" href="village.html?stocklab=1"><span class="oh-icon" aria-hidden="true">📈</span><b>주식연구소</b><small>보유 종목 · 거래 · 리서치</small></a><a class="oh-card" href="village.html?building=automation"><span class="oh-icon" aria-hidden="true">📝</span><b>자동화 스튜디오</b><small>키워드 · 원고 · 발행</small></a><a class="oh-card" href="#learning"><span class="oh-icon" aria-hidden="true">📚</span><b>AI 러닝센터</b><small>학습 · 세컨드 브레인</small></a><a class="oh-card" href="village.html?lounge=1"><span class="oh-icon" aria-hidden="true">☕</span><b>카페 라운지</b><small>맛집 · 여행 · 나들이 · 여가</small></a><a class="oh-card" href="#pensive"><span class="oh-icon" aria-hidden="true">🔮</span><b>펜시브</b><small>발견 · 영감 · 인사이트</small></a></div><p style="margin-top:14px"><a class="oh-back" href="village.html">기존 AI 마을 보기 →</a></p></section>
     <!-- 로그인 전: 이 화면에서 비공개 일정과 업무 데이터는 불러오지 않습니다. -->
@@ -4437,6 +4451,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     if(!host.isPoniqAuthorized?.()) {
       poniqCalendarState=poniqCalendar?"stale":"awaiting";
       updateScheduleHeader();
+      renderHomeRemaining();
       return;
     }
     if(!force&&Date.now()-poniqCalendarRequestedAt<60000)return;
@@ -4527,7 +4542,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     })();
     deadlineRefresh=request;
     updateScheduleHeader();
-    request.catch(()=>{if(current()){deadlineReadError=true;if(includeWeek)wsRefreshStatus="갱신 실패 · 기존 일정 유지";}}).finally(()=>{
+    request.catch(()=>{if(current()){deadlineReadError=true;if(includeWeek)wsRefreshStatus="갱신 실패 · 기존 일정 유지";renderHomeRemaining();}}).finally(()=>{
       if(deadlineRefresh===request)deadlineRefresh=null;
       if(current())updateScheduleHeader();
     });
@@ -4617,7 +4632,41 @@ body[data-lock="1"] #pensive-insights{display:none}
       (r.done?'<span class="hq-done-label">완료</span>':'<a class="hq-row-action" href="#home" data-hq-agenda="today" aria-label="'+esc(r.title+" · 홈 오늘 일정 보기")+'">일정 보기</a>')+'</li>').join("")+'</ul>':
       '<p class="hq-source-note">'+(completeSource?"표시할 오늘 일정이 없습니다.":"오늘 일정 원본을 모두 확인하지 못했어요.")+'</p>';
   }
+  // Both groups are projections of the existing authenticated schedule
+  // sources. Hiding a row on the calendar does not complete its original task.
+  function renderHomeRemaining() {
+    const root=$("#av-home-tasks");
+    if(!root)return;
+    root.hidden=!officeLoaded;
+    if(!officeLoaded){root.replaceChildren();return;}
+    const reviewSource=currentReviewDeadlineRows();
+    const pendingReview=reviewSource?.filter(d=>d&&d.sample!==true&&!deadlineDone(d)&&
+      wsDeadlineGroup(d).filter==="review"&&
+      !d.cancelled&&!/(?:^|\s)(?:취소|철회|cancelled)(?:$|\s|[(:])/i.test(String(d.status||d.state||"")));
+    const groups=[
+      {label:"리뷰",rows:pendingReview,note:deadlineReadError?"일정 갱신 실패 · 기존 목록 유지":"",missing:"리뷰 마감 원본 미확인"},
+      {label:"포니크",rows:poniqCalendar?[...poniqCalendar.dated,...poniqCalendar.undated]:null,
+        note:poniqCalendarState==="stale"?"포니크 원장 갱신 실패 · 기존 목록 유지":"",
+        missing:"포니크 원장 읽기 연결 미확인",href:"village.html?building=poniq&poniqTab=board"}
+    ];
+    root.innerHTML=groups.map(g=>{
+      const rows=g.rows?.flatMap(item=>{
+        const title=String(item.campaign||item.title||"").trim();
+        const date=String(item.due||"").slice(0,10), due=daysUntil(date);
+        return title?[{title,owner:item.owner,date,due}]:[];
+      }).sort((a,b)=>(a.due??Infinity)-(b.due??Infinity)||a.title.localeCompare(b.title,"ko"));
+      const name=g.label+(rows?" "+rows.length+"건":"");
+      const items=rows?.map(row=>'<li><div><strong class="ht-title">'+esc(row.title)+'</strong>'+
+        (row.owner?'<span class="ht-owner">'+esc(row.owner)+'</span>':'')+'</div><span class="ht-due'+(row.due<0?' is-overdue':'')+'">'+
+        (row.due==null?'마감 미정':esc(row.date)+'<b>'+esc(row.due<0?'기한 지남':row.due===0?'오늘 마감':'D-'+row.due)+'</b>')+'</span></li>').join("");
+      const message=!rows?g.missing:!rows.length?"남은 업무 없음":g.note;
+      return '<section class="ht-group"><header class="ht-head"><h3>'+esc(name)+'</h3>'+
+        (g.href?'<a href="'+g.href+'">업무 보드 보기</a>':'')+'</header>'+
+        (message?'<p class="ht-note">'+esc(message)+'</p>':'')+(items?'<ul class="ht-list">'+items+'</ul>':'')+'</section>';
+    }).join("");
+  }
   function renderWeeklySchedule() {
+    renderHomeRemaining();
     renderHqLite();
     renderHqToday();
     const sec = $("#ws"), list = $("#ws-body");
@@ -5244,6 +5293,7 @@ body[data-lock="1"] #pensive-insights{display:none}
 
   /* 로그아웃·계정 변경 시 화면에 남은 업무 수치를 지웁니다(메모리에서도 비움) */
   function clearDataUI() {
+    renderHomeRemaining();
     ["#pins", "#desk-list", "#hs-sum", "#hero-foot", "#approval-stats", "#approval-list", "#block-list",
       "#hq-decision-list", "#hq-tech-list", "#hq-lite-metrics", "#routine-row", "#dep-list2", "#dep-overdue", "#new-plat", "#blog-list", "#radar-boards", "#ket-list",
       "#week-head", "#week-body", "#dep-review-unknown", "#ms-top", "#ms-body", "#ms-more-wrap", "#ms-signal", "#ms-basis", "#prov-live", "#ws-body",
