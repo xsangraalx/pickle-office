@@ -6,6 +6,14 @@ export const accountConfigPath=uid=>{
   if(typeof uid!=='string'||!uid||/[.#$\[\]/]/.test(uid))throw Error('owner_required');
   return 'insightsPrivate/'+encodeURIComponent(uid)+'/settings/officeSheets';
 };
+export function accountConfigFailure(error) {
+  if([401,403].includes(error?.status))return 'config_denied';
+  if(error?.message==='session_changed'||error?.message==='owner_required')return 'session_changed';
+  if(error instanceof TypeError||['AbortError','TimeoutError'].includes(error?.name)||
+      ['auth/network-request-failed','account_config_response_unreadable'].includes(error?.code)||
+      error?.status===429||error?.status>=500)return 'config_unavailable';
+  return Number.isFinite(error?.status)?'config_unavailable':'config_invalid';
+}
 export function createAccountConfigStore({databaseURL,getUser,getPrincipal,fetchImpl=fetch}){
   async function session(uid){
     const user=getUser();
@@ -24,7 +32,12 @@ export function createAccountConfigStore({databaseURL,getUser,getPrincipal,fetch
     const r=await fetchImpl(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
     if(getUser()!==user||getPrincipal()!==uid)throw Error('session_changed');
     if(!r.ok)throw Object.assign(Error('account_config_'+r.status),{status:r.status});
-    const value=await r.json();
+    let value;
+    try{value=await r.json();}
+    catch(error){
+      if(error?.name!=='SyntaxError')throw error;
+      throw Object.assign(Error('account_config_response_unreadable'),{code:'account_config_response_unreadable'});
+    }
     if(getUser()!==user||getPrincipal()!==uid)throw Error('session_changed');
     return {value,etag:r.headers.get('etag')};
   }

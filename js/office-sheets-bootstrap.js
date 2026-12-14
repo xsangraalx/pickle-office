@@ -1,7 +1,7 @@
 import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261214-poniq-home-connect';
 import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261214-read-retry';
 import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261213-sns-roster';
-import {createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261213-sns-roster';
+import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261214-settings-retry';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';
 import {createOwnerVerifier} from '../integration/access-control/owner-verify.mjs';
 import {FIREBASE_PUBLIC_CONFIG} from '../integration/access-control/config.mjs';
@@ -25,6 +25,31 @@ function readExistingDeviceConfig(uid){
   return raw?normalizeDeviceConfig(JSON.parse(raw)):null;
  }catch{return null;}
 }
+// Keep only the verified connection settings for this tab, never tokens or sheet values.
+const TAB_CONFIG_TTL=20*60*1000;
+const tabConfigKey=uid=>configStorageKey(uid)+':verified-tab';
+function forgetTabConfig(uid){
+ if(uid)try{sessionStorage.removeItem(tabConfigKey(uid));}catch{}
+}
+function rememberTabConfig(uid,config){
+ if(principal()!==uid)return;
+ try{sessionStorage.setItem(tabConfigKey(uid),JSON.stringify({at:Date.now(),config:normalizeDeviceConfig(config)}));}catch{}
+}
+function readVerifiedTabConfig(uid){
+ if(principal()!==uid)return null;
+ try{
+  const item=JSON.parse(sessionStorage.getItem(tabConfigKey(uid))??'null'),age=Date.now()-item?.at;
+  return age>=0&&age<TAB_CONFIG_TTL?normalizeDeviceConfig(item.config):null;
+ }catch{return null;}
+}
+function attachSettingsPanel(){
+ if(!settings)return;
+ const dialog=document.querySelector('#poniqBoard[open]');
+ const parent=dialog??document.body;
+ if(settings.parentNode!==parent)parent.append(settings);
+}
+const setupDialog=document.getElementById('poniqBoard');
+if(setupDialog)new MutationObserver(attachSettingsPanel).observe(setupDialog,{attributes:true,attributeFilter:['open']});
 function loadGIS(){
  if(window.google?.accounts?.oauth2)return Promise.resolve();
  if(gis)return gis;
@@ -47,6 +72,7 @@ function loadGIS(){
 const accountStore=createAccountConfigStore({databaseURL:FIREBASE_PUBLIC_CONFIG.databaseURL,getPrincipal:principal,getUser:()=>auth?.currentUser,fetchImpl:(url,opts)=>window.fetch(url,{...opts,signal:AbortSignal.timeout(10000)})});
 function removeSettings(){settings?.remove();settings=null;}
 const help={
+ session_changed:'로그인 상태가 바뀌었어요. 계정 확인 후 다시 연결해 주세요.',
  config_denied:'현재 계정의 비공개 원장 설정을 읽을 수 없습니다. 접근 권한을 확인한 뒤 다시 시도해 주세요.',
  config_invalid:'기존 계정의 원장 설정 형식을 확인해야 합니다.',
  config_unavailable:'계정 설정 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.',
@@ -84,7 +110,7 @@ function showSettings(uid,{error=null}={}){
    finally{choose.disabled=false;file.value='';}
   });
  }
- document.body.append(panel);settings=panel;
+ settings=panel;attachSettingsPanel();
 }
 let snsSetup=null;
 function removeSnsSetup(){snsSetup?.remove();snsSetup=null;}
@@ -132,13 +158,14 @@ async function activate(uid,b,status='ready'){
    initTokenClient:opts=>window.google.accounts.oauth2.initTokenClient({...opts,client_id:b.clientId,login_hint:auth?.currentUser?.email})});
  }catch{throw bootstrapError('setup_unavailable');}
  configOwner=uid;
+ if(status==='ready')rememberTabConfig(uid,b);
  publishConnection(status);
  removeSettings();
  updateSnsSetup();
 }
 async function sync(){
  const uid=principal();
- if(configOwner&&configOwner!==uid){window.OfficeSheets?.clear();delete window.OfficeSheets;configOwner=null;window.dispatchEvent(new Event('pickle:auth-cleared'));}
+ if(configOwner&&configOwner!==uid){forgetTabConfig(configOwner);window.OfficeSheets?.clear();delete window.OfficeSheets;configOwner=null;window.dispatchEvent(new Event('pickle:auth-cleared'));}
  if(!uid){removeSnsSetup();removeSettings();publishConnection('owner_required');return;}
  if(window.OfficeSheets)return;
  if(inFlight?.uid===uid)return inFlight.promise;
@@ -148,22 +175,33 @@ async function sync(){
   try{
    publishConnection('checking');
    let saved;
-   try{saved=await accountStore.load(uid);}
-   catch(failure){
-    if(principal()!==uid)return;
-    if([401,403].includes(failure?.status))throw bootstrapError('config_denied');
-    const transient=failure instanceof TypeError || ['AbortError','TimeoutError'].includes(failure?.name) ||
-      failure?.status===429 || failure?.status>=500;
-    if(!transient)throw bootstrapError(Number.isFinite(failure?.status)?'config_unavailable':'config_invalid');
-    // Reuse a pre-existing settings file on this browser only while the same
-    // authenticated owner is active. Never bypass a denial, and never create/copy data.
-    const previous=readExistingDeviceConfig(uid);
-    if(previous){await activate(uid,previous,'ready_existing_device');return;}
-    throw bootstrapError('config_unavailable');
+   for(let attempt=0;attempt<2;attempt++){
+    try{saved=await accountStore.load(uid);break;}
+    catch(failure){
+     if(principal()!==uid)return;
+     const code=accountConfigFailure(failure);
+     if(code==='config_denied'||code==='config_invalid'){
+      forgetTabConfig(uid);throw bootstrapError(code);
+     }
+     if(code==='session_changed'){
+      if(!attempt)continue;
+      throw bootstrapError(code);
+     }
+     // Retry settings, not Google consent. Respect explicit 429 without another request.
+     if(!attempt&&failure?.status!==429){
+      await new Promise(resolve=>window.setTimeout(resolve,350));
+      if(principal()!==uid)return;
+      continue;
+     }
+     const previous=readVerifiedTabConfig(uid)??readExistingDeviceConfig(uid);
+     if(previous){await activate(uid,previous,'ready_existing_device');return;}
+     throw bootstrapError('config_unavailable');
+    }
    }
    if(principal()!==uid)return;
    if(saved.config){await activate(uid,saved.config);return;}
    // Migration is automatic for an already configured browser.
+   forgetTabConfig(uid);
    const old=readExistingDeviceConfig(uid);
    if(old){
     const shared=await accountStore.saveIfMissing(uid,old);
@@ -187,6 +225,8 @@ function start(){
  try{auth=window.firebase?.auth();}catch{return;}
  if(!auth)return;
  auth.onAuthStateChanged(async user=>{
+  const previousUid=verified?.uid??configOwner;
+  if(previousUid&&previousUid!==user?.uid)forgetTabConfig(previousUid);
   const version=++revision;verified=null;
   if(!village&&user){
    publishConnection('checking');
