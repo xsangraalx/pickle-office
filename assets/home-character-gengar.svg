@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 114">
+  <defs>
+    <radialGradient id="fur" cx=".33" cy=".24" r=".82">
+      <stop stop-color="#d99ce0"/><stop offset=".42" stop-color="#a166c3"/>
+      <stop offset=".78" stop-color="#694396"/><stop offset="1" stop-color="#483267"/>
+    </radialGradient>
+    <linearGradient id="limb" x2=".75" y2="1">
+      <stop stop-color="#a16abd"/><stop offset="1" stop-color="#563678"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#4c315f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#limb)" d="M29 64Q21 61 16 55l1 7-7-3 4 8-6 1q6 11 20 12m71-17q10-4 14-12l1 8 7-3-3 8 5 1q-6 13-22 15"/>
+    <path fill="url(#limb)" d="M43 87Q33 98 34 104q5 6 18 2l8-11m25-8q11 8 12 15-3 7-17 4l-10-11"/>
+    <path fill="url(#fur)" d="M28 46Q24 37 24 19l1-7q12 6 25 21l5-8 6 7 7-9 5 8 8-7 2 7q13-14 25-21 1 18-6 35 6 13 4 27-2 21-22 27-9 2-20 2-23 0-35-11-11-11-9-27 1-9 8-17Z"/>
+    <path d="M34 46Q41 35 51 35M30 27l7 8" fill="none" stroke="#f4c1ec" stroke-opacity=".64" stroke-width="2.6"/>
+    <path d="M32 48q13 1 26 11-13 5-21-1l-5-10Zm65 0q-13 1-26 11 13 5 21-1l5-10Z" fill="#f58aa4" stroke-width="1.6"/>
+    <path d="M45 52v5m38-5v5" stroke="#553052" stroke-width="2.5"/>
+    <path d="M48 53h.1m38 0h.1" stroke="#ffdbdf" stroke-width="2"/>
+    <path d="M35 64q28 10 59 0-6 21-29 22-22-1-30-22Z" fill="#fff0db" stroke-width="1.8"/>
+    <path d="M46 68l2 12m9-9 1 13m13-13-1 14m12-16-2 12" stroke="#a879a2" stroke-width="1"/>
+  </g>
+</svg>

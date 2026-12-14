@@ -1898,6 +1898,29 @@ body[data-lock="1"] #pensive-insights{display:none}
     50%{transform:translate(150%,5%) rotate(6deg)}
     75%{transform:translate(78%,-18%) rotate(1deg)}
   }
+  #av-home-village-art .village-gengar{
+    position:absolute;left:64.3%;top:69.3%;width:6.5%;min-width:24px;max-width:108px;
+    pointer-events:none;animation:village-gengar-glide 8.2s ease-in-out infinite;
+  }
+  #av-home-village-art .village-gengar::before{
+    content:"";position:absolute;left:25%;bottom:-2%;width:51%;height:12%;
+    background:radial-gradient(ellipse,rgb(59 28 74/.38),transparent 72%);
+  }
+  #av-home-village-art .village-gengar img{
+    position:relative;animation:village-gengar-hover 2.8s ease-in-out infinite;
+  }
+  @keyframes village-gengar-glide{
+    0%,100%{transform:translate(0,12%)}
+    46%,54%{transform:translate(72%,-6%)}
+  }
+  @keyframes village-gengar-hover{
+    0%,100%{transform:translateY(-5%) rotate(-3deg)}
+    50%{transform:translateY(-17%) rotate(3deg)}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #av-home-village-art .village-gengar,
+    #av-home-village-art .village-gengar img{animation:none}
+  }
   #av-home-village-art .village-pikachu-static{display:none}
   #av-home-village-art .village-pikachu-depth{animation:village-pikachu-depth 24s linear infinite}
   #av-home-village-art .village-pikachu-turn{animation:village-pikachu-turn 24s steps(1,end) infinite}
@@ -2079,6 +2102,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     <g class="village-lettering"><text class="village-name-hq" text-anchor="middle" x="829" y="159" dominant-baseline="central" transform="rotate(0 829 159)">본사 오피스</text><text class="village-name-hall" text-anchor="middle" x="301" y="330" dominant-baseline="central" transform="rotate(-3.2 301 330)">포니크 사업관</text><text class="village-name-hall" text-anchor="middle" x="1397" y="332" dominant-baseline="central" transform="rotate(3.2 1397 332)">자동화 스튜디오</text><text style="font-size:26px" text-anchor="middle" x="273" y="645" dominant-baseline="central" transform="rotate(-4.2 273 645)">주식연구소</text><text style="font-size:21px" text-anchor="middle" x="283" y="695" dominant-baseline="central" transform="rotate(-4.3 283 695)">콘텐츠 자산창고</text><text style="font-size:24px" text-anchor="middle" x="284" y="746" dominant-baseline="central" transform="rotate(-5 284 746)">교육 연구소</text><text style="font-size:24px" text-anchor="middle" x="1415" y="644" dominant-baseline="central" transform="rotate(3 1415 644)">데이터 분석실</text><text style="font-size:24px" text-anchor="middle" x="1411" y="694" dominant-baseline="central" transform="rotate(3.8 1411 694)">대행 운영관</text><text style="font-size:24px" text-anchor="middle" x="1415" y="746" dominant-baseline="central" transform="rotate(3.7 1415 746)">라이프 라운지</text></g>
   </svg>
   <span class="village-koffing" aria-hidden="true"><img src="assets/home-character-koffing.svg" alt="" width="128" height="117" decoding="async"></span>
+  <span class="village-gengar" aria-hidden="true"><img src="assets/home-character-gengar.svg" alt="" width="128" height="114" decoding="async"></span>
   <svg class="village-diglett" viewBox="0 0 112 100" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="village-diglett-fur" x2=".75" y2="1" gradientUnits="objectBoundingBox">
