@@ -4,6 +4,7 @@ import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source
 import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
 import {copyText} from './clipboard.mjs?v=20261207h';
 import {createStudioCrmPane} from './crm-pane.mjs';
+import {studioReadFailure,retryStudioRead} from './studio-read-state.mjs';
 
 /* 자동화 스튜디오 패널 — 한눈에 보기 / 원고 관리 / 발행 관리 (+ 대행).
  *
@@ -365,21 +366,28 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
 
       return;
     }
-    const toolbar=node(root,'div');toolbar.className='st-toolbar';const refresh=node(toolbar,'button','원본 새로고침');refresh.className='st-btn';
+    const toolbar=node(root,'div');toolbar.className='st-toolbar';
+    const requiresConnect=selectedFeed()!=='studio'&&win.OfficeSheets?.isAuthorized?.()===false;
+    const refresh=node(toolbar,'button',requiresConnect?'원장 읽기 연결':'원본 새로고침');refresh.className='st-btn';
     refresh.type='button';refresh.disabled=loading;
     const crmEntry=node(toolbar,'button','CRM 관리');crmEntry.type='button';crmEntry.className='st-btn crm-entry';
     crmEntry.onclick=()=>{crm.open(channel);draw();};
     refresh.onclick=async()=>{
       if(stopped || loading || !session.active())return;
-      const current=session, bridge=win.OfficeSheets;
-      if(selectedFeed()!=='studio' && bridge?.isAuthorized?.()===false){
-        if(win.OfficeSheetsConnect){win.OfficeSheetsConnect.show();return;}
-        try{await bridge.authorizeFromClick();}
-        catch{if(!stopped && current===session && current.active()){status='원장 읽기 연결을 확인해 주세요';draw();}return;}
-      }
-      if(!stopped && current===session && current.active() && bridge===win.OfficeSheets)reset(true);
+      const current=session, bridge=win.OfficeSheets, sheet=selectedFeed()!=='studio';
+      const canContinue=()=>!stopped&&current===session&&current.active()&&bridge===win.OfficeSheets;
+      refresh.disabled=true;
+      try{
+        await retryStudioRead({sheet,bridge,shared:win.OfficeSheetsConnect,canContinue,reload:()=>reset(true),showSetup:()=>{
+          const setup=win.document.querySelector?.('#office-sheets-account-setup');
+          if(!setup)return false;
+          setup.open=true;setup.querySelector?.('button')?.focus?.();
+          return true;
+        }});
+      }catch(e){if(canContinue()){status=studioReadFailure(e,{sheet}).message;draw();}}
+      finally{refresh.disabled=false;}
     };
-    if(channel!=='대행' && !source?.sample){
+    if(!source?.sample){
       const connection=win.OfficeSheetsConnectionStatus;
       const reason=({
         checking:'계정의 원장 연결 설정을 확인 중입니다.',
@@ -391,10 +399,10 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
         config_missing:'계정에 저장된 원장 연결 설정이 없습니다.'
       })[connection];
       if(reason)node(root,'p',reason);
-      else if(win.OfficeSheets && !win.OfficeSheets.hasChannel?.(channel))node(root,'p','이 채널의 원본 시트가 계정 설정에 없습니다.');
+      else if(channel!=='대행' && win.OfficeSheets && !win.OfficeSheets.hasChannel?.(channel))node(root,'p','이 채널의 원본 시트가 계정 설정에 없습니다.');
     }
     if(loading){node(root,'p','원본 조회 중');return;}
-    if(status){node(root,'p',status);return;}
+    if(status){node(root,'p',status).setAttribute('role','status');return;}
     if(channel==='대행'){
       if(source?.sample)sourceChip(toolbar);
       const at=Number.isFinite(source?.agencyReadAt)?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'short',timeStyle:'short'}).format(source.agencyReadAt):source?.daangnStudio?.observedLabel;
@@ -420,7 +428,8 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     const seq=++version;clearTimeout(timer);source=null;status='';
     const force=mode===true, switchFeed=mode==='switch';
     if(!force&&!switchFeed){session=transport(win);outcomes.clear();feedCache.clear();inFlight.clear();}
-    const current=session, key=selectedFeed(), cached=feedCache.get(key);
+    const current=session, key=selectedFeed(), cached=feedCache.get(key), bridge=win.OfficeSheets;
+    const stillCurrent=()=>!stopped&&session===current&&current.active()&&(key==='studio'||win.OfficeSheets===bridge);
     loading=current.active()&&(!cached||force);
     if(!force&&!switchFeed)ledger=createLedgerClient(()=>!stopped && session===current && current.active(),verifiedLedger);
     if(current.active()&&cached)source=cached.data;
@@ -430,22 +439,22 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       try{
         let job=inFlight.get(key);
         if(!job){
-          job=Promise.resolve().then(()=>key==='agency'?current.readAgency({force}):key==='studio'?current.read():win.OfficeSheets.readChannel(key,{force}));
+          job=Promise.resolve().then(()=>key==='agency'?current.readAgency({force}):key==='studio'?current.read():bridge.readChannel(key,{force}));
           inFlight.set(key,job);
           const clear=()=>{if(inFlight.get(key)===job)inFlight.delete(key);};
           job.then(clear,clear);
         }
         const data=await job;
-        if(!stopped&&session===current&&current.active()){
+        if(stillCurrent()){
           if(key==='agency'||typeof current.readAgency==='function'||key!=='studio')feedCache.set(key,{data,stale:false});
           if(seq===version)source=data;
         }
       } catch (failure) {
-        if(seq===version){
-          const revoked=['access_denied','session_changed','owner_required'].includes(failure?.code);
-          if(key!=='studio'&&cached&&current.active()&&!revoked){
+        if(seq===version&&stillCurrent()){
+          const result=studioReadFailure(failure,{sheet:key!=='studio'});
+          if(key!=='studio'&&cached&&!result.revoked){
             feedCache.set(key,{data:cached.data,stale:true});source=cached.data;
-          } else {feedCache.delete(key);source=null;status=key==='agency'?'대행 원본 조회 불가 · 연결 상태를 확인해 주세요':key!=='studio'?'원장 조회 불가 · 구글시트 읽기 연결을 확인해 주세요':'원본 조회 불가 · 소유자 확인과 /officeData/sns 연결을 확인해 주세요';}
+          }else{feedCache.delete(key);source=null;status=result.message;}
         }
       }
       if(seq===version){loading=false;draw();}
@@ -455,12 +464,13 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   const unsubscribe=win.VillageAccess?.onAuthChange?.(reset);
   win.document.addEventListener('pav:owner-checked',reset);
   win.addEventListener('pickle:sheets-ready',reset);
-  win.addEventListener('pickle:sheets-authorized',reset);
+  const rereadAuthorized=()=>{if(session?.active())reset(true);else reset();};
+  win.addEventListener('pickle:sheets-authorized',rereadAuthorized);
   win.addEventListener('pickle:sheets-connection',draw);
   const clearCrm=()=>{crm.clear();reset();};
   win.addEventListener('pickle:auth-cleared',clearCrm);
   const cleanup=()=>{stopped=true;version++;clearTimeout(timer);if(toastTimer)clearTimeout(toastTimer);source=null;feedCache.clear();inFlight.clear();crm.clear();root.replaceChildren();
-    if(typeof unsubscribe==='function')unsubscribe();win.document.removeEventListener('pav:owner-checked',reset);win.removeEventListener('pagehide',cleanup);win.removeEventListener('pickle:sheets-ready',reset);win.removeEventListener('pickle:sheets-authorized',reset);win.removeEventListener('pickle:sheets-connection',draw);win.removeEventListener('pickle:auth-cleared',clearCrm);};
+    if(typeof unsubscribe==='function')unsubscribe();win.document.removeEventListener('pav:owner-checked',reset);win.removeEventListener('pagehide',cleanup);win.removeEventListener('pickle:sheets-ready',reset);win.removeEventListener('pickle:sheets-authorized',rereadAuthorized);win.removeEventListener('pickle:sheets-connection',draw);win.removeEventListener('pickle:auth-cleared',clearCrm);};
   win.addEventListener('pagehide',cleanup);
   return cleanup;
 }

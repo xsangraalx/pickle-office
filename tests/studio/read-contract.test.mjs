@@ -49,7 +49,7 @@ test('manual refresh retries once after failure, suppresses double click and sto
     return raw;
   }})});
   await tick();
-  assert.match(root.textContent,/원본 조회 불가/);
+  assert.match(root.textContent,/이전 저장본을 불러오지 못했어요/);
   const button=pressByText(root,'원본 새로고침');
   button.onclick();
   await tick();

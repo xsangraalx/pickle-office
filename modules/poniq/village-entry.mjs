@@ -4,7 +4,20 @@ function collected(value) {
   return new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';
 }
 const POLL_MS = 5 * 60_000;
-const CONNECT = '구글시트 읽기 연결이 필요합니다. 상단 연결 상태를 확인해 주세요.';
+const CONNECT = '구글시트 읽기 연결이 필요합니다. 새로고침 버튼으로 다시 연결할 수 있어요.';
+const FAILURES = Object.freeze({
+  access_denied:'현재 Google 계정에 출시 업무 원장 읽기 권한이 없어요.',
+  sheet_shape:'출시 업무 원장의 열 구성이 달라 데이터를 표시할 수 없어요.',
+  rate_limited:'Google 조회 한도에 도달했어요. 잠시 후 다시 시도해 주세요.',
+  unexpected_response:'Google의 원장 응답이 예상과 달라 최신 내용을 확인하지 못했어요.',
+  timeout:'Google 원장 응답이 지연됐어요. 잠시 후 다시 시도해 주세요.'
+});
+const SOURCING = Object.freeze({
+  access_denied:'신규 소싱 원장 읽기 권한을 확인해 주세요.',
+  sheet_shape:'신규 소싱 원장의 열 구성을 확인해 주세요.',
+  rate_limited:'신규 소싱 원장 조회 한도에 도달했어요.',
+  consent_required:'신규 소싱 원장을 갱신하려면 구글시트 다시 연결이 필요해요.'
+});
 const screens = ['한눈에 보기', '기존 사업 운영', '신규 소싱 검토'];
 
 export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false, verifyOwner }) {
@@ -75,18 +88,27 @@ export function bindPoniqEntry(dialog, { access, returnToMap, v5 = false, verify
     }
     try {
       if (manual && provider.isPoniqAuthorized?.() === false) {
-        if (win.OfficeSheetsConnect) {status=CONNECT;win.OfficeSheetsConnect.show();return;}
         await provider.authorizePoniq();
+        if(current===run&&owner()===uid&&provider===bridge()&&provider.isPoniqAuthorized?.()===true){
+          win.OfficeSheetsConnect?.render?.();
+          win.dispatchEvent(new Event('pickle:sheets-authorized'));
+        }
       }
       if (current !== run || owner() !== uid || provider !== bridge()) return;
       const result = await provider.readPoniq({refresh:true, signal:run.signal});
       if (current !== run || owner() !== uid || provider !== bridge()) return;
       if (!result.stale || !snapshot) snapshot = result;
-      status = result.stale ? '갱신 실패 · 마지막 정상 데이터를 표시합니다.' : '';
+      // An explicit 403 or invalid sourcing sheet must remove old sourcing rows.
+      if(result.sourcing2026?.status==='error'&&snapshot!==result){
+        snapshot={...snapshot,sourcing2026:result.sourcing2026};
+      }
+      const sourceNote=result.sourcing2026?.status==='error'
+        ? SOURCING[result.sourcing2026.error]??'신규 소싱 원장을 갱신하지 못했어요.' : '';
+      status = [result.stale?'갱신 실패 · 마지막 정상 데이터를 표시합니다.':'',sourceNote].filter(Boolean).join(' ');
     } catch (err) {
       if (current !== run || owner() !== uid || provider !== bridge()) return;
       if (['access_denied','owner_required','session_changed'].includes(err?.code)) snapshot = null;
-      status = (err?.code === 'consent_required' ? CONNECT : '구글시트 원본을 조회하지 못했습니다.') +
+      status = (err?.code === 'consent_required' ? CONNECT : FAILURES[err?.code] ?? '구글시트 원본을 조회하지 못했습니다.') +
         (snapshot ? ' 마지막 정상 데이터를 표시합니다.' : '');
     } finally {
       if (current === run) {

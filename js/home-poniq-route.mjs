@@ -144,7 +144,7 @@ if(typeof window!=='undefined')installHomePoniq(window,{
   direct:new URL('../village.html',import.meta.url).href,
   loadPanel:async()=>{
     const [panel]=await Promise.all([
-      import('../modules/poniq/village-entry.mjs?v=20261212-home-route'),
+      import('../modules/poniq/village-entry.mjs?v=20261214-read-retry'),
       style(new URL('../modules/poniq/business-panel.css?v=20261209-progress',import.meta.url).href),
       style(new URL('../modules/poniq/v5.css?v=20261212-v5-overview',import.meta.url).href)
     ]);

@@ -65,3 +65,28 @@ test('손익 표는 원장 헤더 기준으로만 매칭하고 미수집을 0으
  src.valueRanges[3]={values:[['모델명','발주수량(개)','판매가/개(원)','총 원가/개(원)','순이익/개(원)','순이익률'],['QA-1','12','1,000','','0','0%']]};
  assert.deepEqual(projectPoniq(src,secondary).products,[{model:'QA-1',orderedQty:12,plannedPrice:1000,estimatedUnitCost:null,estimatedProfit:0,estimatedProfitPct:0}]);
 });
+
+test('신규 소싱 원장 403 또는 잘못된 헤더에도 출시 업무는 정상 표시',async()=>{
+ for(const denied of [true,false]){
+  const provider=createPoniqSheetSource({launchWorkbookId:'a',sourcingWorkbookId:'b',getPrincipal:()=> 'owner',reader:{
+   readRanges(o){if(o.spreadsheetId==='a')return main;
+    if(denied)throw Object.assign(Error('denied'),{code:'access_denied'});
+    return {observedAt:12000,valueRanges:[{values:[['잘못된 헤더']]}]};}
+  }});
+  // Transport consistently returns a promise even for a preflight error.
+  const result=await provider({refresh:true});
+  assert.equal(result.launch.progressPct,50);
+  assert.deepEqual(result.sourcing2026,{status:'error',error:denied?'access_denied':'sheet_shape'});
+  assert.equal(result.observedAt,new Date(main.observedAt).toISOString());
+ }
+});
+test('출시 원장 접근 거부 및 계정 전환은 부분 결과도 전달하지 않음',async()=>{
+ for(const launchFails of [true,false]){
+  const provider=createPoniqSheetSource({launchWorkbookId:'a',sourcingWorkbookId:'b',getPrincipal:()=> 'owner',reader:{
+   async readRanges(o){if(o.spreadsheetId==='a'){
+    if(launchFails)throw Object.assign(Error('denied'),{code:'access_denied'});return main;}
+    if(!launchFails)throw Object.assign(Error('session_changed'),{code:'session_changed'});return secondary;}
+  }});
+  await assert.rejects(provider({refresh:true}),{code:launchFails?'access_denied':'session_changed'});
+ }
+});

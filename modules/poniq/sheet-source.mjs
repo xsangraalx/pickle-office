@@ -30,7 +30,7 @@ export function projectPoniqLaunchTasks(main) {
       return {id,stage:str(r[1]),name,owner:str(r[3]),due:str(r[4]),status:states.has(state)?state:'상태 미확인',...(linkColumn>=0?{link:str(r[linkColumn])}:{})};
     });
 }
-export function projectPoniq(main, sourcing) {
+function projectLaunch(main) {
   const tasks=projectPoniqLaunchTasks(main);
   const active=tasks.filter(x=>x.status!=='취소'), done=active.filter(x=>x.status==='완료').length;
   const byStage=[...new Set(active.map(x=>x.stage).filter(Boolean))].map(stage=>{
@@ -59,6 +59,15 @@ export function projectPoniq(main, sourcing) {
       orderProducts.push({model,orderedQty,...estimates});
     }
   }
+  return {
+    observedAt:Number.isFinite(main.observedAt)?new Date(main.observedAt).toISOString():null,
+    stale:main.stale===true,
+    launch:{tasks,active:active.length,done,byStage,progressPct:active.length?Math.round(done/active.length*100):null},
+    orderTotal:str(order?.[0])==='총 발주수량'?number(order[1]):null,
+    products:orderProducts,logistics:{recent}
+  };
+}
+function projectSourcing(sourcing) {
   const products=rows(sourcing,0,[[0,'제품ID'],[3,'제품명'],[6,'진행단계'],[7,'공급가(원)'],[8,'MOQ'],[12,'예상이익률'],[14,'최종판정'],[15,'다음조치일']])
     .filter(r=>str(r[0])&&str(r[3])).map(r=>{
       const x={name:str(r[3]),stage:str(r[6]),supplyPriceKrw:number(r[7]),moq:number(r[8]),
@@ -68,24 +77,44 @@ export function projectPoniq(main, sourcing) {
   const samples=rows(sourcing,1,[[0,'제품 ID'],[1,'제품명'],[2,'현재 진행 단계'],[4,'샘플 구매 상태']])
     .filter(r=>str(r[0])&&str(r[1])&&!/^(보류|취소|반려)$/.test(str(r[4])))
     .map(r=>({name:str(r[1]),stage:str(r[2]),status:str(r[4])}));
+  return {status:'connected',products,count:products.length,samples,sampleCount:samples.length};
+}
+export function projectPoniq(main, sourcing) {
+  const launch=projectLaunch(main), sourcing2026=projectSourcing(sourcing);
   const observedAt=Math.min(main.observedAt,sourcing.observedAt);
-  return {
-    observedAt:Number.isFinite(observedAt)?new Date(observedAt).toISOString():null,
-    stale:!!(main.stale||sourcing.stale),
-    launch:{tasks,active:active.length,done,byStage,progressPct:active.length?Math.round(done/active.length*100):null},
-    orderTotal:str(order?.[0])==='총 발주수량'?number(order[1]):null,
-    products:orderProducts,logistics:{recent},sourcing2026:{status:'connected',products,count:products.length,samples,sampleCount:samples.length}
-  };
+  return {...launch,observedAt:Number.isFinite(observedAt)?new Date(observedAt).toISOString():null,
+    stale:!!(main.stale||sourcing.stale),sourcing2026};
+}
+function sourceFailure(code) {
+  const known=['access_denied','sheet_shape','rate_limited','timeout','consent_required','read_failed','unexpected_response'];
+  return known.includes(code)?code:'read_failed';
 }
 export function createPoniqSheetSource({reader, getPrincipal, launchWorkbookId, sourcingWorkbookId}) {
   return async function readPoniq({refresh=false,signal}={}) {
     const principal=getPrincipal();
     if (!principal) throw Object.assign(new Error('owner_required'),{code:'owner_required'});
-    const read=(spreadsheetId,ranges)=>reader.readRanges({spreadsheetId,ranges,principal,refresh,signal});
-    const [launch,sourcing]=await Promise.all([read(launchWorkbookId,poniqRanges.launch),read(sourcingWorkbookId,poniqRanges.sourcing)]);
+    const read=async (spreadsheetId,ranges)=>reader.readRanges({spreadsheetId,ranges,principal,refresh,signal});
+    // Let an auxiliary workbook fail independently; its failure is not an empty primary ledger.
+    const [launch,sourcing]=await Promise.allSettled([
+      read(launchWorkbookId,poniqRanges.launch),read(sourcingWorkbookId,poniqRanges.sourcing)
+    ]);
     if(signal?.aborted || getPrincipal()!==principal) throw Object.assign(new Error('session_changed'),{code:'session_changed'});
     const sheetUrl=id=>/^[A-Za-z0-9_-]{20,}$/.test(id)?'https://docs.google.com/spreadsheets/d/'+id+'/edit':null;
-    return {...projectPoniq(launch,sourcing),sourceLinks:{
+    if(launch.status==='rejected')throw launch.reason;
+    let projected;
+    if(sourcing.status==='fulfilled'){
+      try{projected=projectPoniq(launch.value,sourcing.value);}
+      catch(error){
+        // projectLaunch still validates the primary source and throws if its shape is wrong.
+        projected={...projectLaunch(launch.value),
+          sourcing2026:{status:'error',error:sourceFailure(error?.code)}};
+      }
+    }else{
+      if(['session_changed','owner_required','cancelled'].includes(sourcing.reason?.code))throw sourcing.reason;
+      projected={...projectLaunch(launch.value),
+        sourcing2026:{status:'error',error:sourceFailure(sourcing.reason?.code)}};
+    }
+    return {...projected,sourceLinks:{
       launch:sheetUrl(launchWorkbookId),sourcing:sheetUrl(sourcingWorkbookId)
     }};
   };

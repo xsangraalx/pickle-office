@@ -1,5 +1,5 @@
 import {createOwnerSheetReader} from '../sheets/owner-sheet-reader.mjs';
-import {createPoniqSheetSource, projectPoniqLaunchTasks, poniqRanges} from './sheet-source.mjs?v=20261212-poniq-home-agenda';
+import {createPoniqSheetSource, projectPoniqLaunchTasks, poniqRanges} from './sheet-source.mjs?v=20261214-read-retry';
 
 // This host takes its configuration from the existing owner-only runtime.
 // Never put a bearer token, a client secret, or source data in this module.
