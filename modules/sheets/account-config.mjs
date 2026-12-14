@@ -1,4 +1,4 @@
-import {normalizeDeviceConfig} from './device-config.mjs?v=20261213-sns-roster';
+import {normalizeDeviceConfig} from './device-config.mjs?v=20261214-revenue-direct';
 
 // Reuse the existing per-UID private settings namespace. Only connection
 // identifiers live here; no authorization tokens, sheet rows or duplicate ledgers.
@@ -30,9 +30,9 @@ export function createAccountConfigStore({databaseURL,getUser,getPrincipal,getSe
     if(!token||!sessionCurrent(uid,user,revision))throw Error('session_changed');
     return {user,token,revision};
   }
-  async function request(uid,{method='GET',body,etag}={}){
+  async function request(uid,{method='GET',body,etag,revenueLeaf=false}={}){
     const {user,token,revision}=await session(uid);
-    const url=new URL('/'+accountConfigPath(uid)+'.json',databaseURL);
+    const url=new URL('/'+accountConfigPath(uid)+(revenueLeaf?'/revenueWorkbookId':'')+'.json',databaseURL);
     url.searchParams.set('auth',token);
     const headers={'X-Firebase-ETag':'true'};
     if(body!==undefined)headers['Content-Type']='application/json';
@@ -84,5 +84,26 @@ export function createAccountConfigStore({databaseURL,getUser,getPrincipal,getSe
     if(confirmed?.snsWorkbookId!==id)throw Error('sns_workbook_not_saved');
     return confirmed;
   }
-  return Object.freeze({load,saveIfMissing,addSnsWorkbook});
+  async function addRevenueWorkbook(uid,id){
+    const owner=getUser(),revision=getSessionRevision?.();
+    const assertOwner=()=>{if(!sessionCurrent(uid,owner,revision))throw Error('session_changed');};
+    if(typeof id!=='string'||!/^[\w-]{10,180}$/.test(id))throw Error('invalid_revenue_workbook');
+    const {config}=await load(uid);
+    assertOwner();
+    if(!config)throw Error('missing_existing_account_config');
+    if(config.revenueWorkbookId){
+      if(config.revenueWorkbookId===id)return config;
+      throw Error('revenue_workbook_already_set');
+    }
+    normalizeDeviceConfig({...config,revenueWorkbookId:id});
+    // Compare-and-set this one leaf only; never replace sibling settings.
+    try{await request(uid,{method:'PUT',revenueLeaf:true,body:id,etag:'null_etag'});}
+    catch(e){if(e?.status!==412)throw e;}
+    assertOwner();
+    const {config:confirmed}=await load(uid);
+    assertOwner();
+    if(confirmed?.revenueWorkbookId!==id)throw Error('revenue_workbook_not_saved');
+    return confirmed;
+  }
+  return Object.freeze({load,saveIfMissing,addSnsWorkbook,addRevenueWorkbook});
 }

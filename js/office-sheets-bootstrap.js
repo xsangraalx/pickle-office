@@ -1,7 +1,7 @@
-import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261214-poniq-home-connect';
-import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261214-read-retry';
-import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261213-sns-roster';
-import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261214-session-generation';
+import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261214-revenue-direct';
+import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261214-revenue-direct';
+import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261214-revenue-direct';
+import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261214-revenue-direct';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';
 import {createOwnerVerifier} from '../integration/access-control/owner-verify.mjs';
 import {FIREBASE_PUBLIC_CONFIG} from '../integration/access-control/config.mjs';
@@ -149,7 +149,40 @@ function updateSnsSetup(){
   }
  });
 }
+let revenueSetup=null;
+function removeRevenueSetup(){revenueSetup?.remove();revenueSetup=null;}
+function updateRevenueSetup(){
+ const slot=document.getElementById('revenue-source-setup');
+ if(!village||!slot||!document.documentElement.classList.contains('revenue-route')||!configOwner||
+    principal()!==configOwner||window.OfficeSheets?.hasRevenue?.()||window.OfficeSheetsConnectionStatus!=='ready'){
+   removeRevenueSetup();return;
+ }
+ if(revenueSetup?.isConnected)return;
+ const uid=configOwner,form=document.createElement('form'),label=document.createElement('label');
+ const input=document.createElement('input'),button=document.createElement('button'),result=document.createElement('span');
+ label.textContent='수익 원장 읽기 연결 (최초 1회)';label.htmlFor=input.id='revenue-source-url';
+ input.type='url';input.required=true;input.maxLength=500;input.autocomplete='off';
+ button.type='submit';button.textContent='읽기 연결 저장';result.setAttribute('role','status');
+ form.className='rev-controls';form.append(label,input,button,result);slot.append(form);revenueSetup=form;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(principal()!==uid||button.disabled)return;
+  const match=input.value.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]{10,180})\/edit(?:[?#].*)?$/);
+  if(!match){result.textContent='기존 구글시트 편집 주소를 확인해 주세요.';return;}
+  button.disabled=true;
+  try{
+   await accountStore.addRevenueWorkbook(uid,match[1]);
+   forgetTabConfig(uid);
+   if(principal()!==uid||!form.isConnected)return;
+   input.value='';result.textContent='읽기 설정을 저장했어요.';location.reload();
+  }catch(e){
+   if(principal()!==uid||!form.isConnected)return;
+   result.textContent=e?.message==='revenue_workbook_already_set'?'다른 원장이 연결되어 있어 바꾸지 않았어요.':'저장을 확인하지 못했어요. 기존 설정은 유지됩니다.';
+   button.disabled=false;
+  }
+ });
+}
 window.addEventListener('hashchange',updateSnsSetup);
+window.addEventListener('hashchange',updateRevenueSetup);
 async function activate(uid,b,status='ready'){
  await loadGIS();
  if(principal()!==uid||window.OfficeSheets)return;
@@ -162,11 +195,12 @@ async function activate(uid,b,status='ready'){
  publishConnection(status);
  removeSettings();
  updateSnsSetup();
+ updateRevenueSetup();
 }
 async function sync(){
  const uid=principal();
  if(configOwner&&configOwner!==uid){forgetTabConfig(configOwner);window.OfficeSheets?.clear();delete window.OfficeSheets;configOwner=null;window.dispatchEvent(new Event('pickle:auth-cleared'));}
- if(!uid){removeSnsSetup();removeSettings();publishConnection('owner_required');return;}
+ if(!uid){removeRevenueSetup();removeSnsSetup();removeSettings();publishConnection('owner_required');return;}
  if(window.OfficeSheets)return;
  if(inFlight?.uid===uid)return inFlight.promise;
  const job={uid};

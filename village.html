@@ -1263,7 +1263,7 @@ html.poniq-route #poniq-route-fallback{display:block;margin-left:220px;padding:2
 </style><script>const avBuilding=new URLSearchParams(location.search).get('building');if(avBuilding==='revenue')document.documentElement.classList.add('revenue-route');if(avBuilding==='poniq')document.documentElement.classList.add('poniq-route');</script></head>
 <body><aside id="village-office-nav" class="common-office-nav"><span class="av-window-controls av-window-controls-desktop" aria-hidden="true"><i></i><i></i><i></i></span><details open><summary><span class="av-window-controls av-window-controls-mobile" aria-hidden="true"><i></i><i></i><i></i></span>업무 공간</summary><nav aria-label="업무 공간"><a data-space="home" href="./"><span aria-hidden="true">⌂</span>홈</a><a data-space="board" href="index.html#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="index.html#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="index.html#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a></nav></details></aside>
 <main id="av-stocklab-page" aria-label="주식연구소"><p class="av-stocklab-loading" role="status">주식연구소를 불러오는 중입니다…</p></main>
-<main id="revenue-page" aria-label="수익관리센터"><div id="revenue-page-root"></div></main><main id="cafe-page" aria-label="카페 라운지"></main><main id="ceo-strategy" aria-label="CEO 전략실">
+<main id="revenue-page" aria-label="수익관리센터"><div id="revenue-source-setup"></div><div id="revenue-sheet-connect"></div><div id="revenue-page-root"></div></main><main id="cafe-page" aria-label="카페 라운지"></main><main id="ceo-strategy" aria-label="CEO 전략실">
 <header class="ceo-head"><h1>CEO 전략실</h1><p>비전 · 경영 목표 · 성장 전략</p></header>
 <section class="ceo-card ceo-vision"><p>장기 비전</p><h2 id="ceo-vision-title">장기 목표</h2><p id="ceo-vision-status">기존 만다라트의 비공개 목표를 확인하는 중입니다.</p><button type="button" class="btn" data-ceo-planner="life">장기 비전 보기</button></section>
 <h2 style="margin-top:16px">경영 목표</h2>
@@ -11584,7 +11584,7 @@ if(document.documentElement.classList.contains('ceo-route')){
  document.addEventListener('pav:ops-updated',vision);document.addEventListener('pav:owner-checked',vision);window.addEventListener('load',vision);vision();
 }
 </script><script type="module">
-import {mountRevenue} from './js/revenue-dashboard.mjs';
+import {mountRevenue} from './js/revenue-dashboard.mjs?v=20261214-revenue-direct';
 let root=null, redraw=null;
 function attach(){
  const next=document.getElementById(document.documentElement.classList.contains('revenue-route')?'revenue-page-root':'revenue-dashboard-root');
@@ -11616,7 +11616,7 @@ attach();
 @media(max-width:700px){.rev-chart{grid-template-columns:repeat(6,minmax(0,1fr))}.rev-controls>[aria-label="집계 기간"]{flex-basis:100%}}
 @media(max-width:380px){.rev-chart{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
-<script type="module" src="./modules/sheets/office-host.mjs?v=20261212-poniq-sku"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261214-session-generation"></script>
+<script type="module" src="./modules/sheets/office-host.mjs?v=20261214-revenue-direct"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261214-revenue-direct"></script>
 </body>
 </html>

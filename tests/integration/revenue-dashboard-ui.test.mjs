@@ -61,3 +61,24 @@ test('runtime switches 2027 month/annual, displays non-earned and realized recor
    redraw.destroy();redraw();assert.equal(root.children.length,0);
  } finally {if(old===undefined)delete globalThis.document;else globalThis.document=old;}
 });
+test('configured direct source ignores legacy values, keeps last good on 429 and clears on access denial',async()=>{
+ const old=globalThis.document;const doc=new FakeDoc();globalThis.document=doc;
+ const win=new EventTarget(),root=new El();root.ownerDocument={defaultView:win};
+ const go=()=>root.all().find(e=>e.tag==='button'&&e.text==='원본 새로고침');
+ const yr=revenueYearKst();let owner='test',calls=0,legacy=0, authorized=false,mode='ok';
+ const actual=row(String(yr),123,456,23,names([['금융소득',0]])),out={revenueRecords:[actual],observedAt:Date.now()};
+ win.OfficeSheets={hasRevenue:()=>true,getPrincipal:()=>owner,isAuthorized:()=>authorized,readRevenue:async()=>{
+  calls++;if(mode==='denied')throw Object.assign(Error(),{code:'access_denied'});
+  return {...out,stale:mode==='limit'};
+ }};
+ try{
+  const mounted=mountRevenue(root,{ops:()=>({revenueRecords:[row(String(yr),76543,1,0)]}),privateData:{reader:{read:async()=>{legacy++;}}}});
+  assert.equal(go().disabled,true);assert.equal(calls,0);assert.equal(legacy,0);assert.doesNotMatch(root.text,/76,543/);
+  authorized=true;win.dispatchEvent(new Event('pickle:sheets-authorized'));await tick();
+  assert.match(root.text,/전체 수입\|123원/);assert.match(root.text,/금융소득\|0원/);
+  mode='limit';await go().onclick();assert.match(root.text,/마지막 정상 조회/);assert.match(root.text,/전체 수입\|123원/);
+  mode='denied';await go().onclick();assert.match(root.text,/현재 계정/);assert.doesNotMatch(root.text,/123원/);
+  win.dispatchEvent(new Event('pickle:auth-cleared'));assert.equal(root.children.length,0);
+  mounted.destroy();assert.equal(calls,3);
+ }finally{if(old===undefined)delete globalThis.document;else globalThis.document=old;}
+});
