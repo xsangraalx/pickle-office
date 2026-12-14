@@ -1898,6 +1898,39 @@ body[data-lock="1"] #pensive-insights{display:none}
     50%{transform:translate(150%,5%) rotate(6deg)}
     75%{transform:translate(78%,-18%) rotate(1deg)}
   }
+  #av-home-village-art .village-pikachu-walk{
+    position:absolute;left:65%;top:80%;width:6.8%;aspect-ratio:1;pointer-events:none;
+    animation:village-pikachu-route 16s linear infinite;
+  }
+  #av-home-village-art .village-pikachu-walk::before{
+    content:"";position:absolute;left:33%;right:32%;bottom:7%;height:7%;
+    border-radius:50%;background:rgb(68 48 52/.27);filter:blur(1px);
+  }
+  #av-home-village-art .village-pikachu-walk::after{
+    content:"";position:absolute;inset:0;
+    background:url("assets/home-pikachu-walk.webp") 0 50% / 200% 100% no-repeat;
+    animation:village-pikachu-steps .48s steps(1,end) infinite,
+      village-pikachu-facing 16s steps(1,end) infinite;
+  }
+  @keyframes village-pikachu-route{
+    0%,8%,100%{left:65%;top:80%}
+    26%{left:62.25%;top:82.2%}
+    45%,53%{left:58.4%;top:84.0%}
+    72%{left:62%;top:82.7%}
+    92%{left:65%;top:80%}
+  }
+  @keyframes village-pikachu-steps{
+    0%,100%{background-position-x:0%}
+    50%{background-position-x:100%}
+  }
+  @keyframes village-pikachu-facing{
+    0%,100%{transform:scaleX(1)}
+    49%{transform:scaleX(-1)}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #av-home-village-art .village-pikachu-walk,
+    #av-home-village-art .village-pikachu-walk::after{animation:none}
+  }
   #av-home-village-art .village-diglett{
     position:absolute;left:52.4%;top:86.2%;width:5.8%;min-width:24px;max-width:94px;
     pointer-events:none;overflow:visible;
@@ -2003,10 +2036,11 @@ body[data-lock="1"] #pensive-insights{display:none}
   <svg class="village-character-layer" viewBox="0 0 1672 941" aria-hidden="true" focusable="false">
     <defs><image id="village-character-source" href="assets/home-village-art.webp" width="1672" height="941"/><clipPath id="village-character-clip-kuro"><path transform="translate(65 540)" d="M19 21 Q22 21 23 25 L42 36 Q46 37 41 42 L37 49 Q48 32 66 37 L68 32 L87 24 Q89 19 93 21 L94 25 L88 29 L85 45 Q84 50 81 47 Q84 55 83 62 Q82 71 73 75 L72 77 Q78 77 75 81 Q71 85 62 83 L61 78 L49 79 Q53 82 48 86 L37 86 Q34 84 41 78 Q35 77 32 74 Q26 70 27 61 Q27 52 32 47 Q27 51 24 49 L21 31 Q18 28 16 26 Q15 23 19 21Z"/></clipPath>
       <clipPath id="village-character-clip-melo"><path transform="translate(928 492)" d="M25 52 Q24 46 29 40 L35 29 Q41 18 53 21 Q64 22 72 32 Q78 23 87 25 Q102 28 103 44 Q124 52 127 67 Q129 82 117 92 Q109 99 96 100 Q105 105 104 116 Q111 127 101 131 Q97 133 91 131 L54 128 Q46 127 44 120 L40 98 Q40 95 45 95 L56 95 Q51 90 49 84 Q46 77 49 67 Q44 71 38 69 Q33 67 34 59 Q25 61 25 52Z"/></clipPath>
-<clipPath id="village-character-clip-kitty"><path d="M568 555Q572 548 571 536L577 522Q588 521 601 528Q607 524 615 526Q620 510 631 518Q646 516 650 534L644 546Q650 557 646 570L651 572L644 594L636 603L619 609L600 614Q584 609 588 597L598 584Q579 580 572 569Z"/></clipPath><clipPath id="village-character-clip-dog"><path d="M409 627Q418 613 433 610Q444 588 469 587Q496 579 511 600Q528 605 534 617Q535 628 525 634L533 642L526 660L515 664Q493 670 478 670Q453 672 453 653Q439 653 430 645Q416 651 409 642Z"/></clipPath><clipPath id="village-character-clip-penguin"><path d="M790 585Q799 565 824 562Q857 555 873 583L889 601Q891 620 876 626L878 637L873 666Q852 675 815 666Q809 660 808 642L805 625Q788 625 784 615Q781 601 790 585Z"/></clipPath><clipPath id="village-character-clip-snorlax"><path d="M1109 605Q1118 592 1137 590L1149 579L1155 563L1171 571Q1183 571 1191 576L1215 578L1221 566Q1229 580 1222 593Q1236 615 1220 630Q1200 649 1174 649Q1152 646 1135 645Q1126 637 1114 635Z"/></clipPath><clipPath id="village-character-clip-pika-park"><path d="M1249 703L1249 687L1255 668L1269 697L1282 698L1304 676L1313 676L1307 692L1297 703Q1312 712 1310 726Q1304 733 1287 735L1267 731Q1251 730 1250 716Z"/></clipPath><clipPath id="village-character-clip-pika-hq"><path d="M946 313L944 298L947 285L958 294L966 299L978 286L989 288L984 301L978 306Q985 316 981 323L991 328L984 334L960 332L948 325Z"/></clipPath><clipPath id="village-character-clip-kuro-hq"><path d="M808 277L825 286L831 293Q838 284 847 290L870 277L867 289L861 304Q869 316 863 323L855 331H830Q811 325 817 311Z"/></clipPath></defs>
-    <g class="village-sprite" style="--delay:-0.00s"><use href="#village-character-source" clip-path="url(#village-character-clip-kuro)"/></g><g class="village-sprite" style="--delay:-0.77s"><use href="#village-character-source" clip-path="url(#village-character-clip-melo)"/></g><g class="village-sprite" style="--delay:-1.54s"><use href="#village-character-source" clip-path="url(#village-character-clip-kitty)"/></g><g class="village-sprite" style="--delay:-2.31s"><use href="#village-character-source" clip-path="url(#village-character-clip-dog)"/></g><g class="village-sprite" style="--delay:-3.08s"><use href="#village-character-source" clip-path="url(#village-character-clip-penguin)"/></g><g class="village-sprite" style="--delay:-3.85s"><use href="#village-character-source" clip-path="url(#village-character-clip-snorlax)"/></g><g class="" style="--delay:-4.62s"><use href="#village-character-source" clip-path="url(#village-character-clip-pika-park)"/></g><g class="" style="--delay:-5.39s"><use href="#village-character-source" clip-path="url(#village-character-clip-pika-hq)"/></g><g class="village-sprite" style="--delay:-6.16s"><use href="#village-character-source" clip-path="url(#village-character-clip-kuro-hq)"/></g>
+<clipPath id="village-character-clip-kitty"><path d="M568 555Q572 548 571 536L577 522Q588 521 601 528Q607 524 615 526Q620 510 631 518Q646 516 650 534L644 546Q650 557 646 570L651 572L644 594L636 603L619 609L600 614Q584 609 588 597L598 584Q579 580 572 569Z"/></clipPath><clipPath id="village-character-clip-dog"><path d="M409 627Q418 613 433 610Q444 588 469 587Q496 579 511 600Q528 605 534 617Q535 628 525 634L533 642L526 660L515 664Q493 670 478 670Q453 672 453 653Q439 653 430 645Q416 651 409 642Z"/></clipPath><clipPath id="village-character-clip-penguin"><path d="M790 585Q799 565 824 562Q857 555 873 583L889 601Q891 620 876 626L878 637L873 666Q852 675 815 666Q809 660 808 642L805 625Q788 625 784 615Q781 601 790 585Z"/></clipPath><clipPath id="village-character-clip-snorlax"><path d="M1109 605Q1118 592 1137 590L1149 579L1155 563L1171 571Q1183 571 1191 576L1215 578L1221 566Q1229 580 1222 593Q1236 615 1220 630Q1200 649 1174 649Q1152 646 1135 645Q1126 637 1114 635Z"/></clipPath><clipPath id="village-character-clip-pika-hq"><path d="M946 313L944 298L947 285L958 294L966 299L978 286L989 288L984 301L978 306Q985 316 981 323L991 328L984 334L960 332L948 325Z"/></clipPath><clipPath id="village-character-clip-kuro-hq"><path d="M808 277L825 286L831 293Q838 284 847 290L870 277L867 289L861 304Q869 316 863 323L855 331H830Q811 325 817 311Z"/></clipPath></defs>
+    <g class="village-sprite" style="--delay:-0.00s"><use href="#village-character-source" clip-path="url(#village-character-clip-kuro)"/></g><g class="village-sprite" style="--delay:-0.77s"><use href="#village-character-source" clip-path="url(#village-character-clip-melo)"/></g><g class="village-sprite" style="--delay:-1.54s"><use href="#village-character-source" clip-path="url(#village-character-clip-kitty)"/></g><g class="village-sprite" style="--delay:-2.31s"><use href="#village-character-source" clip-path="url(#village-character-clip-dog)"/></g><g class="village-sprite" style="--delay:-3.08s"><use href="#village-character-source" clip-path="url(#village-character-clip-penguin)"/></g><g class="village-sprite" style="--delay:-3.85s"><use href="#village-character-source" clip-path="url(#village-character-clip-snorlax)"/></g><g class="" style="--delay:-5.39s"><use href="#village-character-source" clip-path="url(#village-character-clip-pika-hq)"/></g><g class="village-sprite" style="--delay:-6.16s"><use href="#village-character-source" clip-path="url(#village-character-clip-kuro-hq)"/></g>
     <g class="village-lettering"><text class="village-name-hq" x="828" y="158" dominant-baseline="central" text-anchor="middle">본사 오피스</text><text class="village-name-hall" x="303" y="332" dominant-baseline="central" text-anchor="middle">포니크 사업관</text><text class="village-name-hall" x="1397" y="334" dominant-baseline="central" text-anchor="middle">자동화 스튜디오</text><text x="275" y="652" style="font-size:26px" text-anchor="middle">주식연구소</text><text x="283" y="704" style="font-size:21px" text-anchor="middle">콘텐츠 자산창고</text><text x="286" y="755" style="font-size:24px" text-anchor="middle">교육 연구소</text><text x="1413" y="651" style="font-size:24px" text-anchor="middle">데이터 분석실</text><text x="1413" y="704" style="font-size:24px" text-anchor="middle">대행 운영관</text><text x="1413" y="756" style="font-size:24px" text-anchor="middle">라이프 라운지</text></g>
   </svg>
+  <span class="village-pikachu-walk" aria-hidden="true"></span>
   <span class="village-koffing" aria-hidden="true"><img src="assets/home-character-koffing.svg" alt="" width="128" height="117" decoding="async"></span>
   <svg class="village-diglett" viewBox="0 0 112 100" aria-hidden="true" focusable="false">
     <defs>
