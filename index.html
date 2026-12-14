@@ -1913,6 +1913,19 @@ body[data-lock="1"] #pensive-insights{display:none}
     0%,100%{transform:translate(0,12%)}
     46%,54%{transform:translate(72%,-6%)}
   }
+  @container (max-width:560px){
+    #av-home-village-art .village-gengar{
+      left:63.2%;top:70%;width:10.5%;min-width:32px;
+      animation-name:village-gengar-mobile-glide;
+    }
+    #av-home-village-art .village-gengar img{
+      filter:drop-shadow(0 0 1px #fff0fd) drop-shadow(0 1px 2px rgb(40 18 58/.55));
+    }
+  }
+  @keyframes village-gengar-mobile-glide{
+    0%,100%{transform:translate(0,10%)}
+    46%,54%{transform:translate(38%,-7%)}
+  }
   @keyframes village-gengar-hover{
     0%,100%{transform:translateY(-5%) rotate(-3deg)}
     50%{transform:translateY(-17%) rotate(3deg)}
