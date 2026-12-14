@@ -1,4 +1,4 @@
-import {bindPoniqEntry} from '../modules/poniq/village-entry.mjs?v=20261214-read-retry';
+import {bindPoniqEntry} from '../modules/poniq/village-entry.mjs?v=20261214-poniq-compact';
 
 const query = new URLSearchParams(location.search);
 if (query.get('building') === 'poniq') {

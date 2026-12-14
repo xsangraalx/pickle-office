@@ -57,7 +57,7 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
   };
   const click=(parent,text,fn,cls='btn')=>{const b=make(parent,'button',cls,text);b.type='button';b.onclick=fn;return b;};
   const go=(parent,text,target,cls)=>click(parent,text,()=>change(v5Tabs.indexOf(target)),cls);
-  const root=make(body,'div','pqv5 shell'+(data?'':' is-unlinked'));
+  const root=make(body,'div','pqv5 shell'+(page==='overview'?' pq-overview':'')+(data?'':' is-unlinked'));
   const aside=make(root,'aside','sidebar');
   const brand=make(aside,'div','brand');make(brand,'div','mark','p');
   make(make(brand,'div','brandname','poniq'),'small',null,'LAUNCH DESK');
@@ -77,12 +77,13 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
   make(foot,'div',null,'기존 비공개 원장 · 읽기 전용');
   const main=make(root,'main','main');
   const top=make(main,'div','topline');
-  const crumb=make(top,'div','crumb'); make(crumb,'span','mobiletop','poniq');make(crumb,'b',null,title);
+  const compact=page==='overview';
+  if(compact){make(top,'h1','overview-title','포니크 출시, 한 화면에서');}
+  else{const crumb=make(top,'div','crumb');make(crumb,'span','mobiletop','poniq');make(crumb,'b',null,title);}
   const rb=click(make(top,'div','actions'),busy?'조회 중…':'↻ 새로고침',refresh,'btn soft pq-refresh');
   rb.disabled=!canRefresh||busy;rb.title='비공개 구글시트 원본을 다시 조회합니다.';
-  const hero=make(main,'header','hero');const intro=make(hero,'div');
+  const hero=compact?make(main,'div','overview-source'):make(main,'header','hero');
   const desc={
-    overview:['Launch control','포니크 출시, 한 화면에서','발주부터 첫 판매까지 진행 상황을 확인하세요.'],
     board:['Operations',title,'업무를 검색하고 상태·담당자·마감일을 확인하세요. 업무 수정은 기존 원장에서 진행합니다.'],
     operations:['Product economics',title,'발주 수량과 물류 현황을 확인하세요.'],
     suppliers:['Sourcing & landed cost',title,'원장에서 확인된 공급가와 최소 수량만 표시합니다.'],
@@ -90,10 +91,10 @@ export function renderPoniqV5(body, {data, index, filter, change, refresh, canRe
     channels:['Go to market',title,'판매 준비와 광고·리뷰 관련 출시 업무를 확인하세요.'],
     documents:['Poniq archive',title,'출시 업무에 등록된 자료 링크를 한곳에서 엽니다.']
   }[page];
-  make(intro,'div','eyebrow',desc[0]);make(intro,'h1',null,desc[1]);make(intro,'p',null,desc[2]);
+  if(!compact){const intro=make(hero,'div');make(intro,'div','eyebrow',desc[0]);make(intro,'h1',null,desc[1]);make(intro,'p',null,desc[2]);}
   const stamp=make(hero,'span','updated','마지막 원장 수집 · '+(data?observed:'미확인'));
   stamp.dataset.focus='stamp';
-  make(main,'p','note',status || (data?'구글시트 원본 · 읽기 전용':'구글시트 원본 미연결')).setAttribute('role','status');
+  make(compact?hero:main,'p','note',status || (data?'구글시트 원본 · 읽기 전용':'구글시트 원본 미연결')).setAttribute('role','status');
   const launch=data?.launch, tasks=entries(launch?.tasks), pending=openTasks(tasks);
   const pill=(parent,label)=>make(parent,'span','pill '+({'완료':'p-done','진행 중':'p-progress','확인 필요':'p-check','보류':'p-check'}[label]||'p-before'),label||'상태 미확인');
   const empty=(parent,connected,msg)=>make(parent,'p','empty',connected?msg:'원본 미연결');
