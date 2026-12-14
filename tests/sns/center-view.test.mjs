@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {directory,fixedWeekVisitors,verifiedUrl,visitorStats,postingView} from '../../modules/sns/center-view.mjs';
+import {indexData,directory,fixedWeekVisitors,verifiedUrl,visitorStats,postingView} from '../../modules/sns/center-view.mjs';
 
 test('fixed slots require source confirmation, preserve zero and reject shifted weekly alignment',()=>{
   const raw={visitors_7d:[null,10,0,20,30,40,null],visitor_window:'12.08~12.12'};
@@ -37,4 +37,11 @@ test('publication bars use Studio evidence and only total five known dates',()=>
   const v=postingView({},'리빙',roster,now);
   assert.deepEqual(v.days.map(day=>day.published),[0,4,1,0,3]);assert.equal(v.total,8);
   rows[3].count=null;assert.equal(postingView({},'리빙',roster,now).total,null);
+});
+
+test('latest source index fills its KST day without inventing a date for undated grades',()=>{
+ const now=Date.parse('2026-12-14T15:30:00Z');
+ const idx=indexData({index_history:[{date:'2026-12-15',label:'준최5'}],index:{as_of:'2026-12-14T15:05:00Z',label:'준최6',score:57}},now);
+ assert.deepEqual(idx.points,[{date:'2026-12-15',label:'준최6',value:57}]);
+ assert.deepEqual(indexData({index:{label:'준최6'}},now).points,[]);
 });

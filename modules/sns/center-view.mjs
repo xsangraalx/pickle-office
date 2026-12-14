@@ -84,16 +84,18 @@ export function visitorStats(row,sns,now=Date.now()){
     delta:latest!==null&&!range(cutoff).some((_,i)=>provisional.has(iso(cutoff-i*DAY)))&&prior>0?(latest-prior)/prior*100:null,delayed:stale||(latest===null&&(useFixed?latestFull!==cutoff:last.delayed)),partial:latest!==null&&range(cutoff).some((_,i)=>provisional.has(iso(cutoff-i*DAY))),observedAt};
 }
 const humanTime=stamp=>typeof stamp==='string'?stamp.slice(0,16).replace('T',' '):'';
-function indexData(channel,now){
+export function indexData(channel,now){
   const idx=channel?.index??{};
   const valid=x=>Number.isFinite(x)&&x>=0&&x<=100;
   const stamp=idx.as_of;
   const known=new Map();
   for(const x of [...(Array.isArray(channel?.index_history)?channel.index_history:[]),idx]){
-    const key=typeof x?.date==='string'?x.date:typeof x?.as_of==='string'?x.as_of.slice(0,10):null;
+    const ts=typeof x?.as_of==='string'&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(x.as_of)?Date.parse(x.as_of):NaN;
+    const key=typeof x?.date==='string'?x.date:Number.isFinite(ts)?iso(ts+KST):typeof x?.as_of==='string'?x.as_of.slice(0,10):null;
     if(!Number.isFinite(date(key))||date(key)>lastFinished(now)+DAY||(!valid(x.score)&&!x.label))continue;
     const record={date:key,value:valid(x.score)?x.score:null,label:typeof x.label==='string'?x.label:null};
     if(!known.has(key))known.set(key,record);
+    else if(x===idx)known.set(key,record);
     else if(JSON.stringify(known.get(key))!==JSON.stringify(record))known.set(key,null);
   }
   return {score:valid(idx.score)?idx.score:null,label:typeof idx.label==='string'?idx.label:null,stamp,
@@ -154,7 +156,7 @@ export function createCenter(root){
     appendChart(target,'블로그 지수 점수',idx.points,days,now);
     const grades=filtered(idx.points.filter(x=>x.label),days,now);
     const gradeBlock=node('section',null,'scn-detail-block');gradeBlock.append(node('h4','지수 등급 이력'));
-    if(!grades.length)gradeBlock.append(node('p','확인된 등급 이력 없음'));
+    if(!grades.length)gradeBlock.append(node('p',idx.label&&!idx.points.some(x=>x.label)?'현재 등급 · '+idx.label+' (측정일 미확인)':'선택 기간에 확인된 등급 이력 없음'));
     else{const ul=node('ul');let prior=null;for(const o of grades){if(o.label!==prior)ul.append(node('li',o.date+' · '+o.label));prior=o.label;}gradeBlock.append(ul);}
     const money=node('section',null,'scn-detail-block');money.append(node('h4','수익화 수단 및 활용 상태'));
     const supplied=blog?.monetization&&typeof blog.monetization==='object'&&!Array.isArray(blog.monetization)?blog.monetization:{};
@@ -180,6 +182,7 @@ export function createCenter(root){
       bin.setAttribute('aria-label',d.date+' '+label);bins.append(bin);
     }
     section.append(bins);
+    if(view.days.some(d=>d.published===null))section.append(node('small','– 미수집 · 0 확인된 발행 없음','scn-post-status'));
     if(view.delayed)section.append(node('small','최근 정상 조회 기준','scn-post-status'));
     card.append(section);
   }
@@ -195,7 +198,9 @@ export function createCenter(root){
     for (const [id,infId,name,kind] of selection){
       const blog=byId.get(id),influencer=byId.get(infId);
       if(!blog&&!influencer)continue;
-      const visitor=visitorStats(blog,sns,now),idx=indexData(blog?.index?blog:{...blog,index:(sns?.channels??[]).find(x=>canonicalBlogId(normalize(x?.id))===canonicalBlogId(id))?.index},now);
+      const metrics=(sns?.channels??[]).find(x=>x?.sample!==true&&canonicalBlogId(normalize(x?.id))===canonicalBlogId(id));
+      const visitor=visitorStats(blog??{id},sns,now);
+      const idx=indexData({...metrics,...blog,index:blog?.index??metrics?.index,index_history:[...(metrics?.index_history??[]),...(blog?.index_history??[])]},now);
       const card=node('article',null,'scn-card '+(kind==='리빙'?'scn-sage':'scn-peach'));
       const title=node('div',null,'scn-profile'), avatarUrl=verifiedUrl(blog?.avatar);
       const avatar=node(avatarUrl?'img':'span',avatarUrl?null:name.slice(0,1),'scn-avatar');
@@ -203,7 +208,7 @@ export function createCenter(root){
       const names=node('div');names.append(node('h4',name),node('p',kind+(blog?.accountId?' · '+blog.accountId:'')));title.append(avatar,names);card.append(title);
       const stats=node('dl',null,'scn-stats');
       const rows=[['최근 5일 평균 방문자',visitor.average!==null?num.format(visitor.average)+'명':'미수집',
-        visitor.through?(visitor.delayed?'수집 지연 · ':visitor.partial?'마지막 날 잠정 · ':'')+'~ '+visitor.through+(humanTime(visitor.observedAt??sns?.channel_board?.as_of?.feed)?' · '+humanTime(visitor.observedAt??sns?.channel_board?.as_of?.feed):''):''],
+        visitor.through?(visitor.delayed?'수집 지연 · ':visitor.partial?'마지막 날 잠정 · ':'')+'~ '+visitor.through+(humanTime(visitor.observedAt??sns?.channel_board?.as_of?.feed)?' · '+humanTime(visitor.observedAt??sns?.channel_board?.as_of?.feed):''):(visitor.points.length?'최근 관측 '+visitor.points.at(-1).date+' · 5일치 미확인':'5일치 미확인')],
         ['직전 5일 대비',visitor.delta!==null?(visitor.delta>0?'+':'')+num.format(visitor.delta)+'%':'미확인',''],
         ['블로그 지수',[idx.label,idx.score!==null?num.format(idx.score)+'점':null].filter(Boolean).join(' · ')||'미수집',humanTime(idx.stamp)]];
       for(const [label,val,note] of rows){const item=node('div');const dd=node('dd',val);if(note)dd.append(node('small',note));item.append(node('dt',label),dd);stats.append(item);}

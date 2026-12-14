@@ -5469,7 +5469,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   window.addEventListener("pickle:sheets-authorized",()=>{void readSnsRoster(true);void readSnsStudio();});
   window.addEventListener("pickle:auth-cleared",clearSnsRoster);
   let mergeSnsRoster, snsCenter;
-  Promise.all([import("./modules/sns/roster-sheet.mjs"),import("./modules/sns/center-view.mjs?v=20261213-renew")]).then(([roster,ui])=>{
+  Promise.all([import("./modules/sns/roster-sheet.mjs"),import("./modules/sns/center-view.mjs?v=20261215-evidence")]).then(([roster,ui])=>{
     mergeSnsRoster=roster.combineSnsRoster;
     snsCenter=ui.createCenter($("#sns-center"));
     if(officeLoaded)assetRender(sns.channel_board);
