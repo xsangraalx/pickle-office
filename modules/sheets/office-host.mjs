@@ -11,6 +11,8 @@ import {poniqRanges} from '../poniq/sheet-source.mjs?v=20261214-read-retry';
 
 import {revenueRanges,projectRevenue} from './revenue-source.mjs';
 
+import {manuscriptFeeRanges,projectManuscriptFees,applyManuscriptFees} from './manuscript-fees.mjs?v=20261215-fees';
+
 const CRM_CHANNELS=new Set(["리빙","뷰티"]);
 const GROUPBUY_RANGES=Object.freeze(["'3. 공동구매'!A3:U","'3. 공동구매'!X3:X"]);
 const keyOk=x=>typeof x==='string'&&/^[\w-]{10,180}$/.test(x);
@@ -34,7 +36,11 @@ export function installOfficeSheets(win,config){
     const linked=win.OfficeGroupbuySource?.(principal);
     return keyOk(linked)&&!ids.includes(linked)&&linked!==sns&&linked!==revenue?linked:null;
   };
-  const reader=createOwnerSheetReader({...config,extraAllowed:(principal,id,range)=>GROUPBUY_RANGES.includes(range)&&id===groupbuySource(principal),allowlist:{...allowed,
+  const feeSource=principal=>{
+    const linked=win.OfficeManuscriptFeeSource?.(principal);
+    return keyOk(linked)&&!ids.includes(linked)&&linked!==sns&&linked!==revenue?linked:null;
+  };
+  const reader=createOwnerSheetReader({...config,extraAllowed:(principal,id,range)=>(GROUPBUY_RANGES.includes(range)&&id===groupbuySource(principal))||(manuscriptFeeRanges.includes(range)&&id===feeSource(principal)),allowlist:{...allowed,
     [workbookId]:[...new Set([...agencyRanges,...agencySettlementRanges])],
     [launchWorkbookId]:poniqRanges.launch,[sourcingWorkbookId]:poniqRanges.sourcing
   }});
@@ -75,7 +81,25 @@ export function installOfficeSheets(win,config){
     if(!principal||!revenue)throw Object.assign(Error('revenue_source_unconfigured'),{code:'revenue_source_unconfigured'});
     const res=await reader.readRanges({spreadsheetId:revenue,ranges:revenueRanges,principal,refresh:force,render:'UNFORMATTED_VALUE'});
     if(principal!==getPrincipal())throw Object.assign(Error('session_changed'),{code:'session_changed'});
-    return {revenueRecords:projectRevenue(res),observedAt:res.observedAt,stale:res.stale,error:res.error??null};
+    const records=projectRevenue(res);
+    let fees=null,feeState='source_unavailable';
+    try {
+      await win.OfficePrepareManuscriptFeeSource?.(principal);
+      if(getPrincipal()!==principal)throw Object.assign(Error('session_changed'),{code:'session_changed'});
+      const id=feeSource(principal);
+      if(id){
+        const detail=await reader.readRanges({spreadsheetId:id,ranges:manuscriptFeeRanges,principal,refresh:force,render:'UNFORMATTED_VALUE'});
+        if(getPrincipal()!==principal||feeSource(principal)!==id)throw Object.assign(Error('session_changed'),{code:'session_changed'});
+        const includePress=year=>!res.valueRanges?.[Number(year)-2026]?.values?.some(r=>/^기자단(?:수익|금액|원고료|정산)?$/.test(String(r[0]??'').replace(/\s+/g,'')));
+        fees=projectManuscriptFees(detail,{includePress});
+        feeState=detail.stale?'stale':'ready';
+      }
+    }catch(e){
+      if(e?.code==='session_changed'||getPrincipal()!==principal)throw e;
+      feeState='source_unavailable';
+    }
+    if(getPrincipal()!==principal)throw Object.assign(Error('session_changed'),{code:'session_changed'});
+    return {revenueRecords:applyManuscriptFees(records,fees),feeState,observedAt:res.observedAt,stale:res.stale,error:res.error??null};
   }
   const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
   win.OfficeSheets=host;

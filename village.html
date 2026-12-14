@@ -8931,18 +8931,42 @@ async function notifFetchMeta({ force = false } = {}) {
 }
 /* 승인·마감 문구의 시트 탭 링크용 노드(/officeData/office/links/sheets, 약 1.5KB)를 한 번만 읽습니다.
    파사드는 업무 값만 넘기고 시트 링크는 넘기지 않으므로, 확실한 링크가 있을 때만 여기서 확인합니다. */
+let sheetLinksJob=null,sheetLinksGeneration=0;
+window.addEventListener('pickle:auth-cleared',()=>{
+  sheetLinksGeneration++;sheetLinksJob=null;
+  NOTIF.sheets=null;NOTIF.sheetsAt=0;NOTIF.sheetsOwner=null;
+});
 async function notifFetchSheets() {
-  if (NOTIF.sheetsAt && (Date.now() - NOTIF.sheetsAt) < 300000) return NOTIF.sheets;
-  if (sysApi() && sysApi().demo) return null;
-  NOTIF.sheetsAt = Date.now();
-  try {
-    const token = await notifToken();
-    if (!token) return null;
-    const res = await fetch(`${NOTIF.mod.OFFICE_DB_URL}/officeData/office/links/sheets.json?auth=${encodeURIComponent(token)}`, { cache: 'no-store' });
-    NOTIF.sheets = res && res.ok ? await res.json() : null;
-  } catch (e) { NOTIF.sheets = null; }
-  return NOTIF.sheets;
+  const owner=window.firebase?.auth?.()?.currentUser?.uid;
+  if(!owner||document.documentElement.dataset.villageAccess!=='allowed')return null;
+  const generation=sheetLinksGeneration;
+  const same=()=>generation===sheetLinksGeneration&&owner===window.firebase?.auth?.()?.currentUser?.uid&&document.documentElement.dataset.villageAccess==='allowed';
+  if(NOTIF.sheetsOwner===owner&&NOTIF.sheetsAt&&(Date.now()-NOTIF.sheetsAt)<300000)return NOTIF.sheets;
+  if(sysApi()?.demo)return null;
+  if(sheetLinksJob?.owner===owner)return sheetLinksJob.promise;
+  const job={owner};sheetLinksJob=job;
+  job.promise=(async()=>{
+    try{
+      const token=await notifToken();
+      if(!token||!same())return null;
+      const mod=NOTIF.mod??await import('./js/village-notifications.js?v=20261204b');
+      if(!same())return null;
+      const res=await fetch(`${mod.OFFICE_DB_URL}/officeData/office/links/sheets.json?auth=${encodeURIComponent(token)}`,{cache:'no-store',referrerPolicy:'no-referrer'});
+      const links=res.ok?await res.json():null;
+      if(!same())return null;
+      if(links){NOTIF.sheets=links;NOTIF.sheetsOwner=owner;NOTIF.sheetsAt=Date.now();}
+      return links;
+    }catch{return null;}
+    finally{if(sheetLinksJob===job)sheetLinksJob=null;}
+  })();
+  return job.promise;
 }
+window.OfficePrepareManuscriptFeeSource=async principal=>{
+  if(principal&&principal===window.OfficeSheets?.getPrincipal?.())await notifFetchSheets();
+};
+window.OfficeManuscriptFeeSource=principal=>
+  principal&&principal===NOTIF.sheetsOwner&&principal===window.OfficeSheets?.getPrincipal?.()&&
+  document.documentElement.dataset.villageAccess==='allowed'?NOTIF.sheets?.blog_ops?.id??null:null;
 function notifBoot() {
   import('./js/village-notifications.js?v=20261204b').then((mod) => {
     NOTIF.mod = mod; NOTIF.ready = true;
@@ -11584,7 +11608,7 @@ if(document.documentElement.classList.contains('ceo-route')){
  document.addEventListener('pav:ops-updated',vision);document.addEventListener('pav:owner-checked',vision);window.addEventListener('load',vision);vision();
 }
 </script><script type="module">
-import {mountRevenue} from './js/revenue-dashboard.mjs?v=20261214-revenue-direct';
+import {mountRevenue} from './js/revenue-dashboard.mjs?v=20261215-fees';
 let root=null, redraw=null;
 function attach(){
  const next=document.getElementById(document.documentElement.classList.contains('revenue-route')?'revenue-page-root':'revenue-dashboard-root');
@@ -11616,7 +11640,7 @@ attach();
 @media(max-width:700px){.rev-chart{grid-template-columns:repeat(6,minmax(0,1fr))}.rev-controls>[aria-label="집계 기간"]{flex-basis:100%}}
 @media(max-width:380px){.rev-chart{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
-<script type="module" src="./modules/sheets/office-host.mjs?v=20261214-revenue-direct"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261214-revenue-direct"></script>
+<script type="module" src="./modules/sheets/office-host.mjs?v=20261215-fees"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261215-fees"></script>
 </body>
 </html>

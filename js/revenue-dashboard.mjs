@@ -65,6 +65,9 @@ export function mountRevenue(root,api){
  const grid=el('div');grid.className='rev-cards';const card=(name,value)=>{const c=el('section');c.append(el('span',name),el('strong',value));grid.append(c)};
  card('전체 수입',money(data.total));card('근로 외 수입',money(data.total!==null&&data.earned!==null?data.total-data.earned:null));card(month?'월 목표 금액':'연간 목표 금액',money(data.goal));card('목표 달성률',data.total!==null&&data.goal>0?(data.total/data.goal*100).toFixed(1)+'%':'미연동');
  categories.forEach((name,i)=>card(name,money(data.categoryValues[i])));root.append(grid);
+ if(direct&&live?.feeState==='ready')root.append(el('p','원고료: 제품·방문 탭의 입금일이 확인된 원고료와 해당되는 기자단 금액을 합산합니다. 전체 수입은 수익 원장의 실적입니다.'));
+ if(direct&&live?.feeState==='stale')root.append(el('p','원고료 원장 갱신 실패 · 마지막 정상 조회 표시'));
+ if(direct&&live?.feeState==='source_unavailable')root.append(el('p','원고료 원장을 확인할 수 없어 금액을 표시하지 않습니다.'));
  root.append(el('h3','월별 수입 추이'));const chart=el('div');chart.className='rev-chart';const max=Math.max(1,...data.monthly.filter(v=>v!==null).map(Math.abs));data.monthly.forEach((v,i)=>{const c=el('div');const b=el('i');b.setAttribute('aria-hidden','true');
  if(v===null)b.className='rev-bar-missing';else if(v===0)b.className='rev-bar-zero';else{b.style.height=(Math.abs(v)/max*54)+'px';if(v<0)b.style.background='#B74E48';}c.append(el('small',money(v)),b,el('span',(i+1)+'월'));chart.append(c)});root.append(chart);
  root.append(el('p','금융소득은 원장에 반영된 실현수익만 집계합니다. 평가손익·시뮬레이션은 합산하지 않습니다. 연간 원장이 없으면 12개월 전체 자료가 확인된 경우에만 합산합니다. 누락된 값은 미연동으로 표시합니다.'));
