@@ -1825,8 +1825,22 @@ body[data-lock="1"] #pensive-insights{display:none}
     50%{transform:translate(150%,5%) rotate(6deg)}
     75%{transform:translate(78%,-18%) rotate(1deg)}
   }
+  #av-home-village-art .village-diglett{
+    position:absolute;left:52.4%;top:86.2%;width:5.8%;min-width:24px;max-width:94px;
+    pointer-events:none;overflow:visible;
+  }
+  #av-home-village-art .village-diglett-body{
+    transform-box:view-box;animation:village-diglett-peek 4.8s ease-in-out infinite;
+    animation-delay:-1.25s;
+  }
+  @keyframes village-diglett-peek{
+    0%,14%,100%{transform:translateY(83%)}
+    31%,61%{transform:translateY(0)}
+    77%,90%{transform:translateY(53%)}
+  }
   @media(prefers-reduced-motion:reduce){
     #av-home-village-art .village-koffing{animation:none;will-change:auto}
+    #av-home-village-art .village-diglett-body{animation:none}
   }
   #av-home-village-art .village-art-link{
     position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);
@@ -1939,6 +1953,31 @@ body[data-lock="1"] #pensive-insights{display:none}
     <g class="village-character village-character-melo"><use href="#village-character-source" clip-path="url(#village-character-clip-melo)"/></g>
   </svg>
   <span class="village-koffing" aria-hidden="true"><img src="assets/home-character-koffing.svg" alt="" width="128" height="117" decoding="async"></span>
+  <svg class="village-diglett" viewBox="0 0 112 100" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="village-diglett-fur" x2=".75" y2="1" gradientUnits="objectBoundingBox">
+        <stop stop-color="#d99257"/><stop offset=".55" stop-color="#a9623a"/><stop offset="1" stop-color="#713b30"/>
+      </linearGradient>
+      <clipPath id="village-diglett-tunnel"><path d="M19 0H93V81Q56 96 19 81Z"/></clipPath>
+    </defs>
+    <ellipse cx="56" cy="86" rx="46" ry="9" fill="#523552" opacity=".28"/>
+    <path d="M14 83Q15 75 29 72L40 74L55 69L68 74L80 72Q96 74 99 84Q56 101 14 83Z" fill="#785657" stroke="#634555" stroke-width="2"/>
+    <ellipse cx="56" cy="82" rx="33" ry="8" fill="#3e2632"/>
+    <g clip-path="url(#village-diglett-tunnel)">
+      <g class="village-diglett-body">
+        <path d="M30 85V38C30 22 41 11 56 11S82 22 82 38V85Q56 96 30 85Z" fill="url(#village-diglett-fur)" stroke="#673e36" stroke-width="2.3"/>
+        <path d="M36 35Q38 22 49 19" fill="none" stroke="#f2be89" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="45.5" cy="43" rx="3.2" ry="6.8" fill="#261824"/>
+        <ellipse cx="66.5" cy="43" rx="3.2" ry="6.8" fill="#261824"/>
+        <circle cx="46.2" cy="40.9" r="1.1" fill="#fff5e8"/>
+        <circle cx="67.2" cy="40.9" r="1.1" fill="#fff5e8"/>
+        <ellipse cx="56" cy="56" rx="16.2" ry="9.1" fill="#e681a0" stroke="#793b51" stroke-width="1.8"/>
+        <path d="M46 55Q51 50 58 51" fill="none" stroke="#ffb6c4" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+    </g>
+    <path d="M14 83L26 80L34 86L47 85L57 90L68 85L80 86L89 80L99 84L95 89Q56 102 18 90Z" fill="#b48b79" stroke="#735358" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M20 86L25 83L31 86M73 89L81 88L85 85" fill="none" stroke="#dfb8a0" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>
   <a class="village-art-link" href="#board" aria-label="본사 오피스" title="본사 오피스" style="--x:41.3%;--y:11.4%;--w:16.8%;--h:10.5%"></a>
   <a class="village-art-link" href="village.html?building=poniq" aria-label="포니크 사업관" title="포니크 사업관" style="--x:10.5%;--y:30.1%;--w:16.2%;--h:9.6%"></a>
   <a class="village-art-link" href="village.html?building=automation" aria-label="자동화 스튜디오" title="자동화 스튜디오" style="--x:74.4%;--y:30.2%;--w:18.5%;--h:10.6%"></a>
