@@ -1811,6 +1811,23 @@ body[data-lock="1"] #pensive-insights{display:none}
   }
   #av-home-village-art .village-character-melo{--anchor:60% 66%;--hop:-1.45%;--lean:-3deg;--cycle:6s;--delay:-2.8s}
   #av-home-village-art .village-character-kuro{--anchor:7% 66%;--hop:-2.05%;--lean:5deg;--cycle:5.8s;--delay:-1.5s}
+  #av-home-village-art .village-koffing{
+    position:absolute;left:33%;top:78%;width:6.1%;min-width:25px;max-width:105px;
+    pointer-events:none;animation:village-koffing-drift 9s ease-in-out infinite;
+    will-change:transform;
+  }
+  #av-home-village-art .village-koffing img{
+    position:relative;filter:drop-shadow(0 2px 3px rgb(54 28 75/.22));
+  }
+  @keyframes village-koffing-drift{
+    0%,100%{transform:translate(0,0) rotate(-5deg)}
+    25%{transform:translate(78%,-25%) rotate(1deg)}
+    50%{transform:translate(150%,5%) rotate(6deg)}
+    75%{transform:translate(78%,-18%) rotate(1deg)}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #av-home-village-art .village-koffing{animation:none;will-change:auto}
+  }
   #av-home-village-art .village-art-link{
     position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);
     z-index:1;display:block;border-radius:8px;touch-action:manipulation;
@@ -1921,6 +1938,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     <g class="village-character village-character-kuro"><use href="#village-character-source" clip-path="url(#village-character-clip-kuro)"/></g>
     <g class="village-character village-character-melo"><use href="#village-character-source" clip-path="url(#village-character-clip-melo)"/></g>
   </svg>
+  <span class="village-koffing" aria-hidden="true"><img src="assets/home-character-koffing.svg" alt="" width="128" height="117" decoding="async"></span>
   <a class="village-art-link" href="#board" aria-label="본사 오피스" title="본사 오피스" style="--x:41.3%;--y:11.4%;--w:16.8%;--h:10.5%"></a>
   <a class="village-art-link" href="village.html?building=poniq" aria-label="포니크 사업관" title="포니크 사업관" style="--x:10.5%;--y:30.1%;--w:16.2%;--h:9.6%"></a>
   <a class="village-art-link" href="village.html?building=automation" aria-label="자동화 스튜디오" title="자동화 스튜디오" style="--x:74.4%;--y:30.2%;--w:18.5%;--h:10.6%"></a>
@@ -9009,7 +9027,32 @@ body[data-lock="1"] #pensive-insights{display:none}
 })();
 </script>
 <script>(function(){function home(){document.body.classList.toggle('office-home',!location.hash||location.hash==='#home');document.body.classList.toggle('office-hq',location.hash==='#board');const ws=document.getElementById('ws'),slot=document.getElementById(document.body.classList.contains('office-home')?'ws-home-slot':'ws-original-slot');if(ws&&slot&&ws.parentNode!==slot)slot.appendChild(ws);}home();window.addEventListener('hashchange',home);document.querySelectorAll('.modetab').forEach(function(b){b.addEventListener('click',function(){queueMicrotask(home);});});})();</script>
-<script>if(matchMedia("(max-width:760px)").matches){document.querySelector("#office-sidebar details")?.removeAttribute("open");}</script><script>(()=>{const n=document.querySelector('#office-sidebar');function sync(){const h=location.hash.slice(1);const k=['board','sns','learning','pensive'].includes(h)?h:h==='chat'?'':'home';n.querySelectorAll('[data-space]').forEach(a=>{if(a.dataset.space===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(matchMedia('(max-width:760px)').matches)n.querySelector('details').open=false;}addEventListener('hashchange',sync);sync();})();</script><script>(()=>{function syncMobileHome(){const h=location.hash;document.body.classList.toggle("mobile-home",!h||h==="#home");}addEventListener("hashchange",syncMobileHome);syncMobileHome();})();</script><script type="module">
+<script>
+(()=>{
+  const sidebar=document.getElementById('office-sidebar');
+  if(!sidebar)return;
+  const disclosure=sidebar.querySelector('details');
+  const compact=matchMedia('(max-width:760px)');
+  function syncDisclosure(){
+    if(disclosure)disclosure.open=!compact.matches;
+    const pCompatible=document.querySelector('[data-home-poniq-menu] details');
+    if(pCompatible)pCompatible.open=!compact.matches;
+  }
+  function syncSelection(){
+    const h=location.hash.slice(1);
+    const k=['board','sns','learning','pensive'].includes(h)?h:h==='chat'?'':'home';
+    sidebar.querySelectorAll('[data-space]').forEach(a=>{
+      if(a.dataset.space===k)a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    });
+    if(disclosure)disclosure.open=!compact.matches;
+  }
+  addEventListener('hashchange',syncSelection);
+  compact.addEventListener('change',syncDisclosure);
+  addEventListener('pageshow',event=>{if(event.persisted)syncDisclosure();});
+  syncSelection();
+})();
+</script><script>(()=>{function syncMobileHome(){const h=location.hash;document.body.classList.toggle("mobile-home",!h||h==="#home");}addEventListener("hashchange",syncMobileHome);syncMobileHome();})();</script><script type="module">
 const host=document.getElementById('pensive-insights');
 const page=document.getElementById('view-pensive');
 const status=document.getElementById('pensive-status');
