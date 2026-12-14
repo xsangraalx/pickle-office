@@ -9,6 +9,7 @@ import {agencySettlementRanges} from '../studio/agency-settlement-projection.mjs
 import {createPoniqOwnerHost} from '../poniq/owner-sheets-host.mjs?v=20261214-read-retry';
 import {poniqRanges} from '../poniq/sheet-source.mjs?v=20261214-read-retry';
 
+import {FIREBASE_PUBLIC_CONFIG} from '../../integration/access-control/config.mjs';
 import {revenueRanges,projectRevenue} from './revenue-source.mjs';
 
 import {manuscriptFeeRanges,projectManuscriptFees,applyManuscriptFees} from './manuscript-fees.mjs?v=20261215-fees';
@@ -36,10 +37,35 @@ export function installOfficeSheets(win,config){
     const linked=win.OfficeGroupbuySource?.(principal);
     return keyOk(linked)&&!ids.includes(linked)&&linked!==sns&&linked!==revenue?linked:null;
   };
+  // Revenue is a standalone 2D page; never wait on the optional 3D scene.
+  let feeLink=null, feeLinkJob=null, feeLinkRevision=0;
+  const clearFeeLink=()=>{feeLinkRevision++;feeLink=null;feeLinkJob=null;};
   const feeSource=principal=>{
-    const linked=win.OfficeManuscriptFeeSource?.(principal);
+    const linked=feeLink?.principal===principal?feeLink.id:null;
     return keyOk(linked)&&!ids.includes(linked)&&linked!==sns&&linked!==revenue?linked:null;
   };
+  async function prepareFeeSource(principal){
+    if(feeSource(principal)&&Date.now()<feeLink.until)return;
+    if(feeLinkJob?.principal===principal)return feeLinkJob.promise;
+    const user=win.firebase?.auth?.()?.currentUser, revision=feeLinkRevision;
+    const same=()=>getPrincipal()===principal&&user?.uid===principal&&revision===feeLinkRevision;
+    if(!same())return;
+    const job={principal};feeLinkJob=job;
+    job.promise=(async()=>{
+      const token=await user.getIdToken();
+      if(!same())return;
+      // Reuse the existing owner-only source pointer; amounts come only from Sheets.
+      const url=new URL('/officeData/office/links/sheets.json',FIREBASE_PUBLIC_CONFIG.databaseURL);
+      url.searchParams.set('auth',token);
+      const res=await win.fetch(url,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+      if(!same())return;
+      if(res.status===401||res.status===403){feeLink=null;return;}
+      if(!res.ok)return;
+      const data=await res.json();
+      if(same())feeLink={principal,id:data?.blog_ops?.id??null,until:Date.now()+300000};
+    })().finally(()=>{if(feeLinkJob===job)feeLinkJob=null;});
+    return job.promise;
+  }
   const reader=createOwnerSheetReader({...config,extraAllowed:(principal,id,range)=>(GROUPBUY_RANGES.includes(range)&&id===groupbuySource(principal))||(manuscriptFeeRanges.includes(range)&&id===feeSource(principal)),allowlist:{...allowed,
     [workbookId]:[...new Set([...agencyRanges,...agencySettlementRanges])],
     [launchWorkbookId]:poniqRanges.launch,[sourcingWorkbookId]:poniqRanges.sourcing
@@ -84,7 +110,7 @@ export function installOfficeSheets(win,config){
     const records=projectRevenue(res);
     let fees=null,feeState='source_unavailable';
     try {
-      await win.OfficePrepareManuscriptFeeSource?.(principal);
+      await prepareFeeSource(principal);
       if(getPrincipal()!==principal)throw Object.assign(Error('session_changed'),{code:'session_changed'});
       const id=feeSource(principal);
       if(id){
@@ -105,6 +131,8 @@ export function installOfficeSheets(win,config){
   win.OfficeSheets=host;
   win.addEventListener('pickle:auth-cleared',reader.clear);
   win.addEventListener('pagehide',reader.clear);
+  win.addEventListener('pickle:auth-cleared',clearFeeLink);
+  win.addEventListener('pagehide',clearFeeLink);
   win.dispatchEvent(new Event('pickle:sheets-ready'));
   return host;
 }

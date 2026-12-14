@@ -8961,12 +8961,6 @@ async function notifFetchSheets() {
   })();
   return job.promise;
 }
-window.OfficePrepareManuscriptFeeSource=async principal=>{
-  if(principal&&principal===window.OfficeSheets?.getPrincipal?.())await notifFetchSheets();
-};
-window.OfficeManuscriptFeeSource=principal=>
-  principal&&principal===NOTIF.sheetsOwner&&principal===window.OfficeSheets?.getPrincipal?.()&&
-  document.documentElement.dataset.villageAccess==='allowed'?NOTIF.sheets?.blog_ops?.id??null:null;
 function notifBoot() {
   import('./js/village-notifications.js?v=20261204b').then((mod) => {
     NOTIF.mod = mod; NOTIF.ready = true;
@@ -11640,7 +11634,7 @@ attach();
 @media(max-width:700px){.rev-chart{grid-template-columns:repeat(6,minmax(0,1fr))}.rev-controls>[aria-label="집계 기간"]{flex-basis:100%}}
 @media(max-width:380px){.rev-chart{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
-<script type="module" src="./modules/sheets/office-host.mjs?v=20261215-fees"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261215-fees"></script>
+<script type="module" src="./modules/sheets/office-host.mjs?v=20261215-fees-mobile"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261215-fees-mobile"></script>
 </body>
 </html>
