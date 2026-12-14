@@ -33,6 +33,11 @@ with sync_playwright() as p:
         labels=['한눈에 보기','원고 관리','발행 관리']
         assert page.locator('nav button').all_text_contents()==labels
         assert page.locator('.studio-channels').count()==0
+        compact=page.locator('[data-studio-account="리빙"] .st-rank-compact')
+        assert compact.locator('li').count()==11
+        assert 'fixture-0' in compact.locator('li').all_text_contents()
+        assert compact.locator('article').count()==0
+        assert '20위' not in compact.inner_text()
         for label in labels:
             page.get_by_role('button',name=label,exact=True).click()
             assert page.locator('[data-studio-account] .st-title h3').all_text_contents()==headings
