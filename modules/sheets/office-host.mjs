@@ -6,7 +6,7 @@ import {studioCrmRanges,parseStudioCrm} from '../studio/crm-source.mjs?v=2026121
 import {createAgencyOwnerBridge} from '../studio/agency-owner-bridge.mjs?v=20261212-backlog';
 import {agencyRanges} from '../studio/agency-sheet.mjs';
 import {agencySettlementRanges} from '../studio/agency-settlement-projection.mjs?v=20261212-backlog';
-import {createPoniqOwnerHost} from '../poniq/owner-sheets-host.mjs?v=20261212-poniq-home-agenda';
+import {createPoniqOwnerHost} from '../poniq/owner-sheets-host.mjs?v=20261214-poniq-status';
 import {poniqRanges} from '../poniq/sheet-source.mjs?v=20261212-poniq-home-agenda';
 
 const CRM_CHANNELS=new Set(["리빙","뷰티"]);

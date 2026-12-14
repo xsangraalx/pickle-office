@@ -9,12 +9,16 @@ export function installSharedSheetsConnect(win){
   const output=doc.createElement('span');output.setAttribute('role','status');output.style.cssText='font-size:11px;max-width:18em';
   box.append(btn,output);
   let busyHost=null,lastOwner=null,wasReady=false;
+  const mobile=win.matchMedia('(max-width:680px)');
   function target(){
+    const homePoniq=(mobile.matches && doc.querySelector('#av-home-tasks')?.dataset.current!=='poniq')
+      ? null : doc.querySelector('body.office-home #av-home-tasks:not([hidden]) #ht-poniq .ht-head');
     if(win.location.hash==='#sns'&&win.OfficeSheets?.hasSnsRoster?.())return doc.querySelector('#view-sns .learn-head');
     return doc.querySelector('#poniqBoard[open] > header')||
       doc.querySelector('#studioBoard.is-open:not([hidden]) .p-head')||
       doc.querySelector('body.office-hq #hq-lite .hq-top')||
-      doc.querySelector('body.office-home #ws .ws-tools')||
+      homePoniq||
+      doc.querySelector('body.office-home #ws:not([hidden]) .ws-tools')||
       doc.querySelector('.topbar .top-right');
   }
   function render({focus=false}={}){
@@ -47,6 +51,7 @@ export function installSharedSheetsConnect(win){
   const api=Object.freeze({show:()=>render({focus:true}),render});
   win.OfficeSheetsConnect=api;
   for(const type of ['pickle:sheets-ready','pickle:auth-cleared','hashchange','focus','pageshow'])win.addEventListener(type,render);
+  mobile.addEventListener('change',render);
   doc.addEventListener('visibilitychange',render);
   doc.addEventListener('pav:studio-board',()=>queueMicrotask(render));
   const observer=new MutationObserver(()=>render());

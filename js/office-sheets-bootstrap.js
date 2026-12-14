@@ -1,5 +1,5 @@
-import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261213-sns-roster';
-import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261213-vertical';
+import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261214-poniq-home-connect';
+import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261214-poniq-status';
 import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261213-sns-roster';
 import {createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261213-sns-roster';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';
@@ -189,6 +189,7 @@ function start(){
  auth.onAuthStateChanged(async user=>{
   const version=++revision;verified=null;
   if(!village&&user){
+   publishConnection('checking');
    const verifier=createOwnerVerifier({fetchImpl:window.fetch.bind(window),getIdToken:()=>user.getIdToken(),databaseUrl:FIREBASE_PUBLIC_CONFIG.databaseURL});
    const result=await verifier.verify({uid:user.uid});
    if(version!==revision||auth.currentUser!==user)return;

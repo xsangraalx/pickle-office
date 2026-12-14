@@ -4508,10 +4508,10 @@ body[data-lock="1"] #pensive-insights{display:none}
   }
   const poniqCalendarModule=()=>import("./modules/poniq/office-calendar.mjs?v=20261212-poniq-calendar");
   let poniqCalendar=null,poniqCalendarHost=null,poniqCalendarPending=null,poniqCalendarProjection=null,
-    poniqCalendarState="unlinked",poniqCalendarRequestedAt=-Infinity;
+    poniqCalendarState="unlinked",poniqCalendarError=null,poniqCalendarRequestedAt=-Infinity;
   function resetPoniqCalendar(){
     poniqCalendarPending?.controller.abort();
-    poniqCalendar=null;poniqCalendarHost=null;poniqCalendarPending=null;poniqCalendarState="unlinked";poniqCalendarRequestedAt=-Infinity;
+    poniqCalendar=null;poniqCalendarHost=null;poniqCalendarPending=null;poniqCalendarState="unlinked";poniqCalendarError=null;poniqCalendarRequestedAt=-Infinity;
   }
   function readPoniqCalendar(force=false) {
     const host=window.OfficeSheets;
@@ -4520,6 +4520,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     if(poniqCalendarPending)return poniqCalendarPending.promise;
     if(!host.isPoniqAuthorized?.()) {
       poniqCalendarState=poniqCalendar?"stale":"awaiting";
+      poniqCalendarError="consent_required";
       updateScheduleHeader();
       renderHomeRemaining();
       return;
@@ -4536,14 +4537,16 @@ body[data-lock="1"] #pensive-insights{display:none}
         if(!same())return;
         if(result.stale){
           poniqCalendarState=poniqCalendar?"stale":"error";
+          poniqCalendarError=result.error||null;
           return;
         }
         poniqCalendarProjection=projection;
         poniqCalendar={...projection.calendarDraft(result.tasks),allIds:result.tasks.map(x=>String(x.id)),observedAt:result.observedAt};
-        poniqCalendarState="ready";
+        poniqCalendarState="ready";poniqCalendarError=null;
       }catch(error){
         if(!same())return;
-        if(["access_denied","owner_required","session_changed"].includes(error?.code))poniqCalendar=null;
+        poniqCalendarError=error?.code||null;
+        if(["access_denied","owner_required","session_changed"].includes(poniqCalendarError))poniqCalendar=null;
         poniqCalendarState=poniqCalendar?"stale":"error";
       }finally{
         if(poniqCalendarPending===job)poniqCalendarPending=null;
@@ -4555,6 +4558,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     return job.promise;
   }
   window.addEventListener("pickle:sheets-ready",()=>readPoniqCalendar());
+  window.addEventListener("pickle:sheets-connection",renderHomeRemaining);
   window.addEventListener("pickle:sheets-authorized",()=>readPoniqCalendar(true));
   window.addEventListener("hashchange",()=>{
     if(!location.hash||["#home","#board"].includes(location.hash))void readPoniqCalendar();
@@ -4811,6 +4815,7 @@ body[data-lock="1"] #pensive-insights{display:none}
       renderHomeRemaining();
     }
   });
+  const homeRemainingMarkup=new WeakMap();
   function renderHomeRemaining() {
     const root=$("#av-home-tasks"),other=$("#ht-other"),poniq=$("#ht-poniq");
     if(!root||!other||!poniq)return;
@@ -4818,6 +4823,8 @@ body[data-lock="1"] #pensive-insights{display:none}
     root.hidden=!officeLoaded;
     if(!officeLoaded){
       homeSettlement=null;other.replaceChildren();poniq.replaceChildren();root.dataset.current="other";
+      homeRemainingMarkup.delete(other);homeRemainingMarkup.delete(poniq);
+      if(hqBody)homeRemainingMarkup.delete(hqBody);
       if(hq){hq.hidden=true;hqBody?.replaceChildren();}return;
     }
     if(!root.dataset.htBound){
@@ -4826,6 +4833,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         const button=ev.target.closest?.("[data-ht-view]");
         if(!button||!root.contains(button))return;
         root.dataset.current=button.dataset.htView;
+        window.OfficeSheetsConnect?.render?.();
         for(const b of root.querySelectorAll("[data-ht-view]"))b.setAttribute("aria-pressed",String(b===button));
       });
     }
@@ -4837,13 +4845,18 @@ body[data-lock="1"] #pensive-insights{display:none}
     const settlement=homeSettlement?.uid===officeGateUid?homeSettlement:null;
     const otherRows=[...(pendingReview||[]),
       ...(settlement?.tasks||[]).filter(t=>typeof t?.title==="string"&&t.title.trim()).map(t=>({title:t.title,owner:"대행 정산"}))];
+    const connectionMessage=({
+      consent_required:"현재 탭의 구글시트 읽기 연결이 필요해요.",
+      rate_limited:"구글시트 조회가 몰렸어요. 잠시 뒤 다시 확인해 주세요.",
+      access_denied:"현재 계정으로 이 포니크 원장을 읽을 수 없어요."
+    })[poniqCalendarError];
     const groups=[
       {label:"그 외 업무",rows:reviewSource||settlement?otherRows:null,
         note:[!reviewSource?"리뷰 마감 원본 미확인":deadlineReadError?"리뷰 갱신 실패 · 기존 목록 유지":"",
           settlement?.stale?"대행 정산 갱신 실패 · 기존 목록 유지":""].filter(Boolean).join(" · "),missing:"리뷰 마감 원본 미확인"},
       {label:"포니크",rows:poniqCalendar?[...poniqCalendar.dated,...poniqCalendar.undated]:null,
         note:poniqCalendarState==="stale"?"포니크 원장 갱신 실패 · 기존 목록 유지":"",
-        missing:"포니크 원장 읽기 연결 미확인",href:"village.html?building=poniq&poniqTab=board"}
+        missing:connectionMessage??(poniqCalendarState==="error"?"포니크 원장을 읽지 못했어요. 일정 새로고침으로 다시 시도해 주세요.":window.OfficeSheetsConnectionStatus==="checking"?"구글시트 연결을 확인 중이에요.":"포니크 원장 읽기 연결 미확인"),href:"village.html?building=poniq&poniqTab=board"}
     ];
     const renderGroup=(g,container,limit=4)=>{
       const rows=g.rows?.flatMap(item=>{
@@ -4863,12 +4876,13 @@ body[data-lock="1"] #pensive-insights{display:none}
         (g.href?'<a href="'+g.href+'">업무 보드 보기</a>':'')+'</header>'+
         (message?'<p class="ht-note">'+esc(message)+'</p>':'')+(short?.length?list(short):'')+
         (rest?.length?'<details class="ht-more"'+(wasOpen?' open=""':'')+'><summary>더 보기 ('+rest.length+'건)</summary>'+list(rest)+'</details>':'');
-      if(container.innerHTML!==html)container.innerHTML=html;
+      if(homeRemainingMarkup.get(container)!==html){container.innerHTML=html;homeRemainingMarkup.set(container,html);}
       return name;
     };
     const names=[renderGroup(groups[0],other),renderGroup(groups[1],poniq)];
     for(const [i,button] of [...root.querySelectorAll("[data-ht-view]")].entries())button.textContent=names[i];
     if(hq&&hqBody){hq.hidden=false;renderGroup(groups[1],hqBody);}
+    window.OfficeSheetsConnect?.render?.();
   }
   function renderWeeklySchedule() {
     renderHomeRemaining();
@@ -9067,7 +9081,7 @@ syncPensive();
   <header><h2 id="homePoniqTitle">포니크 사업관</h2><button type="button" data-poniq-back autofocus>돌아가기</button></header>
   <div data-poniq-body></div>
 </dialog>
-<script type="module" src="./js/home-poniq-route.mjs?v=20261212-home-route"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261213-vertical"></script>
+<script type="module" src="./js/home-poniq-route.mjs?v=20261214-poniq-home-connect"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261214-poniq-home-connect"></script>
 </body>
 </html>

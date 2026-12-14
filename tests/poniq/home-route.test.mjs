@@ -19,7 +19,7 @@ function mock({uid='owner',principal='owner',defer=false}={}){
    Object.defineProperty(e,'target',{value:{closest:()=>a}});
    doc.dispatchEvent(e);return e.defaultPrevented;
  }
- return {win,doc,dialog,nav,log,click,setUid:x=>uid=x,completeLoad:()=>resolve(binder),close:()=>{dialog.open=false;callback.returnToMap();}};
+ return {win,doc,dialog,nav,log,click,setUid:x=>uid=x,setPrincipal:x=>principal=x,completeLoad:()=>resolve(binder),close:()=>{dialog.open=false;callback.returnToMap();}};
 }
 test('same-document live owner can open exact original direct URL, Back/Forward and custom return keep lease',async()=>{
  const x=mock();assert.equal(x.click(),true);await flush();
@@ -40,4 +40,20 @@ test('identity change while renderer downloads does not open or navigate',async(
 test('existing query values preserved, rejects malformed or duplicate tab routing',()=>{
  assert.deepEqual(poniqDestination(direct+'?building=poniq&poniqTab=sourcing',home,direct),{href:direct+'?building=poniq&poniqTab=sourcing',tab:'sourcing'});
  for(const url of [direct+'?building=poniq&poniqTab=???',direct+'?building=poniq&poniqTab=board&poniqTab=overview',direct+'?building=poniq#test'])assert.equal(poniqDestination(url,home,direct),null);
+});
+
+test('a home click during shared owner bootstrap opens in place after ready',async()=>{
+ const x=mock({principal:null});x.win.OfficeSheetsConnectionStatus='checking';
+ assert.equal(x.click(),true);assert.equal(x.dialog.open,false);assert.deepEqual(x.nav.locations,[]);
+ x.setPrincipal('owner');x.win.dispatchEvent(new Event('pickle:sheets-ready'));await flush();
+ assert.equal(x.dialog.open,true);assert.deepEqual(x.nav.locations,[]);
+});
+test('pending home click is cancelled on owner change or bootstrap failure',async()=>{
+ for (const change of ['logout','config_denied']){
+   const x=mock({principal:null});x.win.OfficeSheetsConnectionStatus='checking';assert.equal(x.click(),true);
+   if(change==='logout'){x.setUid(null);x.win.dispatchEvent(new Event('pickle:auth-cleared'));x.setUid('owner');}
+   else {x.win.OfficeSheetsConnectionStatus=change;x.win.dispatchEvent(new Event('pickle:sheets-connection'));}
+   x.setPrincipal('owner');x.win.dispatchEvent(new Event('pickle:sheets-ready'));await flush();
+   assert.equal(x.dialog.open,false);assert.deepEqual(x.nav.locations,[]);
+ }
 });

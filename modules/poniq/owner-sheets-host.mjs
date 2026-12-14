@@ -21,7 +21,7 @@ export function createPoniqOwnerHost({
       if(!principal)throw Object.assign(Error('owner_required'),{code:'owner_required'});
       const result=await transport.readRanges({spreadsheetId:launchWorkbookId,ranges:[poniqRanges.launch[0]],principal,refresh,signal});
       if(principal!==getPrincipal()||signal?.aborted)throw Object.assign(Error('session_changed'),{code:'session_changed'});
-      return {tasks:projectPoniqLaunchTasks(result),observedAt:result.observedAt,stale:result.stale===true};
+      return {tasks:projectPoniqLaunchTasks(result),observedAt:result.observedAt,stale:result.stale===true,error:result.error??null};
     },
     isPoniqAuthorized() { const p=getPrincipal(); return !!p && transport.isAuthorized(p); },
     authorizePoniq() {

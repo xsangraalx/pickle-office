@@ -13,7 +13,7 @@ export function poniqDestination(href,base,direct) {
 export function installHomePoniq(win,{direct,loadPanel}) {
   const doc=win.document, dialog=doc.getElementById('poniqBoard'), history=win.history;
   if(!dialog||typeof dialog.showModal!=='function')return;
-  let loading=null, board=null, opener=null, navigation=0, sectionOnBack=null;
+  let loading=null, board=null, opener=null, navigation=0, sectionOnBack=null, waiting=null;
   const sourceMenu=doc.getElementById('office-sidebar');
   const mountMenu=()=>{
     if(dialog.querySelector('[data-home-poniq-menu]')||!sourceMenu)return;
@@ -28,8 +28,12 @@ export function installHomePoniq(win,{direct,loadPanel}) {
     if(disclosure)disclosure.open=!win.matchMedia('(max-width:760px)').matches;
     dialog.prepend(menu);
   };
+  const signedUid=()=>{
+    const login=win.OfficeAuth?.current?.();
+    return login?.uid||login?.raw?.uid||null;
+  };
   const owner=()=>{
-    const login=win.OfficeAuth?.current?.(), uid=login?.uid||login?.raw?.uid;
+    const uid=signedUid();
     return uid&&win.OfficeSheets?.getPrincipal?.()===uid?uid:null;
   };
   const auth=()=>{
@@ -70,11 +74,28 @@ export function installHomePoniq(win,{direct,loadPanel}) {
       win.OfficeSheetsConnect?.render?.();
     }catch{if(push&&rev===navigation&&owner()===uid&&win.location.href===here)win.location.assign(dest.href);}
   }
+  const resume=()=>{
+    const entry=waiting;
+    if(!entry)return;
+    if(signedUid()!==entry.uid||win.location.href!==entry.from){waiting=null;return;}
+    if(owner()===entry.uid){
+      waiting=null;
+      void route(entry.dest,{anchor:entry.anchor,push:true});
+    }else if(win.OfficeSheetsConnectionStatus!=='checking'){
+      // Let the existing settings/error panel handle a failed bootstrap.
+      // No full-page fallback or login popup just for a failed owner check.
+      waiting=null;
+      queueMicrotask(()=>{if(signedUid()===entry.uid&&win.location.href===entry.from)
+        doc.getElementById('office-sheets-account-setup')?.scrollIntoView?.({block:'nearest'});});
+    }
+  };
+  for(const name of ['pickle:sheets-ready','pickle:sheets-connection'])win.addEventListener(name,resume);
+  for(const name of ['pickle:auth-cleared','hashchange','pagehide'])win.addEventListener(name,()=>{waiting=null;});
   doc.addEventListener('click',e=>{
-    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||!owner())return;
+    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
     const a=e.target?.closest?.('a[href]');
     if(!a||a.hasAttribute('download')||(a.target&&a.target!=='_self'))return;
-    if(dialog.open&&a.closest?.('[data-home-poniq-menu]')){
+    if(owner()&&dialog.open&&a.closest?.('[data-home-poniq-menu]')){
       const section=a.getAttribute('href');
       if(/^#(?:home|board|sns|learning)$/.test(section??'')){
         e.preventDefault();
@@ -85,11 +106,19 @@ export function installHomePoniq(win,{direct,loadPanel}) {
     }
     const dest=poniqDestination(a.href,win.location.href,direct);
     if(!dest)return;
+    if(!owner()){
+      const uid=signedUid();
+      if(!uid||win.OfficeSheetsConnectionStatus!=='checking')return;
+      e.preventDefault();
+      waiting={uid,dest,anchor:a,from:win.location.href};
+      return;
+    }
+    waiting=null;
     e.preventDefault();
     if(!dialog.open)void route(dest,{anchor:a,push:true});
   });
   win.addEventListener('popstate',e=>{
-    navigation++;
+    waiting=null;navigation++;
     const dest=e.state?.[KEY]?poniqDestination(win.location.href,win.location.href,direct):null;
     if(dest){void route(dest);return;}
     board?.close();
