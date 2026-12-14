@@ -17,3 +17,16 @@ test('일시적인 비JSON 응답과 유효하지 않은 설정값, 접근 거�
  assert.equal(await read(async()=>new Response('{"clientId":"wrong"}')),'config_invalid');
  assert.equal(await read(async()=>new Response(null,{status:403})),'config_denied');
 });
+test('같은 인증 세션의 Firebase 사용자 래퍼 교체는 재연결로 오판하지 않는다',async()=>{
+ let revision=1, release;
+ const provider=createAccountConfigStore({databaseURL:'https://example.invalid',
+   getUser:()=>({uid:'test-user',getIdToken:async()=>'mock-only'}),
+   getPrincipal:()=> 'test-user',getSessionRevision:()=>revision,
+   fetchImpl:()=>new Promise(resolve=>{release=()=>resolve(new Response('null'));})});
+ const until=async()=>{for(let i=0;i<5&&!release;i++)await Promise.resolve();};
+ const first=provider.load('test-user');await until();release();
+ assert.equal((await first).config,null);
+ release=null;
+ const second=provider.load('test-user');await until();revision++;release();
+ await assert.rejects(second,{message:'session_changed'});
+});

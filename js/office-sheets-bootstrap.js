@@ -1,17 +1,17 @@
 import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261214-poniq-home-connect';
 import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261214-read-retry';
 import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261213-sns-roster';
-import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261214-settings-retry';
+import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261214-session-generation';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';
 import {createOwnerVerifier} from '../integration/access-control/owner-verify.mjs';
 import {FIREBASE_PUBLIC_CONFIG} from '../integration/access-control/config.mjs';
 
 installSharedSheetsConnect(window);
 const village=!!document.querySelector('script[src*="village-access-boot"]');
-let verified=null,revision=0,auth=null,settings=null,gis=null,configOwner=null,inFlight=null;
+let verified=null,revision=0,verifiedRevision=-1,auth=null,settings=null,gis=null,configOwner=null,inFlight=null;
 function principal(){
  const current=window.firebase?.auth()?.currentUser;
- return current && (village?snsOwnerUid(window)===current.uid:verified===current) ? current.uid:null;
+ return current && (village?snsOwnerUid(window)===current.uid:verified?.uid===current.uid&&verifiedRevision===revision) ? current.uid:null;
 }
 function publishConnection(status) {
  if(window.OfficeSheetsConnectionStatus===status)return;
@@ -69,7 +69,7 @@ function loadGIS(){
  }).catch(e=>{gis=null;throw e;});
  return gis;
 }
-const accountStore=createAccountConfigStore({databaseURL:FIREBASE_PUBLIC_CONFIG.databaseURL,getPrincipal:principal,getUser:()=>auth?.currentUser,fetchImpl:(url,opts)=>window.fetch(url,{...opts,signal:AbortSignal.timeout(10000)})});
+const accountStore=createAccountConfigStore({databaseURL:FIREBASE_PUBLIC_CONFIG.databaseURL,getPrincipal:principal,getUser:()=>auth?.currentUser,getSessionRevision:()=>revision,fetchImpl:(url,opts)=>window.fetch(url,{...opts,signal:AbortSignal.timeout(10000)})});
 function removeSettings(){settings?.remove();settings=null;}
 const help={
  session_changed:'로그인 상태가 바뀌었어요. 계정 확인 후 다시 연결해 주세요.',
@@ -232,8 +232,8 @@ function start(){
    publishConnection('checking');
    const verifier=createOwnerVerifier({fetchImpl:window.fetch.bind(window),getIdToken:()=>user.getIdToken(),databaseUrl:FIREBASE_PUBLIC_CONFIG.databaseURL});
    const result=await verifier.verify({uid:user.uid});
-   if(version!==revision||auth.currentUser!==user)return;
-   if(result.result==='verified')verified=user;
+   if(version!==revision||auth.currentUser?.uid!==user.uid)return;
+   if(result.result==='verified'){verified=user;verifiedRevision=version;}
   }
   await sync();
  });

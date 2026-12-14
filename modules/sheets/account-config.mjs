@@ -14,23 +14,31 @@ export function accountConfigFailure(error) {
       error?.status===429||error?.status>=500)return 'config_unavailable';
   return Number.isFinite(error?.status)?'config_unavailable':'config_invalid';
 }
-export function createAccountConfigStore({databaseURL,getUser,getPrincipal,fetchImpl=fetch}){
+export function createAccountConfigStore({databaseURL,getUser,getPrincipal,getSessionRevision,fetchImpl=fetch}){
+  // Firebase can return another wrapper for the same user. Bind to the actual
+  // auth transition, not wrapper object identity, when the host tracks revisions.
+  function sessionCurrent(uid,user,revision){
+    const current=getUser();
+    return current?.uid===uid&&getPrincipal()===uid&&
+      (typeof getSessionRevision==='function'?getSessionRevision()===revision:current===user);
+  }
   async function session(uid){
     const user=getUser();
     if(!uid||getPrincipal()!==uid||user?.uid!==uid)throw Error('owner_required');
+    const revision=getSessionRevision?.();
     const token=await user.getIdToken();
-    if(!token||getUser()!==user||getPrincipal()!==uid)throw Error('session_changed');
-    return {user,token};
+    if(!token||!sessionCurrent(uid,user,revision))throw Error('session_changed');
+    return {user,token,revision};
   }
   async function request(uid,{method='GET',body,etag}={}){
-    const {user,token}=await session(uid);
+    const {user,token,revision}=await session(uid);
     const url=new URL('/'+accountConfigPath(uid)+'.json',databaseURL);
     url.searchParams.set('auth',token);
     const headers={'X-Firebase-ETag':'true'};
     if(body!==undefined)headers['Content-Type']='application/json';
     if(etag)headers['If-Match']=etag;
     const r=await fetchImpl(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
-    if(getUser()!==user||getPrincipal()!==uid)throw Error('session_changed');
+    if(!sessionCurrent(uid,user,revision))throw Error('session_changed');
     if(!r.ok)throw Object.assign(Error('account_config_'+r.status),{status:r.status});
     let value;
     try{value=await r.json();}
@@ -38,7 +46,7 @@ export function createAccountConfigStore({databaseURL,getUser,getPrincipal,fetch
       if(error?.name!=='SyntaxError')throw error;
       throw Object.assign(Error('account_config_response_unreadable'),{code:'account_config_response_unreadable'});
     }
-    if(getUser()!==user||getPrincipal()!==uid)throw Error('session_changed');
+    if(!sessionCurrent(uid,user,revision))throw Error('session_changed');
     return {value,etag:r.headers.get('etag')};
   }
   async function load(uid){
@@ -54,8 +62,8 @@ export function createAccountConfigStore({databaseURL,getUser,getPrincipal,fetch
     catch(e){if(e.status!==412)throw e;const latest=await load(uid);if(!latest.config)throw e;return latest.config;}
   }
   async function addSnsWorkbook(uid,id){
-    const sessionOwner=getUser();
-    const unchanged=()=>getUser()===sessionOwner&&getPrincipal()===uid;
+    const sessionOwner=getUser(),revision=getSessionRevision?.();
+    const unchanged=()=>sessionCurrent(uid,sessionOwner,revision);
     if(typeof id!=='string'||!/^[\w-]{10,180}$/.test(id))throw Error('invalid_sns_workbook');
     const {value,etag}=await request(uid);
     if(!unchanged())throw Error('session_changed');
