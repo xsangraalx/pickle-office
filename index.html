@@ -1717,6 +1717,66 @@ body[data-lock="1"] #pensive-insights{display:none}
 #sns-groupbuy-dialog>header h3{margin:0;font-size:16px}
 #sns-groupbuy-access{font-size:12px;color:var(--av-muted);margin:0 0 7px}
 </style>
+<style id="office-compact-desktop-nav">
+/* Desktop workbench rail. Keep the existing mobile disclosure and routes. */
+@media (min-width:761px){
+  body #office-sidebar.common-office-nav{
+    --po-nav-size:198px;
+    width:var(--po-nav-size);
+    padding:12px 9px;
+    background:var(--av-nav);
+    border-color:var(--av-line);
+  }
+  body #office-sidebar.common-office-nav + #office-content{
+    margin-left:198px;
+    width:calc(100% - 198px);
+  }
+  body #office-sidebar.common-office-nav nav{
+    align-content:start;
+    gap:3px;
+  }
+  body #office-sidebar.common-office-nav nav a[data-space]{
+    min-height:36px;
+    box-sizing:border-box;
+    align-items:center;
+    gap:9px;
+    padding:5px 7px;
+    border:1px solid transparent;
+    border-radius:9px;
+    font-size:13px;
+    line-height:1.35;
+    font-weight:650;
+    color:var(--av-ink);
+  }
+  body #office-sidebar.common-office-nav nav a[data-space] span{
+    display:grid;
+    place-items:center;
+    flex:0 0 24px;
+    width:24px;
+    height:24px;
+    border-radius:7px;
+    color:var(--av-lavender-ink);
+    background:var(--av-lavender);
+  }
+  body #office-sidebar.common-office-nav nav a[data-space]:hover{
+    background:var(--av-active-soft);
+  }
+  body #office-sidebar.common-office-nav nav a[data-space][aria-current="page"]{
+    color:var(--av-peach-ink);
+    background:var(--av-peach);
+    border-color:var(--av-peach-line);
+    font-weight:750;
+  }
+  body #office-sidebar.common-office-nav nav a[data-space][aria-current="page"] span{
+    color:var(--av-peach-ink);
+    background:var(--av-control);
+  }
+  body #office-sidebar.common-office-nav nav a[data-space]:focus-visible{
+    outline:2px solid var(--av-focus);
+    outline-offset:-2px;
+  }
+}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -1802,21 +1862,27 @@ body[data-lock="1"] #pensive-insights{display:none}
     #av-home-village-art .village-sprite{animation:none}
   }
   #av-home-village-art .village-map-actions{
-    height:36px;display:flex;align-items:center;justify-content:space-between;gap:6px;
-    padding:0 clamp(6px,2.3cqw,24px);background:linear-gradient(110deg,#26213f,#473a7b);
-    color:#fff;font-size:clamp(10px,1.7cqw,16px);font-weight:750;
+    min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:5px clamp(12px,2.3cqw,26px);background:linear-gradient(110deg,#26213f,#473a7b);
+    color:#fff;font-size:clamp(12px,1.6cqw,16px);font-weight:700;line-height:1.25;
   }
-  #av-home-village-art .village-map-actions div{display:flex;align-items:center;gap:5px}
+  #av-home-village-art .village-map-actions div{display:flex;align-items:center;gap:7px}
   #av-home-village-art .village-map-actions :is(a,button){
-    display:inline-flex;align-items:center;justify-content:center;min-height:26px;
-    padding:0 clamp(6px,1.25cqw,14px);border:1px solid #ba9cff;border-radius:999px;
-    background:#5a3dae;color:white;font:inherit;white-space:nowrap;text-decoration:none
+    display:inline-flex;align-items:center;justify-content:center;min-height:32px;
+    padding:0 clamp(8px,1.25cqw,16px);border:1px solid #ba9cff;border-radius:999px;
+    background:#5a3dae;color:white;font:inherit;font-size:clamp(11px,1.35cqw,14px);white-space:nowrap;text-decoration:none
   }
   #av-home-village-art .village-map-actions :focus-visible{outline:2px solid white;outline-offset:2px}
   #av-home-village-art .village-scene{position:relative}
   #av-home-village-art .village-lettering{
-    fill:#fffaf5;stroke:#371e3f;stroke-width:1.5;paint-order:stroke;letter-spacing:1px;
-    font:750 32px system-ui,'Noto Sans KR','Malgun Gothic',sans-serif;
+    fill:#fffaf5;stroke:#371e3f;stroke-width:1.2;paint-order:stroke;letter-spacing:0;
+    font:680 24px system-ui,'Noto Sans KR','Malgun Gothic',sans-serif;
+  }
+  #av-home-village-art .village-name-hq{font-size:37px;font-weight:720}
+  #av-home-village-art .village-name-hall{font-size:29px;font-weight:700}
+  @container (max-width:520px){
+    #av-home-village-art .village-name-hq{font-size:41px}
+    #av-home-village-art .village-name-hall{font-size:33px}
   }
   #av-home-village-art .village-koffing{
     position:absolute;left:33%;top:78%;width:6.1%;min-width:25px;max-width:105px;
@@ -1861,15 +1927,6 @@ body[data-lock="1"] #pensive-insights{display:none}
       box-shadow:inset 0 0 0 2px #fff,0 0 10px #c393ff;
       background:rgb(255 255 255/.08);
     }
-  }
-  @keyframes village-character-hop{
-    0%,14%,44%,100%{transform:none}
-    22%{transform:translateY(var(--hop)) rotate(var(--lean))}
-    31%{transform:translateY(0) scale(1.03,.98)}
-    37%{transform:translateY(calc(.35 * var(--hop)))}
-  }
-  @media(prefers-reduced-motion:reduce){
-    #av-home-village-art :is(.village-character-layer,.village-character-ground){display:none}
   }
   body.office-home #main {background:var(--av-bg)}
   body.office-home #view-board .stage-card,
@@ -1948,7 +2005,7 @@ body[data-lock="1"] #pensive-insights{display:none}
       <clipPath id="village-character-clip-melo"><path transform="translate(928 492)" d="M25 52 Q24 46 29 40 L35 29 Q41 18 53 21 Q64 22 72 32 Q78 23 87 25 Q102 28 103 44 Q124 52 127 67 Q129 82 117 92 Q109 99 96 100 Q105 105 104 116 Q111 127 101 131 Q97 133 91 131 L54 128 Q46 127 44 120 L40 98 Q40 95 45 95 L56 95 Q51 90 49 84 Q46 77 49 67 Q44 71 38 69 Q33 67 34 59 Q25 61 25 52Z"/></clipPath>
 <clipPath id="village-character-clip-kitty"><path d="M568 555Q572 548 571 536L577 522Q588 521 601 528Q607 524 615 526Q620 510 631 518Q646 516 650 534L644 546Q650 557 646 570L651 572L644 594L636 603L619 609L600 614Q584 609 588 597L598 584Q579 580 572 569Z"/></clipPath><clipPath id="village-character-clip-dog"><path d="M409 627Q418 613 433 610Q444 588 469 587Q496 579 511 600Q528 605 534 617Q535 628 525 634L533 642L526 660L515 664Q493 670 478 670Q453 672 453 653Q439 653 430 645Q416 651 409 642Z"/></clipPath><clipPath id="village-character-clip-penguin"><path d="M790 585Q799 565 824 562Q857 555 873 583L889 601Q891 620 876 626L878 637L873 666Q852 675 815 666Q809 660 808 642L805 625Q788 625 784 615Q781 601 790 585Z"/></clipPath><clipPath id="village-character-clip-snorlax"><path d="M1109 605Q1118 592 1137 590L1149 579L1155 563L1171 571Q1183 571 1191 576L1215 578L1221 566Q1229 580 1222 593Q1236 615 1220 630Q1200 649 1174 649Q1152 646 1135 645Q1126 637 1114 635Z"/></clipPath><clipPath id="village-character-clip-pika-park"><path d="M1249 703L1249 687L1255 668L1269 697L1282 698L1304 676L1313 676L1307 692L1297 703Q1312 712 1310 726Q1304 733 1287 735L1267 731Q1251 730 1250 716Z"/></clipPath><clipPath id="village-character-clip-pika-hq"><path d="M946 313L944 298L947 285L958 294L966 299L978 286L989 288L984 301L978 306Q985 316 981 323L991 328L984 334L960 332L948 325Z"/></clipPath><clipPath id="village-character-clip-kuro-hq"><path d="M808 277L825 286L831 293Q838 284 847 290L870 277L867 289L861 304Q869 316 863 323L855 331H830Q811 325 817 311Z"/></clipPath></defs>
     <g class="village-sprite" style="--delay:-0.00s"><use href="#village-character-source" clip-path="url(#village-character-clip-kuro)"/></g><g class="village-sprite" style="--delay:-0.77s"><use href="#village-character-source" clip-path="url(#village-character-clip-melo)"/></g><g class="village-sprite" style="--delay:-1.54s"><use href="#village-character-source" clip-path="url(#village-character-clip-kitty)"/></g><g class="village-sprite" style="--delay:-2.31s"><use href="#village-character-source" clip-path="url(#village-character-clip-dog)"/></g><g class="village-sprite" style="--delay:-3.08s"><use href="#village-character-source" clip-path="url(#village-character-clip-penguin)"/></g><g class="village-sprite" style="--delay:-3.85s"><use href="#village-character-source" clip-path="url(#village-character-clip-snorlax)"/></g><g class="" style="--delay:-4.62s"><use href="#village-character-source" clip-path="url(#village-character-clip-pika-park)"/></g><g class="" style="--delay:-5.39s"><use href="#village-character-source" clip-path="url(#village-character-clip-pika-hq)"/></g><g class="village-sprite" style="--delay:-6.16s"><use href="#village-character-source" clip-path="url(#village-character-clip-kuro-hq)"/></g>
-    <g class="village-lettering"><text x="829" y="171" style="font-size:43px" text-anchor="middle">본사 오피스</text><text x="301" y="339" style="font-size:34px" text-anchor="middle">포니크 사업관</text><text x="1398" y="343" style="font-size:33px" text-anchor="middle">자동화 스튜디오</text><text x="275" y="652" style="font-size:26px" text-anchor="middle">주식연구소</text><text x="283" y="704" style="font-size:21px" text-anchor="middle">콘텐츠 자산창고</text><text x="286" y="755" style="font-size:24px" text-anchor="middle">교육 연구소</text><text x="1413" y="651" style="font-size:24px" text-anchor="middle">데이터 분석실</text><text x="1413" y="704" style="font-size:24px" text-anchor="middle">대행 운영관</text><text x="1413" y="756" style="font-size:24px" text-anchor="middle">라이프 라운지</text></g>
+    <g class="village-lettering"><text class="village-name-hq" x="828" y="158" dominant-baseline="central" text-anchor="middle">본사 오피스</text><text class="village-name-hall" x="303" y="332" dominant-baseline="central" text-anchor="middle">포니크 사업관</text><text class="village-name-hall" x="1397" y="334" dominant-baseline="central" text-anchor="middle">자동화 스튜디오</text><text x="275" y="652" style="font-size:26px" text-anchor="middle">주식연구소</text><text x="283" y="704" style="font-size:21px" text-anchor="middle">콘텐츠 자산창고</text><text x="286" y="755" style="font-size:24px" text-anchor="middle">교육 연구소</text><text x="1413" y="651" style="font-size:24px" text-anchor="middle">데이터 분석실</text><text x="1413" y="704" style="font-size:24px" text-anchor="middle">대행 운영관</text><text x="1413" y="756" style="font-size:24px" text-anchor="middle">라이프 라운지</text></g>
   </svg>
   <span class="village-koffing" aria-hidden="true"><img src="assets/home-character-koffing.svg" alt="" width="128" height="117" decoding="async"></span>
   <svg class="village-diglett" viewBox="0 0 112 100" aria-hidden="true" focusable="false">
