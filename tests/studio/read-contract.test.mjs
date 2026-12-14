@@ -101,7 +101,6 @@ test('agency selects its own observation without bulk sheet shortcuts on the ove
   const {elements}=await import('./fake-dom.mjs');
   const urls=elements(root,el=>el.tagName==='A').map(el=>el.href);
   assert.ok([0,1].every(gid=>!urls.includes('https://docs.google.com/spreadsheets/d/synthetic_document_alpha/edit#gid='+gid)));
-  pressByText(root,'대행');
   assert.ok(root.textContent.includes('대행 원본 갱신 · '+kstStamp(stamp)));
   stamp=null;
   pressByText(root,'원본 새로고침');await tick();

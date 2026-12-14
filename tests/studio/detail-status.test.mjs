@@ -40,10 +40,10 @@ test('existing owner transport refreshes individual draft without fetching on ta
   values.set(detail,403);
   const stop=mountStudio(root,{win,transport:createPageTransport});
   try {
-    await tick();pressByText(root,'뷰티');pressByText(root,'원고 관리');
+    await tick();pressByText(root,'원고 관리');
     assert.match(root.textContent,/원고 원본 조회 오류/);
     const prior=calls.length;
-    pressByText(root,'리빙');pressByText(root,'뷰티');assert.equal(calls.length,prior);
+    pressByText(root,'발행 관리');pressByText(root,'원고 관리');assert.equal(calls.length,prior);
     const record={workId:'draft-1',title:'Synthetic draft',body:'Synthetic manuscript',
       folderUrl:'https://drive.google.com/drive/folders/synthetic-folder'};
     values.set(ownerDetail,{version:1,items:{xsangraalx:[record]}});
@@ -69,12 +69,13 @@ test('only the applicable original sheet appears on manuscript or publication me
     health:{url:'https://example.test/spreadsheets/d/synthetic_document_health/edit'}
   }}});
   const stop=mountStudio(root,{win,transport:createPageTransport});
-  const hrefs=()=>elements(root,x=>x.tagName==='A').map(x=>x.href);
+  const account=name=>elements(root,x=>x.getAttribute('data-studio-account')===name)[0];
+  const hrefs=name=>elements(account(name)??root,x=>x.tagName==='A').map(x=>x.href);
   try {
-    await tick();pressByText(root,'뷰티');assert.deepEqual(hrefs(),[]);
-    pressByText(root,'원고 관리');assert.deepEqual(hrefs(),['https://docs.google.com/spreadsheets/d/synthetic_document_beauty/edit#gid=2']);
-    pressByText(root,'발행 관리');assert.deepEqual(hrefs(),['https://docs.google.com/spreadsheets/d/synthetic_document_beauty/edit#gid=3']);
-    pressByText(root,'리빙');assert.deepEqual(hrefs(),['https://docs.google.com/spreadsheets/d/synthetic_document_living/edit#gid=4']);
-    pressByText(root,'생건');assert.deepEqual(hrefs(),[]);
+    await tick();assert.deepEqual(hrefs('뷰티'),[]);
+    pressByText(root,'원고 관리');assert.deepEqual(hrefs('뷰티'),['https://docs.google.com/spreadsheets/d/synthetic_document_beauty/edit#gid=2']);
+    pressByText(root,'발행 관리');assert.deepEqual(hrefs('뷰티'),['https://docs.google.com/spreadsheets/d/synthetic_document_beauty/edit#gid=3']);
+    assert.deepEqual(hrefs('리빙'),['https://docs.google.com/spreadsheets/d/synthetic_document_living/edit#gid=4']);
+    assert.deepEqual(hrefs('생건'),[]);
   } finally {stop();}
 });
