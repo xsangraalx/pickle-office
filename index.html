@@ -1718,6 +1718,9 @@ body[data-lock="1"] #pensive-insights{display:none}
 #sns-groupbuy-access{font-size:12px;color:var(--av-muted);margin:0 0 7px}
 </style>
 <style id="office-compact-desktop-nav">
+.office-brand-home{color:inherit;text-decoration:none;border-radius:8px}
+.office-brand-home:hover h1{color:var(--av-link)}
+.office-brand-home:focus-visible{outline:2px solid var(--av-focus);outline-offset:4px}
 /* Desktop workbench rail. Keep the existing mobile disclosure and routes. */
 @media (min-width:761px){
   body #office-sidebar.common-office-nav{
@@ -1783,17 +1786,14 @@ body[data-lock="1"] #pensive-insights{display:none}
 
 <header class="topbar">
   <div class="wrap topbar-in">
-    <div class="brand">
+    <a class="brand office-brand-home" href="#home" aria-label="Pickle Office 홈" title="메인 홈으로">
       <span class="mark av-window-controls" aria-hidden="true"><i></i><i></i><i></i></span>
       <div>
         <h1>Pickle Office</h1>
         <p>5인 합동 비서실 · 데일리 현황판</p>
       </div>
-    </div>
+    </a>
     <div class="top-right">
-      <a class="village-link" href="#home" title="Pickle Office 홈">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l7.5 8H16v8H8v-8H4.5z"/><path d="M10 19.5v-4h4v4"/></svg><span>홈</span>
-      </a>
       <span class="pill" id="sync-pill"><span class="led"></span><span id="sync-text">동기화 확인 중</span></span>
       <button class="sync-all" id="sync-all" type="button" hidden>🔄 전체 동기화</button>
       <span class="clock" id="clock">--:--<small id="clock-date"></small></span>
@@ -1812,7 +1812,7 @@ body[data-lock="1"] #pensive-insights{display:none}
  </div>
 </div>
 
-<aside id="office-sidebar" class="common-office-nav"><details open><summary>업무 공간</summary><nav aria-label="업무 공간"><a data-space="home" href="#home"><span aria-hidden="true">⌂</span>홈</a><a data-space="board" href="#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a><a data-space="pensive" href="#pensive"><span aria-hidden="true">🔮</span>펜시브</a></nav></details></aside><div class="wrap" id="office-content">
+<aside id="office-sidebar" class="common-office-nav"><details open><summary>업무 공간</summary><nav aria-label="업무 공간"><a data-space="board" href="#board"><span aria-hidden="true">▥</span>본사 오피스</a><a data-space="automation" href="village.html?building=automation"><span aria-hidden="true">▣</span>자동화 스튜디오</a><a data-space="sns" href="#sns"><span aria-hidden="true">▤</span>SNS 자산관리센터</a><a data-space="poniq" href="village.html?building=poniq"><span aria-hidden="true">♧</span>포니크 사업관</a><a data-space="revenue" href="village.html?building=revenue"><span aria-hidden="true">▱</span>수익관리센터</a><a data-space="stocklab" href="village.html?stocklab=1"><span aria-hidden="true">↗</span>주식연구소</a><a data-space="hq" href="village.html?hq=1"><span aria-hidden="true">◎</span>CEO 전략실</a><a data-space="learning" href="#learning"><span aria-hidden="true">▧</span>AI 러닝센터</a><a data-space="lounge" href="village.html?lounge=1"><span aria-hidden="true">♨</span>카페</a><a data-space="pensive" href="#pensive"><span aria-hidden="true">🔮</span>펜시브</a></nav></details></aside><div class="wrap" id="office-content">
   <div class="view" id="view-board">
   <nav class="quicknav" aria-label="현황판 바로가기">
     <div class="qnav-in" id="qnav">
@@ -9125,6 +9125,8 @@ body[data-lock="1"] #pensive-insights{display:none}
 <script>
 (()=>{
   const sidebar=document.getElementById('office-sidebar');
+  const brandHome=document.querySelector('.office-brand-home');
+  brandHome?.addEventListener('click',()=>{if(location.hash==='#home'||!location.hash)window.scrollTo(0,0);});
   if(!sidebar)return;
   const disclosure=sidebar.querySelector('details');
   const compact=matchMedia('(max-width:760px)');
@@ -9135,7 +9137,8 @@ body[data-lock="1"] #pensive-insights{display:none}
   }
   function syncSelection(){
     const h=location.hash.slice(1);
-    const k=['board','sns','learning','pensive'].includes(h)?h:h==='chat'?'':'home';
+    const k=['board','sns','learning','pensive'].includes(h)?h:'';
+    if(brandHome){if(!h||h==='home')brandHome.setAttribute('aria-current','page');else brandHome.removeAttribute('aria-current');}
     sidebar.querySelectorAll('[data-space]').forEach(a=>{
       if(a.dataset.space===k)a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
