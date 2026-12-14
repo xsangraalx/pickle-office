@@ -110,7 +110,7 @@ export function normalizeTop3(payload) {
         const eventKind=['접수','실행 시작','회신','원고 확인','발행 확인'].includes(entry.event?.kind)?entry.event.kind:null;
         const event=eventAt && eventAt<=at && eventKind && entry.event?.confirmed===true ? {at:eventAt,kind:eventKind}:null;
         groups[g].push({keyword,rank:position,from,exitAt,url:safePost(entry?.url,s.account),
-          previous:rank(entry.previousRank)??(g==='new'?from:null),
+          recommendation:str(entry.recommendation,140)||null,previous:rank(entry.previousRank)??(g==='new'?from:null),
           item:entry.workId && entry.item?.workId===entry.workId ? entry.item:null,workId:entry.workId,revision:entry.revision,channel:entry.channel==='생건'?'생건':null,draftState,requestState,event});
       }
     }

@@ -1,6 +1,6 @@
 import {renderAgencyCalendar,renderAgencyDrafts} from './agency-calendar.mjs?v=20261211-verified4';
 import {stages} from './studio-daangn.mjs?v=20261207h';
-import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261212-publication-qa';
+import {ownerTransport,channels,channelView,agencyRows,blogItems} from './source.mjs?v=20261215-ranking';
 import {createLedgerClient,ledgerIntent} from './ledger.mjs?v=20261207h';
 import {copyText} from './clipboard.mjs?v=20261207h';
 import {createStudioCrmPane} from './crm-pane.mjs';
@@ -314,21 +314,38 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   function overviewMetrics(view){
     const mine=(source?.manuscripts?.series||[]).filter(e=>{const x=String(e.channel||e.name||'');return channel==='생건'?/생건|생활건강/.test(x):x.includes(channel);});
     const sum=key=>mine.length&&mine.every(e=>Number.isFinite(e[key]))?mine.reduce((n,e)=>n+e[key],0):null;
-    const values=[['3위 이탈',view.ranking?view.rows.length:null],['원고 재고',sum('ready')]].filter(([,value])=>Number.isFinite(value));
+    const values=[['3위 이탈',view.ranking?(channel==='생건'?view.rows.length:view.ranking.counts.new+view.ranking.counts.pending):null],['원고 재고',sum('ready')]].filter(([,value])=>Number.isFinite(value));
     const unavailable=[!view.ranking?'TOP 3 이탈 미연결':'',sum('ready')==null?'원고 재고 미확인':'','보완 진행 미확인'].filter(Boolean);
     const box=node(root,'section');box.className='st-block';
     if(values.length)tiles(box,values);
     if(unavailable.length)node(box,'small',unavailable.join(' · '));
   }
+  function rankingRecommendations(){
+    if(channel!=='리빙'&&channel!=='뷰티')return;
+    const sourceRows=source?.rankingRecommendations;
+    const section=node(root,'section');section.className='st-block';
+    node(section,'h4','원장 발행 추천 상위 5개');
+    if(!sourceRows?.length){node(section,'small','원본 추천 미확인');return;}
+    node(section,'small',(source?.rankingStale?'직전 정상 조회 · ':'')+'추천 갱신 시각 미확인');
+    const list=node(section,'ol');
+    for(const r of sourceRows)node(list,'li',r.name+' · '+r.score+'점'+(r.action?' · '+r.action:''));
+  }
   function ranks(view){
     if(!view.ranking)return;
+    node(root,'small',(source?.rankingStale?'직전 정상 순위 · ':'순위 원본 확인 · ')+view.ranking.measuredAt+' KST');
+    if(channel==='리빙'||channel==='뷰티'){
+      const {counts,observed,total}=view.ranking;
+      const summary=node(root,'section');summary.className='st-block';
+      tiles(summary,[['신규 이탈',counts.new],['지속 이탈',counts.pending],['재진입',counts.recovered]]);
+      node(summary,'small','순위 확인 '+observed+' / '+total+'개'+(observed<total?' · 미확인 순위는 이탈에 미포함':''));
+    }
     const items=blogItems(source,channel,view,typeof now==='function'?now():now);
     const match=r=>items.find(x=>x.workId===(r.item?.workId||r.workId)&&x.state!=='발행 완료');
     const missing=view.rows.filter(r=>r.draftState==='원고 없음'&&!match(r));
     const existing=view.rows.filter(r=>!missing.includes(r));
     const box=node(root,'section');box.className='st-block';
-    node(box,'h4','신규 원고 제작 필요 · '+missing.length+'건');
-    if(!missing.length)node(box,'small','확인된 미제작 이탈 없음');
+    node(box,'h4',view.rows.some(r=>!r.draftState)?'신규 원고 필요 여부 확인':'신규 원고 제작 필요 · '+missing.length+'건');
+    if(!missing.length)node(box,'small',view.rows.some(r=>!r.draftState)?'이탈 키워드의 원고 보유 상태는 미확인':'확인된 미제작 이탈 없음');
     for(const r of missing){
       const card=node(box,'article');card.className='st-card';
       const head=node(card,'div');head.className='st-card-head';
@@ -342,11 +359,19 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       const head=node(card,'div');head.className='st-card-head';
       node(head,'strong',r.keyword);pill(head,'span',(r.previous??'미확인')+' → '+r.rank+'위','stage');
       const row=match(r);
+      if(r.group==='new'||r.group==='pending')node(card,'small',r.group==='new'?'신규 이탈':'지속 이탈');
       node(card,'p',row?.title||r.draftState||'원고 미확인');
       if(row){node(card,'small',row.state);const actions=node(card,'div');actions.className='st-actions';copyControl(actions,row);file(actions,'이미지 폴더',row.folder?.url);file(actions,'원본 시트',row.sheet);}
       else node(card,'small','개별 원고 연결 미확인');
+      if(r.recommendation)node(card,'small','원장 발행 추천: '+r.recommendation);
     }
     if(existing.length>limit){const more=node(existingBox,'button','10개 더 보기');more.onclick=()=>{limit+=10;draw();};}
+    if((channel==='리빙'||channel==='뷰티')&&view.recovered?.length){
+      const recovered=node(root,'details');recovered.className='st-block';
+      node(recovered,'summary','TOP 3 재진입 · '+view.ranking.counts.recovered+'건');
+      const list=node(recovered,'ul');
+      for(const r of view.recovered.slice(0,10))node(list,'li',r.keyword+' · 현재 '+r.rank+'위');
+    }
     
   }
   function draw(){
@@ -418,7 +443,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     node(head,'h3',channel+' · '+view.account);
     sourceChip(toolbar);
     if(menu==='한눈에 보기'){
-      overviewMetrics(view);daily(view);ranks(view);manuscriptBlock();
+      overviewMetrics(view);daily(view);ranks(view);rankingRecommendations();manuscriptBlock();
     } else {
       works(view);
     }

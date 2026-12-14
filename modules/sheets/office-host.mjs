@@ -1,3 +1,4 @@
+import {rankingRanges,projectRanking,projectRecommendations} from '../studio/ranking-sheets.mjs';
 import {studioChannelRanges,readStudioChannelSheet,applyStudioChannelSheet} from '../studio/channel-sheets.mjs?v=20261212-backlog';
 import {snsRosterRanges,projectSnsRoster} from '../sns/roster-sheet.mjs';
 import {channels} from '../studio/source.mjs';
@@ -27,7 +28,7 @@ export function installOfficeSheets(win,config){
   for(const [channel,id] of Object.entries(books)){
     if(!Object.hasOwn(channels,channel)||typeof id!=='string'||!/^[\w-]{10,180}$/.test(id)||[workbookId,launchWorkbookId,sourcingWorkbookId].includes(id))throw Error('invalid_channel_config');
     ids.push(id);
-    allowed[id]=[...new Set([...(allowed[id]||[]),...studioChannelRanges(channel),...(CRM_CHANNELS.has(channel)?studioCrmRanges(channel):[])])];
+    allowed[id]=[...new Set([...(allowed[id]||[]),...studioChannelRanges(channel),...rankingRanges(channel),...(CRM_CHANNELS.has(channel)?studioCrmRanges(channel):[])])];
   }
   const sns=config.snsWorkbookId;
   if(sns){if(!/^[\w-]{10,180}$/.test(sns)||ids.includes(sns))throw Error('invalid_sns_config');allowed[sns]=snsRosterRanges;}
@@ -71,13 +72,24 @@ export function installOfficeSheets(win,config){
     [launchWorkbookId]:poniqRanges.launch,[sourcingWorkbookId]:poniqRanges.sourcing
   }});
   function hasChannel(channel){return Object.hasOwn(books,channel);}
-  async function readChannel(channel,{force=false}={}){
+  async function readChannel(channel,{force=false,includeRanking=true}={}){
     if(!hasChannel(channel))throw Error('unknown_channel');
     const principal=getPrincipal();
     const result=await readStudioChannelSheet({readRanges:reader.readRanges,spreadsheetId:books[channel],
       principal,channel,account:channels[channel],refresh:force});
     if(!principal||principal!==getPrincipal())throw Error('session_changed');
-    return applyStudioChannelSheet({},result);
+    const studio=applyStudioChannelSheet({},result);
+    if(includeRanking&&rankingRanges(channel).length){
+      try {
+        const rank=await reader.readRanges({spreadsheetId:books[channel],ranges:rankingRanges(channel),principal,refresh:force});
+        const snapshot=projectRanking(channel,rank);
+        studio.rankingRecommendations=projectRecommendations(channel,rank);
+        studio.rankingStale=rank.stale===true;
+        if(snapshot){studio.keyword_top3=[snapshot];studio.rankingStale=rank.stale===true;}
+      }catch(e){if(e?.code==='session_changed')throw e;}
+      if(principal!==getPrincipal())throw Error('session_changed');
+    }
+    return studio;
   }
   async function readSnsRoster({force=false}={}){
     const principal=getPrincipal();
