@@ -9,6 +9,15 @@ export function installSharedSheetsConnect(win){
   const output=doc.createElement('span');output.setAttribute('role','status');output.style.cssText='font-size:11px;max-width:18em';
   box.append(btn,output);
   let busyHost=null,lastOwner=null,wasReady=false;
+  // Tab-scoped marker that this tab authorized recently (uid + expiry only,
+  // never the token). Lets a fresh page tell "moved buildings" apart from
+  // "never connected / truly expired" and reconnect on the first tap.
+  const MARK_KEY='pickle:sheets-authorized-until';
+  const readMark=()=>{try{const m=JSON.parse(win.sessionStorage.getItem(MARK_KEY)??'null');
+    return m&&typeof m.uid==='string'&&m.until>Date.now()?m:null;}catch{return null;}};
+  const writeMark=uid=>{try{win.sessionStorage.setItem(MARK_KEY,
+    JSON.stringify({uid,until:Date.now()+45*60e3}));}catch{}};
+  const clearMark=()=>{try{win.sessionStorage.removeItem(MARK_KEY);}catch{}};
   const mobile=win.matchMedia('(max-width:680px)');
   function target(){
     if(win.OfficeSheets?.hasRevenue?.()&&doc.documentElement.classList.contains('revenue-route'))return doc.querySelector('#revenue-sheet-connect');
@@ -26,7 +35,8 @@ export function installSharedSheetsConnect(win){
     const host=win.OfficeSheets, owner=host?.getPrincipal?.();
     if(owner!==lastOwner){lastOwner=owner;wasReady=false;output.textContent='';}
     const ready=owner&&host?.isAuthorized?.()===true;
-    if(ready){wasReady=true;output.textContent='';}
+    if(ready){wasReady=true;output.textContent='';writeMark(owner);}
+    else if(owner&&readMark()?.uid===owner)wasReady=true;
     const parent=target(), show=!!(parent&&owner&&!ready&&typeof host?.authorizeFromClick==='function');
     box.hidden=!show;box.style.display=show?'inline-flex':'none';
     if(show&&box.parentNode!==parent)parent.append(box);
@@ -51,7 +61,29 @@ export function installSharedSheetsConnect(win){
   };
   const api=Object.freeze({show:()=>render({focus:true}),render});
   win.OfficeSheetsConnect=api;
-  for(const type of ['pickle:sheets-ready','pickle:auth-cleared','hashchange','focus','pageshow'])win.addEventListener(type,render);
+  for(const type of ['pickle:sheets-ready','hashchange','focus','pageshow'])win.addEventListener(type,render);
+  win.addEventListener('pickle:auth-cleared',()=>{clearMark();render();});
+  // Building moves open a new page with an empty in-memory lease. If this tab
+  // authorized within the lease window, reconnect on the first user gesture
+  // (GIS popup needs one) instead of making the owner hunt for the button.
+  // If that fails, the single shared button below remains the fallback.
+  let gestureTried=false;
+  const onGesture=e=>{
+    if(gestureTried||e.target===btn)return;
+    const host=win.OfficeSheets, owner=host?.getPrincipal?.();
+    if(!owner||host.isAuthorized?.()||readMark()?.uid!==owner)return;
+    gestureTried=true;
+    let pending;
+    try{pending=host.authorizeFromClick();}catch{return;}
+    Promise.resolve(pending).then(()=>{
+      if(win.OfficeSheets===host&&host.getPrincipal()===owner&&host.isAuthorized?.()){
+        wasReady=true;writeMark(owner);
+        win.dispatchEvent(new Event('pickle:sheets-authorized'));render();
+      }
+    },()=>{render();});
+  };
+  doc.addEventListener('pointerdown',onGesture,{capture:true});
+  doc.addEventListener('keydown',onGesture,{capture:true});
   mobile.addEventListener('change',render);
   doc.addEventListener('visibilitychange',render);
   doc.addEventListener('pav:studio-board',()=>queueMicrotask(render));
