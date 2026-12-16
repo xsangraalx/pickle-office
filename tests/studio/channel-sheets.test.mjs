@@ -65,3 +65,8 @@ test('ambiguous same URL on different dates is not fabricated as two posts',()=>
  assert.deepEqual(r.publicationDays.map(x=>x.count),[null,null,null,null,null]);
  assert.equal(r.issues.archiveConflicts,1);
 });
+
+test('publication dates with time or dotted format still count',()=>{
+ let s=legacy([['p','발행완료','','','2026-12-06 10:30'],['q','발행완료','','','2026. 12. 07.']],[[URL(21)],[URL(22)]],[['a'],['b']]);
+ assert.deepEqual(s.publicationDays.map(x=>x.count),[1,1,null,null,null]);
+});

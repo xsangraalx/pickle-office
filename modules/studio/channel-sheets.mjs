@@ -21,8 +21,9 @@ export function studioChannelRanges(channel){
 }
 const dayKey=ms=>new Date(ms).toISOString().slice(0,10);
 function validDate(v){
+  // 원장 발행일은 날짜만, 날짜+시각, 2026. 12. 14. 같은 표기가 섞여 있다.
   const s=norm(v).replace(/[./]/g,'-');
-  const m=/^(\d{4})-\s*(\d{1,2})-\s*(\d{1,2})$/.exec(s);
+  const m=/^(\d{4})-\s*(\d{1,2})-\s*(\d{1,2})(?:-|\s|$)/.exec(s);
   if(!m)return null;
   const d=m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
   const ms=Date.parse(d+'T00:00:00Z');
