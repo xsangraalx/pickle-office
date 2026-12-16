@@ -1,5 +1,5 @@
-import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261216-reconnect-marker';
-import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261216-reconnect-marker';
+import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261217-tab-lease';
+import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261217-tab-lease';
 import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261214-revenue-direct';
 import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261214-revenue-direct';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';

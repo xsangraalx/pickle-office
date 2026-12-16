@@ -8,16 +8,12 @@ export function installSharedSheetsConnect(win){
   btn.style.cssText='font:inherit;font-size:11px;font-weight:700;white-space:nowrap;padding:5px 8px;border:1px solid var(--av-line,#ded6df);border-radius:9px;background:var(--av-control,#f4edf8);color:var(--av-link,#594175);cursor:pointer';
   const output=doc.createElement('span');output.setAttribute('role','status');output.style.cssText='font-size:11px;max-width:18em';
   box.append(btn,output);
-  let busyHost=null,lastOwner=null,wasReady=false,prevReady=false,gestureAttempts=0;
+  let busyHost=null,lastOwner=null,wasReady=false,prevReady=false;
   // Marker that this browser authorized recently (uid + expiry only, never
-  // the token). Building moves open a new page with an empty in-memory
-  // lease; the marker lets that page tell "moved buildings" apart from
-  // "never connected / truly expired" and reconnect on the first tap.
-  // localStorage is primary: in-app webviews (Naver app) may drop
-  // sessionStorage between page moves, which silently disabled the
-  // first-tap reconnect. sessionStorage is mirrored/read as a fallback.
-  // Written only when a grant succeeds, so renders never extend it past
-  // the lease it mirrors.
+  // the token). It only picks the button label ("다시 연결" after a real
+  // grant vs first-time "읽기 연결"); the lease itself lives in the
+  // reader's tab-session store. Written only when a grant succeeds, so
+  // renders never extend it past the lease it mirrors.
   const MARK_KEY='pickle:sheets-authorized-until';
   const markStores=()=>[win.localStorage,win.sessionStorage].filter(Boolean);
   const readMark=()=>{for(const store of markStores()){
@@ -50,7 +46,7 @@ export function installSharedSheetsConnect(win){
   }
   function render({focus=false}={}){
     const host=win.OfficeSheets, owner=host?.getPrincipal?.();
-    if(owner!==lastOwner){lastOwner=owner;wasReady=false;prevReady=false;gestureAttempts=0;output.textContent='';}
+    if(owner!==lastOwner){lastOwner=owner;wasReady=false;prevReady=false;output.textContent='';}
     const ready=!!(owner&&host?.isAuthorized?.()===true);
     if(ready&&!prevReady){wasReady=true;output.textContent='';writeMark(owner);}
     prevReady=ready;
@@ -71,7 +67,7 @@ export function installSharedSheetsConnect(win){
     try{pending=host.authorizeFromClick();}catch(e){pending=Promise.reject(e);}
     Promise.resolve(pending).then(()=>{
       if(win.OfficeSheets!==host||host.getPrincipal()!==owner||!host.isAuthorized?.())return;
-      wasReady=true;prevReady=true;gestureAttempts=0;writeMark(owner);
+      wasReady=true;prevReady=true;writeMark(owner);
       win.dispatchEvent(new Event('pickle:sheets-authorized'));
     },()=>{
       if(win.OfficeSheets===host&&host.getPrincipal()===owner)output.textContent='연결을 완료하지 못했어요. 다시 시도해 주세요.';
@@ -82,34 +78,15 @@ export function installSharedSheetsConnect(win){
     if(!owner||host.isAuthorized?.())return;
     startAuthorize(host,owner);
   };
-  // First tap after a building move reconnects (the GIS popup needs a user
-  // gesture). Click, not pointerdown, so the popup gets full activation;
-  // navigation links and close/back buttons never trigger it. A failed
-  // attempt (e.g. popup blocked in a webview) may retry on later taps, up
-  // to 3 per page and owner; after that the shared button is the fallback.
-  const onGesture=e=>{
-    if(gestureAttempts>=3||busyHost)return;
-    const t=e.target;
-    if(t===btn||box.contains?.(t))return;
-    if(t?.closest?.('a[href],.xbtn,[data-close-sheet],[data-poniq-back]'))return;
-    const host=win.OfficeSheets, owner=host?.getPrincipal?.();
-    if(!owner||typeof host.authorizeFromClick!=='function'||host.isAuthorized?.())return;
-    if(readMark()?.uid!==owner)return;
-    gestureAttempts++;
-    startAuthorize(host,owner);
-  };
-  doc.addEventListener('click',onGesture,{capture:true});
-  doc.addEventListener('keydown',onGesture,{capture:true});
+  // No any-tap auto authorize: in in-app webviews the GIS popup becomes
+  // a full-page account chooser that never returns, so an ordinary tap
+  // must not hijack the screen. The tab-session lease restores silently
+  // after building moves; only the explicit button starts a grant.
   const api=Object.freeze({show:()=>render({focus:true}),render});
   win.OfficeSheetsConnect=api;
   for(const type of ['pickle:sheets-ready','hashchange','focus'])win.addEventListener(type,render);
-  win.addEventListener('pageshow',e=>{
-    // BFCache restore keeps the lease; if it expired while cached, allow
-    // one fresh first-tap reconnect.
-    if(e.persisted&&!win.OfficeSheets?.isAuthorized?.())gestureAttempts=0;
-    render();
-  });
-  win.addEventListener('pickle:auth-cleared',()=>{clearMark();gestureAttempts=0;render();});
+  win.addEventListener('pageshow',()=>render());
+  win.addEventListener('pickle:auth-cleared',()=>{clearMark();render();});
   mobile.addEventListener('change',render);
   doc.addEventListener('visibilitychange',render);
   doc.addEventListener('pav:studio-board',()=>queueMicrotask(render));

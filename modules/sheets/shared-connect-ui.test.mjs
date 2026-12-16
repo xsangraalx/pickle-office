@@ -66,27 +66,28 @@ test('연결 버튼은 닫기 버튼 앞에 들어가 닫기가 맨 오른쪽에
   assert.ok(h.head.children.indexOf(h.box)<h.head.children.indexOf(h.close));
 });
 
-test('마커가 있으면 첫 탭에서 재연결하고, 링크·닫기 탭은 건드리지 않는다',async()=>{
+test('마커가 있어도 일반 탭으로 자동 연결하지 않는다(계정 선택 화면 방지)',()=>{
   const h=harness({mark:{uid:'owner1',until:Date.now()+60000}});
-  const click=h.docListeners.get('click');
-  const link=new El('a');link.attrs.href='./';
-  click({target:link});
-  click({target:h.close});
+  assert.equal(h.docListeners.has('click'),false);
+  assert.equal(h.docListeners.has('keydown'),false);
   assert.equal(h.authCalls(),0);
-  const tab=new El('button');
-  click({target:tab});
+  assert.equal(h.box.hidden,false);
+  assert.equal(h.box.children[0].textContent,'구글시트 다시 연결');
+});
+
+test('명시적 연결 버튼을 눌러야만 grant가 시작된다',async()=>{
+  const h=harness({mark:{uid:'owner1',until:Date.now()+60000}});
+  h.box.children[0].onclick();
   assert.equal(h.authCalls(),1);
   await tick();await tick();
   assert.equal(h.box.hidden,true);
-  // 마커는 새 grant 기준으로 다시 쓰인다
   const mark=JSON.parse(h.store.get('pickle:sheets-authorized-until'));
   assert.equal(mark.uid,'owner1');
   assert.ok(mark.until>Date.now()+40*60e3);
 });
 
-test('마커가 없으면 탭으로 자동 연결하지 않고 버튼만 보여준다',()=>{
+test('마커가 없으면 버튼만 보여준다',()=>{
   const h=harness();
-  h.docListeners.get('click')({target:new El('button')});
   assert.equal(h.authCalls(),0);
   assert.equal(h.box.hidden,false);
   assert.equal(h.box.children[0].textContent,'구글시트 읽기 연결');
@@ -105,28 +106,4 @@ test('로그아웃하면 마커를 지운다',()=>{
   h.listeners.get('pickle:auth-cleared')({});
   assert.equal(h.store.has('pickle:sheets-authorized-until'),false);
   assert.equal(h.localStore.has('pickle:sheets-authorized-until'),false);
-});
-
-test('sessionStorage가 비어도 localStorage 마커로 첫 탭 재연결한다',async()=>{
-  const h=harness({mark:{uid:'owner1',until:Date.now()+60000},markStore:'local'});
-  h.docListeners.get('click')({target:new El('button')});
-  assert.equal(h.authCalls(),1);
-  await tick();await tick();
-  assert.equal(h.box.hidden,true);
-  // 성공 시 두 저장소 모두 새 마커로 갱신된다
-  assert.ok(JSON.parse(h.localStore.get('pickle:sheets-authorized-until')).until>Date.now()+40*60e3);
-  assert.ok(JSON.parse(h.store.get('pickle:sheets-authorized-until')).until>Date.now()+40*60e3);
-});
-
-test('첫 탭 재연결이 실패하면 다음 탭에서 다시 시도한다',async()=>{
-  const h=harness({mark:{uid:'owner1',until:Date.now()+60000},failFirst:1});
-  const click=h.docListeners.get('click');
-  click({target:new El('button')});
-  await tick();await tick();
-  assert.equal(h.authCalls(),1);
-  assert.equal(h.box.hidden,false);
-  click({target:new El('button')});
-  assert.equal(h.authCalls(),2);
-  await tick();await tick();
-  assert.equal(h.box.hidden,true);
 });
