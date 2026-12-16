@@ -260,14 +260,19 @@ function start(){
  if(!auth)return;
  auth.onAuthStateChanged(async user=>{
   const previousUid=verified?.uid??configOwner;
+  const sameUser=!!user&&previousUid===user.uid;
   if(previousUid&&previousUid!==user?.uid)forgetTabConfig(previousUid);
-  const version=++revision;verified=null;
+  if(!sameUser){
+   revision++;verified=null;
+  }
+  const version=revision;
   if(!village&&user){
-   publishConnection('checking');
+   if(!sameUser)publishConnection('checking');
    const verifier=createOwnerVerifier({fetchImpl:window.fetch.bind(window),getIdToken:()=>user.getIdToken(),databaseUrl:FIREBASE_PUBLIC_CONFIG.databaseURL});
    const result=await verifier.verify({uid:user.uid});
    if(version!==revision||auth.currentUser?.uid!==user.uid)return;
    if(result.result==='verified'){verified=user;verifiedRevision=version;}
+   else{verified=null;revision++;}
   }
   await sync();
  });
