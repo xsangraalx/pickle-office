@@ -8,19 +8,25 @@ export function installSharedSheetsConnect(win){
   btn.style.cssText='font:inherit;font-size:11px;font-weight:700;white-space:nowrap;padding:5px 8px;border:1px solid var(--av-line,#ded6df);border-radius:9px;background:var(--av-control,#f4edf8);color:var(--av-link,#594175);cursor:pointer';
   const output=doc.createElement('span');output.setAttribute('role','status');output.style.cssText='font-size:11px;max-width:18em';
   box.append(btn,output);
-  let busyHost=null,lastOwner=null,wasReady=false,prevReady=false,gestureTried=false;
-  // Tab-scoped marker that this tab authorized recently (uid + expiry only,
-  // never the token). Building moves open a new page with an empty in-memory
+  let busyHost=null,lastOwner=null,wasReady=false,prevReady=false,gestureAttempts=0;
+  // Marker that this browser authorized recently (uid + expiry only, never
+  // the token). Building moves open a new page with an empty in-memory
   // lease; the marker lets that page tell "moved buildings" apart from
   // "never connected / truly expired" and reconnect on the first tap.
+  // localStorage is primary: in-app webviews (Naver app) may drop
+  // sessionStorage between page moves, which silently disabled the
+  // first-tap reconnect. sessionStorage is mirrored/read as a fallback.
   // Written only when a grant succeeds, so renders never extend it past
   // the lease it mirrors.
   const MARK_KEY='pickle:sheets-authorized-until';
-  const readMark=()=>{try{const m=JSON.parse(win.sessionStorage.getItem(MARK_KEY)??'null');
-    return m&&typeof m.uid==='string'&&m.until>Date.now()?m:null;}catch{return null;}};
-  const writeMark=uid=>{try{win.sessionStorage.setItem(MARK_KEY,
-    JSON.stringify({uid,until:Date.now()+44*60e3}));}catch{}};
-  const clearMark=()=>{try{win.sessionStorage.removeItem(MARK_KEY);}catch{}};
+  const markStores=()=>[win.localStorage,win.sessionStorage].filter(Boolean);
+  const readMark=()=>{for(const store of markStores()){
+      try{const m=JSON.parse(store.getItem(MARK_KEY)??'null');
+        if(m&&typeof m.uid==='string'&&m.until>Date.now())return m;}catch{}}
+    return null;};
+  const writeMark=uid=>{const value=JSON.stringify({uid,until:Date.now()+44*60e3});
+    for(const store of markStores()){try{store.setItem(MARK_KEY,value);}catch{}}};
+  const clearMark=()=>{for(const store of markStores()){try{store.removeItem(MARK_KEY);}catch{}}};
   const mobile=win.matchMedia('(max-width:680px)');
   function target(){
     if(win.OfficeSheets?.hasRevenue?.()&&doc.documentElement.classList.contains('revenue-route'))return doc.querySelector('#revenue-sheet-connect');
@@ -44,7 +50,7 @@ export function installSharedSheetsConnect(win){
   }
   function render({focus=false}={}){
     const host=win.OfficeSheets, owner=host?.getPrincipal?.();
-    if(owner!==lastOwner){lastOwner=owner;wasReady=false;prevReady=false;gestureTried=false;output.textContent='';}
+    if(owner!==lastOwner){lastOwner=owner;wasReady=false;prevReady=false;gestureAttempts=0;output.textContent='';}
     const ready=!!(owner&&host?.isAuthorized?.()===true);
     if(ready&&!prevReady){wasReady=true;output.textContent='';writeMark(owner);}
     prevReady=ready;
@@ -65,7 +71,7 @@ export function installSharedSheetsConnect(win){
     try{pending=host.authorizeFromClick();}catch(e){pending=Promise.reject(e);}
     Promise.resolve(pending).then(()=>{
       if(win.OfficeSheets!==host||host.getPrincipal()!==owner||!host.isAuthorized?.())return;
-      wasReady=true;prevReady=true;writeMark(owner);
+      wasReady=true;prevReady=true;gestureAttempts=0;writeMark(owner);
       win.dispatchEvent(new Event('pickle:sheets-authorized'));
     },()=>{
       if(win.OfficeSheets===host&&host.getPrincipal()===owner)output.textContent='연결을 완료하지 못했어요. 다시 시도해 주세요.';
@@ -78,18 +84,18 @@ export function installSharedSheetsConnect(win){
   };
   // First tap after a building move reconnects (the GIS popup needs a user
   // gesture). Click, not pointerdown, so the popup gets full activation;
-  // navigation links and close/back buttons never trigger it. One attempt
-  // per page and owner: if it fails, the single shared button above is the
-  // fallback instead of a popup on every tap.
+  // navigation links and close/back buttons never trigger it. A failed
+  // attempt (e.g. popup blocked in a webview) may retry on later taps, up
+  // to 3 per page and owner; after that the shared button is the fallback.
   const onGesture=e=>{
-    if(gestureTried||busyHost)return;
+    if(gestureAttempts>=3||busyHost)return;
     const t=e.target;
     if(t===btn||box.contains?.(t))return;
     if(t?.closest?.('a[href],.xbtn,[data-close-sheet],[data-poniq-back]'))return;
     const host=win.OfficeSheets, owner=host?.getPrincipal?.();
     if(!owner||typeof host.authorizeFromClick!=='function'||host.isAuthorized?.())return;
     if(readMark()?.uid!==owner)return;
-    gestureTried=true;
+    gestureAttempts++;
     startAuthorize(host,owner);
   };
   doc.addEventListener('click',onGesture,{capture:true});
@@ -100,10 +106,10 @@ export function installSharedSheetsConnect(win){
   win.addEventListener('pageshow',e=>{
     // BFCache restore keeps the lease; if it expired while cached, allow
     // one fresh first-tap reconnect.
-    if(e.persisted&&!win.OfficeSheets?.isAuthorized?.())gestureTried=false;
+    if(e.persisted&&!win.OfficeSheets?.isAuthorized?.())gestureAttempts=0;
     render();
   });
-  win.addEventListener('pickle:auth-cleared',()=>{clearMark();gestureTried=false;render();});
+  win.addEventListener('pickle:auth-cleared',()=>{clearMark();gestureAttempts=0;render();});
   mobile.addEventListener('change',render);
   doc.addEventListener('visibilitychange',render);
   doc.addEventListener('pav:studio-board',()=>queueMicrotask(render));
