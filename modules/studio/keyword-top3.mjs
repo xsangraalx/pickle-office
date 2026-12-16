@@ -79,7 +79,6 @@ export function buildTop3Snapshot(account, values, { checkedAt: rawTime, total, 
   for (const k of groupNames) {
     groups[k].sort((a,b)=>b.exitAt.localeCompare(a.exitAt) || a.rank-b.rank || a.keyword.localeCompare(b.keyword,'ko'));
     counts[k] = groups[k].length;
-    groups[k] = groups[k].slice(0,30);
   }
   return {account, measuredAt,total,observed,counts,groups,historyUrl:safeSheet(historyUrl),source:'registered-rank-history-v1'};
 }
@@ -95,7 +94,7 @@ export function normalizeTop3(payload) {
     const keys = new Set();
     for (const g of groupNames) {
       const list = s.groups?.[g], count = s.counts?.[g];
-      if (!Array.isArray(list) || list.length !== Math.min(count,30) || !Number.isSafeInteger(count) || count < 0) { valid=false; break; }
+      if (!Array.isArray(list) || list.length > count || !Number.isSafeInteger(count) || count < 0) { valid=false; break; }
       counts[g] = count;
       groups[g] = [];
       for (const entry of list) {
@@ -119,4 +118,32 @@ export function normalizeTop3(payload) {
     snapshots.set(s.account,{source:'registered-rank-history-v1',account:s.account,measuredAt:at,total:s.total,observed:s.observed,groups,counts,historyUrl:safeSheet(s.historyUrl)});
   }
   return [...snapshots.values()].filter(Boolean);
+}
+
+/* 의도 그룹핑 — 원장 열 신설 없이 기존 값만으로 묶는다.
+ * 1차: 같은 대표 콘텐츠 URL을 공유하는 키워드 (콘텐츠 1개에 키워드 여러 개).
+ * 2차: 한 키워드가 다른 키워드를 포함하거나(최소 3자) 앞 4자 이상이 같은 경우.
+ * 억지로 채우지 않는다: 관련이 없으면 단독 그룹으로 남는다. */
+export function groupExitKeywords(rows){
+  const list=(Array.isArray(rows)?rows:[]).filter(r=>r&&typeof r.keyword==='string'&&r.keyword);
+  const parent=list.map((_,i)=>i);
+  const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+  const union=(a,b)=>{const x=find(a),y=find(b);if(x!==y)parent[y]=x;};
+  const norm=s=>s.normalize('NFC').replace(/\s+/g,'').toLowerCase();
+  const keys=list.map(r=>norm(r.keyword));
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+    const a=list[i],b=list[j],ka=keys[i],kb=keys[j];
+    if(a.url&&b.url&&a.url===b.url){union(i,j);continue;}
+    const short=ka.length<=kb.length?ka:kb,long=ka.length<=kb.length?kb:ka;
+    if(short.length>=3&&long.includes(short)){union(i,j);continue;}
+    let p=0;while(p<Math.min(ka.length,kb.length)&&ka[p]===kb[p])p++;
+    if(p>=4)union(i,j);
+  }
+  const byRoot=new Map();
+  list.forEach((row,i)=>{const root=find(i);if(!byRoot.has(root))byRoot.set(root,[]);byRoot.get(root).push(row);});
+  const byRank=(a,b)=>(a.rank??999)-(b.rank??999)||a.keyword.length-b.keyword.length||a.keyword.localeCompare(b.keyword,'ko');
+  return [...byRoot.values()].map(members=>{
+    const sorted=[...members].sort(byRank);
+    return {representative:sorted[0],members:sorted,url:sorted.find(r=>r.url)?.url??null};
+  }).sort((a,b)=>byRank(a.representative,b.representative));
 }

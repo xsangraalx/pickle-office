@@ -47,3 +47,24 @@ test('overall recommendation independently honors source priority and preserves 
  ]);
  assert.ok(rankingRanges('리빙').every(r=>/![A-Z]+:[A-Z]+$/.test(r)));
 });
+
+import {groupExitKeywords,buildTop3Snapshot} from '../../modules/studio/keyword-top3.mjs';
+test('exit keywords group by shared content and similar wording, singletons stay alone',()=>{
+ const rows=[
+  {keyword:'수원가구단지',rank:5,from:2,url:'https://blog.naver.com/mirca1004/1'},
+  {keyword:'가구단지추천',rank:7,from:3,url:'https://blog.naver.com/mirca1004/1'},
+  {keyword:'검은콩두유효능',rank:6,from:1,url:null},
+  {keyword:'검은콩두유',rank:4,from:2,url:null},
+  {keyword:'전혀다른키워드',rank:9,from:3,url:null}];
+ const groups=groupExitKeywords(rows);
+ assert.equal(groups.length,3);
+ assert.deepEqual(groups.map(g=>g.members.length).sort(),[1,2,2]);
+ assert.equal(groups.find(g=>g.members.length===1).representative.keyword,'전혀다른키워드');
+});
+test('exit list is not truncated at 30',()=>{
+ const header=['확인일시','키워드','현재순위','이전순위','대표콘텐츠URL'];
+ const rows=Array.from({length:40},(_,i)=>['2026-12-14 03:06','키워드'+i,'5','2','']);
+ const snap=buildTop3Snapshot('mirca1004',[header,...rows],{checkedAt:'2026-12-14 03:06',total:40,sample:false});
+ assert.equal(snap.counts.new,40);
+ assert.equal(snap.groups.new.length,40);
+});
