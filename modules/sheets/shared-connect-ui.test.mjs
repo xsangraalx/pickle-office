@@ -20,14 +20,15 @@ class El{
   closest(sel){let el=this;while(el){if(el.matches?.(sel))return el;el=el.parentNode;}return null;}
   focus(){}
 }
-function harness({mark=null,authorized=false}={}){
+function harness({mark=null,authorized=false,markStore='session',failFirst=0}={}){
   const listeners=new Map(), docListeners=new Map();
   const head=new El('div');head.className='p-head';
   const title=new El('div');title.className='pt';
   const close=new El('button');close.className='xbtn';
   head.append(title,close);
   const body=new El('body');
-  const store=new Map(mark?[['pickle:sheets-authorized-until',JSON.stringify(mark)]]:[]);
+  const store=new Map(mark&&markStore==='session'?[['pickle:sheets-authorized-until',JSON.stringify(mark)]]:[]);
+  const localStore=new Map(mark&&markStore==='local'?[['pickle:sheets-authorized-until',JSON.stringify(mark)]]:[]);
   let authCalls=0, grant=authorized;
   const doc={
     createElement:t=>new El(t),
@@ -39,6 +40,7 @@ function harness({mark=null,authorized=false}={}){
   const win={
     document:doc, location:{hash:''},
     sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
+    localStorage:{getItem:k=>localStore.get(k)??null,setItem:(k,v)=>localStore.set(k,v),removeItem:k=>localStore.delete(k)},
     matchMedia:()=>({matches:true,addEventListener(){}}),
     addEventListener:(type,fn)=>listeners.set(type,fn),
     dispatchEvent:e=>{listeners.get(e.type)?.(e);return true;},
@@ -46,13 +48,13 @@ function harness({mark=null,authorized=false}={}){
     OfficeSheets:{
       getPrincipal:()=>'owner1',
       isAuthorized:()=>grant,
-      authorizeFromClick:()=>{authCalls++;grant=true;return Promise.resolve();},
+      authorizeFromClick:()=>{authCalls++;if(authCalls<=failFirst)return Promise.reject(new Error('consent_unavailable'));grant=true;return Promise.resolve();},
     },
   };
   globalThis.MutationObserver=class{observe(){}disconnect(){}};
   const api=installSharedSheetsConnect(win);
   const box=head.children.find(c=>c.className==='office-sheets-connect');
-  return {win,head,close,box,api,store,listeners,docListeners,
+  return {win,head,close,box,api,store,localStore,listeners,docListeners,
     authCalls:()=>authCalls,setGrant:v=>{grant=v;}};
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -102,4 +104,29 @@ test('로그아웃하면 마커를 지운다',()=>{
   const h=harness({mark:{uid:'owner1',until:Date.now()+60000}});
   h.listeners.get('pickle:auth-cleared')({});
   assert.equal(h.store.has('pickle:sheets-authorized-until'),false);
+  assert.equal(h.localStore.has('pickle:sheets-authorized-until'),false);
+});
+
+test('sessionStorage가 비어도 localStorage 마커로 첫 탭 재연결한다',async()=>{
+  const h=harness({mark:{uid:'owner1',until:Date.now()+60000},markStore:'local'});
+  h.docListeners.get('click')({target:new El('button')});
+  assert.equal(h.authCalls(),1);
+  await tick();await tick();
+  assert.equal(h.box.hidden,true);
+  // 성공 시 두 저장소 모두 새 마커로 갱신된다
+  assert.ok(JSON.parse(h.localStore.get('pickle:sheets-authorized-until')).until>Date.now()+40*60e3);
+  assert.ok(JSON.parse(h.store.get('pickle:sheets-authorized-until')).until>Date.now()+40*60e3);
+});
+
+test('첫 탭 재연결이 실패하면 다음 탭에서 다시 시도한다',async()=>{
+  const h=harness({mark:{uid:'owner1',until:Date.now()+60000},failFirst:1});
+  const click=h.docListeners.get('click');
+  click({target:new El('button')});
+  await tick();await tick();
+  assert.equal(h.authCalls(),1);
+  assert.equal(h.box.hidden,false);
+  click({target:new El('button')});
+  assert.equal(h.authCalls(),2);
+  await tick();await tick();
+  assert.equal(h.box.hidden,true);
 });
