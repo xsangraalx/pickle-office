@@ -3,12 +3,24 @@ export function installSharedSheetsConnect(win){
   if(win.OfficeSheetsConnect)return win.OfficeSheetsConnect;
   const doc=win.document;
   const box=doc.createElement('span');box.className='office-sheets-connect';box.hidden=true;
-  box.style.cssText='display:inline-flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap';
+  box.style.cssText='display:inline-flex;align-items:center;gap:5px;min-width:0;margin-left:auto;flex-wrap:wrap';
   const btn=doc.createElement('button');btn.type='button';btn.className='ws-restore';
   btn.style.cssText='font:inherit;font-size:11px;font-weight:700;white-space:nowrap;padding:5px 8px;border:1px solid var(--av-line,#ded6df);border-radius:9px;background:var(--av-control,#f4edf8);color:var(--av-link,#594175);cursor:pointer';
   const output=doc.createElement('span');output.setAttribute('role','status');output.style.cssText='font-size:11px;max-width:18em';
   box.append(btn,output);
-  let busyHost=null,lastOwner=null,wasReady=false;
+  let busyHost=null,lastOwner=null,wasReady=false,prevReady=false,gestureTried=false;
+  // Tab-scoped marker that this tab authorized recently (uid + expiry only,
+  // never the token). Building moves open a new page with an empty in-memory
+  // lease; the marker lets that page tell "moved buildings" apart from
+  // "never connected / truly expired" and reconnect on the first tap.
+  // Written only when a grant succeeds, so renders never extend it past
+  // the lease it mirrors.
+  const MARK_KEY='pickle:sheets-authorized-until';
+  const readMark=()=>{try{const m=JSON.parse(win.sessionStorage.getItem(MARK_KEY)??'null');
+    return m&&typeof m.uid==='string'&&m.until>Date.now()?m:null;}catch{return null;}};
+  const writeMark=uid=>{try{win.sessionStorage.setItem(MARK_KEY,
+    JSON.stringify({uid,until:Date.now()+44*60e3}));}catch{}};
+  const clearMark=()=>{try{win.sessionStorage.removeItem(MARK_KEY);}catch{}};
   const mobile=win.matchMedia('(max-width:680px)');
   function target(){
     if(win.OfficeSheets?.hasRevenue?.()&&doc.documentElement.classList.contains('revenue-route'))return doc.querySelector('#revenue-sheet-connect');
@@ -22,36 +34,76 @@ export function installSharedSheetsConnect(win){
       doc.querySelector('body.office-home #ws:not([hidden]) .ws-tools')||
       doc.querySelector('.topbar .top-right');
   }
+  // Keep the header's own trailing action (close / back) at the far right:
+  // appending after it pushed the studio close button into the middle.
+  function place(parent){
+    if(box.parentNode===parent)return;
+    const last=parent.lastElementChild;
+    if(last&&last!==box&&last.matches?.('.xbtn,[data-close-sheet],[data-poniq-back]'))parent.insertBefore(box,last);
+    else parent.append(box);
+  }
   function render({focus=false}={}){
     const host=win.OfficeSheets, owner=host?.getPrincipal?.();
-    if(owner!==lastOwner){lastOwner=owner;wasReady=false;output.textContent='';}
-    const ready=owner&&host?.isAuthorized?.()===true;
-    if(ready){wasReady=true;output.textContent='';}
+    if(owner!==lastOwner){lastOwner=owner;wasReady=false;prevReady=false;gestureTried=false;output.textContent='';}
+    const ready=!!(owner&&host?.isAuthorized?.()===true);
+    if(ready&&!prevReady){wasReady=true;output.textContent='';writeMark(owner);}
+    prevReady=ready;
+    if(!ready&&owner&&readMark()?.uid===owner)wasReady=true;
     const parent=target(), show=!!(parent&&owner&&!ready&&typeof host?.authorizeFromClick==='function');
     box.hidden=!show;box.style.display=show?'inline-flex':'none';
-    if(show&&box.parentNode!==parent)parent.append(box);
+    if(show)place(parent);
     btn.disabled=busyHost===host;
     btn.textContent=btn.disabled?'연결 중…':wasReady?'구글시트 다시 연결':'구글시트 읽기 연결';
     btn.title='포니크 일정 등 기존 비공개 구글시트 읽기 연결';
     if(focus&&show&&!btn.disabled)btn.focus({preventScroll:true});
     return show;
   }
-  btn.onclick=()=>{
-    const host=win.OfficeSheets, owner=host?.getPrincipal?.();
-    if(!owner||busyHost===host||host.isAuthorized?.())return;
+  function startAuthorize(host,owner){
+    if(busyHost===host)return;
     busyHost=host;output.textContent='';render();
     let pending;
     try{pending=host.authorizeFromClick();}catch(e){pending=Promise.reject(e);}
     Promise.resolve(pending).then(()=>{
       if(win.OfficeSheets!==host||host.getPrincipal()!==owner||!host.isAuthorized?.())return;
-      wasReady=true;win.dispatchEvent(new Event('pickle:sheets-authorized'));
+      wasReady=true;prevReady=true;writeMark(owner);
+      win.dispatchEvent(new Event('pickle:sheets-authorized'));
     },()=>{
       if(win.OfficeSheets===host&&host.getPrincipal()===owner)output.textContent='연결을 완료하지 못했어요. 다시 시도해 주세요.';
     }).finally(()=>{if(busyHost===host)busyHost=null;render();});
+  }
+  btn.onclick=()=>{
+    const host=win.OfficeSheets, owner=host?.getPrincipal?.();
+    if(!owner||host.isAuthorized?.())return;
+    startAuthorize(host,owner);
   };
+  // First tap after a building move reconnects (the GIS popup needs a user
+  // gesture). Click, not pointerdown, so the popup gets full activation;
+  // navigation links and close/back buttons never trigger it. One attempt
+  // per page and owner: if it fails, the single shared button above is the
+  // fallback instead of a popup on every tap.
+  const onGesture=e=>{
+    if(gestureTried||busyHost)return;
+    const t=e.target;
+    if(t===btn||box.contains?.(t))return;
+    if(t?.closest?.('a[href],.xbtn,[data-close-sheet],[data-poniq-back]'))return;
+    const host=win.OfficeSheets, owner=host?.getPrincipal?.();
+    if(!owner||typeof host.authorizeFromClick!=='function'||host.isAuthorized?.())return;
+    if(readMark()?.uid!==owner)return;
+    gestureTried=true;
+    startAuthorize(host,owner);
+  };
+  doc.addEventListener('click',onGesture,{capture:true});
+  doc.addEventListener('keydown',onGesture,{capture:true});
   const api=Object.freeze({show:()=>render({focus:true}),render});
   win.OfficeSheetsConnect=api;
-  for(const type of ['pickle:sheets-ready','pickle:auth-cleared','hashchange','focus','pageshow'])win.addEventListener(type,render);
+  for(const type of ['pickle:sheets-ready','hashchange','focus'])win.addEventListener(type,render);
+  win.addEventListener('pageshow',e=>{
+    // BFCache restore keeps the lease; if it expired while cached, allow
+    // one fresh first-tap reconnect.
+    if(e.persisted&&!win.OfficeSheets?.isAuthorized?.())gestureTried=false;
+    render();
+  });
+  win.addEventListener('pickle:auth-cleared',()=>{clearMark();gestureTried=false;render();});
   mobile.addEventListener('change',render);
   doc.addEventListener('visibilitychange',render);
   doc.addEventListener('pav:studio-board',()=>queueMicrotask(render));

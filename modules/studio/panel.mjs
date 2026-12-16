@@ -494,7 +494,9 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   const clearCrm=()=>{crm.clear();reset();};
   win.addEventListener('pickle:auth-cleared',clearCrm);
   const cleanup=()=>{stopped=true;version++;if(toastTimer)clearTimeout(toastTimer);feedCache.clear();errors.clear();inFlight.clear();crm.clear();root.replaceChildren();
-    if(typeof unsubscribe==='function')unsubscribe();win.document.removeEventListener('pav:owner-checked',reset);win.removeEventListener('pagehide',cleanup);win.removeEventListener('pickle:sheets-ready',reset);win.removeEventListener('pickle:sheets-authorized',rereadAuthorized);win.removeEventListener('pickle:sheets-connection',draw);win.removeEventListener('pickle:auth-cleared',clearCrm);};
-  win.addEventListener('pagehide',cleanup);
+    if(typeof unsubscribe==='function')unsubscribe();win.document.removeEventListener('pav:owner-checked',reset);win.removeEventListener('pagehide',onPageHide);win.removeEventListener('pickle:sheets-ready',reset);win.removeEventListener('pickle:sheets-authorized',rereadAuthorized);win.removeEventListener('pickle:sheets-connection',draw);win.removeEventListener('pickle:auth-cleared',clearCrm);};
+  // BFCache restore must keep the mounted panel; only a real unload cleans up.
+  const onPageHide=e=>{if(!e.persisted)cleanup();};
+  win.addEventListener('pagehide',onPageHide);
   return cleanup;
 }

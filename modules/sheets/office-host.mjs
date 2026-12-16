@@ -142,9 +142,11 @@ export function installOfficeSheets(win,config){
   const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
   win.OfficeSheets=host;
   win.addEventListener('pickle:auth-cleared',reader.clear);
-  win.addEventListener('pagehide',reader.clear);
+  // BFCache restore (mobile back/forward) keeps this page's in-memory lease;
+  // only a real unload clears it. The token is never persisted.
+  win.addEventListener('pagehide',e=>{if(!e.persisted)reader.clear();});
   win.addEventListener('pickle:auth-cleared',clearFeeLink);
-  win.addEventListener('pagehide',clearFeeLink);
+  win.addEventListener('pagehide',e=>{if(!e.persisted)clearFeeLink();});
   win.dispatchEvent(new Event('pickle:sheets-ready'));
   return host;
 }
