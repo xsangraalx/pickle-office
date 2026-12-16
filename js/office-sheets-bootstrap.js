@@ -8,7 +8,7 @@ import {FIREBASE_PUBLIC_CONFIG} from '../integration/access-control/config.mjs';
 
 installSharedSheetsConnect(window);
 const village=!!document.querySelector('script[src*="village-access-boot"]');
-let verified=null,revision=0,verifiedRevision=-1,auth=null,settings=null,gis=null,configOwner=null,inFlight=null;
+let verified=null,revision=0,verifiedRevision=-1,auth=null,settings=null,gis=null,configOwner=null,inFlight=null,lastAuthUid=null;
 function principal(){
  const current=window.firebase?.auth()?.currentUser;
  return current && (village?snsOwnerUid(window)===current.uid:verified?.uid===current.uid&&verifiedRevision===revision) ? current.uid:null;
@@ -19,6 +19,13 @@ function publishConnection(status) {
  window.dispatchEvent(new Event('pickle:sheets-connection'));
 }
 const bootstrapError=code=>Object.assign(Error(code),{code});
+const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
+// Failure diagnostics only: code/attempt/time, never uid, config or tokens.
+function recordDiagnostic(code,attempt){
+ const entry={code,attempt,at:new Date().toISOString(),village};
+ window.OfficeSheetsBootstrapDiagnostic=entry;
+ try{sessionStorage.setItem('office-sheets-bootstrap-diagnostic',JSON.stringify(entry));}catch{}
+}
 function readExistingDeviceConfig(uid){
  try{
   const raw=localStorage.getItem(configStorageKey(uid));
@@ -183,9 +190,21 @@ function updateRevenueSetup(){
 }
 window.addEventListener('hashchange',updateSnsSetup);
 window.addEventListener('hashchange',updateRevenueSetup);
-async function activate(uid,b,status='ready'){
- await loadGIS();
- if(principal()!==uid||window.OfficeSheets)return;
+async function activate(uid,b,status='ready',{force=false}={}){
+ let gisFailure=null;
+ for(const [attempt,delay] of [[0,0],[1,1000],[2,3000]]){
+  if(delay)await wait(delay);
+  if(principal()!==uid)return false;
+  try{await loadGIS();gisFailure=null;break;}
+  catch(failure){gisFailure=failure;recordDiagnostic('gis_unavailable',attempt);}
+ }
+ if(gisFailure)throw gisFailure;
+ if(principal()!==uid)return false;
+ if(window.OfficeSheets&&!force)return false;
+ if(window.OfficeSheets){
+  window.OfficeSheets?.clear?.();delete window.OfficeSheets;
+  window.dispatchEvent(new Event('pickle:auth-cleared'));
+ }
  try{
   installOfficeSheets(window,{...b,getPrincipal:()=>principal()===uid?uid:null,
    initTokenClient:opts=>window.google.accounts.oauth2.initTokenClient({...opts,client_id:b.clientId,login_hint:auth?.currentUser?.email})});
@@ -196,10 +215,55 @@ async function activate(uid,b,status='ready'){
  removeSettings();
  updateSnsSetup();
  updateRevenueSetup();
+ return true;
+}
+const RETRY_DELAYS=[1000,3000,10000];
+async function loadWithRetry(uid){
+ for(let attempt=0;;attempt++){
+  try{return await accountStore.load(uid);}
+  catch(failure){
+   if(principal()!==uid)throw bootstrapError('session_changed');
+   const code=accountConfigFailure(failure);
+   recordDiagnostic(code,attempt);
+   if(code==='config_denied'||code==='config_invalid'){
+    forgetTabConfig(uid);throw bootstrapError(code);
+   }
+   // Respect an explicit 429 without another request.
+   if(failure?.status===429||attempt>=RETRY_DELAYS.length)throw bootstrapError(code);
+   await wait(RETRY_DELAYS[attempt]);
+   if(principal()!==uid)throw bootstrapError('session_changed');
+  }
+ }
+}
+function disconnectSheets(){
+ window.OfficeSheets?.clear?.();delete window.OfficeSheets;configOwner=null;
+ window.dispatchEvent(new Event('pickle:auth-cleared'));
+}
+// The tab cache activates first; the account config is verified behind it.
+async function verifyTabConfig(uid,cached){
+ let saved;
+ try{saved=await loadWithRetry(uid);}
+ catch(failure){
+  const code=failure?.code;
+  if(principal()===uid&&(code==='config_denied'||code==='config_invalid')){
+   disconnectSheets();publishConnection(code);showSettings(uid,{error:code});
+  }
+  return;
+ }
+ if(principal()!==uid)return;
+ if(!saved.config){
+  forgetTabConfig(uid);disconnectSheets();
+  publishConnection('config_missing');showSettings(uid);return;
+ }
+ if(JSON.stringify(normalizeDeviceConfig(saved.config))===JSON.stringify(normalizeDeviceConfig(cached))){
+  rememberTabConfig(uid,saved.config);publishConnection('ready');
+  updateSnsSetup();updateRevenueSetup();return;
+ }
+ await activate(uid,saved.config,'ready',{force:true});
 }
 async function sync(){
  const uid=principal();
- if(configOwner&&configOwner!==uid){forgetTabConfig(configOwner);window.OfficeSheets?.clear();delete window.OfficeSheets;configOwner=null;window.dispatchEvent(new Event('pickle:auth-cleared'));}
+ if(configOwner&&configOwner!==uid){forgetTabConfig(configOwner);disconnectSheets();}
  if(!uid){removeRevenueSetup();removeSnsSetup();removeSettings();publishConnection('owner_required');return;}
  if(window.OfficeSheets)return;
  if(inFlight?.uid===uid)return inFlight.promise;
@@ -208,29 +272,20 @@ async function sync(){
  job.promise=(async()=>{
   try{
    publishConnection('checking');
+   const cached=readVerifiedTabConfig(uid);
+   if(cached&&await activate(uid,cached,'ready_existing_device')){
+    await verifyTabConfig(uid,cached);return;
+   }
+   if(principal()!==uid)return;
    let saved;
-   for(let attempt=0;attempt<2;attempt++){
-    try{saved=await accountStore.load(uid);break;}
-    catch(failure){
-     if(principal()!==uid)return;
-     const code=accountConfigFailure(failure);
-     if(code==='config_denied'||code==='config_invalid'){
-      forgetTabConfig(uid);throw bootstrapError(code);
-     }
-     if(code==='session_changed'){
-      if(!attempt)continue;
-      throw bootstrapError(code);
-     }
-     // Retry settings, not Google consent. Respect explicit 429 without another request.
-     if(!attempt&&failure?.status!==429){
-      await new Promise(resolve=>window.setTimeout(resolve,350));
-      if(principal()!==uid)return;
-      continue;
-     }
+   try{saved=await loadWithRetry(uid);}
+   catch(failure){
+    if(principal()!==uid)return;
+    if(failure?.code==='session_changed'||failure?.code==='config_unavailable'){
      const previous=readVerifiedTabConfig(uid)??readExistingDeviceConfig(uid);
      if(previous){await activate(uid,previous,'ready_existing_device');return;}
-     throw bootstrapError('config_unavailable');
     }
+    throw failure;
    }
    if(principal()!==uid)return;
    if(saved.config){await activate(uid,saved.config);return;}
@@ -238,7 +293,15 @@ async function sync(){
    forgetTabConfig(uid);
    const old=readExistingDeviceConfig(uid);
    if(old){
-    const shared=await accountStore.saveIfMissing(uid,old);
+    let shared;
+    try{shared=await accountStore.saveIfMissing(uid,old);}
+    catch(failure){
+     const code=accountConfigFailure(failure);
+     recordDiagnostic(code,0);
+     if(code==='config_denied'||code==='config_invalid')throw bootstrapError(code);
+     if(principal()===uid)await activate(uid,old,'ready_existing_device');
+     return;
+    }
     if(principal()!==uid)return;
     try{localStorage.removeItem(configStorageKey(uid));}catch{}
     await activate(uid,shared);return;
@@ -248,6 +311,7 @@ async function sync(){
   }catch(failure){
    if(principal()===uid){
     const code=Object.hasOwn(help,failure?.code)?failure.code:'setup_unavailable';
+    recordDiagnostic(code,-1);
     publishConnection(code);
     showSettings(uid,{error:code});
    }
@@ -259,20 +323,21 @@ function start(){
  try{auth=window.firebase?.auth();}catch{return;}
  if(!auth)return;
  auth.onAuthStateChanged(async user=>{
-  const previousUid=verified?.uid??configOwner;
+  const previousUid=verified?.uid??configOwner??lastAuthUid;
   const sameUser=!!user&&previousUid===user.uid;
   if(previousUid&&previousUid!==user?.uid)forgetTabConfig(previousUid);
   if(!sameUser){
    revision++;verified=null;
   }
+  lastAuthUid=user?.uid??null;
   const version=revision;
-  if(!village&&user){
+  if(!village&&user&&verified?.uid!==user.uid){
    if(!sameUser)publishConnection('checking');
    const verifier=createOwnerVerifier({fetchImpl:window.fetch.bind(window),getIdToken:()=>user.getIdToken(),databaseUrl:FIREBASE_PUBLIC_CONFIG.databaseURL});
    const result=await verifier.verify({uid:user.uid});
    if(version!==revision||auth.currentUser?.uid!==user.uid)return;
    if(result.result==='verified'){verified=user;verifiedRevision=version;}
-   else{verified=null;revision++;}
+   else{verified=null;revision++;lastAuthUid=null;}
   }
   await sync();
  });
