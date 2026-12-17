@@ -40,7 +40,11 @@ export function installOfficeSheets(win,config){
   // succeeded. Resolve it from the small owner-only links leaf instead,
   // the same pointer prepareFeeSource already reads.
   let groupbuyLink=null, groupbuyLinkJob=null, groupbuyLinkRevision=0;
-  const clearGroupbuyLink=()=>{groupbuyLinkRevision++;groupbuyLink=null;groupbuyLinkJob=null;};
+  // Diagnostic stage only (no ids/tokens): shown on the groupbuy page so
+  // one screenshot identifies where the connection stops.
+  let groupbuyDiag={stage:'idle',code:'',at:0};
+  const setDiag=(stage,code='')=>{groupbuyDiag={stage,code:String(code||''),at:Date.now()};};
+  const clearGroupbuyLink=()=>{groupbuyLinkRevision++;groupbuyLink=null;groupbuyLinkJob=null;setDiag('idle');};
   const groupbuySource=principal=>{
     // The main blog-ops workbook may legitimately be the same workbook as
     // another configured source; the reader still only allows the
@@ -63,28 +67,32 @@ export function installOfficeSheets(win,config){
     return idOf(registry?.blog_ops)??idOf(byTab);
   }
   async function prepareGroupbuySource(principal){
-    if(groupbuySource(principal))return true;
-    if(groupbuyLink?.principal===principal&&Date.now()<groupbuyLink.until)return false;
+    if(groupbuySource(principal)){setDiag('source','cached');return true;}
+    if(groupbuyLink?.principal===principal&&Date.now()<groupbuyLink.until){if(groupbuyDiag.stage==='idle')setDiag('source','negative_cached');return false;}
     if(groupbuyLinkJob?.principal===principal)return groupbuyLinkJob.promise;
     const user=win.firebase?.auth?.()?.currentUser, revision=groupbuyLinkRevision;
     const same=()=>getPrincipal()===principal&&user?.uid===principal&&revision===groupbuyLinkRevision;
-    if(!same())return false;
+    if(!same()){setDiag('source','no_session');return false;}
+    setDiag('source','resolving');
     const job={principal};groupbuyLinkJob=job;
     job.promise=(async()=>{
       try{
-        const token=await user.getIdToken();
-        if(!same())return false;
+        const token=await Promise.race([user.getIdToken(),new Promise((_,rej)=>setTimeout(()=>rej(Error('id_token_timeout')),8000))]);
+        if(!same()){setDiag('source','session_changed');return false;}
+        setDiag('source','links_fetch');
         const url=new URL('/officeData/office/links/sheets.json',FIREBASE_PUBLIC_CONFIG.databaseURL);
         url.searchParams.set('auth',token);
         const res=await win.fetch(url,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
         if(!same())return false;
-        if(!res.ok){groupbuyLink={principal,id:null,until:Date.now()+60000};return false;}
+        if(!res.ok){groupbuyLink={principal,id:null,until:Date.now()+60000};setDiag('source','links_http_'+res.status);return false;}
         const data=await res.json();
         if(!same())return false;
         const id=groupbuyIdFromRegistry(data);
         groupbuyLink={principal,id,until:Date.now()+(id?300000:60000)};
+        setDiag('source',id?'found':'not_in_links');
         return !!id;
-      }catch{
+      }catch(e){
+        setDiag('source',e?.name==='TimeoutError'?'links_timeout':(e?.message||'links_error'));
         if(same())groupbuyLink={principal,id:null,until:Date.now()+60000};
         return false;
       }
@@ -168,8 +176,11 @@ export function installOfficeSheets(win,config){
     const principal=getPrincipal();
     if(principal)await prepareGroupbuySource(principal);
     const id=principal&&groupbuySource(principal);
-    if(!id)throw Object.assign(Error('groupbuy_source_unconfigured'),{code:'groupbuy_source_unconfigured'});
-    const result=await reader.readRanges({spreadsheetId:id,ranges:GROUPBUY_RANGES,principal,refresh:force,render:'UNFORMATTED_VALUE'});
+    if(!id){setDiag('read','source_unconfigured');throw Object.assign(Error('groupbuy_source_unconfigured'),{code:'groupbuy_source_unconfigured'});}
+    setDiag('read','fetching');
+    let result;
+    try{result=await reader.readRanges({spreadsheetId:id,ranges:GROUPBUY_RANGES,principal,refresh:force,render:'UNFORMATTED_VALUE'});}catch(e){setDiag('read',e?.code||'read_error');throw e;}
+    setDiag('read',result.stale?'stale':'ok');
     if(getPrincipal()!==principal||groupbuySource(principal)!==id)throw Object.assign(Error('session_changed'),{code:'session_changed'});
     const core=result.valueRanges?.[0]?.values??[], photo=result.valueRanges?.[1]?.values??[];
     const values=Array.from({length:Math.max(core.length,photo.length)},(_,i)=>[...Array.from({length:23},(_,j)=>core[i]?.[j]??''),photo[i]?.[0]??'']);
@@ -200,7 +211,7 @@ export function installOfficeSheets(win,config){
     if(getPrincipal()!==principal)throw Object.assign(Error('session_changed'),{code:'session_changed'});
     return {revenueRecords:applyManuscriptFees(records,fees),feeState,observedAt:res.observedAt,stale:res.stale,error:res.error??null};
   }
-  const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,prepareGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
+  const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,prepareGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),groupbuyDiagnostic:()=>({...groupbuyDiag,hasSource:!!groupbuySource(getPrincipal())}),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
   win.OfficeSheets=host;
   win.addEventListener('pickle:auth-cleared',reader.clear);
   // Page unload (building move) clears memory only; the tab-session
