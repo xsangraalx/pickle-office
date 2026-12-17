@@ -30,6 +30,13 @@ const STYLE=`
 .gb-badge{display:inline-block;border:1px solid #d8c9a3;background:#faf3df;border-radius:999px;padding:1px 7px;font-size:11px}
 .gb-fold>summary{cursor:pointer;font-weight:650;padding:8px 2px}
 .gb-fold{display:grid;gap:8px}
+.gb-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.gb-kpi{text-align:left;cursor:pointer;font:inherit}
+.gb-cal{display:grid;gap:12px}.gb-week{display:grid;gap:6px;border:1px solid var(--line,#e4e9df);border-radius:12px;padding:12px;background:var(--paper,#fff)}
+.gb-week-title{font-weight:700}.gb-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12px;color:var(--muted,#52634f)}
+.gb-days .gb-today{font-weight:800;color:#b85c38}.gb-gantt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.gb-bar{border:0;border-radius:999px;background:#c66b4a;color:#fff;padding:8px 10px;font:inherit;font-size:13px;font-weight:650;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;min-width:0}
+.gb-next{font-size:12px;color:var(--muted,#52634f)}.gb-empty{font-size:12px;color:var(--muted,#52634f)}
+@media(max-width:650px){.gb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.gb-bar{font-size:11px;padding:6px 7px}}
 @media(max-width:650px){.gb-center .gb-row summary{grid-template-columns:minmax(0,1fr) auto;gap:3px 7px;padding:8px}.gb-center .gb-row summary .gb-product{grid-column:1/-1}.gb-center .gb-row summary span{font-size:11px}.gb-center .gb-row summary em{justify-self:end}}
 `;
 export function mountGroupbuy(root,{onRefresh=null}={}){
@@ -74,7 +81,7 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   if(urls.childNodes.length)detail.append(urls);
  }
  function item(row){
-  const card=node('details',null,'gb-row');card.open=expanded.has(row.id);
+  const card=node('details',null,'gb-row');card.dataset.gbId=row.id;card.open=expanded.has(row.id);
   card.ontoggle=()=>{if(card.open)expanded.add(row.id);else expanded.delete(row.id);};
   const summary=node('summary');
   const period=[row.start??'시작 미확인',row.always?'상시':row.end??'종료 미확인'].join(' ~ ');
@@ -84,17 +91,9 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   const round=row.round?' · '+row.round:row.sourceNo?' · #'+row.sourceNo:'';
   const current=node('span',row.currentStage||'단계 미확인','gb-current');
   current.dataset.current=String(Number.isInteger(row.currentStageIndex)&&row.currentStageIndex>=0);
-  const progress=node('span',null,'gb-progress'),bar=node('span',null,'gb-segments');
-  bar.setAttribute('aria-hidden','true');
-  GROUPBUY_STAGES.forEach((label,i)=>{
-   const seg=node('span',null,'gb-segment'),done=row.stages?.[i]===true;
-   seg.dataset.state=done?'done':row.currentStageIndex===i?'current':'unknown';
-   seg.title=label+' · '+(done?'확인':row.currentStageIndex===i?'현재':'미확인');
-   bar.append(seg);
-  });
-  progress.append(bar,node('span',Number.isInteger(row.completed)&&row.completed>0?'확인 '+row.completed+'/6':'진행 미확인'));
+  const next=node('span','다음 행동 · '+(row.end===todayIso?'마감 안내':(['협의 확인','확정 확인','제품 수령 확인','사진 촬영','원고 배포','마감·정산 확인'][row.currentStageIndex]??row.currentStage??'진행 중')));
   summary.append(node('b',row.product+round,'gb-product'),node('span',row.channel||'채널 미확인'),
-    node('span',period+' · '+dday),current,progress,node('span','상세'));
+    node('span',period+' · '+dday),next,node('span','상세'));
   const detail=node('div',null,'gb-detail');
   const steps=node('ol');
   GROUPBUY_STAGES.forEach((stage,i)=>{
@@ -125,72 +124,68 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   }
   wrap.append(row);
   const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
-  const weekEnd=new Date(Date.parse(today+'T00:00:00Z')+6*86400000).toISOString().slice(0,10);
+  const addDays=(iso,n)=>new Date(Date.parse(iso+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+  const weekEnd=addDays(today,6);
   const active=rows.filter(r=>!r.closed&&!r.cancelled);
   const done=rows.filter(r=>r.closed||r.cancelled);
-  const dueWeek=active.filter(r=>r.end&&r.end>=today&&r.end<=weekEnd).length;
-  const settled=rows.filter(r=>r.settlement!=null);
-  const tiles=node('div',null,'gb-tiles');
-  const tile=(label,value)=>{const t=node('div',null,'gb-tile');t.append(node('span',label),node('b',value));tiles.append(t);};
-  tile('진행 중 공구',valid?active.length+'건':'미연동');
-  tile('이번 주 마감',valid?dueWeek+'건':'미연동');
-  tile('정산금액 합계',settled.length?new Intl.NumberFormat('ko-KR').format(settled.reduce((a,r)=>a+r.settlement,0))+'원':'미입력');
-  tile('종료·취소',valid?done.length+'건':'미연동');
+  const period=active.filter(r=>!r.always);
+  const always=active.filter(r=>r.always);
+  const dueToday=period.filter(r=>r.end===today).length;
+  const dueWeek=period.filter(r=>r.end&&r.end>=today&&r.end<=weekEnd).length;
+  const needAction=active.filter(r=>Number.isInteger(r.currentStageIndex)&&r.currentStageIndex>=0).length;
+  const tiles=node('div',null,'gb-tiles gb-kpis');
+  const tile=(label,value,target)=>{const t=node('button',null,'gb-tile gb-kpi');t.type='button';t.append(node('span',label),node('b',value));t.onclick=()=>wrap.querySelector('#'+target)?.scrollIntoView({behavior:'smooth',block:'start'});tiles.append(t);};
+  tile('오늘 마감',valid?dueToday+'건':'미연동','gb-calendar');
+  tile('이번 주 마감',valid?dueWeek+'건':'미연동','gb-calendar');
+  tile('진행 중',valid?active.length+'건':'미연동','gb-calendar');
+  tile('다음 행동 필요',valid?needAction+'건':'미연동','gb-calendar');
   wrap.append(tiles);
   if(!valid||!['ready','stale'].includes(state.status)){
    if(valid&&['ready','stale'].includes(state.status))wrap.append(node('p','표시할 공동구매가 없습니다.'));
   }else{
-   wrap.append(node('h4','진행 중 공구 '+active.length+'건'));
-   const sorted=[...active].sort((a,b)=>(a.end||'9999').localeCompare(b.end||'9999')||a.sheetRow-b.sheetRow);
-   if(!sorted.length)wrap.append(node('p','진행 중인 공동구매가 없습니다.'));
+   const cal=node('section',null,'gb-cal');cal.id='gb-calendar';
+   const dow=(new Date(today+'T00:00:00Z').getUTCDay()+6)%7;
+   const monday=addDays(today,-dow);
+   cal.append(node('h4','2주 캘린더 · '+monday+' ~ '+addDays(monday,13)));
+   const nextAction=r=>r.end===today?'마감 안내':(['협의 확인','확정 확인','제품 수령 확인','사진 촬영','원고 배포','마감·정산 확인'][r.currentStageIndex]??'진행 중');
+   const dday=r=>!r.end?'종료일 미정':r.end===today?'D-Day':'D-'+Math.round((Date.parse(r.end)-Date.parse(today))/86400000);
+   for(let w=0;w<2;w++){
+    const weekStart=addDays(monday,w*7),weekEnd2=addDays(weekStart,6);
+    const block=node('div',null,'gb-week');
+    block.append(node('p',(w+1)+'주차 '+weekStart+' ~ '+weekEnd2,'gb-week-title'));
+    const head=node('div',null,'gb-days');
+    ['월','화','수','목','금','토','일'].forEach((d,i)=>{const iso=addDays(weekStart,i);const c=node('span',d+' '+Number(iso.slice(8)),iso===today?'gb-today':'');head.append(c);});
+    block.append(head);
+    const inWeek=period.filter(r=>r.start&&r.end&&r.start<=weekEnd2&&r.end>=weekStart)
+      .sort((a,b)=>a.end.localeCompare(b.end)||a.sheetRow-b.sheetRow);
+    if(!inWeek.length)block.append(node('p','이 주 기간 공구가 없습니다.','gb-empty'));
+    for(const r of inWeek){
+     const grid=node('div',null,'gb-gantt');
+     const from=Math.max(0,Math.round((Date.parse(r.start)-Date.parse(weekStart))/86400000));
+     const to=Math.min(6,Math.round((Date.parse(r.end)-Date.parse(weekStart))/86400000));
+     const bar=node('button',r.product+' · '+dday(r),'gb-bar');bar.type='button';
+     bar.style.gridColumn=(from+1)+' / '+(to+2);
+     bar.title=r.product+' '+r.start+' ~ '+r.end;
+     bar.onclick=()=>{const el=wrap.querySelector('[data-gb-id="'+CSS.escape(r.id)+'"]');if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});}};
+     grid.append(bar);block.append(grid,node('p','다음 행동 · '+nextAction(r),'gb-next'));
+    }
+    cal.append(block);
+   }
+   wrap.append(cal);
+   const noDate=period.filter(r=>!r.start||!r.end);
+   if(noDate.length){wrap.append(node('h4','일정 미확인 '+noDate.length+'건'));for(const r of noDate)wrap.append(item(r));}
+   wrap.append(node('h4','기간 공구 상세 '+period.length+'건'));
+   const sorted=[...period].sort((a,b)=>(a.end||'9999').localeCompare(b.end||'9999')||a.sheetRow-b.sheetRow);
    for(const r of sorted)wrap.append(item(r));
+   const alwaysFold=node('details',null,'gb-fold');alwaysFold.id='gb-always';
+   alwaysFold.append(node('summary','상시 공구 '+always.length+'건 보기'));
+   for(const r of [...always].sort((a,b)=>a.sheetRow-b.sheetRow))alwaysFold.append(item(r));
+   wrap.append(alwaysFold);
    const fold=node('details',null,'gb-fold');
    fold.append(node('summary','종료·취소 공구 '+done.length+'건 보기'));
    const doneSorted=[...done].sort((a,b)=>(b.end||'').localeCompare(a.end||'')||b.sheetRow-a.sheetRow);
    for(const r of doneSorted)fold.append(item(r));
    wrap.append(fold);
-   const edu=node('details',null,'gb-fold');
-   const eduState=state.education??{rows:null,status:'unlinked'};
-   const eduRows=Array.isArray(eduState.rows)?eduState.rows:[];
-   edu.append(node('summary','교육 블로그 자동화'+(eduRows.length?' '+eduRows.length+'건':'')));
-   if(eduRows.length){
-    const byCompany=new Map(),byStatus=new Map();
-    for(const r of eduRows){
-     if(r.company)byCompany.set(r.company,(byCompany.get(r.company)??0)+1);
-     const st=r.status||'상태 미입력';byStatus.set(st,(byStatus.get(st)??0)+1);
-    }
-    const fmt=m=>[...m.entries()].sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v+'건').join(' · ');
-    edu.append(node('p','업체별 '+fmt(byCompany)+' / 상태별 '+fmt(byStatus)+' · 공구 판매 실적과 합치지 않습니다.'));
-    for(const r of eduRows){
-     const card=node('details',null,'gb-row');
-     const summary=node('summary');
-     summary.append(node('b',r.title||r.keyword||r.id,'gb-product'),
-       node('span',r.company||'업체 미입력'),
-       node('span',[r.account,r.keyword].filter(Boolean).join(' · ')||'계정·키워드 미입력'),
-       node('span',r.status||'상태 미입력','gb-current'),
-       node('span',r.published?'발행 '+r.published:r.planned?'예정 '+r.planned:'일정 미입력'),
-       node('span','상세'));
-     const detail=node('div',null,'gb-detail');
-     const list=node('dl',null,'gb-facts');
-     const add=(title,value)=>{if(value)list.append(node('dt',title),node('dd',value));};
-     add('콘텐츠 ID',r.id);add('업체명',r.company);add('운영계정',r.account);
-     add('메인 키워드',r.keyword);add('발행 상태',r.status);
-     add('발행 예정일',r.planned);add('실제 발행일',r.published);
-     detail.append(list);
-     const urls=node('div',null,'gb-links');
-     for(const [title,raw] of [['발행 글',r.url],['제휴 링크',r.affiliate]]){
-      const href=safeUrl(raw);if(!href)continue;
-      const a=node('a',title);a.href=href;a.target='_blank';a.rel='noopener noreferrer';urls.append(a);
-     }
-     if(urls.childNodes.length)detail.append(urls);
-     card.append(summary,detail);edu.append(card);
-    }
-   }else if(eduState.status==='error'){
-    edu.append(node('p','교육 자동화 원장을 읽지 못했습니다. 원본 새로고침 후에도 같으면 원장 등록 상태를 확인해 주세요.'));
-   }else{
-    edu.append(node('p','연결 없음 · 교육 자동화 원장(콘텐츠관리 탭)이 등록된 원장 목록에서 확인되지 않았습니다.'));
-   }
-   wrap.append(edu);
   }
  }
  function render(next={}) {

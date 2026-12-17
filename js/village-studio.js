@@ -86,3 +86,81 @@ if (!DEMO && new URLSearchParams(location.search).get('building') === 'automatio
     openWhenSceneFails();
   }
 }
+
+// 교육 블로그 자동화: 공동구매 페이지에서 자동화 스튜디오로 이동 (2026-12-17 대표님 지시).
+// 기존 원장 연결(OfficeSheets.readEducation)을 그대로 재사용합니다.
+let eduCleanup = null;
+function mountEducation() {
+  const board = document.getElementById('studioBoard');
+  const body = document.getElementById('studioBody');
+  if (!board || !body || document.getElementById('studio-education')) return;
+  const section = document.createElement('section');
+  section.id = 'studio-education';
+  section.setAttribute('aria-label', '교육 블로그 자동화');
+  section.style.cssText = 'max-width:1280px;margin:0 auto;padding:0 24px 24px;box-sizing:border-box;width:100%';
+  const title = document.createElement('h3');
+  title.textContent = '교육 블로그 자동화';
+  const note = document.createElement('p');
+  note.textContent = '교육 자동화 원장을 확인 중입니다.';
+  note.setAttribute('role', 'status');
+  const list = document.createElement('div');
+  list.style.cssText = 'display:grid;gap:8px';
+  section.append(title, note, list);
+  body.after(section);
+  let stopped = false, tries = 0;
+  const safeUrl = (raw) => { try { const u = new URL(raw); return u.protocol === 'https:' && !u.username && !u.password ? u.href : null; } catch { return null; } };
+  async function load() {
+    if (stopped) return;
+    const host = window.OfficeSheets;
+    if (!host?.readEducation) {
+      if (tries++ < 20) { setTimeout(load, 1000); return; }
+      note.textContent = '연결 없음 · 교육 자동화 원장이 확인되지 않았습니다.';
+      return;
+    }
+    try {
+      const { rows } = await host.readEducation({});
+      if (stopped) return;
+      const eduRows = Array.isArray(rows) ? rows : [];
+      title.textContent = '교육 블로그 자동화' + (eduRows.length ? ' ' + eduRows.length + '건' : '');
+      if (!eduRows.length) { note.textContent = '표시할 교육 콘텐츠가 없습니다.'; return; }
+      const byCompany = new Map(), byStatus = new Map();
+      for (const r of eduRows) {
+        if (r.company) byCompany.set(r.company, (byCompany.get(r.company) ?? 0) + 1);
+        const st = r.status || '상태 미입력'; byStatus.set(st, (byStatus.get(st) ?? 0) + 1);
+      }
+      const fmt = (m) => [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v + '건').join(' · ');
+      note.textContent = '업체별 ' + fmt(byCompany) + ' / 상태별 ' + fmt(byStatus);
+      list.replaceChildren();
+      for (const r of eduRows) {
+        const card = document.createElement('details');
+        card.style.cssText = 'border:1px solid #e4e9df;background:#fff;border-radius:10px;padding:9px 11px';
+        const summary = document.createElement('summary');
+        summary.textContent = [r.title || r.keyword || r.id, r.company || '업체 미입력', r.status || '상태 미입력',
+          r.published ? '발행 ' + r.published : r.planned ? '예정 ' + r.planned : '일정 미입력'].join(' · ');
+        card.append(summary);
+        const detail = document.createElement('p');
+        detail.textContent = [r.account, r.keyword].filter(Boolean).join(' · ') || '계정·키워드 미입력';
+        card.append(detail);
+        for (const [label, raw] of [['발행 글', r.url], ['제휴 링크', r.affiliate]]) {
+          const href = safeUrl(raw); if (!href) continue;
+          const a = document.createElement('a');
+          a.textContent = label; a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.style.marginRight = '10px'; card.append(a);
+        }
+        list.append(card);
+      }
+    } catch (e) {
+      if (stopped) return;
+      note.textContent = e?.code === 'education_source_unconfigured'
+        ? '연결 없음 · 교육 자동화 원장(콘텐츠관리 탭)이 등록된 원장 목록에서 확인되지 않았습니다.'
+        : '교육 자동화 원장을 읽지 못했습니다. 구글시트 연결 후 다시 열어 주세요.';
+    }
+  }
+  load();
+  eduCleanup = () => { stopped = true; section.remove(); eduCleanup = null; };
+}
+document.addEventListener('pav:studio-board', (event) => {
+  const detail = (event && event.detail) || {};
+  if (detail.open === true) mountEducation();
+  else eduCleanup?.();
+});
