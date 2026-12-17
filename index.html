@@ -4801,7 +4801,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   });
   window.addEventListener("pickle:auth-cleared",()=>{resetPoniqCalendar();renderWeeklySchedule();});
   let groupbuyState=null,groupbuyRequest=null,groupbuyReadAt=-Infinity,groupbuyPanel=null,groupbuyStartedAt=0;
-  const groupbuyView=()=>import("./modules/sns/groupbuy-view.mjs?v=20261217-groupbuy-page");
+  const groupbuyView=()=>import("./modules/sns/groupbuy-view.mjs?v=20261217-groupbuy-edu");
   const groupbuyParser=()=>import("./modules/sns/groupbuy-sheet.mjs?v=20261217-groupbuy-page");
   const groupbuyRoute=()=>["","#home","#board","#groupbuy"].includes(location.hash);
   // Reuse the existing signed-in blog-operations link, no stored extra ID.
@@ -4854,12 +4854,13 @@ body[data-lock="1"] #pensive-insights{display:none}
     const current=()=>host===window.OfficeSheets&&host.getPrincipal()===owner&&(!officeGateUid||owner===officeGateUid);
     const job=Promise.resolve().then(async()=>{
       try{
-        const [data,parser]=await Promise.all([host.readGroupbuy({force}),groupbuyParser()]);
+        const [data,parser,edu]=await Promise.all([host.readGroupbuy({force}),groupbuyParser(),
+          host.readEducation?host.readEducation({force}).then(r=>({rows:r.rows,status:r.stale?"stale":"ready"})).catch(e=>({rows:null,status:e?.code==="education_source_unconfigured"?"unlinked":"error",errorCode:e?.code??"error"})):Promise.resolve({rows:null,status:"unlinked"})]);
         if(!current())return;
         const next=parser.parseGroupbuySheet(data.values,{observedAt:data.observedAt});
         const rows=Array.isArray(next)?next:next?.rows;
         if(!Array.isArray(rows))throw Error("groupbuy_projection_invalid");
-        groupbuyState={rows,observedAt:data.observedAt,status:data.stale?"stale":"ready",events:parser.groupbuyScheduleEvents(rows)};
+        groupbuyState={rows,observedAt:data.observedAt,status:data.stale?"stale":"ready",events:parser.groupbuyScheduleEvents(rows),education:edu};
       }catch(e){
         if(!current())return;
         const previous=groupbuyState&&!["access_denied","owner_required","session_changed"].includes(e?.code)?groupbuyState:null;
@@ -9344,7 +9345,7 @@ try{window.firebase?.auth?.().onAuthStateChanged(syncPensive);}catch(e){}
 syncPensive();
 </script>
 <script type="module" src="./js/agency-settlement-host.js?v=20261212-home-task-split"></script>
-<script type="module" src="./modules/sheets/office-host.mjs?v=20261217-groupbuy-clean"></script>
+<script type="module" src="./modules/sheets/office-host.mjs?v=20261217-groupbuy-edu"></script>
 <style>
 #poniqBoard[open]{position:fixed!important;inset:0 0 0 220px!important;margin:0!important;width:calc(100% - 220px)!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important}
 #poniqBoard [data-home-poniq-menu]{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:var(--av-nav,#eeeee4);padding:12px;z-index:10001;border-right:1px solid var(--av-line,#dedfd3);box-sizing:border-box;color:var(--av-ink,#354435)}
@@ -9368,6 +9369,6 @@ syncPensive();
   <div data-poniq-body></div>
 </dialog>
 <script type="module" src="./js/home-poniq-route.mjs?v=20261214-read-retry"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261217-groupbuy-clean"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261217-groupbuy-edu"></script>
 </body>
 </html>

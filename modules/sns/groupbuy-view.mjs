@@ -150,8 +150,46 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
    for(const r of doneSorted)fold.append(item(r));
    wrap.append(fold);
    const edu=node('details',null,'gb-fold');
-   edu.append(node('summary','교육 블로그 자동화'));
-   edu.append(node('p','연결 없음 · 교육 자동화 원장이 아직 이 페이지에 연결되지 않았습니다. 공구 판매 실적과 합치지 않습니다.'));
+   const eduState=state.education??{rows:null,status:'unlinked'};
+   const eduRows=Array.isArray(eduState.rows)?eduState.rows:[];
+   edu.append(node('summary','교육 블로그 자동화'+(eduRows.length?' '+eduRows.length+'건':'')));
+   if(eduRows.length){
+    const byCompany=new Map(),byStatus=new Map();
+    for(const r of eduRows){
+     if(r.company)byCompany.set(r.company,(byCompany.get(r.company)??0)+1);
+     const st=r.status||'상태 미입력';byStatus.set(st,(byStatus.get(st)??0)+1);
+    }
+    const fmt=m=>[...m.entries()].sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v+'건').join(' · ');
+    edu.append(node('p','업체별 '+fmt(byCompany)+' / 상태별 '+fmt(byStatus)+' · 공구 판매 실적과 합치지 않습니다.'));
+    for(const r of eduRows){
+     const card=node('details',null,'gb-row');
+     const summary=node('summary');
+     summary.append(node('b',r.title||r.keyword||r.id,'gb-product'),
+       node('span',r.company||'업체 미입력'),
+       node('span',[r.account,r.keyword].filter(Boolean).join(' · ')||'계정·키워드 미입력'),
+       node('span',r.status||'상태 미입력','gb-current'),
+       node('span',r.published?'발행 '+r.published:r.planned?'예정 '+r.planned:'일정 미입력'),
+       node('span','상세'));
+     const detail=node('div',null,'gb-detail');
+     const list=node('dl',null,'gb-facts');
+     const add=(title,value)=>{if(value)list.append(node('dt',title),node('dd',value));};
+     add('콘텐츠 ID',r.id);add('업체명',r.company);add('운영계정',r.account);
+     add('메인 키워드',r.keyword);add('발행 상태',r.status);
+     add('발행 예정일',r.planned);add('실제 발행일',r.published);
+     detail.append(list);
+     const urls=node('div',null,'gb-links');
+     for(const [title,raw] of [['발행 글',r.url],['제휴 링크',r.affiliate]]){
+      const href=safeUrl(raw);if(!href)continue;
+      const a=node('a',title);a.href=href;a.target='_blank';a.rel='noopener noreferrer';urls.append(a);
+     }
+     if(urls.childNodes.length)detail.append(urls);
+     card.append(summary,detail);edu.append(card);
+    }
+   }else if(eduState.status==='error'){
+    edu.append(node('p','교육 자동화 원장을 읽지 못했습니다. 원본 새로고침 후에도 같으면 원장 등록 상태를 확인해 주세요.'));
+   }else{
+    edu.append(node('p','연결 없음 · 교육 자동화 원장(콘텐츠관리 탭)이 등록된 원장 목록에서 확인되지 않았습니다.'));
+   }
    wrap.append(edu);
   }
  }

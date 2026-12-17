@@ -17,6 +17,9 @@ import {manuscriptFeeRanges,projectManuscriptFees,applyManuscriptFees} from './m
 
 const CRM_CHANNELS=new Set(["리빙","뷰티"]);
 const GROUPBUY_RANGES=Object.freeze(["'3. 공동구매'!A3:W","'3. 공동구매'!X3:X"]);
+// Education blog automation ledger ('CRM 교육 블로그 자동화', tab 콘텐츠관리).
+// Read only the display columns; the 원고 본문 column is never fetched.
+const EDUCATION_RANGES=Object.freeze(["'콘텐츠관리'!A2:D","'콘텐츠관리'!J2:J","'콘텐츠관리'!P2:P","'콘텐츠관리'!V2:Y"]);
 const keyOk=x=>typeof x==='string'&&/^[\w-]{10,180}$/.test(x);
 export function installOfficeSheets(win,config){
   const {getPrincipal,workbookId,launchWorkbookId,sourcingWorkbookId,initTokenClient}=config;
@@ -53,6 +56,27 @@ export function installOfficeSheets(win,config){
     const linked=cached??win.OfficeGroupbuySource?.(principal)??config.groupbuyWorkbookId;
     return keyOk(linked)?linked:null;
   };
+  const educationSource=principal=>{
+    const cached=groupbuyLink?.principal===principal?groupbuyLink.eduId:null;
+    const linked=cached??config.educationWorkbookId;
+    return keyOk(linked)?linked:null;
+  };
+  function registryIdOf(ent){
+    const raw=typeof ent==='string'?ent:ent?.id??ent?.spreadsheetId??ent?.url??ent?.href;
+    if(typeof raw!=='string')return null;
+    const m=raw.match(/\/spreadsheets\/d\/([\w-]{10,180})/);
+    return m?m[1]:/^[\w-]{10,180}$/.test(raw)?raw:null;
+  }
+  function educationIdFromRegistry(registry){
+    const entries=Object.entries(registry??{});
+    const byTab=entries.find(([,ent])=>{
+      const tabs=Array.isArray(ent?.tabs)?ent.tabs.map(t=>t?.name):Object.keys(ent?.tabs??{});
+      return tabs.includes('콘텐츠관리');
+    });
+    if(byTab)return registryIdOf(byTab[1]);
+    const byKey=entries.find(([key])=>/edu|crm|content/i.test(key));
+    return byKey?registryIdOf(byKey[1]):null;
+  }
   function groupbuyIdFromRegistry(registry){
     const idOf=ent=>{
       const raw=typeof ent==='string'?ent:ent?.id??ent?.spreadsheetId??ent?.url??ent?.href;
@@ -67,7 +91,7 @@ export function installOfficeSheets(win,config){
     return idOf(registry?.blog_ops)??idOf(byTab);
   }
   async function prepareGroupbuySource(principal){
-    if(groupbuySource(principal)){setDiag('source','cached');return true;}
+    if(groupbuySource(principal)&&educationSource(principal)){setDiag('source','cached');return true;}
     if(groupbuyLink?.principal===principal&&Date.now()<groupbuyLink.until){if(groupbuyDiag.stage==='idle')setDiag('source','negative_cached');return false;}
     if(groupbuyLinkJob?.principal===principal)return groupbuyLinkJob.promise;
     const user=win.firebase?.auth?.()?.currentUser, revision=groupbuyLinkRevision;
@@ -84,16 +108,17 @@ export function installOfficeSheets(win,config){
         url.searchParams.set('auth',token);
         const res=await win.fetch(url,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
         if(!same())return false;
-        if(!res.ok){groupbuyLink={principal,id:null,until:Date.now()+60000};setDiag('source','links_http_'+res.status);return false;}
+        if(!res.ok){groupbuyLink={principal,id:groupbuySource(principal),eduId:educationSource(principal),until:Date.now()+60000};setDiag('source','links_http_'+res.status);return false;}
         const data=await res.json();
         if(!same())return false;
-        const id=groupbuyIdFromRegistry(data);
-        groupbuyLink={principal,id,until:Date.now()+(id?300000:60000)};
+        const id=groupbuyIdFromRegistry(data)??groupbuySource(principal);
+        const eduId=educationIdFromRegistry(data)??educationSource(principal);
+        groupbuyLink={principal,id,eduId,until:Date.now()+(id?300000:60000)};
         setDiag('source',id?'found':'not_in_links');
         return !!id;
       }catch(e){
         setDiag('source',e?.name==='TimeoutError'?'links_timeout':(e?.message||'links_error'));
-        if(same())groupbuyLink={principal,id:null,until:Date.now()+60000};
+        if(same())groupbuyLink={principal,id:groupbuySource(principal),eduId:educationSource(principal),until:Date.now()+60000};
         return false;
       }
     })().finally(()=>{if(groupbuyLinkJob===job)groupbuyLinkJob=null;});
@@ -128,7 +153,7 @@ export function installOfficeSheets(win,config){
     })().finally(()=>{if(feeLinkJob===job)feeLinkJob=null;});
     return job.promise;
   }
-  const reader=createOwnerSheetReader({...config,extraAllowed:(principal,id,range)=>(GROUPBUY_RANGES.includes(range)&&id===groupbuySource(principal))||(manuscriptFeeRanges.includes(range)&&id===feeSource(principal)),allowlist:{...allowed,
+  const reader=createOwnerSheetReader({...config,extraAllowed:(principal,id,range)=>(GROUPBUY_RANGES.includes(range)&&id===groupbuySource(principal))||(EDUCATION_RANGES.includes(range)&&id===educationSource(principal))||(manuscriptFeeRanges.includes(range)&&id===feeSource(principal)),allowlist:{...allowed,
     [workbookId]:[...new Set([...agencyRanges,...agencySettlementRanges])],
     [launchWorkbookId]:poniqRanges.launch,[sourcingWorkbookId]:poniqRanges.sourcing
   }});
@@ -186,6 +211,26 @@ export function installOfficeSheets(win,config){
     const values=Array.from({length:Math.max(core.length,photo.length)},(_,i)=>[...Array.from({length:23},(_,j)=>core[i]?.[j]??''),photo[i]?.[0]??'']);
     return {values,observedAt:result.observedAt,stale:result.stale,error:result.error??null};
   }
+  async function readEducation({force=false}={}){
+    const principal=getPrincipal();
+    if(principal)await prepareGroupbuySource(principal);
+    const id=principal&&educationSource(principal);
+    if(!id)throw Object.assign(Error('education_source_unconfigured'),{code:'education_source_unconfigured'});
+    const result=await reader.readRanges({spreadsheetId:id,ranges:EDUCATION_RANGES,principal,refresh:force,render:'UNFORMATTED_VALUE'});
+    if(getPrincipal()!==principal||educationSource(principal)!==id)throw Object.assign(Error('session_changed'),{code:'session_changed'});
+    const [core=[],titles=[],links=[],states=[]]=result.valueRanges?.map(r=>r?.values??[])??[];
+    const cell=v=>typeof v==='string'?v.trim():v==null?'':String(v);
+    const rows=[];
+    for(let i=0;i<core.length;i++){
+      const [contentId,company,account,keyword]=[0,1,2,3].map(j=>cell(core[i]?.[j]));
+      if(!contentId&&!company)continue;
+      rows.push({id:contentId||('edu-'+(i+2)),company,account,keyword,
+        title:cell(titles[i]?.[0]),affiliate:cell(links[i]?.[0]),
+        status:cell(states[i]?.[0]),planned:cell(states[i]?.[1]),
+        published:cell(states[i]?.[2]),url:cell(states[i]?.[3])});
+    }
+    return {rows,observedAt:result.observedAt,stale:result.stale,error:result.error??null};
+  }
   async function readRevenue({force=false}={}){
     const principal=getPrincipal();
     if(!principal||!revenue)throw Object.assign(Error('revenue_source_unconfigured'),{code:'revenue_source_unconfigured'});
@@ -211,7 +256,7 @@ export function installOfficeSheets(win,config){
     if(getPrincipal()!==principal)throw Object.assign(Error('session_changed'),{code:'session_changed'});
     return {revenueRecords:applyManuscriptFees(records,fees),feeState,observedAt:res.observedAt,stale:res.stale,error:res.error??null};
   }
-  const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,prepareGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),groupbuyDiagnostic:()=>({...groupbuyDiag,hasSource:!!groupbuySource(getPrincipal())}),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
+  const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,readEducation,hasEducation:()=>!!educationSource(getPrincipal()),prepareGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),groupbuyDiagnostic:()=>({...groupbuyDiag,hasSource:!!groupbuySource(getPrincipal())}),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
   win.OfficeSheets=host;
   win.addEventListener('pickle:auth-cleared',reader.clear);
   // Page unload (building move) clears memory only; the tab-session
