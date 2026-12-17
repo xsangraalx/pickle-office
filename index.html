@@ -1863,13 +1863,14 @@ body[data-lock="1"] #pensive-insights{display:none}
   }
   #av-home-village-art .village-map-actions{
     min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:12px;
-    padding:5px clamp(12px,2.3cqw,26px);background:#f7efe4;color:#3d2c22;border-bottom:1px solid #e7d9c8;font-size:clamp(12px,1.6cqw,16px);font-weight:700;line-height:1.25;
+    padding:5px clamp(12px,2.3cqw,26px);background:linear-gradient(110deg,#26213f,#473a7b);
+    color:#fff;font-size:clamp(12px,1.6cqw,16px);font-weight:700;line-height:1.25;
   }
   #av-home-village-art .village-map-actions div{display:flex;align-items:center;gap:7px}
   #av-home-village-art .village-map-actions :is(a,button){
     display:inline-flex;align-items:center;justify-content:center;min-height:32px;
-    padding:0 clamp(8px,1.25cqw,16px);border:1px solid #c66b4a;border-radius:999px;
-    background:#c66b4a;color:#fff;font:inherit;font-size:clamp(11px,1.35cqw,14px);white-space:nowrap;text-decoration:none
+    padding:0 clamp(8px,1.25cqw,16px);border:1px solid #ba9cff;border-radius:999px;
+    background:#5a3dae;color:white;font:inherit;font-size:clamp(11px,1.35cqw,14px);white-space:nowrap;text-decoration:none
   }
   #av-home-village-art .village-map-actions :focus-visible{outline:2px solid white;outline-offset:2px}
   #av-home-village-art .village-scene{position:relative}
@@ -1986,14 +1987,13 @@ body[data-lock="1"] #pensive-insights{display:none}
       background:rgb(255 255 255/.08);
     }
   }
-  #av-home-village-art .village-label{
-    position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;
-    padding:3px 12px;border-radius:999px;background:rgb(255 250 243/.92);
-    border:1px solid rgb(198 107 74/.45);color:#4a3226;
-    font-size:clamp(11px,1.5cqw,15px);font-weight:700;line-height:1.35;white-space:nowrap;
-    box-shadow:0 2px 8px rgb(74 50 38/.16);
+  #av-home-village-art .village-fountain-label{
+    position:absolute;left:50%;top:82%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;
+    padding:4px 16px;border-radius:6px;background:linear-gradient(180deg,#8a5a3b,#6f452a);
+    border:1px solid #54331d;color:#fff6e8;
+    font-size:clamp(12px,1.7cqw,17px);font-weight:800;line-height:1.35;white-space:nowrap;
+    box-shadow:0 3px 8px rgb(43 24 12/.35);text-shadow:0 1px 2px rgb(0 0 0/.4);
   }
-  #av-home-village-art .village-label.is-fountain{background:#c66b4a;border-color:#c66b4a;color:#fff}
   body.office-home #main {background:var(--av-bg)}
   body.office-home #view-board .stage-card,
   body.office-home #ws-home-slot #ws,
@@ -2065,22 +2065,100 @@ body[data-lock="1"] #pensive-insights{display:none}
     <a id="home-village-settalk" href="https://chat.gonipro.app/" target="_blank" rel="noopener noreferrer">셋톡</a>
   </div></div>
   <div class="village-scene">
-  <img src="assets/home-village-v2.svg" width="1672" height="941" loading="lazy" decoding="async" alt="따뜻한 AI 마을. 가운데 본사 오피스, 왼쪽 포니크 사업관, 오른쪽 자동화 스튜디오, 중앙 분수대 광장이 있어요.">
-  <span class="village-label" style="left:50%;top:27%">본사 오피스</span>
-  <span class="village-label" style="left:11%;top:36%">포니크 사업관</span>
-  <span class="village-label" style="left:88.5%;top:38%">자동화 스튜디오</span>
-  <span class="village-label is-fountain" style="left:50%;top:89%">공동구매</span>
-  <a class="village-art-link" href="#board" aria-label="본사 오피스" title="본사 오피스" style="--x:38%;--y:29%;--w:24%;--h:30%"></a>
-  <a class="village-art-link" href="village.html?building=poniq" aria-label="포니크 사업관" title="포니크 사업관" style="--x:1%;--y:38%;--w:20%;--h:25%"></a>
-  <a class="village-art-link" href="village.html?building=automation" aria-label="자동화 스튜디오" title="자동화 스튜디오" style="--x:78%;--y:40%;--w:21%;--h:25%"></a>
-  <a class="village-art-link" href="groupbuy.html" aria-label="공동구매" title="공동구매" style="--x:36%;--y:61%;--w:28%;--h:27%"></a>
-  <a class="village-art-link" href="village.html?stocklab=1" aria-label="주식연구소" title="주식연구소" style="--x:8%;--y:70%;--w:11%;--h:6%"></a>
-  <a class="village-art-link" href="#sns" aria-label="콘텐츠 자산창고 · SNS 자산관리센터" title="콘텐츠 자산창고 · SNS 자산관리센터" style="--x:8%;--y:76%;--w:11%;--h:6%"></a>
-  <a class="village-art-link" href="#learning" aria-label="교육 연구소 · AI 러닝센터" title="교육 연구소 · AI 러닝센터" style="--x:8%;--y:82%;--w:11%;--h:6%"></a>
-  <a class="village-art-link" href="village.html?building=revenue" aria-label="데이터 분석실 · 수익관리센터" title="데이터 분석실 · 수익관리센터" style="--x:81%;--y:70%;--w:11%;--h:6%"></a>
-  <a class="village-art-link" href="village.html?building=automation&amp;studioChannel=agency" aria-label="대행 운영관 · 자동화 스튜디오 대행" title="대행 운영관 · 자동화 스튜디오 대행" style="--x:81%;--y:76%;--w:11%;--h:6%"></a>
-  <a class="village-art-link" href="village.html?building=life" aria-label="라이프 라운지 · Life House" title="라이프 라운지 · Life House" style="--x:81%;--y:82%;--w:11%;--h:6%"></a>
-  </div>
+  <img src="assets/home-village-clean.webp" width="1672" height="941" loading="lazy" decoding="async" alt="노을 진 바닷가 AI 마을. 본사와 양쪽 건물 사이에 광장이 있어요.">
+  <svg class="village-character-layer" viewBox="0 0 1672 941" aria-hidden="true" focusable="false">
+    <defs><image id="village-character-source" href="assets/home-village-art.webp" width="1672" height="941"/><clipPath id="village-character-clip-kuro"><path transform="translate(65 540)" d="M19 21 Q22 21 23 25 L42 36 Q46 37 41 42 L37 49 Q48 32 66 37 L68 32 L87 24 Q89 19 93 21 L94 25 L88 29 L85 45 Q84 50 81 47 Q84 55 83 62 Q82 71 73 75 L72 77 Q78 77 75 81 Q71 85 62 83 L61 78 L49 79 Q53 82 48 86 L37 86 Q34 84 41 78 Q35 77 32 74 Q26 70 27 61 Q27 52 32 47 Q27 51 24 49 L21 31 Q18 28 16 26 Q15 23 19 21Z"/></clipPath>
+      <clipPath id="village-character-clip-melo"><path transform="translate(928 492)" d="M25 52 Q24 46 29 40 L35 29 Q41 18 53 21 Q64 22 72 32 Q78 23 87 25 Q102 28 103 44 Q124 52 127 67 Q129 82 117 92 Q109 99 96 100 Q105 105 104 116 Q111 127 101 131 Q97 133 91 131 L54 128 Q46 127 44 120 L40 98 Q40 95 45 95 L56 95 Q51 90 49 84 Q46 77 49 67 Q44 71 38 69 Q33 67 34 59 Q25 61 25 52Z"/></clipPath>
+<clipPath id="village-character-clip-kitty"><path d="M568 555Q572 548 571 536L577 522Q588 521 601 528Q607 524 615 526Q620 510 631 518Q646 516 650 534L644 546Q650 557 646 570L651 572L644 594L636 603L619 609L600 614Q584 609 588 597L598 584Q579 580 572 569Z"/></clipPath><clipPath id="village-character-clip-dog"><path d="M409 627Q418 613 433 610Q444 588 469 587Q496 579 511 600Q528 605 534 617Q535 628 525 634L533 642L526 660L515 664Q493 670 478 670Q453 672 453 653Q439 653 430 645Q416 651 409 642Z"/></clipPath><clipPath id="village-character-clip-penguin"><path d="M790 585Q799 565 824 562Q857 555 873 583L889 601Q891 620 876 626L878 637L873 666Q852 675 815 666Q809 660 808 642L805 625Q788 625 784 615Q781 601 790 585Z"/></clipPath><clipPath id="village-character-clip-snorlax"><path d="M1109 605Q1118 592 1137 590L1149 579L1155 563L1171 571Q1183 571 1191 576L1215 578L1221 566Q1229 580 1222 593Q1236 615 1220 630Q1200 649 1174 649Q1152 646 1135 645Q1126 637 1114 635Z"/></clipPath><clipPath id="village-character-clip-pika-hq"><path d="M946 313L944 298L947 285L958 294L966 299L978 286L989 288L984 301L978 306Q985 316 981 323L991 328L984 334L960 332L948 325Z"/></clipPath><clipPath id="village-character-clip-kuro-hq"><path d="M808 277L825 286L831 293Q838 284 847 290L870 277L867 289L861 304Q869 316 863 323L855 331H830Q811 325 817 311Z"/></clipPath></defs>
+    <defs>
+      <radialGradient id="village-pika-fur" cx=".3" cy=".22" r=".84">
+        <stop stop-color="#fff1ad"/><stop offset=".42" stop-color="#f9cf62"/><stop offset=".78" stop-color="#df9e3a"/><stop offset="1" stop-color="#b86a32"/>
+      </radialGradient>
+      <radialGradient id="village-pika-cheek" cx=".34" cy=".29" r=".86">
+        <stop stop-color="#ffad83"/><stop offset=".56" stop-color="#ec7756"/><stop offset="1" stop-color="#c25142"/>
+      </radialGradient>
+      <linearGradient id="village-pika-ear" x2=".7" y2="1">
+        <stop stop-color="#75504b"/><stop offset="1" stop-color="#49303e"/>
+      </linearGradient>
+      <g id="village-pikachu-figure" stroke="#794937" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Compact lightning tail, dark ear tips and warm outlines match the plaza sprites. -->
+        <path d="m16-18 11-11-6-5 13-11-3-7 15-13 10 13-16 8 5 9-14 8 2 4-12 11Z" fill="url(#village-pika-fur)"/>
+        <path d="m19-18 8-7 5 5-11 8Z" fill="#a96345" stroke="none"/>
+        <path class="village-pikachu-foot is-far" d="M7-14q5-5 13-.8 8 4 7 8-1 5-12 4-10-1-8-11Z" fill="#d99645"/>
+        <path d="M-22-32q4-12 20-13 17-1 25 10 8 10 1 20-4 8-20 9-17 3-26-6-8-8 0-20Z" fill="url(#village-pika-fur)"/>
+        <path d="M9-31q5-3 11-1m-7 8q6-2 11-1" fill="none" stroke="#a76442" stroke-width="2.8"/>
+        <path class="village-pikachu-foot" d="M-17-13q9-3 16 1 4 3 2 7-3 5-15 4-9-1-10-5-1-4 7-7Z" fill="url(#village-pika-fur)"/>
+        <path d="M-13-33q-8 1-11 8-2 5 3 6 5 1 11-6" fill="url(#village-pika-fur)"/>
+        <path d="M-22-57q-9-11-16-31-6-18-.8-19 7-.4 15 16 8 14 13 29" fill="url(#village-pika-fur)"/>
+        <path d="M6-61Q7-79 20-98q6-9 10-7 4 3 .5 13L20-59" fill="url(#village-pika-fur)"/>
+        <path d="M-31-87q-3 3-7 2-7-19-.8-22 6-.6 13 11l2 4q-4 3-8 5ZM17-94q7 5 14 3 5-12-.7-14-4-2-13.3 11Z" fill="url(#village-pika-ear)" stroke-width="1.3"/>
+        <path d="M-35-52q2-14 16-19 15-6 29 0 14 5 17 17 4 13-6 22-10 10-26 10-17 0-27-9-7-8-3-21Z" fill="url(#village-pika-fur)"/>
+        <path d="M-31-53q4-14 20-15 9-2 16 2" fill="none" stroke="#fff5ca" stroke-opacity=".78" stroke-width="2.3"/>
+        <g stroke="none">
+          <ellipse cx="-29" cy="-40" rx="5.5" ry="6" fill="url(#village-pika-cheek)"/>
+          <ellipse cx="10" cy="-38" rx="9.2" ry="7.6" fill="url(#village-pika-cheek)"/>
+          <ellipse cx="-25" cy="-50" rx="3.8" ry="5.2" fill="#49303a"/>
+          <ellipse cx="-4" cy="-52" rx="5.2" ry="6.2" fill="#49303a"/>
+          <circle cx="-26.3" cy="-52.2" r="1.25" fill="#fff7db"/>
+          <circle cx="-5.6" cy="-54.4" r="1.6" fill="#fff7db"/>
+          <path d="M-19-42q3-2 6 0l-3 2Z" fill="#573545"/>
+        </g>
+        <path d="M-25-37q4.5 4.5 8 .3 4 4.2 8-.5" fill="none" stroke="#784438" stroke-width="1.45"/>
+      </g>
+    </defs>
+    <g class="village-pikachu-walk">
+      <animateMotion dur="24s" repeatCount="indefinite" calcMode="paced"
+        path="M833 805 C675 805 560 765 560 714 C560 667 672 622 833 622 C994 622 1106 667 1106 714 C1106 765 991 805 833 805 Z"/>
+      <g class="village-pikachu-depth">
+        <ellipse rx="20" ry="5" cy="-2" fill="#49344a" opacity=".23"/>
+        <g class="village-pikachu-turn"><use href="#village-pikachu-figure"/></g>
+      </g>
+    </g>
+    <g class="village-pikachu-static" transform="translate(833 805) scale(.88)">
+      <ellipse rx="20" ry="5" cy="-2" fill="#49344a" opacity=".23"/>
+      <use href="#village-pikachu-figure"/>
+    </g>
+    <g class="village-sprite" style="--delay:-0.00s"><use href="#village-character-source" clip-path="url(#village-character-clip-kuro)"/></g><g class="village-sprite" style="--delay:-0.77s"><use href="#village-character-source" clip-path="url(#village-character-clip-melo)"/></g><g class="village-sprite" style="--delay:-1.54s"><use href="#village-character-source" clip-path="url(#village-character-clip-kitty)"/></g><g class="village-sprite" style="--delay:-2.31s"><use href="#village-character-source" clip-path="url(#village-character-clip-dog)"/></g><g class="village-sprite" style="--delay:-3.08s"><use href="#village-character-source" clip-path="url(#village-character-clip-penguin)"/></g><g class="village-sprite" style="--delay:-3.85s"><use href="#village-character-source" clip-path="url(#village-character-clip-snorlax)"/></g><g class="" style="--delay:-5.39s"><use href="#village-character-source" clip-path="url(#village-character-clip-pika-hq)"/></g><g class="village-sprite" style="--delay:-6.16s"><use href="#village-character-source" clip-path="url(#village-character-clip-kuro-hq)"/></g>
+    </svg>
+  <span class="village-koffing" aria-hidden="true"><img src="assets/home-character-koffing.svg" alt="" width="128" height="117" decoding="async"></span>
+  <span class="village-gengar" aria-hidden="true"><img src="assets/home-character-gengar.svg" alt="" width="128" height="114" decoding="async"></span>
+  <svg class="village-diglett" viewBox="0 0 112 100" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="village-diglett-fur" x2=".75" y2="1" gradientUnits="objectBoundingBox">
+        <stop stop-color="#d99257"/><stop offset=".55" stop-color="#a9623a"/><stop offset="1" stop-color="#713b30"/>
+      </linearGradient>
+      <clipPath id="village-diglett-tunnel"><path d="M19 0H93V81Q56 96 19 81Z"/></clipPath>
+    </defs>
+    <ellipse cx="56" cy="86" rx="46" ry="9" fill="#523552" opacity=".28"/>
+    <path d="M14 83Q15 75 29 72L40 74L55 69L68 74L80 72Q96 74 99 84Q56 101 14 83Z" fill="#785657" stroke="#634555" stroke-width="2"/>
+    <ellipse cx="56" cy="82" rx="33" ry="8" fill="#3e2632"/>
+    <g clip-path="url(#village-diglett-tunnel)">
+      <g class="village-diglett-body">
+        <path d="M30 85V38C30 22 41 11 56 11S82 22 82 38V85Q56 96 30 85Z" fill="url(#village-diglett-fur)" stroke="#673e36" stroke-width="2.3"/>
+        <path d="M36 35Q38 22 49 19" fill="none" stroke="#f2be89" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="45.5" cy="43" rx="3.2" ry="6.8" fill="#261824"/>
+        <ellipse cx="66.5" cy="43" rx="3.2" ry="6.8" fill="#261824"/>
+        <circle cx="46.2" cy="40.9" r="1.1" fill="#fff5e8"/>
+        <circle cx="67.2" cy="40.9" r="1.1" fill="#fff5e8"/>
+        <ellipse cx="56" cy="56" rx="16.2" ry="9.1" fill="#e681a0" stroke="#793b51" stroke-width="1.8"/>
+        <path d="M46 55Q51 50 58 51" fill="none" stroke="#ffb6c4" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+    </g>
+    <path d="M14 83L26 80L34 86L47 85L57 90L68 85L80 86L89 80L99 84L95 89Q56 102 18 90Z" fill="#b48b79" stroke="#735358" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M20 86L25 83L31 86M73 89L81 88L85 85" fill="none" stroke="#dfb8a0" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>
+  <a class="village-art-link" href="#board" aria-label="본사 오피스" title="본사 오피스" style="--x:41.3%;--y:11.4%;--w:16.8%;--h:10.5%"></a>
+  <a class="village-art-link" href="village.html?building=poniq" aria-label="포니크 사업관" title="포니크 사업관" style="--x:10.5%;--y:30.1%;--w:16.2%;--h:9.6%"></a>
+  <a class="village-art-link" href="village.html?building=automation" aria-label="자동화 스튜디오" title="자동화 스튜디오" style="--x:74.4%;--y:30.2%;--w:18.5%;--h:10.6%"></a>
+  <a class="village-art-link" href="village.html?stocklab=1" aria-label="주식연구소" title="주식연구소" style="--x:10.5%;--y:65.1%;--w:13.8%;--h:6.2%"></a>
+  <a class="village-art-link" href="#sns" aria-label="콘텐츠 자산창고 · SNS 자산관리센터" title="콘텐츠 자산창고 · SNS 자산관리센터" style="--x:10.5%;--y:71.3%;--w:15%;--h:5.8%"></a>
+  <a class="village-art-link" href="#learning" aria-label="교육 연구소 · AI 러닝센터" title="교육 연구소 · AI 러닝센터" style="--x:10.5%;--y:77.1%;--w:15%;--h:5.8%"></a>
+  <a class="village-art-link" href="village.html?building=revenue" aria-label="데이터 분석실 · 수익관리센터" title="데이터 분석실 · 수익관리센터" style="--x:78.7%;--y:64.9%;--w:14%;--h:6.2%"></a>
+  <a class="village-art-link" href="village.html?building=automation&amp;studioChannel=agency" aria-label="대행 운영관 · 자동화 스튜디오 대행" title="대행 운영관 · 자동화 스튜디오 대행" style="--x:78.7%;--y:71.1%;--w:15%;--h:5.9%"></a>
+  <a class="village-art-link" href="village.html?building=life" aria-label="라이프 라운지 · Life House" title="라이프 라운지 · Life House" style="--x:78.7%;--y:77%;--w:15%;--h:5.8%"></a>
+    <span class="village-fountain-label" aria-hidden="true">공동구매</span>
+  <a class="village-art-link" href="#groupbuy" aria-label="공동구매" title="공동구매" style="--x:42%;--y:58%;--w:16%;--h:22%"></a>
+</div>
 </figure>
 <section aria-labelledby="home-schedule-title"><h2 class="oh-title" id="home-schedule-title">일정 관리</h2><div id="ws-home-slot"></div></section>
 <section aria-labelledby="home-tasks-title" id="home-tasks-section"><h2 class="oh-title" id="home-tasks-title">남은 할 일</h2><div id="av-home-tasks" aria-labelledby="home-tasks-title" data-current="other" hidden>
