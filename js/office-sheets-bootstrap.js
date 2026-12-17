@@ -1,7 +1,7 @@
 import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261217-groupbuy-connect';
-import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261217-tab-lease';
-import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261214-revenue-direct';
-import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261214-revenue-direct';
+import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261217-groupbuy-source';
+import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261217-groupbuy-source';
+import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261217-groupbuy-source';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';
 import {createOwnerVerifier} from '../integration/access-control/owner-verify.mjs';
 import {FIREBASE_PUBLIC_CONFIG} from '../integration/access-control/config.mjs';
@@ -188,6 +188,47 @@ function updateRevenueSetup(){
   }
  });
 }
+let groupbuySetup=null;
+function removeGroupbuySetup(){groupbuySetup?.remove();groupbuySetup=null;}
+function updateGroupbuySetup(){
+ if(village||location.hash!=='#groupbuy'||!configOwner||principal()!==configOwner||
+    window.OfficeSheets?.hasGroupbuy?.()||window.OfficeSheetsConnectionStatus!=='ready'||!window.OfficeGate?.isLoaded?.()){
+   removeGroupbuySetup();return;
+ }
+ if(groupbuySetup?.isConnected)return;
+ const slot=document.querySelector('#view-groupbuy .learn-head');
+ if(!slot)return;
+ const uid=configOwner,form=document.createElement('form'),label=document.createElement('label');
+ const input=document.createElement('input'),button=document.createElement('button'),result=document.createElement('span');
+ label.textContent='공동구매 원장([메인] 블로그 운영 현황) 주소';label.htmlFor=input.id='groupbuy-source-url';
+ input.type='url';input.required=true;input.maxLength=500;input.autocomplete='off';
+ button.type='submit';button.className='ws-restore';button.textContent='원장 연결 저장';
+ result.setAttribute('role','status');
+ form.className='sns-roster-setup';form.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%';
+ input.style.cssText='width:min(16em,100%);min-width:0';
+ form.append(label,input,button,result);slot.append(form);groupbuySetup=form;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(principal()!==uid||button.disabled)return;
+  const m=input.value.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]{10,180})\/edit(?:[?#].*)?$/);
+  if(!m){result.textContent='기존 구글시트의 편집 주소를 넣어 주세요.';return;}
+  button.disabled=true;result.textContent='공동구매 원장 연결 설정 저장 중…';
+  try{
+   await accountStore.addGroupbuyWorkbook(uid,m[1]);
+   forgetTabConfig(uid);
+   if(principal()!==uid||!form.isConnected)return;
+   input.value='';result.textContent='연결 설정을 저장했어요. 이 탭을 새로고침합니다.';
+   location.reload();
+  }catch(e){
+   if(principal()!==uid||!form.isConnected)return;
+   result.textContent=e?.message==='groupbuy_workbook_already_set'?'다른 원장이 연결되어 있어 바꾸지 않았어요.':'저장을 확인하지 못했어요. 먼저 새로고침해서 연결 상태를 확인해 주세요.';
+   button.disabled=false;
+  }
+ });
+}
+window.addEventListener('hashchange',updateGroupbuySetup);
+window.addEventListener('pickle:office-loaded',updateGroupbuySetup);
+window.addEventListener('pickle:sheets-authorized',updateGroupbuySetup);
 window.addEventListener('hashchange',updateSnsSetup);
 window.addEventListener('hashchange',updateRevenueSetup);
 async function activate(uid,b,status='ready',{force=false}={}){
@@ -215,6 +256,7 @@ async function activate(uid,b,status='ready',{force=false}={}){
  removeSettings();
  updateSnsSetup();
  updateRevenueSetup();
+ updateGroupbuySetup();
  return true;
 }
 const RETRY_DELAYS=[1000,3000,10000];
@@ -257,7 +299,7 @@ async function verifyTabConfig(uid,cached){
  }
  if(JSON.stringify(normalizeDeviceConfig(saved.config))===JSON.stringify(normalizeDeviceConfig(cached))){
   rememberTabConfig(uid,saved.config);publishConnection('ready');
-  updateSnsSetup();updateRevenueSetup();return;
+  updateSnsSetup();updateRevenueSetup();updateGroupbuySetup();return;
  }
  await activate(uid,saved.config,'ready',{force:true});
 }

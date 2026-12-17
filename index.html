@@ -4807,8 +4807,21 @@ body[data-lock="1"] #pensive-insights{display:none}
   // Reuse the existing signed-in blog-operations link, no stored extra ID.
   window.OfficeGroupbuySource=principal=>{
     if(!principal||principal!==officeGateUid||!officeLoaded)return null;
-    const source=office?.links?.sheets?.blog_ops;
-    return source?.id??null;
+    const registry=office?.links?.sheets??{};
+    const idOf=ent=>{
+      const raw=typeof ent==="string"?ent:ent?.id??ent?.spreadsheetId??ent?.url??ent?.href;
+      if(typeof raw!=="string")return null;
+      const m=raw.match(/\/spreadsheets\/d\/([\w-]{10,180})/);
+      return m?m[1]:/^[\w-]{10,180}$/.test(raw)?raw:null;
+    };
+    // The registry key for the main blog-ops workbook is not guaranteed to
+    // be "blog_ops"; an entry whose tab list contains the groupbuy tab is
+    // the same workbook whatever key it was registered under.
+    const byTab=Object.values(registry).find(ent=>{
+      const tabs=Array.isArray(ent?.tabs)?ent.tabs.map(t=>t?.name):Object.keys(ent?.tabs??{});
+      return tabs.includes("3. 공동구매");
+    });
+    return idOf(registry.blog_ops)??idOf(byTab);
   };
   function renderGroupbuyPanel(){
     if(location.hash!=="#groupbuy")return;
@@ -5650,6 +5663,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         office = data.office || {};
         sns = data.sns || {};
         officeLoaded = true;
+        window.dispatchEvent(new Event("pickle:office-loaded"));
         setGateNote("");
         applyLock(false);
         bootData();
@@ -9325,7 +9339,7 @@ try{window.firebase?.auth?.().onAuthStateChanged(syncPensive);}catch(e){}
 syncPensive();
 </script>
 <script type="module" src="./js/agency-settlement-host.js?v=20261212-home-task-split"></script>
-<script type="module" src="./modules/sheets/office-host.mjs?v=20261217-groupbuy-page"></script>
+<script type="module" src="./modules/sheets/office-host.mjs?v=20261217-groupbuy-source"></script>
 <style>
 #poniqBoard[open]{position:fixed!important;inset:0 0 0 220px!important;margin:0!important;width:calc(100% - 220px)!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important}
 #poniqBoard [data-home-poniq-menu]{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:var(--av-nav,#eeeee4);padding:12px;z-index:10001;border-right:1px solid var(--av-line,#dedfd3);box-sizing:border-box;color:var(--av-ink,#354435)}
@@ -9349,6 +9363,6 @@ syncPensive();
   <div data-poniq-body></div>
 </dialog>
 <script type="module" src="./js/home-poniq-route.mjs?v=20261214-read-retry"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261217-groupbuy-connect"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261217-groupbuy-source"></script>
 </body>
 </html>

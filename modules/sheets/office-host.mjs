@@ -35,15 +35,18 @@ export function installOfficeSheets(win,config){
   const revenue=config.revenueWorkbookId;
   if(revenue){if(!keyOk(revenue)||ids.includes(revenue)||revenue===sns)throw Error('invalid_revenue_config');allowed[revenue]=revenueRanges;}
   const groupbuySource=principal=>{
-    const linked=win.OfficeGroupbuySource?.(principal);
-    return keyOk(linked)&&!ids.includes(linked)&&linked!==sns&&linked!==revenue?linked:null;
+    // The main blog-ops workbook may legitimately be the same workbook as
+    // another configured source; the reader still only allows the
+    // groupbuy ranges for it, so overlap is not a reason to reject it.
+    const linked=win.OfficeGroupbuySource?.(principal)??config.groupbuyWorkbookId;
+    return keyOk(linked)?linked:null;
   };
   // Revenue is a standalone 2D page; never wait on the optional 3D scene.
   let feeLink=null, feeLinkJob=null, feeLinkRevision=0;
   const clearFeeLink=()=>{feeLinkRevision++;feeLink=null;feeLinkJob=null;};
   const feeSource=principal=>{
     const linked=feeLink?.principal===principal?feeLink.id:null;
-    return keyOk(linked)&&!ids.includes(linked)&&linked!==sns&&linked!==revenue?linked:null;
+    return keyOk(linked)?linked:null;
   };
   async function prepareFeeSource(principal){
     if(feeSource(principal)&&Date.now()<feeLink.until)return;
