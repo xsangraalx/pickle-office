@@ -30,9 +30,9 @@ export function createAccountConfigStore({databaseURL,getUser,getPrincipal,getSe
     if(!token||!sessionCurrent(uid,user,revision))throw Error('session_changed');
     return {user,token,revision};
   }
-  async function request(uid,{method='GET',body,etag,revenueLeaf=false}={}){
+  async function request(uid,{method='GET',body,etag,revenueLeaf=false,groupbuyLeaf=false}={}){
     const {user,token,revision}=await session(uid);
-    const url=new URL('/'+accountConfigPath(uid)+(revenueLeaf?'/revenueWorkbookId':'')+'.json',databaseURL);
+    const url=new URL('/'+accountConfigPath(uid)+(revenueLeaf?'/revenueWorkbookId':groupbuyLeaf?'/groupbuyWorkbookId':'')+'.json',databaseURL);
     url.searchParams.set('auth',token);
     const headers={'X-Firebase-ETag':'true'};
     if(body!==undefined)headers['Content-Type']='application/json';
@@ -105,5 +105,25 @@ export function createAccountConfigStore({databaseURL,getUser,getPrincipal,getSe
     if(confirmed?.revenueWorkbookId!==id)throw Error('revenue_workbook_not_saved');
     return confirmed;
   }
-  return Object.freeze({load,saveIfMissing,addSnsWorkbook,addRevenueWorkbook});
+  async function addGroupbuyWorkbook(uid,id){
+    const owner=getUser(),revision=getSessionRevision?.();
+    const assertOwner=()=>{if(!sessionCurrent(uid,owner,revision))throw Error('session_changed');};
+    if(typeof id!=='string'||!/^[\w-]{10,180}$/.test(id))throw Error('invalid_groupbuy_workbook');
+    const {config}=await load(uid);
+    assertOwner();
+    if(!config)throw Error('missing_existing_account_config');
+    if(config.groupbuyWorkbookId){
+      if(config.groupbuyWorkbookId===id)return config;
+      throw Error('groupbuy_workbook_already_set');
+    }
+    normalizeDeviceConfig({...config,groupbuyWorkbookId:id});
+    try{await request(uid,{method:'PUT',groupbuyLeaf:true,body:id,etag:'null_etag'});}
+    catch(e){if(e?.status!==412)throw e;}
+    assertOwner();
+    const {config:confirmed}=await load(uid);
+    assertOwner();
+    if(confirmed?.groupbuyWorkbookId!==id)throw Error('groupbuy_workbook_not_saved');
+    return confirmed;
+  }
+  return Object.freeze({load,saveIfMissing,addSnsWorkbook,addRevenueWorkbook,addGroupbuyWorkbook});
 }
