@@ -46,6 +46,9 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
  const wrap=node('section',null,'gb-center'),style=node('style',STYLE);
  let state={rows:null,status:'unlinked'},disposed=false;
  const expanded=new Set();
+ // Fold open state must survive re-renders; recreating closed <details>
+ // shrinks the page and the browser clamps scroll back to the top.
+ const folds={always:false,done:false};
  root.replaceChildren(style,wrap);
  function formula(rows){
   return rows.map(r=>r?.id).filter(x=>typeof x==='string');
@@ -104,6 +107,9 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
  }
  function draw(){
   if(disposed)return;
+  // Keep the reader where they are across a genuine data refresh:
+  // rebuilding the list must not throw scroll back to the top.
+  const win=doc.defaultView,scrollY=win?.scrollY??0;
   wrap.replaceChildren();
   const head=node('div',null,'gb-head'),tools=node('div',null,'gb-tools');
   head.append(node('h3','공동구매 관리'));
@@ -178,21 +184,30 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
    const sorted=[...period].sort((a,b)=>(a.end||'9999').localeCompare(b.end||'9999')||a.sheetRow-b.sheetRow);
    for(const r of sorted)wrap.append(item(r));
    const alwaysFold=node('details',null,'gb-fold');alwaysFold.id='gb-always';
+   alwaysFold.open=folds.always;
+   alwaysFold.ontoggle=()=>{folds.always=alwaysFold.open;};
    alwaysFold.append(node('summary','상시 공구 '+always.length+'건 보기'));
    for(const r of [...always].sort((a,b)=>a.sheetRow-b.sheetRow))alwaysFold.append(item(r));
    wrap.append(alwaysFold);
    const fold=node('details',null,'gb-fold');
+   fold.open=folds.done;
+   fold.ontoggle=()=>{folds.done=fold.open;};
    fold.append(node('summary','종료·취소 공구 '+done.length+'건 보기'));
    const doneSorted=[...done].sort((a,b)=>(b.end||'').localeCompare(a.end||'')||b.sheetRow-a.sheetRow);
    for(const r of doneSorted)fold.append(item(r));
    wrap.append(fold);
   }
+  if(win&&scrollY>0&&Math.abs(win.scrollY-scrollY)>1)win.scrollTo(0,scrollY);
  }
  function render(next={}) {
   if(disposed)return;
+  // The host re-renders on a 3s timer with the same state object.
+  // Rebuilding the DOM then closes folds and jumps scroll, so skip
+  // draws where nothing actually changed.
+  if(next.rows===state.rows&&next.status===state.status&&next.observedAt===state.observedAt)return;
   state={...state,...next};
   if(state.status==='owner_required'){
-   state={rows:null,observedAt:null,status:'owner_required'};expanded.clear();
+   state={rows:null,observedAt:null,status:'owner_required'};expanded.clear();folds.always=false;folds.done=false;
   }
   const ids=new Set(Array.isArray(state.rows)?formula(state.rows):[]);
   for(const id of expanded)if(!ids.has(id))expanded.delete(id);

@@ -4801,7 +4801,7 @@ body[data-lock="1"] #pensive-insights{display:none}
   });
   window.addEventListener("pickle:auth-cleared",()=>{resetPoniqCalendar();renderWeeklySchedule();});
   let groupbuyState=null,groupbuyRequest=null,groupbuyReadAt=-Infinity,groupbuyPanel=null,groupbuyStartedAt=0;
-  const groupbuyView=()=>import("./modules/sns/groupbuy-view.mjs?v=20261217-groupbuy-calendar");
+  const groupbuyView=()=>import("./modules/sns/groupbuy-view.mjs?v=20261217-groupbuy-fold");
   const groupbuyParser=()=>import("./modules/sns/groupbuy-sheet.mjs?v=20261217-groupbuy-page");
   const groupbuyRoute=()=>["","#home","#board","#groupbuy"].includes(location.hash);
   // Reuse the existing signed-in blog-operations link, no stored extra ID.
