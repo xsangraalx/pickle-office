@@ -29,6 +29,7 @@ export function installSharedSheetsConnect(win){
     const homePoniq=(mobile.matches && doc.querySelector('#av-home-tasks')?.dataset.current!=='poniq')
       ? null : doc.querySelector('body.office-home #av-home-tasks:not([hidden]) #ht-poniq .ht-head');
     if(win.location.hash==='#sns'&&win.OfficeSheets?.hasSnsRoster?.())return doc.querySelector('#view-sns .learn-head');
+    if(win.location.hash==='#groupbuy')return doc.querySelector('#view-groupbuy .learn-head');
     return doc.querySelector('#poniqBoard[open] > header')||
       doc.querySelector('#studioBoard.is-open:not([hidden]) .p-head')||
       doc.querySelector('body.office-hq #hq-lite .hq-top')||
