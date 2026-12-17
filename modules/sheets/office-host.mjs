@@ -34,13 +34,63 @@ export function installOfficeSheets(win,config){
   if(sns){if(!/^[\w-]{10,180}$/.test(sns)||ids.includes(sns))throw Error('invalid_sns_config');allowed[sns]=snsRosterRanges;}
   const revenue=config.revenueWorkbookId;
   if(revenue){if(!keyOk(revenue)||ids.includes(revenue)||revenue===sns)throw Error('invalid_revenue_config');allowed[revenue]=revenueRanges;}
+  // The groupbuy ledger id must not wait for the whole /officeData load
+  // (officeLoaded): on PC that load can stall or never complete, which
+  // left this page on "원장 확인 중…" even after Sheets authorization
+  // succeeded. Resolve it from the small owner-only links leaf instead,
+  // the same pointer prepareFeeSource already reads.
+  let groupbuyLink=null, groupbuyLinkJob=null, groupbuyLinkRevision=0;
+  const clearGroupbuyLink=()=>{groupbuyLinkRevision++;groupbuyLink=null;groupbuyLinkJob=null;};
   const groupbuySource=principal=>{
     // The main blog-ops workbook may legitimately be the same workbook as
     // another configured source; the reader still only allows the
     // groupbuy ranges for it, so overlap is not a reason to reject it.
-    const linked=win.OfficeGroupbuySource?.(principal)??config.groupbuyWorkbookId;
+    const cached=groupbuyLink?.principal===principal?groupbuyLink.id:null;
+    const linked=cached??win.OfficeGroupbuySource?.(principal)??config.groupbuyWorkbookId;
     return keyOk(linked)?linked:null;
   };
+  function groupbuyIdFromRegistry(registry){
+    const idOf=ent=>{
+      const raw=typeof ent==='string'?ent:ent?.id??ent?.spreadsheetId??ent?.url??ent?.href;
+      if(typeof raw!=='string')return null;
+      const m=raw.match(/\/spreadsheets\/d\/([\w-]{10,180})/);
+      return m?m[1]:/^[\w-]{10,180}$/.test(raw)?raw:null;
+    };
+    const byTab=Object.values(registry??{}).find(ent=>{
+      const tabs=Array.isArray(ent?.tabs)?ent.tabs.map(t=>t?.name):Object.keys(ent?.tabs??{});
+      return tabs.includes('3. 공동구매');
+    });
+    return idOf(registry?.blog_ops)??idOf(byTab);
+  }
+  async function prepareGroupbuySource(principal){
+    if(groupbuySource(principal))return true;
+    if(groupbuyLink?.principal===principal&&Date.now()<groupbuyLink.until)return false;
+    if(groupbuyLinkJob?.principal===principal)return groupbuyLinkJob.promise;
+    const user=win.firebase?.auth?.()?.currentUser, revision=groupbuyLinkRevision;
+    const same=()=>getPrincipal()===principal&&user?.uid===principal&&revision===groupbuyLinkRevision;
+    if(!same())return false;
+    const job={principal};groupbuyLinkJob=job;
+    job.promise=(async()=>{
+      try{
+        const token=await user.getIdToken();
+        if(!same())return false;
+        const url=new URL('/officeData/office/links/sheets.json',FIREBASE_PUBLIC_CONFIG.databaseURL);
+        url.searchParams.set('auth',token);
+        const res=await win.fetch(url,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+        if(!same())return false;
+        if(!res.ok){groupbuyLink={principal,id:null,until:Date.now()+60000};return false;}
+        const data=await res.json();
+        if(!same())return false;
+        const id=groupbuyIdFromRegistry(data);
+        groupbuyLink={principal,id,until:Date.now()+(id?300000:60000)};
+        return !!id;
+      }catch{
+        if(same())groupbuyLink={principal,id:null,until:Date.now()+60000};
+        return false;
+      }
+    })().finally(()=>{if(groupbuyLinkJob===job)groupbuyLinkJob=null;});
+    return job.promise;
+  }
   // Revenue is a standalone 2D page; never wait on the optional 3D scene.
   let feeLink=null, feeLinkJob=null, feeLinkRevision=0;
   const clearFeeLink=()=>{feeLinkRevision++;feeLink=null;feeLinkJob=null;};
@@ -108,8 +158,16 @@ export function installOfficeSheets(win,config){
     if(principal!==getPrincipal())throw Object.assign(Error('session_changed'),{code:'session_changed'});
     return parseStudioCrm({channel,valueRanges:result.valueRanges,observedAt:result.observedAt,stale:result.stale});
   }
+  async function prepareGroupbuy(){
+    const principal=getPrincipal();
+    if(!principal)return false;
+    await prepareGroupbuySource(principal);
+    return getPrincipal()===principal&&!!groupbuySource(principal);
+  }
   async function readGroupbuy({force=false}={}){
-    const principal=getPrincipal(),id=principal&&groupbuySource(principal);
+    const principal=getPrincipal();
+    if(principal)await prepareGroupbuySource(principal);
+    const id=principal&&groupbuySource(principal);
     if(!id)throw Object.assign(Error('groupbuy_source_unconfigured'),{code:'groupbuy_source_unconfigured'});
     const result=await reader.readRanges({spreadsheetId:id,ranges:GROUPBUY_RANGES,principal,refresh:force,render:'UNFORMATTED_VALUE'});
     if(getPrincipal()!==principal||groupbuySource(principal)!==id)throw Object.assign(Error('session_changed'),{code:'session_changed'});
@@ -142,7 +200,7 @@ export function installOfficeSheets(win,config){
     if(getPrincipal()!==principal)throw Object.assign(Error('session_changed'),{code:'session_changed'});
     return {revenueRecords:applyManuscriptFees(records,fees),feeState,observedAt:res.observedAt,stale:res.stale,error:res.error??null};
   }
-  const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
+  const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,prepareGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
   win.OfficeSheets=host;
   win.addEventListener('pickle:auth-cleared',reader.clear);
   // Page unload (building move) clears memory only; the tab-session
@@ -151,6 +209,8 @@ export function installOfficeSheets(win,config){
   win.addEventListener('pagehide',e=>{if(!e.persisted)reader.clear({keepStoredLease:true});});
   win.addEventListener('pickle:auth-cleared',clearFeeLink);
   win.addEventListener('pagehide',e=>{if(!e.persisted)clearFeeLink();});
+  win.addEventListener('pickle:auth-cleared',clearGroupbuyLink);
+  win.addEventListener('pagehide',e=>{if(!e.persisted)clearGroupbuyLink();});
   win.dispatchEvent(new Event('pickle:sheets-ready'));
   return host;
 }
