@@ -16,7 +16,7 @@ import {revenueRanges,projectRevenue} from './revenue-source.mjs';
 import {manuscriptFeeRanges,projectManuscriptFees,applyManuscriptFees} from './manuscript-fees.mjs?v=20261215-fees';
 
 const CRM_CHANNELS=new Set(["리빙","뷰티"]);
-const GROUPBUY_RANGES=Object.freeze(["'3. 공동구매'!A3:U","'3. 공동구매'!X3:X"]);
+const GROUPBUY_RANGES=Object.freeze(["'3. 공동구매'!A3:W","'3. 공동구매'!X3:X"]);
 const keyOk=x=>typeof x==='string'&&/^[\w-]{10,180}$/.test(x);
 export function installOfficeSheets(win,config){
   const {getPrincipal,workbookId,launchWorkbookId,sourcingWorkbookId,initTokenClient}=config;
@@ -111,7 +111,7 @@ export function installOfficeSheets(win,config){
     const result=await reader.readRanges({spreadsheetId:id,ranges:GROUPBUY_RANGES,principal,refresh:force,render:'UNFORMATTED_VALUE'});
     if(getPrincipal()!==principal||groupbuySource(principal)!==id)throw Object.assign(Error('session_changed'),{code:'session_changed'});
     const core=result.valueRanges?.[0]?.values??[], photo=result.valueRanges?.[1]?.values??[];
-    const values=Array.from({length:Math.max(core.length,photo.length)},(_,i)=>[...Array.from({length:21},(_,j)=>core[i]?.[j]??''),'','',photo[i]?.[0]??'']);
+    const values=Array.from({length:Math.max(core.length,photo.length)},(_,i)=>[...Array.from({length:23},(_,j)=>core[i]?.[j]??''),photo[i]?.[0]??'']);
     return {values,observedAt:result.observedAt,stale:result.stale,error:result.error??null};
   }
   async function readRevenue({force=false}={}){
