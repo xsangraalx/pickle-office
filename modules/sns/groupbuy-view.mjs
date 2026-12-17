@@ -24,6 +24,12 @@ const STYLE=`
 .gb-center .gb-facts dt{font-weight:600}
 .gb-center .gb-links{display:flex;gap:10px;flex-wrap:wrap}
 .gb-center a,.gb-center button{color:#345342}
+.gb-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.gb-tile{border:1px solid var(--line,#e4e9df);background:var(--paper,#fff);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.gb-tile b{font-size:20px}.gb-tile span{font-size:12px;color:var(--muted,#52634f)}
+.gb-badge{display:inline-block;border:1px solid #d8c9a3;background:#faf3df;border-radius:999px;padding:1px 7px;font-size:11px}
+.gb-fold>summary{cursor:pointer;font-weight:650;padding:8px 2px}
+.gb-fold{display:grid;gap:8px}
 @media(max-width:650px){.gb-center .gb-row summary{grid-template-columns:minmax(0,1fr) auto;gap:3px 7px;padding:8px}.gb-center .gb-row summary .gb-product{grid-column:1/-1}.gb-center .gb-row summary span{font-size:11px}.gb-center .gb-row summary em{justify-self:end}}
 `;
 export function mountGroupbuy(root,{onRefresh=null}={}){
@@ -31,7 +37,7 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
  const doc=root.ownerDocument;
  const node=(tag,txt,cls)=>{const e=doc.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
  const wrap=node('section',null,'gb-center'),style=node('style',STYLE);
- let includeClosed=false,state={rows:null,status:'unlinked'},disposed=false;
+ let state={rows:null,status:'unlinked'},disposed=false;
  const expanded=new Set();
  root.replaceChildren(style,wrap);
  function formula(rows){
@@ -48,7 +54,13 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   if(row.keywords)add('키워드',row.keywords);
   if(row.benefits)add('공구 혜택',row.benefits);
   if(row.provided)add('제공 내역',row.provided);
+  if(row.type)add('유형',row.type);
   if(row.rate!=null)add('수수료율',row.rate);
+  const won=v=>v==null?'미입력':new Intl.NumberFormat('ko-KR').format(v)+'원';
+  add('판매가격',won(row.salePrice));
+  add('판매수량',row.saleQty==null?'미입력':new Intl.NumberFormat('ko-KR').format(row.saleQty)+'개');
+  add('정산금액',won(row.settlement));
+  if(row.crm)add('CRM','공구 후 링크 유지');
   add('원고 준비',row.draftReady?'확인 · 배포와 별개':'미확인');
   if(row.startNote)add('시작 원장 표기',row.startNote);
   if(row.endNote)add('종료 원장 표기',row.endNote);
@@ -65,7 +77,10 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   const card=node('details',null,'gb-row');card.open=expanded.has(row.id);
   card.ontoggle=()=>{if(card.open)expanded.add(row.id);else expanded.delete(row.id);};
   const summary=node('summary');
-  const period=[row.start??'시작 미확인',row.end??'종료 미확인'].join(' ~ ');
+  const period=[row.start??'시작 미확인',row.always?'상시':row.end??'종료 미확인'].join(' ~ ');
+  const todayIso=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+  const dday=row.cancelled?'취소':row.closed?'종료':row.always?'상시':!row.end?'종료일 미정':
+   row.end===todayIso?'D-Day':'D-'+Math.round((Date.parse(row.end)-Date.parse(todayIso))/86400000);
   const round=row.round?' · '+row.round:row.sourceNo?' · #'+row.sourceNo:'';
   const current=node('span',row.currentStage||'단계 미확인','gb-current');
   current.dataset.current=String(Number.isInteger(row.currentStageIndex)&&row.currentStageIndex>=0);
@@ -79,7 +94,7 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   });
   progress.append(bar,node('span',Number.isInteger(row.completed)&&row.completed>0?'확인 '+row.completed+'/6':'진행 미확인'));
   summary.append(node('b',row.product+round,'gb-product'),node('span',row.channel||'채널 미확인'),
-    node('span',period),current,progress,node('span','상세'));
+    node('span',period+' · '+dday),current,progress,node('span','상세'));
   const detail=node('div',null,'gb-detail');
   const steps=node('ol');
   GROUPBUY_STAGES.forEach((stage,i)=>{
@@ -99,12 +114,6 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   }
   const valid=Array.isArray(state.rows);
   const rows=valid?state.rows:[];
-  const closed=rows.filter(r=>r.closed).length;
-  if(closed){
-   const toggle=node('button',includeClosed?'마감 숨기기':'마감 '+closed+'건 보기');
-   toggle.type='button';toggle.setAttribute('aria-pressed',String(includeClosed));
-   toggle.onclick=()=>{includeClosed=!includeClosed;draw();};tools.append(toggle);
-  }
   head.append(tools);wrap.append(head);
   const status=({
    loading:'원장 조회 중',ready:'원본 시트 연결',stale:'조회 실패 · 마지막 정상 결과 유지',
@@ -114,29 +123,43 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   if(Number.isFinite(state.observedAt)&&state.observedAt>0){
    row.append(' · '+new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Seoul'}).format(new Date(state.observedAt))+' KST');
   }
-  if(valid)row.append(' · 미마감 '+rows.filter(r=>!r.closed&&!r.cancelled).length+'건');
   wrap.append(row);
   const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
-  const bucket=r=>r.closed?5:r.cancelled?4:r.end&&r.end<today?3:r.start&&r.start>today?1:
-    r.start&&r.start<=today&&r.end&&r.end>=today?0:2;
-  const show=rows.filter(r=>!r.closed||includeClosed);
-  show.sort((a,b)=>bucket(a)-bucket(b)||
-    (bucket(a)===3?(b.end||'').localeCompare(a.end||''):(a.start||'9999').localeCompare(b.start||'9999'))||
-    a.sheetRow-b.sheetRow);
-  if(!show.length&&valid&&['ready','stale'].includes(state.status))wrap.append(node('p','표시할 공동구매가 없습니다.'));
-  else {
-   let grouped=false;
-   for(const r of show){
-    if(!grouped&&bucket(r)===3){wrap.append(node('h4','종료일 경과 · 마감 미확인'));grouped=true;}
-    wrap.append(item(r));
-   }
+  const weekEnd=new Date(Date.parse(today+'T00:00:00Z')+6*86400000).toISOString().slice(0,10);
+  const active=rows.filter(r=>!r.closed&&!r.cancelled);
+  const done=rows.filter(r=>r.closed||r.cancelled);
+  const dueWeek=active.filter(r=>r.end&&r.end>=today&&r.end<=weekEnd).length;
+  const settled=rows.filter(r=>r.settlement!=null);
+  const tiles=node('div',null,'gb-tiles');
+  const tile=(label,value)=>{const t=node('div',null,'gb-tile');t.append(node('span',label),node('b',value));tiles.append(t);};
+  tile('진행 중 공구',valid?active.length+'건':'미연동');
+  tile('이번 주 마감',valid?dueWeek+'건':'미연동');
+  tile('정산금액 합계',settled.length?new Intl.NumberFormat('ko-KR').format(settled.reduce((a,r)=>a+r.settlement,0))+'원':'미입력');
+  tile('종료·취소',valid?done.length+'건':'미연동');
+  wrap.append(tiles);
+  if(!valid||!['ready','stale'].includes(state.status)){
+   if(valid&&['ready','stale'].includes(state.status))wrap.append(node('p','표시할 공동구매가 없습니다.'));
+  }else{
+   wrap.append(node('h4','진행 중 공구 '+active.length+'건'));
+   const sorted=[...active].sort((a,b)=>(a.end||'9999').localeCompare(b.end||'9999')||a.sheetRow-b.sheetRow);
+   if(!sorted.length)wrap.append(node('p','진행 중인 공동구매가 없습니다.'));
+   for(const r of sorted)wrap.append(item(r));
+   const fold=node('details',null,'gb-fold');
+   fold.append(node('summary','종료·취소 공구 '+done.length+'건 보기'));
+   const doneSorted=[...done].sort((a,b)=>(b.end||'').localeCompare(a.end||'')||b.sheetRow-a.sheetRow);
+   for(const r of doneSorted)fold.append(item(r));
+   wrap.append(fold);
+   const edu=node('details',null,'gb-fold');
+   edu.append(node('summary','교육 블로그 자동화'));
+   edu.append(node('p','연결 없음 · 교육 자동화 원장이 아직 이 페이지에 연결되지 않았습니다. 공구 판매 실적과 합치지 않습니다.'));
+   wrap.append(edu);
   }
  }
  function render(next={}) {
   if(disposed)return;
   state={...state,...next};
   if(state.status==='owner_required'){
-   state={rows:null,observedAt:null,status:'owner_required'};expanded.clear();includeClosed=false;
+   state={rows:null,observedAt:null,status:'owner_required'};expanded.clear();
   }
   const ids=new Set(Array.isArray(state.rows)?formula(state.rows):[]);
   for(const id of expanded)if(!ids.has(id))expanded.delete(id);

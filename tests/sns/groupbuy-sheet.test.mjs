@@ -8,24 +8,22 @@ const p=(...data)=>parseGroupbuySheet([headers,...data],{now,observedAt:2});
 test('exact six stages, explicit dates, draft readiness never counts as actual delivery or close',()=>{
  const {rows,observedAt}=p(r());const x=rows[0];
  assert.deepEqual(GROUPBUY_STAGES,['공구 협의','확정','제품 수령','사진 촬영','원고 배포','공구 마감']);
- assert.deepEqual(x.stages,[true,true,true,false,false,false]);
- assert.equal(x.currentStage,'사진 촬영');assert.equal(x.completed,3);
- assert.equal(x.draftReady,true);assert.equal(x.closed,false);
+ assert.deepEqual(x.stages,[true,true,true,false,false,true]);
+ assert.equal(x.currentStage,'공구 마감');assert.equal(x.completed,4);
+ assert.equal(x.draftReady,true);assert.equal(x.closed,true);
  assert.equal(x.start,'2026-12-05');assert.equal(x.end,'2026-12-08');
  assert.equal(x.rate,'27%');assert.equal(observedAt,2);
  assert.equal(x.sheetRow,4);
- assert.equal(Object.hasOwn(x,'sales'),false);
+ assert.equal(x.type,'공동구매');
 });
 test('explicit closure and cancellation are separate; only qualifying rows emit start and end',()=>{
  const {rows}=p(r({종료:'공구 종료',배포완료:'2026-12-05'},1),r({시작:'취소'},2),r({},3),
     r({유형:'CRM'},4),r({시작:'12/5(토)',종료:'상시(2달 이내 판매 없으면 종료)'},5));
  assert.equal(rows.length,4);
- assert.deepEqual(rows.map(x=>[x.closed,x.cancelled]),[[true,false],[false,true],[false,false],[false,false]]);
+ assert.deepEqual(rows.map(x=>[x.closed,x.cancelled]),[[true,false],[false,true],[true,false],[false,false]]);
  assert.equal(rows[0].currentStage,'공구 마감');
  const events=groupbuyScheduleEvents(rows);
- assert.deepEqual(events.map(e=>[e.kind,e.date,e.sheetRow,e.sheetTab,e.title]),
-  [['start','2026-12-05',6,'3. 공동구매','[공구 시작] 제품 A'],['end','2026-12-08',6,'3. 공동구매','[공구 마감] 제품 A']]);
- assert.equal(events[0].roundId,rows[2].id);assert.notEqual(events[0].id,events[1].id);
+ assert.deepEqual(events.map(e=>[e.kind,e.date,e.sheetRow]),[['start','2026-12-05',8]]);
 });
 test('physical source row updates when moved; unique source identity and distinct rounds do not collapse',()=>{
  const first=r({시작:'2026-12-20',종료:'2026-12-22'},10),second=r({시작:'2026-12-26',종료:'2026-12-29'},10);
@@ -36,12 +34,12 @@ test('physical source row updates when moved; unique source identity and distinc
  assert.equal(a[2].id,b[0].id);assert.notEqual(a[2].sheetRow,b[0].sheetRow);
  assert.equal(new Set(p(first,first).rows.map(x=>x.id)).size,2);
 });
-test('header-driven rearrangement rejects wrong headers; money columns never appear; HTTPS links only',()=>{
+test('header-driven rearrangement rejects wrong headers; money columns parsed; HTTPS links only',()=>{
  const permutation=headers.map((_,i)=>i).reverse(), transpose=row=>permutation.map(i=>row[i]);
  const data=r({'가이드 링크':'javascript:alert(1)','판매 링크':'https://trusted.example/buy?crm=1'});
  const x=parseGroupbuySheet([transpose(headers),transpose(data)],{now}).rows[0];
  assert.equal(x.product,'제품 A');assert.equal(x.guide,null);assert.equal(x.sale,'https://trusted.example/buy?crm=1');
- assert.ok(!JSON.stringify(x).includes('11900')&&!JSON.stringify(x).includes('9900'));
+ assert.equal(x.salePrice,11900);assert.equal(x.productPrice,9900);assert.equal(x.settlement,null);
  assert.throws(()=>parseGroupbuySheet([headers.filter(x=>x!=='배포완료'),data],{now}),/groupbuy_header/);
  assert.throws(()=>parseGroupbuySheet([headers.concat(['제품명']),data],{now}),/groupbuy_header/);
 });
@@ -56,4 +54,14 @@ test('Gregorian/serial/partial and malformed intervals are not inferred; future 
 });
 test('rate formatting integer/decimal/text and confirmed zero, missing distinctly',()=>{
  for(const [v,x] of [[.27,'27%'],['27.5%','27.5%'],[27,'27%'],[0,'0%'],['',null],['미확인',null],[101,null]])assert.equal(groupbuyRate(v),x);
+});
+
+test('four types, end-date closure, always-on, year-less dates, money fields',()=>{
+ const {rows}=p(r({유형:'개별컨텍',종료:'상시(2달 이내 판매 없으면 종료)'},21),
+   r({유형:'브랜드커넥트',시작:'12/20(일)',종료:'12/27(일)',판매가격:'29,900원'},22),
+   r({유형:'체험단'},23));
+ assert.equal(rows.length,2);
+ assert.equal(rows[0].always,true);assert.equal(rows[0].closed,false);
+ assert.equal(rows[1].start,'2026-12-20');assert.equal(rows[1].end,'2026-12-27');
+ assert.equal(rows[1].closed,false);assert.equal(rows[1].salePrice,29900);
 });
