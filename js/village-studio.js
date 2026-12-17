@@ -97,32 +97,41 @@ function mountEducation() {
   const section = document.createElement('section');
   section.id = 'studio-education';
   section.setAttribute('aria-label', '교육 블로그 자동화');
-  section.style.cssText = 'max-width:1280px;margin:0 auto;padding:0 24px 24px;box-sizing:border-box;width:100%';
+  section.style.cssText = 'margin:24px 0 0;padding:20px 0 4px;border-top:1px solid #dedfd8;box-sizing:border-box;width:100%';
   const title = document.createElement('h3');
   title.textContent = '교육 블로그 자동화';
   const note = document.createElement('p');
-  note.textContent = '교육 자동화 원장을 확인 중입니다.';
+  note.textContent = '구글시트 연결 후 자동으로 표시됩니다.';
   note.setAttribute('role', 'status');
   const list = document.createElement('div');
   list.style.cssText = 'display:grid;gap:8px';
   section.append(title, note, list);
-  body.after(section);
-  let stopped = false, tries = 0;
+  let stopped = false, tries = 0, loading = false, pendingForce = false;
+  // Keep the section inside the studio scroll flow. The studio panel
+  // redraws with replaceChildren(), so re-append if a redraw drops it.
+  body.append(section);
+  const keepInFlow = new MutationObserver(() => {
+    if (!stopped && section.parentNode !== body) body.append(section);
+  });
+  keepInFlow.observe(body, { childList: true });
   const safeUrl = (raw) => { try { const u = new URL(raw); return u.protocol === 'https:' && !u.username && !u.password ? u.href : null; } catch { return null; } };
-  async function load() {
+  async function load(force = false) {
     if (stopped) return;
+    if (loading) { pendingForce = pendingForce || force; return; }
+    loading = true;
     const host = window.OfficeSheets;
     if (!host?.readEducation) {
-      if (tries++ < 20) { setTimeout(load, 1000); return; }
-      note.textContent = '연결 없음 · 교육 자동화 원장이 확인되지 않았습니다.';
+      loading = false;
+      if (tries++ < 20) { setTimeout(() => load(force), 1000); return; }
+      note.textContent = '구글시트 연결 후 자동으로 표시됩니다.';
       return;
     }
     try {
-      const { rows } = await host.readEducation({});
+      const { rows } = await host.readEducation({ force });
       if (stopped) return;
       const eduRows = Array.isArray(rows) ? rows : [];
       title.textContent = '교육 블로그 자동화' + (eduRows.length ? ' ' + eduRows.length + '건' : '');
-      if (!eduRows.length) { note.textContent = '표시할 교육 콘텐츠가 없습니다.'; return; }
+      if (!eduRows.length) { note.textContent = '표시할 교육 콘텐츠가 없습니다.'; loading = false; return; }
       const byCompany = new Map(), byStatus = new Map();
       for (const r of eduRows) {
         if (r.company) byCompany.set(r.company, (byCompany.get(r.company) ?? 0) + 1);
@@ -149,15 +158,25 @@ function mountEducation() {
         }
         list.append(card);
       }
+      loading = false;
+      if (pendingForce) { pendingForce = false; load(true); }
     } catch (e) {
+      loading = false;
       if (stopped) return;
       note.textContent = e?.code === 'education_source_unconfigured'
-        ? '연결 없음 · 교육 자동화 원장(콘텐츠관리 탭)이 등록된 원장 목록에서 확인되지 않았습니다.'
-        : '교육 자동화 원장을 읽지 못했습니다. 구글시트 연결 후 다시 열어 주세요.';
+        ? '교육 자동화 원장(콘텐츠관리 탭)이 등록된 원장 목록에서 확인되지 않았습니다.'
+        : '구글시트 연결 후 자동으로 표시됩니다.';
+      if (pendingForce) { pendingForce = false; load(true); }
     }
   }
+  const reload = () => { tries = 0; load(true); };
+  window.addEventListener('pickle:sheets-authorized', reload);
+  window.addEventListener('pickle:sheets-ready', reload);
   load();
-  eduCleanup = () => { stopped = true; section.remove(); eduCleanup = null; };
+  eduCleanup = () => { stopped = true; keepInFlow.disconnect();
+    window.removeEventListener('pickle:sheets-authorized', reload);
+    window.removeEventListener('pickle:sheets-ready', reload);
+    section.remove(); eduCleanup = null; };
 }
 document.addEventListener('pav:studio-board', (event) => {
   const detail = (event && event.detail) || {};
