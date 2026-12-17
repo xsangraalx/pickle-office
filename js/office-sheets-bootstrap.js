@@ -1,7 +1,7 @@
 import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261217-groupbuy-connect';
-import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261217-groupbuy-source';
-import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261217-groupbuy-source';
-import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261217-groupbuy-source';
+import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261217-groupbuy-direct';
+import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261217-groupbuy-direct';
+import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261217-groupbuy-direct';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';
 import {createOwnerVerifier} from '../integration/access-control/owner-verify.mjs';
 import {FIREBASE_PUBLIC_CONFIG} from '../integration/access-control/config.mjs';
@@ -188,11 +188,14 @@ function updateRevenueSetup(){
   }
  });
 }
-let groupbuySetup=null;
+let groupbuySetup=null,groupbuySourceChecked=false;
 function removeGroupbuySetup(){groupbuySetup?.remove();groupbuySetup=null;}
 function updateGroupbuySetup(){
- if(village||location.hash!=='#groupbuy'||!configOwner||principal()!==configOwner||
-    window.OfficeSheets?.hasGroupbuy?.()||window.OfficeSheetsConnectionStatus!=='ready'||!window.OfficeGate?.isLoaded?.()){
+ // No OfficeGate.isLoaded() gate: the whole-office load is exactly what
+ // can stall on PC, and it previously hid this fallback form forever.
+ // Show it only after the direct links-leaf source check has failed.
+ if(village||location.hash!=='#groupbuy'||!configOwner||principal()!==configOwner||!groupbuySourceChecked||
+    window.OfficeSheets?.hasGroupbuy?.()||window.OfficeSheetsConnectionStatus!=='ready'){
    removeGroupbuySetup();return;
  }
  if(groupbuySetup?.isConnected)return;
@@ -229,6 +232,7 @@ function updateGroupbuySetup(){
 window.addEventListener('hashchange',updateGroupbuySetup);
 window.addEventListener('pickle:office-loaded',updateGroupbuySetup);
 window.addEventListener('pickle:sheets-authorized',updateGroupbuySetup);
+window.addEventListener('pickle:groupbuy-source-checked',()=>{groupbuySourceChecked=true;updateGroupbuySetup();});
 window.addEventListener('hashchange',updateSnsSetup);
 window.addEventListener('hashchange',updateRevenueSetup);
 async function activate(uid,b,status='ready',{force=false}={}){
