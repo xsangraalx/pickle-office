@@ -98,6 +98,7 @@ test('agency selects its own observation without bulk sheet shortcuts on the ove
   const read=async()=>buildStudioRaw({office,sns,studio:mergeStudioNodes({daangn:{...agency,observedAt:stamp}},null)});
   const cleanup=mountStudio(root,{win,transport:()=>({active:()=>true,read})});
   await tick();
+  pressByText(root,'대행');
   const {elements}=await import('./fake-dom.mjs');
   const urls=elements(root,el=>el.tagName==='A').map(el=>el.href);
   assert.ok([0,1].every(gid=>!urls.includes('https://docs.google.com/spreadsheets/d/synthetic_document_alpha/edit#gid='+gid)));
@@ -107,3 +108,4 @@ test('agency selects its own observation without bulk sheet shortcuts on the ove
   assert.ok(root.textContent.includes('대행 원본 갱신 · 미확인'));
   cleanup();
 });
+

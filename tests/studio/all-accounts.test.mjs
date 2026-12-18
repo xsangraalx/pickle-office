@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mountStudio} from '../../modules/studio/panel.mjs';
 import {createDom,elements,pressByText,tick} from './fake-dom.mjs';
 
-test('three views list all account sections, isolate an unreadable ledger, and do not refetch on view change',async()=>{
+test('four views support channel tabs and the existing all-account view, isolate an unreadable ledger, and do not refetch on view change',async()=>{
   const {doc,root}=createDom(), calls=[];
   let active=true, fresh=false, denied=false;
   const win={document:doc,addEventListener(){},removeEventListener(){},OfficeSheets:{
@@ -20,11 +20,11 @@ test('three views list all account sections, isolate an unreadable ledger, and d
   const account=name=>groups().find(e=>e.getAttribute('data-studio-account')===name);
   const verify=()=>{
     assert.deepEqual(groups().map(e=>e.getAttribute('data-studio-account')),['리빙','뷰티','생건','대행']);
-    assert.deepEqual(elements(root,e=>e.tagName==='NAV')[0].children.map(x=>x.textContent),['한눈에 보기','원고 관리','발행 관리']);
-    assert.equal(elements(root,e=>e.className==='studio-channels').length,0);
+    assert.deepEqual(elements(root,e=>e.tagName==='NAV')[0].children.map(x=>x.textContent),['한눈에 보기','순위 대응','원고 관리','발행 관리']);
+    assert.equal(elements(root,e=>e.className==='studio-channels').length,1);
   };
   try{
-    await tick();verify();assert.equal(calls.length,4);
+    await tick();pressByText(root,'전체');verify();assert.equal(calls.length,4);
     pressByText(root,'원고 관리');verify();
     assert.match(account('리빙').textContent,/리빙 테스트 원고/);
     assert.match(account('뷰티').textContent,/원장을 읽을 수 없어요/);
@@ -38,3 +38,4 @@ test('three views list all account sections, isolate an unreadable ledger, and d
     active=false;pressByText(root,'한눈에 보기');assert.equal(groups().length,0);
   }finally{close();}
 });
+

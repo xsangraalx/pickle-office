@@ -25,8 +25,9 @@
   <div id="studioHost"></div>
 </main>
 <script type="module">
-  import { mountStudio } from './panel.mjs?v=20261207g';
+  import { mountStudio } from './panel.mjs?v=20261219-response1';
   import { demoSession } from './demo-fixture.mjs?v=20261207g';
-  mountStudio(document.getElementById('studioHost'), { win: window, transport: demoSession });</script>
+  mountStudio(document.getElementById('studioHost'), { win: window, transport: demoSession, initialChannel: '뷰티', initialMenu: '순위 대응' });</script>
 </body>
 </html>
+
