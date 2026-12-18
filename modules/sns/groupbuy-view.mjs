@@ -1,43 +1,67 @@
 import {GROUPBUY_STAGES} from './groupbuy-sheet.mjs';
 
 const STYLE=`
-.gb-center{display:grid;gap:10px;min-width:0}.gb-center h3,.gb-center h4,.gb-center p{margin:0}
+.gb-center{display:grid;gap:14px;min-width:0;background:#fbf2ea;border-radius:22px;padding:18px 14px;color:#3d2c22}
+.gb-center h3,.gb-center h4,.gb-center p{margin:0}
+.gb-center h3{font-size:24px;letter-spacing:-.02em}
 .gb-center .gb-head,.gb-center .gb-tools{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
-.gb-center .gb-row{border:1px solid var(--line,#e4e9df);background:var(--paper,#fff);border-radius:10px}
-.gb-center .gb-row summary{padding:9px 11px;cursor:pointer;list-style:none;display:grid;align-items:center;gap:9px;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr) minmax(0,.6fr) auto}
+.gb-center .gb-tools button{border:1px solid #e8d5c4;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:12px;color:#8a5a3b;cursor:pointer}
+.gb-center .gb-status{font-size:12px;color:#9a7a63}
+.gb-center .gb-row{border:1px solid #f0e2d4;background:#fffdfa;border-radius:18px;box-shadow:0 2px 10px rgba(160,100,60,.06);overflow:hidden}
+.gb-center .gb-row summary{padding:14px 16px;cursor:pointer;list-style:none;display:grid;gap:9px}
 .gb-center .gb-row summary::-webkit-details-marker{display:none}
-.gb-center .gb-row summary>*{min-width:0;overflow-wrap:anywhere}
-.gb-center .gb-row summary span,.gb-center small{font-size:12px;color:var(--muted,#52634f)}
- .gb-center .gb-row summary b{font-size:13px;font-weight:650}
-.gb-center .gb-progress{display:grid;gap:3px;min-width:54px}
-.gb-center .gb-segments{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;width:100%}
-.gb-center .gb-segment{height:5px;border-radius:5px;background:var(--line,#e6e8e5)}
-.gb-center .gb-segment[data-state=done]{background:var(--gb-sage,#7fa188)}
-.gb-center .gb-segment[data-state=current]{background:var(--gb-purple,#8a73a3)}
-.gb-center .gb-current[data-current=true]{font-weight:700;color:var(--gb-purple,#705684)}
-.gb-center .gb-detail{border-top:1px solid var(--line,#e4e9df);padding:11px;display:grid;gap:8px}
+.gb-center .gb-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.gb-center .gb-product{font-size:16px;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+.gb-center .gb-dday{flex:none;background:#c66b4a;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:750}
+.gb-center .gb-dday[data-tone=muted]{background:#e9dccf;color:#8a6a52}
+.gb-center .gb-meta{font-size:12px;color:#9a7a63}
+.gb-center .gb-chip{justify-self:start;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:650;background:#f3e7da;color:#8a6a52}
+.gb-center .gb-chip[data-done=true]{background:#e3efe0;color:#4c7a4f}
+.gb-center .gb-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:2px 0 0;padding:0;position:relative}
+.gb-center .gb-steps::before{content:"";position:absolute;left:12.5%;right:12.5%;top:13px;height:2px;background:#eadbc9}
+.gb-center .gb-step{display:grid;justify-items:center;gap:4px;position:relative;font-size:12px;color:#a08b76}
+.gb-center .gb-step i{width:26px;height:26px;border-radius:50%;border:2px solid #e3d2bf;background:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:750;color:#b49a7d;z-index:1}
+.gb-center .gb-step[data-state=done]{color:#8a5a3b}
+.gb-center .gb-step[data-state=done] i{background:#c66b4a;border-color:#c66b4a;color:#fff}
+.gb-center .gb-step[data-state=current]{color:#c66b4a;font-weight:750}
+.gb-center .gb-step[data-state=current] i{border-color:#c66b4a;color:#c66b4a;box-shadow:0 0 0 3px #f7e3d7}
+.gb-center .gb-nextbar{display:flex;align-items:center;gap:8px;background:#fdf0e6;border-radius:12px;padding:9px 12px;font-size:13px;color:#7c4a2d}
+.gb-center .gb-nextbar b{color:#c66b4a;white-space:nowrap}
+.gb-center .gb-nextbar span{overflow-wrap:anywhere}
+.gb-center .gb-detail{border-top:1px solid #f0e2d4;padding:12px 16px;display:grid;gap:8px}
 .gb-center .gb-detail ol{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
-.gb-center .gb-detail li{font-size:11px;border:1px solid #e4e9df;border-radius:7px;padding:4px 6px}
-.gb-center .gb-detail li[data-done=true]{background:#e0ece0;color:#35513f}
+.gb-center .gb-detail li{font-size:11px;border:1px solid #eadbc9;border-radius:999px;padding:4px 8px;color:#8a6a52}
+.gb-center .gb-detail li[data-done=true]{background:#e3efe0;color:#4c7a4f;border-color:#cfe0cb}
 .gb-center .gb-facts{display:grid;grid-template-columns:minmax(5em,auto) minmax(0,1fr);gap:4px 8px;margin:0;font-size:12px}
 .gb-center .gb-facts dt,.gb-center .gb-facts dd{margin:0;overflow-wrap:anywhere}
-.gb-center .gb-facts dt{font-weight:600}
+.gb-center .gb-facts dt{font-weight:650;color:#8a5a3b}
 .gb-center .gb-links{display:flex;gap:10px;flex-wrap:wrap}
-.gb-center a,.gb-center button{color:#345342}
-.gb-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.gb-tile{border:1px solid var(--line,#e4e9df);background:var(--paper,#fff);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
-.gb-tile b{font-size:20px}.gb-tile span{font-size:12px;color:var(--muted,#52634f)}
-.gb-badge{display:inline-block;border:1px solid #d8c9a3;background:#faf3df;border-radius:999px;padding:1px 7px;font-size:11px}
-.gb-fold>summary{cursor:pointer;font-weight:650;padding:8px 2px}
-.gb-fold{display:grid;gap:8px}
-.gb-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.gb-kpi{text-align:left;cursor:pointer;font:inherit}.gb-kpi[aria-pressed=true]{border-color:#c66b4a;background:#fdf1ea;box-shadow:inset 0 0 0 1px #c66b4a}.gb-sec{display:grid;gap:8px}.gb-sec>h4{font-size:16px}.gb-filter-note{font-size:12px;color:var(--muted,#52634f)}
-.gb-cal{display:grid;gap:12px}.gb-week{display:grid;gap:6px;border:1px solid var(--line,#e4e9df);border-radius:12px;padding:12px;background:var(--paper,#fff)}
-.gb-week-title{font-weight:700}.gb-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12px;color:var(--muted,#52634f)}
-.gb-days .gb-today{font-weight:800;color:#b85c38}.gb-gantt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
-.gb-bar{border:0;border-radius:999px;background:#c66b4a;color:#fff;padding:8px 10px;font:inherit;font-size:13px;font-weight:650;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;min-width:0}
-.gb-next{font-size:12px;color:var(--muted,#52634f)}.gb-empty{font-size:12px;color:var(--muted,#52634f)}
-@media(max-width:650px){.gb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.gb-bar{font-size:11px;padding:6px 7px}}
-@media(max-width:650px){.gb-center .gb-row summary{grid-template-columns:minmax(0,1fr) auto;gap:3px 7px;padding:8px}.gb-center .gb-row summary .gb-product{grid-column:1/-1}.gb-center .gb-row summary span{font-size:11px}.gb-center .gb-row summary em{justify-self:end}}
+.gb-center a{color:#b85c38;font-size:12px}
+.gb-tiles{display:grid;gap:8px}
+.gb-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gb-tile{border:1px solid #f0e2d4;background:#fffdfa;border-radius:16px;padding:12px 6px;display:grid;justify-items:center;gap:3px;box-shadow:0 2px 8px rgba(160,100,60,.05)}
+.gb-tile::before{content:attr(data-icon);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fbe9dc;color:#c66b4a;font-size:17px}
+.gb-tile span{font-size:12px;color:#8a6a52;text-align:center}
+.gb-tile b{font-size:22px;line-height:1.1}
+.gb-tile b em{font-style:normal;font-size:13px;color:#9a7a63}
+.gb-kpi{cursor:pointer;font:inherit;color:inherit}
+.gb-kpi[aria-pressed=true]{border-color:#c66b4a;background:#fdf1ea;box-shadow:inset 0 0 0 1px #c66b4a}
+.gb-sec{display:grid;gap:10px}
+.gb-sec>h4,.gb-cal>h4{font-size:18px;letter-spacing:-.01em}
+.gb-filter-note,.gb-empty{font-size:12px;color:#9a7a63}
+.gb-cal{display:grid;gap:12px}
+.gb-week{display:grid;gap:7px;border:1px solid #f0e2d4;border-radius:16px;padding:14px;background:#fffdfa;box-shadow:0 2px 8px rgba(160,100,60,.05)}
+.gb-week-title{font-weight:700;font-size:13px;color:#8a5a3b}
+.gb-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12px;color:#9a7a63}
+.gb-days .gb-today{font-weight:800;color:#c66b4a}
+.gb-gantt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.gb-bar{border:0;border-radius:999px;background:#c66b4a;color:#fff;padding:7px 10px;font:inherit;font-size:12px;font-weight:650;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;min-width:0}
+.gb-fold{display:grid;gap:10px}
+.gb-fold>summary{cursor:pointer;font-weight:700;font-size:15px;padding:14px 16px;background:#fffdfa;border:1px solid #f0e2d4;border-radius:16px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.gb-fold>summary::-webkit-details-marker{display:none}
+.gb-fold>summary::after{content:"보기 ▾";font-size:12px;color:#9a7a63;font-weight:600}
+.gb-fold[open]>summary::after{content:"접기 ▴"}
+@media(max-width:650px){.gb-center{padding:14px 10px;border-radius:18px}.gb-tile{padding:10px 2px}.gb-tile::before{width:32px;height:32px;font-size:15px}.gb-tile span{font-size:11px}.gb-tile b{font-size:19px}.gb-center .gb-product{font-size:15px}.gb-bar{font-size:11px;padding:6px 7px}}
 `;
 export function mountGroupbuy(root,{onRefresh=null}={}){
  if(!root?.ownerDocument)throw TypeError('groupbuy_root_required');
@@ -92,18 +116,35 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   const dday=row.cancelled?'취소':row.closed?'종료':row.always?'상시':!row.end?'종료일 미정':
    row.end===todayIso?'D-Day':'D-'+Math.round((Date.parse(row.end)-Date.parse(todayIso))/86400000);
   const round=row.round?' · '+row.round:row.sourceNo?' · #'+row.sourceNo:'';
-  const current=node('span',row.currentStage||'단계 미확인','gb-current');
-  current.dataset.current=String(Number.isInteger(row.currentStageIndex)&&row.currentStageIndex>=0);
-  const next=node('span','다음 행동 · '+(row.end===todayIso?'마감 안내':(['협의 확인','확정 확인','제품 수령 확인','사진 촬영','원고 배포','마감·정산 확인'][row.currentStageIndex]??row.currentStage??'진행 중')));
-  summary.append(node('b',row.product+round,'gb-product'),node('span',row.channel||'채널 미확인'),
-    node('span',period+' · '+dday),next,node('span','상세'));
+  const top=node('div',null,'gb-card-top');
+  const badge=node('span',dday,'gb-dday');
+  if(row.closed||row.cancelled||row.always||!row.end)badge.dataset.tone='muted';
+  top.append(node('b',row.product+round,'gb-product'),badge);
+  // Receipt/stage flags are true only when the ledger confirms them;
+  // a blank cell is unconfirmed, never shown as not received.
+  const received=row.stages?.[2]===true;
+  const chip=node('span',received?'✓ 수령 완료':'수령 미확인','gb-chip');
+  chip.dataset.done=String(received);
+  const stepDefs=[['수령',received],['사진촬영',row.stages?.[3]===true],['원고',row.draftReady===true],['발행',row.stages?.[4]===true]];
+  const currentIdx=stepDefs.findIndex(([,done])=>!done);
+  const steps=node('ol',null,'gb-steps');
+  stepDefs.forEach(([label,done],i)=>{
+   const li=node('li',null,'gb-step');
+   li.dataset.state=done?'done':i===currentIdx?'current':'todo';
+   li.append(node('i',done?'✓':String(i+1)),node('span',label));
+   steps.append(li);
+  });
+  const nextText=row.end===todayIso?'마감 안내':(['협의 확인','확정 확인','제품 수령 확인','사진 촬영','원고 배포','마감·정산 확인'][row.currentStageIndex]??row.currentStage??'진행 중');
+  const nextbar=node('div',null,'gb-nextbar');
+  nextbar.append(node('b','→ 다음 행동'),node('span',nextText));
+  summary.append(top,node('span',(row.channel||'채널 미확인')+' · '+period,'gb-meta'),chip,steps,nextbar);
   const detail=node('div',null,'gb-detail');
-  const steps=node('ol');
+  const detailSteps=node('ol');
   GROUPBUY_STAGES.forEach((stage,i)=>{
    const li=node('li',stage+' · '+(row.stages?.[i]?'확인':'미확인'));
-   li.dataset.done=String(row.stages?.[i]===true);steps.append(li);
+   li.dataset.done=String(row.stages?.[i]===true);detailSteps.append(li);
   });
-  detail.append(steps);facts(detail,row);card.append(summary,detail);return card;
+  detail.append(detailSteps);facts(detail,row);card.append(summary,detail);return card;
  }
  function draw(){
   if(disposed)return;
@@ -124,7 +165,7 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
    loading:'원장 조회 중',ready:'원본 시트 연결',stale:'조회 실패 · 마지막 정상 결과 유지',
    error:'원장 조회 실패',unlinked:'공동구매 원본 미연결',owner_required:'소유자 확인 후 표시됩니다.'
   })[state.status]??'연결 상태 미확인';
-  const row=node('p',status,null);row.setAttribute('role','status');
+  const row=node('p',status,'gb-status');row.setAttribute('role','status');
   if(Number.isFinite(state.observedAt)&&state.observedAt>0){
    row.append(' · '+new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Seoul'}).format(new Date(state.observedAt))+' KST');
   }
@@ -140,11 +181,11 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   const dueWeek=period.filter(r=>r.end&&r.end>=today&&r.end<=weekEnd).length;
   const needAction=active.filter(r=>Number.isInteger(r.currentStageIndex)&&r.currentStageIndex>=0).length;
   const tiles=node('div',null,'gb-tiles gb-kpis');
-  const tile=(label,value,key)=>{const t=node('button',null,'gb-tile gb-kpi');t.type='button';t.setAttribute('aria-pressed',String(filter===key));t.append(node('span',label),node('b',value));t.onclick=()=>{filter=filter===key?'all':key;draw();wrap.querySelector('#gb-todo')?.scrollIntoView({behavior:'smooth',block:'start'});};tiles.append(t);};
-  tile('오늘 마감',valid?dueToday+'건':'미연동','today');
-  tile('이번 주 마감',valid?dueWeek+'건':'미연동','week');
-  tile('진행 중',valid?active.length+'건':'미연동','active');
-  tile('다음 행동 필요',valid?needAction+'건':'미연동','action');
+  const tile=(label,value,key,icon)=>{const t=node('button',null,'gb-tile gb-kpi');t.type='button';t.dataset.icon=icon;t.setAttribute('aria-pressed',String(filter===key));const num=node('b');const m=/^(\d+)(건)$/.exec(value);if(m)num.append(m[1],node('em',' '+m[2]));else num.textContent=value;t.append(node('span',label),num);t.onclick=()=>{filter=filter===key?'all':key;draw();wrap.querySelector('#gb-todo')?.scrollIntoView({behavior:'smooth',block:'start'});};tiles.append(t);};
+  tile('오늘 마감',valid?dueToday+'건':'미연동','today','◷');
+  tile('이번 주 마감',valid?dueWeek+'건':'미연동','week','▦');
+  tile('진행 중',valid?active.length+'건':'미연동','active','▤');
+  tile('다음 행동 필요',valid?needAction+'건':'미연동','action','!');
   wrap.append(tiles);
   if(!valid||!['ready','stale'].includes(state.status)){
    if(valid&&['ready','stale'].includes(state.status))wrap.append(node('p','표시할 공동구매가 없습니다.'));
@@ -180,7 +221,7 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
      const grid=node('div',null,'gb-gantt');
      const from=Math.max(0,Math.round((Date.parse(r.start)-Date.parse(weekStart))/86400000));
      const to=Math.min(6,Math.round((Date.parse(r.end)-Date.parse(weekStart))/86400000));
-     const bar=node('button',r.product+' · '+dday(r),'gb-bar');bar.type='button';
+     const bar=node('button',r.product+' · '+dday(r),'gb-bar');bar.type='button';bar.style.background=['#c66b4a','#e0a184','#93a98b','#c9b18c'][Math.abs(r.sheetRow)%4];
      bar.style.gridColumn=(from+1)+' / '+(to+2);
      bar.title=r.product+' '+r.start+' ~ '+r.end;
      bar.onclick=()=>{if(!wrap.querySelector('[data-gb-id="'+CSS.escape(r.id)+'"]')){filter='all';draw();}const el=wrap.querySelector('[data-gb-id="'+CSS.escape(r.id)+'"]');if(el){el.open=true;expanded.add(r.id);el.scrollIntoView({behavior:'smooth',block:'center'});}};
@@ -192,13 +233,13 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
    const alwaysFold=node('details',null,'gb-fold');alwaysFold.id='gb-always';
    alwaysFold.open=folds.always;
    alwaysFold.ontoggle=()=>{folds.always=alwaysFold.open;};
-   alwaysFold.append(node('summary','상시 공구 '+always.length+'건 보기'));
+   alwaysFold.append(node('summary','∞ 상시 공구 '+always.length+'건'));
    for(const r of [...always].sort((a,b)=>a.sheetRow-b.sheetRow))alwaysFold.append(item(r));
    wrap.append(alwaysFold);
    const fold=node('details',null,'gb-fold');
    fold.open=folds.done;
    fold.ontoggle=()=>{folds.done=fold.open;};
-   fold.append(node('summary','종료·취소 공구 '+done.length+'건 보기'));
+   fold.append(node('summary','▤ 종료·취소 '+done.length+'건'));
    const doneSorted=[...done].sort((a,b)=>(b.end||'').localeCompare(a.end||'')||b.sheetRow-a.sheetRow);
    for(const r of doneSorted)fold.append(item(r));
    wrap.append(fold);
