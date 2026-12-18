@@ -30,7 +30,7 @@ const STYLE=`
 .gb-badge{display:inline-block;border:1px solid #d8c9a3;background:#faf3df;border-radius:999px;padding:1px 7px;font-size:11px}
 .gb-fold>summary{cursor:pointer;font-weight:650;padding:8px 2px}
 .gb-fold{display:grid;gap:8px}
-.gb-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.gb-kpi{text-align:left;cursor:pointer;font:inherit}
+.gb-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.gb-kpi{text-align:left;cursor:pointer;font:inherit}.gb-kpi[aria-pressed=true]{border-color:#c66b4a;background:#fdf1ea;box-shadow:inset 0 0 0 1px #c66b4a}.gb-sec{display:grid;gap:8px}.gb-sec>h4{font-size:16px}.gb-filter-note{font-size:12px;color:var(--muted,#52634f)}
 .gb-cal{display:grid;gap:12px}.gb-week{display:grid;gap:6px;border:1px solid var(--line,#e4e9df);border-radius:12px;padding:12px;background:var(--paper,#fff)}
 .gb-week-title{font-weight:700}.gb-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12px;color:var(--muted,#52634f)}
 .gb-days .gb-today{font-weight:800;color:#b85c38}.gb-gantt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
@@ -48,7 +48,7 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
  const expanded=new Set();
  // Fold open state must survive re-renders; recreating closed <details>
  // shrinks the page and the browser clamps scroll back to the top.
- const folds={always:false,done:false};
+ const folds={always:false,done:false};let filter='all';
  root.replaceChildren(style,wrap);
  function formula(rows){
   return rows.map(r=>r?.id).filter(x=>typeof x==='string');
@@ -140,19 +140,30 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   const dueWeek=period.filter(r=>r.end&&r.end>=today&&r.end<=weekEnd).length;
   const needAction=active.filter(r=>Number.isInteger(r.currentStageIndex)&&r.currentStageIndex>=0).length;
   const tiles=node('div',null,'gb-tiles gb-kpis');
-  const tile=(label,value,target)=>{const t=node('button',null,'gb-tile gb-kpi');t.type='button';t.append(node('span',label),node('b',value));t.onclick=()=>wrap.querySelector('#'+target)?.scrollIntoView({behavior:'smooth',block:'start'});tiles.append(t);};
-  tile('오늘 마감',valid?dueToday+'건':'미연동','gb-calendar');
-  tile('이번 주 마감',valid?dueWeek+'건':'미연동','gb-calendar');
-  tile('진행 중',valid?active.length+'건':'미연동','gb-calendar');
-  tile('다음 행동 필요',valid?needAction+'건':'미연동','gb-calendar');
+  const tile=(label,value,key)=>{const t=node('button',null,'gb-tile gb-kpi');t.type='button';t.setAttribute('aria-pressed',String(filter===key));t.append(node('span',label),node('b',value));t.onclick=()=>{filter=filter===key?'all':key;draw();wrap.querySelector('#gb-todo')?.scrollIntoView({behavior:'smooth',block:'start'});};tiles.append(t);};
+  tile('오늘 마감',valid?dueToday+'건':'미연동','today');
+  tile('이번 주 마감',valid?dueWeek+'건':'미연동','week');
+  tile('진행 중',valid?active.length+'건':'미연동','active');
+  tile('다음 행동 필요',valid?needAction+'건':'미연동','action');
   wrap.append(tiles);
   if(!valid||!['ready','stale'].includes(state.status)){
    if(valid&&['ready','stale'].includes(state.status))wrap.append(node('p','표시할 공동구매가 없습니다.'));
   }else{
+   const nextAction2=r=>r.end===today?'마감 안내':(['협의 확인','확정 확인','제품 수령 확인','사진 촬영','원고 배포','마감·정산 확인'][r.currentStageIndex]??'진행 중');
+   const todoSec=node('section',null,'gb-sec');todoSec.id='gb-todo';
+   const inFilter=r=>filter==='all'?true:filter==='today'?r.end===today:filter==='week'?(r.end&&r.end>=today&&r.end<=weekEnd):filter==='action'?(Number.isInteger(r.currentStageIndex)&&r.currentStageIndex>=0):true;
+   const todo=[...period].filter(inFilter).sort((a,b)=>{
+     const rank=r=>r.end===today?0:(r.end&&r.end<=weekEnd?1:(!r.end?2:3));
+     return rank(a)-rank(b)||(a.end||'9999').localeCompare(b.end||'9999')||a.sheetRow-b.sheetRow;});
+   todoSec.append(node('h4','지금 할 일 '+todo.length+'건'));
+   if(filter!=='all')todoSec.append(node('p','KPI 필터 적용 중 · 같은 타일을 다시 누르면 전체 보기','gb-filter-note'));
+   if(!todo.length)todoSec.append(node('p','해당하는 공구가 없습니다.','gb-empty'));
+   for(const r of todo)todoSec.append(item(r));
+   wrap.append(todoSec);
    const cal=node('section',null,'gb-cal');cal.id='gb-calendar';
    const dow=(new Date(today+'T00:00:00Z').getUTCDay()+6)%7;
    const monday=addDays(today,-dow);
-   cal.append(node('h4','2주 캘린더 · '+monday+' ~ '+addDays(monday,13)));
+   cal.append(node('h4','2주 일정 · '+monday+' ~ '+addDays(monday,13)));
    const nextAction=r=>r.end===today?'마감 안내':(['협의 확인','확정 확인','제품 수령 확인','사진 촬영','원고 배포','마감·정산 확인'][r.currentStageIndex]??'진행 중');
    const dday=r=>!r.end?'종료일 미정':r.end===today?'D-Day':'D-'+Math.round((Date.parse(r.end)-Date.parse(today))/86400000);
    for(let w=0;w<2;w++){
@@ -172,17 +183,12 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
      const bar=node('button',r.product+' · '+dday(r),'gb-bar');bar.type='button';
      bar.style.gridColumn=(from+1)+' / '+(to+2);
      bar.title=r.product+' '+r.start+' ~ '+r.end;
-     bar.onclick=()=>{const el=wrap.querySelector('[data-gb-id="'+CSS.escape(r.id)+'"]');if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});}};
-     grid.append(bar);block.append(grid,node('p','다음 행동 · '+nextAction(r),'gb-next'));
+     bar.onclick=()=>{if(!wrap.querySelector('[data-gb-id="'+CSS.escape(r.id)+'"]')){filter='all';draw();}const el=wrap.querySelector('[data-gb-id="'+CSS.escape(r.id)+'"]');if(el){el.open=true;expanded.add(r.id);el.scrollIntoView({behavior:'smooth',block:'center'});}};
+     grid.append(bar);block.append(grid);
     }
     cal.append(block);
    }
    wrap.append(cal);
-   const noDate=period.filter(r=>!r.start||!r.end);
-   if(noDate.length){wrap.append(node('h4','일정 미확인 '+noDate.length+'건'));for(const r of noDate)wrap.append(item(r));}
-   wrap.append(node('h4','기간 공구 상세 '+period.length+'건'));
-   const sorted=[...period].sort((a,b)=>(a.end||'9999').localeCompare(b.end||'9999')||a.sheetRow-b.sheetRow);
-   for(const r of sorted)wrap.append(item(r));
    const alwaysFold=node('details',null,'gb-fold');alwaysFold.id='gb-always';
    alwaysFold.open=folds.always;
    alwaysFold.ontoggle=()=>{folds.always=alwaysFold.open;};
