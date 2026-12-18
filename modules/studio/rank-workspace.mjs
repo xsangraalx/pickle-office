@@ -112,7 +112,7 @@ export function renderRankWorkspace(parent,{state,channel,getData,canUse,win=win
     for(const [g,b] of metrics)b.setAttribute('aria-pressed',String(g===state.filter));
     paintSelection(visible);
   }
-  function paintSelection(visible=[]){
+  function paintSelection(visible=filtered().slice(state.page*50,state.page*50+50)){
     const selected=chosen();selectedLabel.replaceChildren();
     const labels=['뷰티','리빙'].map(c=>{const n=selected.filter(r=>r.channel===c).length;return n?c+' '+n+'개':null;}).filter(Boolean);
     node(selectedLabel,'strong',labels.length?labels.join(' / ')+' 선택':'선택한 키워드 없음');

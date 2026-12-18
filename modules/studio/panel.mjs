@@ -6,8 +6,8 @@ import {copyText} from './clipboard.mjs?v=20261207h';
 import {createStudioCrmPane} from './crm-pane.mjs';
 import {studioReadFailure,retryStudioRead} from './studio-read-state.mjs';
 import {groupExitKeywords} from './keyword-top3.mjs?v=20261217-grouped';
-import {createResponseState,responseRows} from './rank-response.mjs?v=20261219-response1';
-import {renderRankWorkspace} from './rank-workspace.mjs?v=20261219-response1';
+import {createResponseState,responseRows} from './rank-response.mjs?v=20261219-response2';
+import {renderRankWorkspace} from './rank-workspace.mjs?v=20261219-response2';
 
 /* 자동화 스튜디오 패널 — 한눈에 보기 / 원고 관리 / 발행 관리 (+ 대행).
  *

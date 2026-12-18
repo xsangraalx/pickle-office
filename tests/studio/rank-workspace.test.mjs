@@ -36,6 +36,7 @@ test('50-row pagination, page-only selection and cross-account selection retain 
 });
 test('copying never marks AI accepted; changed selection and mode cannot copy an old prompt',async()=>{
  const h=harness();h.mount();h.check('키워드0000 선택');h.click('요청문 만들기');
+ assert.doesNotMatch(elements(h.root,e=>e.className==='rw-selection')[0].textContent,/현재 페이지 밖/);
  h.click('요청문 복사');await tick();assert.equal(h.copied.length,1);
  assert.equal(h.data[0].rows[0].requestState,undefined);assert.match(h.root.textContent,/복사는 AI 접수가 아닙니다/);
  h.check('키워드0001 선택');
