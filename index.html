@@ -5620,11 +5620,21 @@ body[data-lock="1"] #pensive-insights{display:none}
     });
   }
 
+  let officeGateLoading = "", officeGateUser = null;
+  // SNS·보드 게이트 복구: getIdToken/RTDB fetch에 타임아웃이 없으면 모바일
+  // 웹뷰에서 토큰 갱신이 멈출 때 "로그인 필요 · 데이터를 불러오는 중"으로
+  // 영원히 고정됐습니다(공동구매 PR #17과 같은 원인). 타임아웃을 걸어
+  // 실패로 떨어뜨리고, 아래 setUser가 자동 재시도합니다.
+  const gateTimeout = (promise, ms, code) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(code)), ms))
+  ]);
   function fetchOffice(user) {
     if (!user || !user.raw || typeof user.raw.getIdToken !== "function") return Promise.reject(new Error("no-user"));
     const requestedAt = new Date().toISOString(), generation = officeGateGeneration;
-    return user.raw.getIdToken().then((token) =>
-      fetch(RTDB_BASE + OFFICE_PATH + "?auth=" + encodeURIComponent(token), { cache: "no-store" })
+    return gateTimeout(user.raw.getIdToken(), 8000, "id_token_timeout").then((token) =>
+      fetch(RTDB_BASE + OFFICE_PATH + "?auth=" + encodeURIComponent(token),
+        { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined })
     ).then((res) => {
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
@@ -5654,6 +5664,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         deadlineRefresh=null;deadlineRequestedAt=-Infinity;scheduleRequestedAt=-Infinity;deadlineReadError=false;wsRefreshStatus="";
       }
       if (!user) {
+        officeGateUser = null; officeGateLoading = "";
         officeUserEmail = "";
         weekPlan = null;
         if (officeLoaded) { officeLoaded = false; office = {}; sns = {}; clearDataUI(); location.reload(); return; }
@@ -5665,11 +5676,22 @@ body[data-lock="1"] #pensive-insights{display:none}
       }
       officeUserEmail = (user.email || "").toLowerCase();
       if (officeLoaded) return;
+      // 같은 사용자로 이미 불러오는 중이면 중복 실행하지 않습니다.
+      // 실패 뒤에는 gateSig 중복 차단 때문에 onAuthStateChanged가 다시
+      // 알려 주지 않으므로, 여기서 자동 재시도까지 책임집니다.
+      if (officeGateLoading === officeGateUid) return;
+      officeGateLoading = officeGateUid;
+      officeGateUser = user;
       setGateNote("데이터를 불러오는 중…");
       const snsNote = $("#sns-gate-note");
       if (snsNote) { snsNote.textContent = "데이터를 불러오는 중…"; snsNote.hidden = false; }
       const generation=officeGateGeneration;
-      fetchOffice(user).then((data) => {
+      const attempt = (tries) => fetchOffice(user).catch((err) => {
+        if (generation!==officeGateGeneration || tries <= 0) throw err;
+        return new Promise((resolve) => setTimeout(resolve, tries === 2 ? 1000 : 3000))
+          .then(() => attempt(tries - 1));
+      });
+      attempt(2).then((data) => {
         if (generation!==officeGateGeneration) return;
         office = data.office || {};
         sns = data.sns || {};
@@ -5691,12 +5713,26 @@ body[data-lock="1"] #pensive-insights{display:none}
         officeLoaded = false;
         clearDataUI();
         applyLock(true);
-        setGateNote("데이터를 불러오지 못했습니다 (" + ((err && err.message) || "오류") + "). 잠시 뒤 다시 시도해 주세요.");
-        snsSetGate(true, "데이터를 불러오지 못했습니다 (" + ((err && err.message) || "오류") + ").");
+        setGateNote("데이터를 불러오지 못했습니다 (" + ((err && err.message) || "오류") + "). 자동으로 다시 시도합니다.");
+        snsSetGate(true, "데이터를 불러오지 못했습니다 (" + ((err && err.message) || "오류") + "). 자동으로 다시 시도합니다.");
+        // 새로고침 없이 10초 뒤 자동 재시도합니다(연결 복귀 시 online/hashchange도 재시도).
+        setTimeout(() => {
+          if (generation===officeGateGeneration && !officeLoaded && officeGateUser)
+            window.OfficeGate.setUser(officeGateUser);
+        }, 10000);
+      }).finally(() => {
+        if (generation===officeGateGeneration) officeGateLoading = "";
       });
     },
     isLoaded() { return officeLoaded; }
   };
+  // 화면 이동·연결 복귀로 돌아왔을 때 게이트가 잠겨 있으면 새로고침 없이 재시도합니다.
+  for (const type of ["hashchange", "online"]) window.addEventListener(type, () => {
+    if (!officeLoaded && officeGateUser) window.OfficeGate.setUser(officeGateUser);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !officeLoaded && officeGateUser) window.OfficeGate.setUser(officeGateUser);
+  });
 
   /* 다른 모듈(화면 전환 탭)이 SNS 현황판을 열고·잠글 수 있게 내보봅니다. */
   window.OfficeSns = {
