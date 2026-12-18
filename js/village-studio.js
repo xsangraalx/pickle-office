@@ -132,19 +132,42 @@ function mountEducation() {
       const eduRows = Array.isArray(rows) ? rows : [];
       title.textContent = '교육 블로그 자동화' + (eduRows.length ? ' ' + eduRows.length + '건' : '');
       if (!eduRows.length) { note.textContent = '표시할 교육 콘텐츠가 없습니다.'; loading = false; return; }
+      // 원장 업체·상태 칸에 긴 메모가 들어 있는 행이 있어, 요약에는 짧은 라벨만 씁니다.
+      const KNOWN = ['발행완료','원고완료','예약완료','보류','발행 완료','원고 완료','예약 완료'];
+      const shortLabel = (raw, fallback) => {
+        const v = String(raw || '').trim();
+        if (!v) return fallback;
+        const hit = KNOWN.find((k) => v.startsWith(k));
+        if (hit) return hit.replace(' ', '');
+        return v.length <= 12 ? v : '기타';
+      };
       const byCompany = new Map(), byStatus = new Map();
       for (const r of eduRows) {
-        if (r.company) byCompany.set(r.company, (byCompany.get(r.company) ?? 0) + 1);
-        const st = r.status || '상태 미입력'; byStatus.set(st, (byStatus.get(st) ?? 0) + 1);
+        const co = shortLabel(r.company, '업체 미입력');
+        byCompany.set(co, (byCompany.get(co) ?? 0) + 1);
+        const st = shortLabel(r.status, '상태 미입력');
+        byStatus.set(st, (byStatus.get(st) ?? 0) + 1);
       }
-      const fmt = (m) => [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v + '건').join(' · ');
-      note.textContent = '업체별 ' + fmt(byCompany) + ' / 상태별 ' + fmt(byStatus);
+      note.textContent = '';
+      const chips = document.createElement('div');
+      chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px';
+      const addChips = (label, m) => {
+        for (const [k, v] of [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)) {
+          const chip = document.createElement('span');
+          chip.textContent = label + ' ' + k + ' ' + v + '건';
+          chip.style.cssText = 'background:#f3e7dc;color:#7a3b26;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600';
+          chips.append(chip);
+        }
+      };
+      addChips('상태', byStatus);
+      addChips('업체', byCompany);
+      note.append(chips);
       list.replaceChildren();
       for (const r of eduRows) {
         const card = document.createElement('details');
         card.style.cssText = 'border:1px solid #e4e9df;background:#fff;border-radius:10px;padding:9px 11px';
         const summary = document.createElement('summary');
-        summary.textContent = [r.title || r.keyword || r.id, r.company || '업체 미입력', r.status || '상태 미입력',
+        summary.textContent = [String(r.title || r.keyword || r.id || '').slice(0, 60), shortLabel(r.company, '업체 미입력'), shortLabel(r.status, '상태 미입력'),
           r.published ? '발행 ' + r.published : r.planned ? '예정 ' + r.planned : '일정 미입력'].join(' · ');
         card.append(summary);
         const detail = document.createElement('p');
