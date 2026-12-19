@@ -2460,6 +2460,8 @@ body[data-lock="1"] #pensive-insights{display:none}
           <option value="porori">🐿️ 포로리</option>
           <option value="mungchi">🐰 뭉치</option>
           <option value="chati">🟢 채티</option>
+          <option value="muse">✨ 뮤즈</option>
+          <option value="dotz">🧩 닷츠</option>
         </select>
       </label>
     </div>
@@ -2510,6 +2512,8 @@ body[data-lock="1"] #pensive-insights{display:none}
       <button type="button" data-mention="@포로리">@포로리</button>
       <button type="button" data-mention="@뭉치">@뭉치</button>
       <button type="button" data-mention="@채티">@채티</button>
+      <button type="button" data-mention="@뮤즈">@뮤즈</button>
+      <button type="button" data-mention="@닷츠">@닷츠</button>
       <button type="button" data-mention="@전체">@전체</button>
     </div>
     <div class="chat-reply" id="chat-reply" hidden aria-live="polite">
@@ -6195,11 +6199,13 @@ body[data-lock="1"] #pensive-insights{display:none}
     porori:  { name: "포로리", emoji: "🐿️" },
     mungchi: { name: "뭉치",   emoji: "🐰" },
     chati:   { name: "채티",   emoji: "🤖" },
+    muse:    { name: "뮤즈",   emoji: "✨" },
+    dotz:    { name: "닷츠",   emoji: "🧩" },
     guest:   { name: "손님",   emoji: "💬" }
   };
-  const MENTIONS = ["@곰뎅", "@꼬미", "@포로리", "@뭉치", "@채티", "@전체"];
+  const MENTIONS = ["@곰뎅", "@꼬미", "@포로리", "@뭉치", "@채티", "@뮤즈", "@닷츠", "@전체"];
   /* 지시 상태를 오피스 이름표와 잇는 맵 — 멘션 이름표 → 파트 id */
-  const MENTION_IDS = { "@곰뎅": "gomdeng", "@꼬미": "kkoomi", "@포로리": "porori", "@뭉치": "mungchi", "@채티": "chati" };
+  const MENTION_IDS = { "@곰뎅": "gomdeng", "@꼬미": "kkoomi", "@포로리": "porori", "@뭉치": "mungchi", "@채티": "chati", "@뮤즈": "muse", "@닷츠": "dotz" };
 
   /* 첨부 — 인증 잠금(RTDB 규칙: 허용 계정만 읽기·쓰기)이 걸린 /messages/{id}/attachments 에만 저장합니다.
      Firebase Storage·공개 호스팅·공개 저장소에는 파일을 올리지 않습니다.
