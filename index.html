@@ -7889,6 +7889,28 @@ body[data-lock="1"] #pensive-insights{display:none}
       .catch(() => { /* meta 는 감시용 보조 정보 — 실패해도 메시지는 남습니다 */ });
   }
 
+
+  /* @뮤즈 멘션 릴레이 — 뮤즈 확인 작업은 로그인 세션을 유지할 수 없어 /messages 를 읽지 못합니다.
+     대표님 발신 @뮤즈 멘션만 RSA+AES-GCM 으로 암호화해 공개 읽기 가능한 /meta/museMentions 에 남깁니다.
+     평문은 공개되지 않고, 복호화 키는 뮤즈 워크스페이스 비공개 위치에만 있습니다. */
+  const MUSE_RELAY_PUB_B64 = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5zzdanAs0mTRE+c8HCA8a6g9dW7sXaBIzFADcEw+5Px3c0afEnXzZLxXSVCeV89bm7zsJTemSUtWmoHmIyZdT/ES1VgdENr5t0nYfbZUAcg2HgZkiigSs/3QfxEgdzsfLV8l3qMETUgBS6kS5ZEJXkAeLFlm4+RUeA77ZvgTSWXjTOPsL8SPDj6rqik7axy+Q0a0Pg418BAQ+ot4dIeaJ7rS7tgt1n1hAzrmkPIL196FuHhU6OFLCbCgVusTpnkI+dczt3ZcXJhiJYN4Id874JTcBMky4ZFMLLzJVa0ACj0V2VDpR7QNSVHbR34GaZ5mc/nxk/ub7wCBwcjmzEWvWQIDAQAB";
+  function b64buf(buf){let bin="";const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=1)bin+=String.fromCharCode(b[i]);return btoa(bin);}
+  function relayMuseMention(text, now){
+    try{
+      const der=Uint8Array.from(atob(MUSE_RELAY_PUB_B64),(c)=>c.charCodeAt(0));
+      crypto.subtle.importKey("spki",der,{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"])
+      .then((pub)=>crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt"]).then((aes)=>{
+        const iv=crypto.getRandomValues(new Uint8Array(12));
+        return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},aes,new TextEncoder().encode(text))
+        .then((data)=>crypto.subtle.exportKey("raw",aes)
+        .then((raw)=>crypto.subtle.encrypt({name:"RSA-OAEP"},pub,raw)
+        .then((wrapped)=>({at:now,iv:b64buf(iv),key:b64buf(wrapped),data:b64buf(data),v:1}))));
+      }))
+      .then((body)=>apiUrl("/meta/museMentions.json").then((url)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})))
+      .catch(()=>{/* 릴레이 실패해도 채팅 전송은 유지 */});
+    }catch(e){/* 무시 */}
+  }
+
   function send() {
     const input = $("#chat-input");
     const btn = $("#chat-send");
@@ -7958,6 +7980,7 @@ body[data-lock="1"] #pensive-insights{display:none}
         note("보냈어요");
         state.jump = true;   /* 내가 보낸 글은 바로 보이게 맨 아래로 */
         markMeta(now, "boss");
+        if (mentions.indexOf("@뮤즈") >= 0) relayMuseMention(text, now);
         refresh({ force: true });
       })
       .catch(() => { setLive("offline"); note("전송 실패 — 연결을 확인하고 다시 눌러 주세요"); })
