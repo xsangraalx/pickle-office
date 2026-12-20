@@ -25,14 +25,14 @@ export const LOUNGE_PATH = '/private/cafeLounge';
 export const AI_PICKS_URL = '../data/cafe-ai-picks.json';
 
 export const REGION_ALL = '전체';
-export const REGIONS = Object.freeze(['인천', '부천', '시흥', '김포', '강화·영종', '서울·경기']);
+export const REGIONS = Object.freeze(['인천', '부천', '시흥', '김포', '강화·영종', '서울·경기', '제주']);
 /**
  * 지역은 두 단으로 고른다(디너의여왕·레뷰식 시·도 → 구·군).
  *  · 가로 칩을 없앴으므로 지역이 늘어도 화면 높이가 그대로다.
- *  · REGIONS(굵은 6구역)는 데이터·검색 호환용으로 남기고, 화면 선택은 이 나무를 쓴다.
+ *  · REGIONS(굵은 7구역)는 데이터·검색 호환용으로 남기고, 화면 선택은 이 나무를 쓴다.
  *  · `match`는 province/district 필드가 없는 옛 장소(직접 추가·가져오기)를 주소로 되짚는 규칙이다.
  */
-export const PROVINCES = Object.freeze(['전체', '인천', '경기', '서울']);
+export const PROVINCES = Object.freeze(['전체', '인천', '경기', '서울', '제주']);
 export const DISTRICTS = Object.freeze({
   인천: Object.freeze([
     { id: '연수구', label: '연수구·송도', match: /연수구|송도/ },
@@ -55,10 +55,14 @@ export const DISTRICTS = Object.freeze({
     { id: '안산시', label: '안산', match: /안산/ },
     { id: '수원시', label: '수원', match: /수원/ }
   ]),
-  서울: Object.freeze([])
+  서울: Object.freeze([]),
+  제주: Object.freeze([
+    { id: '제주시', label: '제주시', match: /제주시|애월|한림|구좌|조천|우도|추자/ },
+    { id: '서귀포시', label: '서귀포시', match: /서귀포|성산|안덕|대정|남원읍|표선|중문/ }
+  ])
 });
 const PROVINCE_OF_REGION = Object.freeze({
-  인천: '인천', 부천: '경기', 시흥: '경기', 김포: '경기', '강화·영종': '인천'
+  인천: '인천', 부천: '경기', 시흥: '경기', 김포: '경기', '강화·영종': '인천', 제주: '제주'
 });
 const DISTRICT_OF_REGION = Object.freeze({ 부천: '부천시', 시흥: '시흥시', 김포: '김포시' });
 export const CATEGORIES = Object.freeze([
@@ -120,6 +124,7 @@ const num = (value) => {
 export function inferRegion(address) {
   const s = text(address, 120);
   if (!s) return '';
+  if (/제주|서귀포/.test(s)) return '제주';
   if (/강화|석모도|영종|을왕|용유|무의도/.test(s)) return '강화·영종';
   if (/부천/.test(s)) return '부천';
   if (/시흥/.test(s)) return '시흥';
@@ -137,8 +142,9 @@ export function provinceOf(place) {
   const region = text(place.region, 20);
   if (PROVINCE_OF_REGION[region]) return PROVINCE_OF_REGION[region];
   /* '서울·경기'처럼 둘이 묶인 지역은 주소를 먼저 본다(이름의 '서울대공원' 같은 단어에 속지 않게). */
-  const area = String(place.area || '');
+  const area = `${place.area || ''} ${place.address || ''}`;
   const cityOf = (value) => {
+    if (/제주|서귀포/.test(value)) return '제주';
     if (/경기|광명|과천|부천|시흥|김포|수원|성남|고양|안양|안산|용인|남양주|하남|파주/.test(value)) return '경기';
     if (/서울|광진|마포|송파|강남|종로|용산|노원|성동|서초|강서|영등포|은평|중랑|동작/.test(value)) return '서울';
     if (/인천|강화|영종|송도|월미|검단/.test(value)) return '인천';
@@ -158,7 +164,7 @@ export function districtOf(place) {
   const list = DISTRICTS[province] || [];
   if (!list.length) return '';
   if (list.some(d => d.id === place.district)) return place.district;
-  const hay = `${place.area || ''} ${place.name || ''}`;
+  const hay = `${place.area || ''} ${place.address || ''} ${place.name || ''}`;
   const hit = list.find(d => d.match.test(hay));
   if (hit) return hit.id;
   /* 주소에 구·군이 없어도 굵은 지역이 한 곳을 가리키면 그걸 쓴다(부천·시흥·김포). */
@@ -207,6 +213,18 @@ export function normalizePlace(raw, { source = 'manual' } = {}) {
     : [];
   const lat = num(raw.lat ?? raw.latitude);
   const lng = num(raw.lng ?? raw.longitude);
+  /* 개인 저장 필드 — 공개 추천에는 없고, 가져온 장소(RTDB 전용)에서만 보존한다. */
+  const listNames = [...new Set([
+    ...(Array.isArray(raw.listNames) ? raw.listNames : []),
+    raw.listName, raw.list_name, raw.savedList, raw['목록명'], raw['저장목록']
+  ].map(x => text(x, 80)).filter(Boolean))];
+  const ratingRaw = num(raw.rating ?? raw.myRating ?? raw.starRating ?? raw.stars ?? raw['별점']);
+  const rating = ratingRaw !== null && ratingRaw >= 0 && ratingRaw <= 5 ? Math.round(ratingRaw * 10) / 10 : null;
+  const visitedAt = text(raw.visitedAt ?? raw.visitDate ?? raw.visitedDate ?? raw.lastVisitedAt ?? raw['방문일'], 40);
+  const visitCountRaw = num(raw.visitCount ?? raw.visits ?? raw['방문횟수']);
+  const visitCount = visitCountRaw !== null && visitCountRaw >= 0 ? Math.floor(visitCountRaw) : null;
+  const visitNote = text(raw.visitNote ?? raw.visitMemo ?? raw['방문기록'] ?? raw['방문메모'], 200);
+  const hasVisited = raw.hasVisited === true || raw.visited === true || Boolean(visitedAt) || (visitCount !== null && visitCount > 0);
   const place = {
     sid,
     key: placeKey({ sid, name, region }),
@@ -215,6 +233,14 @@ export function normalizePlace(raw, { source = 'manual' } = {}) {
     province,
     district,
     area: text(raw.area || raw.address, 80),
+    address: text(raw.address || raw.area, 120),
+    listName: listNames[0] || '',
+    listNames,
+    rating,
+    visitedAt,
+    visitCount,
+    visitNote,
+    hasVisited,
     categories: categories.length ? categories : ['가족 나들이'],
     tags,
     lat: lat !== null && lat > -90 && lat < 90 ? lat : null,
@@ -228,6 +254,40 @@ export function normalizePlace(raw, { source = 'manual' } = {}) {
     sources: [source]
   };
   return place;
+}
+
+/** sid 없는 가져오기 장소의 고정 키 — 같은 파일을 다시 가져와도 중복이 생기지 않는다. */
+export function stableImportSid(place) {
+  const seed = [place && place.name, (place && (place.address || place.area)) || '', (place && place.region) || '']
+    .join('|').replace(/\s+/g, '').toLowerCase();
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `import-${hash.toString(36)}`;
+}
+
+/**
+ * 같은 장소를 다른 저장 목록에서 다시 가져올 때 기존 개인 기록을 지우지 않는다.
+ * 목록명은 합치고, 별점·방문 기록은 새 값이 있을 때만 갱신한다.
+ */
+export function mergeImportedPlace(existingRaw, place) {
+  if (!existingRaw || typeof existingRaw !== 'object') return place;
+  const existing = normalizePlace({ ...existingRaw, sid: existingRaw.sid || place.sid }, { source: 'manual' });
+  if (!existing) return place;
+  const listNames = [...new Set([...existing.listNames, ...place.listNames])];
+  return {
+    ...place,
+    listNames,
+    listName: listNames[0] || '',
+    rating: place.rating !== null ? place.rating : existing.rating,
+    visitedAt: place.visitedAt || existing.visitedAt,
+    visitCount: place.visitCount !== null ? place.visitCount : existing.visitCount,
+    visitNote: place.visitNote || existing.visitNote,
+    hasVisited: Boolean(existing.hasVisited || place.hasVisited),
+    sources: [...new Set([...(Array.isArray(existingRaw.sources) ? existingRaw.sources : []), ...place.sources])]
+  };
 }
 
 /** 가져오기 본문(JSON 문자열)을 읽는다. 배열·{places:[]} 모두 허용. */
@@ -278,6 +338,18 @@ export function mergeLoungeData({ aiPicks = [], privateData = null } = {}) {
       if (existing.lng === null && place.lng !== null) existing.lng = place.lng;
       if (!existing.categories.length) existing.categories = place.categories;
       if (!existing.tags.length) existing.tags = place.tags;
+      if (!existing.address && place.address) existing.address = place.address;
+      existing.listNames = [...new Set([...(existing.listNames || []), ...(place.listNames || [])])];
+      existing.listName = existing.listNames[0] || '';
+      if (existing.rating === null && place.rating !== null) existing.rating = place.rating;
+      if (!existing.visitedAt && place.visitedAt) existing.visitedAt = place.visitedAt;
+      if (existing.visitCount === null && place.visitCount !== null) existing.visitCount = place.visitCount;
+      if (!existing.visitNote && place.visitNote) existing.visitNote = place.visitNote;
+      existing.hasVisited = Boolean(existing.hasVisited || place.hasVisited);
+      if (existing.province !== place.province && place.province) {
+        existing.province = place.province;
+        existing.district = place.district || existing.district;
+      } else if (!existing.district && place.district) existing.district = place.district;
       return;
     }
     byKey.set(key, { ...place, sources: [...new Set([source, ...place.sources])] });
@@ -322,7 +394,7 @@ export function filterPlaces(list, {
     }
     if (tab === 'ai' && !place.sources.includes('ai')) return false;
     if (tab === 'want' && place.state !== 'want') return false;
-    if (tab === 'visited' && place.state !== 'visited') return false;
+    if (tab === 'visited' && place.state !== 'visited' && !place.hasVisited) return false;
     if (tab === 'revisit' && place.state !== 'revisit') return false;
     if (tab !== 'all' && tab !== 'saved' && tab !== 'ai' && tab !== 'want' && tab !== 'visited' && tab !== 'revisit') { /* course/map: 목록 탭 아님 */ }
     /* 제외한 장소는 '전체'에서만 보인다 — 다른 탭을 어지럽히지 않는다. */
@@ -340,7 +412,7 @@ export function filterPlaces(list, {
       if (keyed) return false;
     }
     if (q) {
-      const hay = normQuery([place.name, place.region, place.area, place.reason, place.memo, ...place.categories, ...place.tags].join(' '));
+      const hay = normQuery([place.name, place.region, place.province, place.district, place.area, place.address, place.reason, place.memo, place.listName, ...(place.listNames || []), place.visitNote, ...place.categories, ...place.tags].join(' '));
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -449,10 +521,18 @@ const csvCell = (value) => {
 
 /** 내 목록을 CSV로 — 엑셀에서 바로 열리도록 BOM은 호출부에서 붙인다. */
 export function toCsv(list) {
-  const head = ['이름', '지역', '분류', '태그', '상태', '저장', '메모', '위도', '경도', '출처', '링크'];
+  const head = ['이름', '지역', '시·도', '구·군', '주소', '저장 목록', '별점', '방문일', '방문횟수', '방문기록', '분류', '태그', '상태', '저장', '메모', '위도', '경도', '출처', '링크'];
   const rows = (Array.isArray(list) ? list : []).map(place => [
     place.name,
     place.region,
+    place.province || '',
+    place.district || '',
+    place.address || place.area || '',
+    (place.listNames && place.listNames.length ? place.listNames : [place.listName]).filter(Boolean).join(' '),
+    place.rating ?? '',
+    place.visitedAt || '',
+    place.visitCount ?? '',
+    place.visitNote || '',
     place.categories.join(' '),
     place.tags.join(' '),
     place.state ? STATE_LABELS[place.state] : '',
@@ -767,6 +847,13 @@ function cardHtml(place) {
   const cats = place.categories.map(c => `<span class="cl-badge">${esc(c)}</span>`).join('');
   const tags = place.tags.map(t => `<span class="cl-tag">${esc(t === '아이동반' ? '아이 동반' : t === '주차가능' ? '주차' : t === '실내' ? '실내' : t)}</span>`).join('');
   const sources = place.sources.map(s => `<span class="cl-src">${esc(SOURCE_LABELS[s] || s)}</span>`).join('');
+  const regionLabel = place.province === '제주' && place.district ? `${place.region} · ${place.district}` : place.region;
+  const personal = [
+    (place.listNames && place.listNames.length ? place.listNames : [place.listName]).filter(Boolean).join(' · '),
+    place.rating !== null && place.rating !== undefined ? `★ ${place.rating}` : '',
+    place.visitedAt ? `방문 ${place.visitedAt}` : (place.hasVisited ? '방문 기록 있음' : ''),
+    place.visitCount ? `${place.visitCount}회 방문` : ''
+  ].filter(Boolean).join(' · ');
   const disabled = UI.mode !== 'owner';
   const checked = UI.selected.has(place.sid || place.key);
   return `<article class="cl-card ${place.state === 'excluded' ? 'is-excluded' : ''}" data-key="${sidAttr}">
@@ -775,12 +862,14 @@ function cardHtml(place) {
         <input type="checkbox" data-cl-act="select" data-sid="${sidAttr}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} />
       </label>
       <h3>${esc(place.name)}</h3>
-      <span class="cl-region">${esc(place.region)}</span>
+      <span class="cl-region">${esc(regionLabel)}</span>
     </div>
     <p class="cl-area">${esc([place.area, place.hours !== '미확인' ? '영업 ' + place.hours : '영업시간 미확인'].filter(Boolean).join(' · '))}</p>
     <div class="cl-badges">${cats}${tags}</div>
     ${place.reason ? `<p class="cl-reason">${esc(place.reason)}</p>` : ''}
     ${place.note ? `<p class="cl-note">※ ${esc(place.note)}</p>` : ''}
+    ${personal ? `<p class="cl-note">${esc(personal)}</p>` : ''}
+    ${place.visitNote ? `<p class="cl-note">${esc(place.visitNote)}</p>` : ''}
     ${stateButtons(place)}
     <label class="cl-memo">
       <span>한 줄 메모</span>
@@ -1026,7 +1115,11 @@ async function saveMemo(sid, value) {
 async function deletePlace(sid, place) {
   if (!requireOwner()) return;
   const entry = { at: new Date().toISOString(), place: place ? {
-    sid: place.sid, name: place.name, region: place.region, area: place.area,
+    sid: place.sid, name: place.name, region: place.region, province: place.province,
+    district: place.district, area: place.area, address: place.address,
+    listName: place.listName, listNames: place.listNames, rating: place.rating,
+    visitedAt: place.visitedAt, visitCount: place.visitCount, visitNote: place.visitNote,
+    hasVisited: place.hasVisited,
     categories: place.categories, tags: place.tags, lat: place.lat, lng: place.lng,
     url: place.url, reason: place.reason, verified: place.verified
   } : null };
@@ -1101,7 +1194,8 @@ function openImport() {
   openSheet(`
     <div class="cl-sheet-head"><b>장소 가져오기</b><button type="button" class="cl-icon" data-cl-act="sheet-close" aria-label="닫기">✕</button></div>
     <p class="cl-sheet-note">JSON 배열을 붙여넣거나 .json 파일을 고르세요. 네이버 저장 목록에서 내려받은 파일도 같은 형식이면 됩니다.
-      주소에 지역명(인천·부천·시흥·김포·강화 등)이 있으면 지역은 자동으로 잡힙니다.</p>
+      주소에 지역명(인천·부천·시흥·김포·강화·제주 등)이 있으면 지역은 자동으로 잡히고,
+      제주 장소는 제주시·서귀포시로 나뉩니다. 저장 목록명(listName)·별점(rating)·방문 기록(visitedAt·visitCount·visitNote)이 있으면 함께 보존됩니다.</p>
     <div class="cl-sheet-row">
       <input type="file" accept=".json,application/json" data-cl-input="file" />
       <input type="url" data-cl-input="import-url" placeholder="https://…/places.json (CORS 허용 필요)" />
@@ -1128,8 +1222,9 @@ async function applyImport() {
   const placesPatch = {};
   const naverPatch = {};
   parsed.places.forEach(place => {
-    const sid = place.sid || `manual-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    placesPatch[sid] = { ...place, sid, sources: [place.sources.includes('naver') ? 'naver' : 'manual'] };
+    const sid = place.sid || stableImportSid(place);
+    const merged = mergeImportedPlace(placesPatch[sid] || UI.data.places[sid], { ...place, sid });
+    placesPatch[sid] = { ...merged, sid, sources: [...new Set([...(merged.sources || []), place.sources.includes('naver') ? 'naver' : 'manual'])] };
     if (place.sources.includes('naver')) naverPatch[sid] = true;
   });
   try {
