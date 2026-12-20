@@ -1,7 +1,7 @@
 import {installSharedSheetsConnect} from '../modules/sheets/shared-connect-ui.mjs?v=20261217-groupbuy-connect';
-import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261217-groupbuy-edu';
-import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261217-groupbuy-edu';
-import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261217-groupbuy-clean';
+import {installOfficeSheets} from '../modules/sheets/office-host.mjs?v=20261220-sns-center';
+import {normalizeDeviceConfig,configStorageKey} from '../modules/sheets/device-config.mjs?v=20261220-sns-center';
+import {accountConfigFailure,createAccountConfigStore} from '../modules/sheets/account-config.mjs?v=20261220-sns-center';
 import {snsOwnerUid} from '../modules/studio/owner.mjs';
 import {createOwnerVerifier} from '../integration/access-control/owner-verify.mjs';
 import {FIREBASE_PUBLIC_CONFIG} from '../integration/access-control/config.mjs';
@@ -156,6 +156,53 @@ function updateSnsSetup(){
   }
  });
 }
+let naverSetup=null,naverSourceChecked=false;
+function removeNaverSetup(){naverSetup?.remove();naverSetup=null;}
+function updateNaverSetup(){
+ // 네이버 지표 원장(인플·키챌·클립)은 레지스트리 자동 연결을 먼저 시도하고,
+ // 못 찾았을 때만 최초 1회 주소 입력 폼을 보여 준다.
+ if(village||location.hash!=='#sns'||!configOwner||principal()!==configOwner||
+    !window.OfficeSheets?.hasSnsRoster?.()||window.OfficeSheets?.hasNaverMetrics?.()||
+    window.OfficeSheetsConnectionStatus!=='ready'){
+  removeNaverSetup();return;
+ }
+ if(naverSetup?.isConnected)return;
+ if(!naverSourceChecked){
+  naverSourceChecked=true;
+  window.OfficeSheets?.prepareNaverMetrics?.().then(found=>{if(found)window.dispatchEvent(new Event('pickle:sheets-ready'));else updateNaverSetup();}).catch(()=>updateNaverSetup());
+  return;
+ }
+ const slot=document.querySelector('#view-sns .learn-head');
+ if(!slot)return;
+ const uid=configOwner,form=document.createElement('form'),label=document.createElement('label');
+ const input=document.createElement('input'),button=document.createElement('button'),result=document.createElement('span');
+ label.textContent='네이버 지표 원장 주소 (인플 지표 표시, 최초 1회)';label.htmlFor=input.id='naver-metrics-source-url';
+ input.type='url';input.required=true;input.maxLength=500;input.autocomplete='off';
+ input.style.cssText='width:min(16em,100%);min-width:0';
+ button.type='submit';button.className='ws-restore';button.textContent='네이버 지표 원장 연결 저장';
+ result.setAttribute('role','status');
+ form.className='sns-roster-setup';form.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:100%';
+ form.append(label,input,button,result);slot.append(form);naverSetup=form;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(principal()!==uid||button.disabled)return;
+  const m=input.value.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]{10,180})\/edit(?:[?#].*)?$/);
+  if(!m){result.textContent='기존 구글시트의 편집 주소를 넣어 주세요.';return;}
+  button.disabled=true;result.textContent='네이버 지표 원장 연결 설정 저장 중…';
+  try{
+   await accountStore.addNaverMetricsWorkbook(uid,m[1]);
+   forgetTabConfig(uid);
+   if(principal()!==uid||!form.isConnected)return;
+   input.value='';result.textContent='연결 설정을 저장했어요. 이 탭을 새로고침합니다.';
+   location.reload();
+  }catch(e){
+   if(principal()!==uid||!form.isConnected)return;
+   result.textContent=e?.message==='naver_metrics_workbook_already_set'?'다른 원장이 연결되어 있어 바꾸지 않았어요.':'저장을 확인하지 못했어요. 먼저 새로고침해서 연결 상태를 확인해 주세요.';
+   button.disabled=false;
+  }
+ });
+}
+window.addEventListener('hashchange',updateNaverSetup);
+window.addEventListener('pickle:sheets-authorized',updateNaverSetup);
 let revenueSetup=null;
 function removeRevenueSetup(){revenueSetup?.remove();revenueSetup=null;}
 function updateRevenueSetup(){
@@ -259,6 +306,7 @@ async function activate(uid,b,status='ready',{force=false}={}){
  publishConnection(status);
  removeSettings();
  updateSnsSetup();
+ updateNaverSetup();
  updateRevenueSetup();
  updateGroupbuySetup();
  return true;
@@ -303,14 +351,14 @@ async function verifyTabConfig(uid,cached){
  }
  if(JSON.stringify(normalizeDeviceConfig(saved.config))===JSON.stringify(normalizeDeviceConfig(cached))){
   rememberTabConfig(uid,saved.config);publishConnection('ready');
-  updateSnsSetup();updateRevenueSetup();updateGroupbuySetup();return;
+  updateSnsSetup();updateNaverSetup();updateRevenueSetup();updateGroupbuySetup();return;
  }
  await activate(uid,saved.config,'ready',{force:true});
 }
 async function sync(){
  const uid=principal();
  if(configOwner&&configOwner!==uid){forgetTabConfig(configOwner);disconnectSheets();}
- if(!uid){removeRevenueSetup();removeSnsSetup();removeSettings();publishConnection('owner_required');return;}
+ if(!uid){removeRevenueSetup();removeSnsSetup();removeNaverSetup();naverSourceChecked=false;removeSettings();publishConnection('owner_required');return;}
  if(window.OfficeSheets)return;
  if(inFlight?.uid===uid)return inFlight.promise;
  const job={uid};

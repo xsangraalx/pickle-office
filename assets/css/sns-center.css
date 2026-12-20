@@ -64,3 +64,13 @@
 #view-sns .scn-post-fill{display:block;width:min(65%,40px);border-radius:3px 3px 0 0;background:var(--av-accent)}
 #view-sns .scn-post-track.scn-post-missing{border-bottom-style:dashed}
 #view-sns .scn-post-status{font-size:10px;color:var(--av-muted)}
+#view-sns .scn-influ{border-top:1px solid var(--av-line);padding:6px 0 2px;margin-top:4px}
+#view-sns .scn-influ header{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px}
+#view-sns .scn-influ-asof,#view-sns .scn-influ-note{color:var(--av-muted);font-size:11px}
+#view-sns .scn-influ-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:5px 0}
+#view-sns .scn-influ-grid>div{padding:5px;background:var(--av-surface);border-radius:8px;min-width:0}
+#view-sns .scn-influ-grid dt{font-size:11px;color:var(--av-muted);line-height:1.3}
+#view-sns .scn-influ-grid dd{font-weight:750;font-size:13px;line-height:1.3;margin:3px 0;overflow-wrap:anywhere}
+#view-sns .scn-influ-na{color:var(--av-muted);font-weight:600}
+#view-sns .scn-influ-link{color:var(--av-link);text-decoration:underline;text-underline-offset:2px}
+@media(max-width:760px){#view-sns .scn-influ-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
