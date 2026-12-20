@@ -27,6 +27,7 @@ import {
   haversineKm,
   inferRegion,
   lastSyncedLabel,
+  mergeImportedPlace,
   mergeLoungeData,
   naverMapUrl,
   normalizePlace,
@@ -34,6 +35,7 @@ import {
   placeKey,
   provinceOf,
   sanitizePrivateData,
+  stableImportSid,
   toCsv
 } from '../../modules/cafe/cafe-lounge.mjs';
 
@@ -84,7 +86,8 @@ test('C-01 AI 추천은 15~20곳이고 필수 필드가 모두 있다', () => {
 
 test('C-02 지역·분류·태그가 고르게 덮인다', () => {
   const regions = new Set(picks.map(place => place.region));
-  assert.deepEqual([...REGIONS].filter(r => !regions.has(r)), [], '모든 지역에 1곳 이상');
+  /* 제주 공개 추천은 아직 없다 — 개인 저장(RTDB) 전용 지역이라 공개 목록에서 제외한다 */
+  assert.deepEqual([...REGIONS].filter(r => r !== '제주' && !regions.has(r)), [], '제주 외 모든 지역에 1곳 이상');
   const categories = new Set(picks.flatMap(place => place.categories));
   assert.deepEqual([...CATEGORIES].filter(c => !categories.has(c)), [], '8개 분류 모두 등장');
   const tags = new Set(picks.flatMap(place => place.tags));
@@ -378,6 +381,41 @@ test('C-22 화면은 가로 지역 칩 대신 두 단 드롭다운을 쓴다', (
   assert.ok(src.includes('cl-toggles'), '필터/더보기 접힘 단추');
   assert.ok(/@media \(max-width: 760px\)[\s\S]*?-webkit-line-clamp: 2/.test(css), '모바일 카드 2줄 요약');
   assert.ok(css.includes('100dvh'), '모바일 전체 화면');
+});
+
+test('C-23 제주 시·도/제주시·서귀포시 분류와 개인 필드 보존', () => {
+  assert.ok(PROVINCES.includes('제주'));
+  assert.deepEqual(districtOptions('제주', []).map(o => o.id), ['전체', '제주시', '서귀포시']);
+  assert.equal(inferRegion('제주특별자치도 서귀포시 중문동'), '제주');
+  const jejuCity = normalizePlace({
+    name: '테스트식당', address: '제주특별자치도 제주시 애월읍 어딘가로 1',
+    listName: '애월/한림 맛집', rating: 4.5, visitedAt: '2026-12-01', visitCount: 2, visitNote: '가족과 방문'
+  }, { source: 'naver' });
+  assert.deepEqual([jejuCity.region, jejuCity.province, jejuCity.district], ['제주', '제주', '제주시']);
+  assert.equal(jejuCity.listName, '애월/한림 맛집');
+  assert.equal(jejuCity.rating, 4.5);
+  assert.equal(jejuCity.hasVisited, true);
+  const seogwipo = normalizePlace({
+    name: '테스트카페', address: '제주특별자치도 서귀포시 성산읍 일출로 1',
+    '목록명': '제주도 여행', '별점': 5, '방문일': '2026-11-02'
+  }, { source: 'naver' });
+  assert.deepEqual([seogwipo.province, seogwipo.district], ['제주', '서귀포시']);
+  assert.equal(seogwipo.listName, '제주도 여행');
+  assert.equal(seogwipo.rating, 5);
+  const list = [jejuCity, seogwipo];
+  assert.equal(filterPlaces(list, { province: '제주', district: '제주시' }).length, 1);
+  assert.equal(filterPlaces(list, { province: '제주', district: '서귀포시' }).length, 1);
+  assert.equal(filterPlaces(list, { tab: 'visited' }).length, 2, '방문 기록이 있으면 다녀온 곳에 나온다');
+  /* sid 없는 장소를 다시 가져와도 같은 키 — 중복 방지, 목록명은 합치고 별점·방문 기록은 유지 */
+  const again = normalizePlace({
+    name: '테스트식당', address: '제주특별자치도 제주시 애월읍 어딘가로 1', listName: '제주도 여행'
+  }, { source: 'naver' });
+  assert.equal(stableImportSid(jejuCity), stableImportSid(again));
+  const merged = mergeImportedPlace({ ...jejuCity, sources: ['naver'] }, again);
+  assert.deepEqual(merged.listNames, ['애월/한림 맛집', '제주도 여행']);
+  assert.equal(merged.rating, 4.5);
+  assert.equal(merged.visitNote, '가족과 방문');
+  assert.ok(toCsv(list).includes('애월/한림 맛집'), 'CSV에 저장 목록명');
 });
 
 for (const [name, fn] of queued) {
