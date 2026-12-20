@@ -12,8 +12,16 @@ const lastFinished=now=>Math.floor((now+KST)/DAY)*DAY-DAY;
 const num=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1});
 const normalize=x=>String(x??'').normalize('NFKC').trim().toLowerCase();
 const selection=[['nb-living','ne-influ-living','솔직한꼬미','리빙'],['nb-beauty','ne-influ-beauty','매력녀곰뎅','뷰티']];
-const platformOrder=['네이버 블로그','네이버 클립','인스타그램','유튜브','스레드','틱톡'];
-const symbols={'네이버 블로그':'N','네이버 클립':'▶','인스타그램':'◎','유튜브':'▷','스레드':'＠','틱톡':'♪','네이버 인플루언서':'N',티스토리:'T',페이스북:'f'};
+const platformOrder=['네이버 블로그','네이버 인플루언서','네이버 클립','네이버 크리에이터샵','인스타그램','유튜브','스레드','틱톡'];
+const symbols={'네이버 블로그':'N','네이버 클립':'▶','인스타그램':'◎','유튜브':'▷','스레드':'＠','틱톡':'♪','네이버 인플루언서':'N','네이버 크리에이터샵':'샵',티스토리:'T',페이스북:'f'};
+const confirmedUrls={
+ 'ne-clip-gomdeng':'https://clip.naver.com/@2737haha',
+ 'yt-revkt':'https://www.youtube.com/@RevKT',
+ 'th-leeboot':'https://www.threads.com/@leeboot_417',
+ 'th-beauty':'https://www.threads.com/@xsangraalx',
+ 'ig-leedduggul':'https://www.instagram.com/leedduggul',
+ 'ig-leeboot':'https://www.instagram.com/leeboot_417',
+};
 const methods=['쇼핑커넥트','브랜드커넥트','애드포스트','공동구매','광고 및 원고료','쿠팡파트너스'];
 const states=new Set(['활용 중','준비 중','미활용','해당 없음','미확인']);
 export function verifiedUrl(value){
@@ -26,14 +34,29 @@ function identifier(row){
     if(p.hostname.endsWith('.tistory.com'))return p.hostname.split('.')[0];}
   return null;
 }
-export function directory(groups){
+export function directory(groups,{creatorshopEntryUrl=null}={}){
   const found=new Set(), by=new Map();
   for(const g of groups??[])for(const row of Array.isArray(g?.channels)?g.channels:[]){
     const id=normalize(row?.id), platform=String(row?.platform??g?.label??'').trim();
     if(!id||!row?.name||!platform||row.sample===true||found.has(id))continue;
     found.add(id);
     if(!by.has(platform))by.set(platform,[]);
-    by.get(platform).push({...row,accountId:identifier(row)});
+    const filled=verifiedUrl(row.url)?row:{...row,url:confirmedUrls[id]??row.url};
+    by.get(platform).push({...filled,accountId:identifier(filled)});
+  }
+  // 크리에이터샵은 계정별 주소가 없고 로그인하면 열리는 단일 링크다.
+  // 원장에 행이 없어도 네이버 클립 바로 아래에 한 행만 고정 표시하고,
+  // 진입 주소가 버드로 확인되기 전에는 링크를 만들지 않는다.
+  const shop=by.get('네이버 크리에이터샵');
+  if(shop?.length){
+    const first=shop[0];
+    by.set('네이버 크리에이터샵',[{...first,
+      url:verifiedUrl(first.url)??verifiedUrl(creatorshopEntryUrl),
+      accountId:first.accountId??'로그인 후 열리는 단일 링크'}]);
+  }else if(by.has('네이버 클립')||by.has('네이버 블로그')){
+    by.set('네이버 크리에이터샵',[{id:'ne-creatorshop',name:'네이버 크리에이터샵',
+      platform:'네이버 크리에이터샵',url:verifiedUrl(creatorshopEntryUrl),
+      accountId:'로그인 후 열리는 단일 링크'}]);
   }
   const order=name=>platformOrder.includes(name)?platformOrder.indexOf(name):platformOrder.length;
   return [...by].sort(([a],[b])=>order(a)-order(b));
@@ -186,8 +209,54 @@ export function createCenter(root){
     if(view.delayed)section.append(node('small','최근 정상 조회 기준','scn-post-status'));
     card.append(section);
   }
-  function draw({snapshot,sns,status,hasRoster,publicationEvidence,now=Date.now()}){
-    const platforms=directory(snapshot?.groups);
+
+  // 인플 지표는 핵심 채널 카드 필수 영역이다(대표님 결정 2026-12-17).
+  // 등급·팬·인플 순위는 네이버 지표 원장(버드 데이터), 키챌 수치는 원장
+  // 확정값 → 순위이력 TOP3 스냅샷 → 키챌 키워드 기록 순으로 쓴다.
+  // 없는 값은 0이 아니라 미연동으로 표시하고, 커넥트 수익 금액은 읽지도 않는다.
+  function appendInfluencer(card,kind,naver,ranking){
+    const section=node('section',null,'scn-influ');
+    const head=node('header');
+    head.append(node('b','인플루언서 지표'));
+    const asOf=naver?.asOf??ranking?.measuredAt?.slice(0,10)??naver?.keySnapshot?.asOf??null;
+    head.append(node('small',asOf?'기준일 '+asOf:'미연동','scn-influ-asof'));
+    section.append(head);
+    const counts=ranking?.counts??{};
+    const exitTotal=naver?.top3Exit??(ranking?(counts.new??0)+(counts.pending??0):null);
+    const participating=naver?.keychallengeParticipating??ranking?.total??naver?.keySnapshot?.participating??null;
+    const keep=naver?.top3Keep??naver?.keySnapshot?.top3Keep??null;
+    const rep=naver?.representative??naver?.keySnapshot?.best??null;
+    const clip=naver?.clip??null;
+    const val=(v,format)=>v===null||v===undefined?'미연동':format(v);
+    const rows=[
+      ['인플 순위',val(naver?.topicRank,t=>num.format(t.rank)+'위 / '+num.format(t.total)+'명')],
+      ['등급',val(naver?.grade,g=>g)],
+      ['팬 수',val(naver?.fans,f=>num.format(f)+'명')],
+      ['키챌 참여 키워드',val(participating,n=>num.format(n)+'개')],
+      ['TOP3 유지',val(keep,n=>num.format(n)+'개')],
+      ['TOP3 이탈',val(exitTotal,n=>num.format(n)+'개'+(ranking&&counts.new?' · 신규 '+num.format(counts.new):''))],
+      ['대표 키워드',val(rep,r=>r.keyword+(r.rank?' · '+num.format(r.rank)+'위':''))],
+      ['클립 조회수',val(clip?.views,n=>num.format(n)+'회'+(clip?.asOf?' · '+clip.asOf:''))],
+    ];
+    const dl=node('dl',null,'scn-influ-grid');
+    for(const [label,value] of rows){
+      const item=node('div');
+      const dd=node('dd');
+      if(label==='TOP3 이탈'&&exitTotal!==null){
+        const a=node('a',value,'scn-influ-link');
+        a.href='village.html?building=automation';
+        a.title='자동화 스튜디오 TOP3 이탈 목록으로 이동';
+        dd.append(a);
+      }else dd.textContent=value;
+      if(value==='미연동')dd.classList.add('scn-influ-na');
+      item.append(node('dt',label),dd);dl.append(item);
+    }
+    section.append(dl);
+    if(!naver&&!ranking)section.append(node('small','네이버 지표 원장·순위이력 미연동 · 버드 데이터 대기','scn-influ-note'));
+    card.append(section);
+  }
+  function draw({snapshot,sns,status,hasRoster,publicationEvidence,naverMetrics=null,rankingByKind=null,now=Date.now()}){
+    const platforms=directory(snapshot?.groups,{creatorshopEntryUrl:naverMetrics?.creatorshopEntryUrl??null});
     source.textContent=status||(!hasRoster?'구글시트 읽기 연결 후 등록 계정과 실제 링크를 확인할 수 있어요.':'');
     source.hidden=!source.textContent;
     const byId=new Map(platforms.flatMap(([,rows])=>rows.map(r=>[normalize(r.id),r])));
@@ -213,6 +282,7 @@ export function createCenter(root){
         ['블로그 지수',[idx.label,idx.score!==null?num.format(idx.score)+'점':null].filter(Boolean).join(' · ')||'미수집',humanTime(idx.stamp)]];
       for(const [label,val,note] of rows){const item=node('div');const dd=node('dd',val);if(note)dd.append(node('small',note));item.append(node('dt',label),dd);stats.append(item);}
       card.append(stats);
+      appendInfluencer(card,kind,naverMetrics?.byKind?.[kind]??null,rankingByKind?.[kind]??null);
       appendPosts(card,postingView(sns,kind,publicationEvidence,now));
       const shortcuts=node('div',null,'scn-actions');shortcuts.append(link('블로그 ↗',blog?.url),link('인플루언서 ↗',influencer?.url));card.append(shortcuts);
       const d=node('details',null,'scn-details');d.open=detailsOpen.has(id);

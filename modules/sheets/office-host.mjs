@@ -1,6 +1,7 @@
 import {rankingRanges,projectRanking,projectRecommendations} from '../studio/ranking-sheets.mjs';
 import {studioChannelRanges,readStudioChannelSheet,applyStudioChannelSheet} from '../studio/channel-sheets.mjs?v=20261212-backlog';
 import {snsRosterRanges,projectSnsRoster} from '../sns/roster-sheet.mjs';
+import {naverMetricsRanges,projectNaverMetrics} from '../sns/naver-metrics-sheet.mjs';
 import {channels} from '../studio/source.mjs';
 import {createOwnerSheetReader} from './owner-sheet-reader.mjs?v=20261217-tab-lease';
 import {studioCrmRanges,parseStudioCrm} from '../studio/crm-source.mjs?v=20261213-crm';
@@ -37,6 +38,8 @@ export function installOfficeSheets(win,config){
   if(sns){if(!/^[\w-]{10,180}$/.test(sns)||ids.includes(sns))throw Error('invalid_sns_config');allowed[sns]=snsRosterRanges;}
   const revenue=config.revenueWorkbookId;
   if(revenue){if(!keyOk(revenue)||ids.includes(revenue)||revenue===sns)throw Error('invalid_revenue_config');allowed[revenue]=revenueRanges;}
+  const naverMetrics=config.naverMetricsWorkbookId;
+  if(naverMetrics){if(!keyOk(naverMetrics)||ids.includes(naverMetrics)||naverMetrics===sns||naverMetrics===revenue)throw Error('invalid_naver_metrics_config');allowed[naverMetrics]=naverMetricsRanges;}
   // The groupbuy ledger id must not wait for the whole /officeData load
   // (officeLoaded): on PC that load can stall or never complete, which
   // left this page on "원장 확인 중…" even after Sheets authorization
@@ -153,7 +156,55 @@ export function installOfficeSheets(win,config){
     })().finally(()=>{if(feeLinkJob===job)feeLinkJob=null;});
     return job.promise;
   }
-  const reader=createOwnerSheetReader({...config,extraAllowed:(principal,id,range)=>(GROUPBUY_RANGES.includes(range)&&id===groupbuySource(principal))||(EDUCATION_RANGES.includes(range)&&id===educationSource(principal))||(manuscriptFeeRanges.includes(range)&&id===feeSource(principal)),allowlist:{...allowed,
+  // 네이버 지표 원장: 설정에 없으면 owner-only links 레지스트리에서
+  // '인플 지표' 탭을 가진 원장을 찾는다(공동구매와 같은 포인터 재사용).
+  // 못 찾으면 SNS 화면의 최초 1회 연결 폼으로 받는다.
+  let naverLink=null, naverLinkJob=null, naverLinkRevision=0;
+  const clearNaverLink=()=>{naverLinkRevision++;naverLink=null;naverLinkJob=null;};
+  const naverMetricsSource=principal=>{
+    const linked=naverLink?.principal===principal?naverLink.id:naverMetrics;
+    return keyOk(linked)?linked:null;
+  };
+  function naverIdFromRegistry(registry){
+    const entries=Object.entries(registry??{});
+    const byTab=entries.find(([,ent])=>{
+      const tabs=Array.isArray(ent?.tabs)?ent.tabs.map(t=>t?.name):Object.keys(ent?.tabs??{});
+      return tabs.includes('인플 지표');
+    });
+    if(byTab)return registryIdOf(byTab[1]);
+    const byKey=entries.find(([key])=>/naver|influ|sns.?metric/i.test(key));
+    return byKey?registryIdOf(byKey[1]):null;
+  }
+  async function prepareNaverMetricsSource(principal){
+    if(naverMetricsSource(principal))return true;
+    if(naverLink?.principal===principal&&Date.now()<naverLink.until)return false;
+    if(naverLinkJob?.principal===principal)return naverLinkJob.promise;
+    const user=win.firebase?.auth?.()?.currentUser, revision=naverLinkRevision;
+    const same=()=>getPrincipal()===principal&&user?.uid===principal&&revision===naverLinkRevision;
+    if(!same())return false;
+    const job={principal};naverLinkJob=job;
+    job.promise=(async()=>{
+      try{
+        const token=await Promise.race([user.getIdToken(),new Promise((_,rej)=>setTimeout(()=>rej(Error('id_token_timeout')),8000))]);
+        if(!same())return false;
+        const url=new URL('/officeData/office/links/sheets.json',FIREBASE_PUBLIC_CONFIG.databaseURL);
+        url.searchParams.set('auth',token);
+        const res=await win.fetch(url,{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+        if(!same())return false;
+        if(!res.ok){naverLink={principal,id:null,until:Date.now()+60000};return false;}
+        const data=await res.json();
+        if(!same())return false;
+        const id=naverIdFromRegistry(data);
+        naverLink={principal,id,until:Date.now()+(id?300000:60000)};
+        return !!id;
+      }catch{
+        if(same())naverLink={principal,id:null,until:Date.now()+60000};
+        return false;
+      }
+    })().finally(()=>{if(naverLinkJob===job)naverLinkJob=null;});
+    return job.promise;
+  }
+  const reader=createOwnerSheetReader({...config,extraAllowed:(principal,id,range)=>(naverMetricsRanges.includes(range)&&id===naverMetricsSource(principal))||(GROUPBUY_RANGES.includes(range)&&id===groupbuySource(principal))||(EDUCATION_RANGES.includes(range)&&id===educationSource(principal))||(manuscriptFeeRanges.includes(range)&&id===feeSource(principal)),allowlist:{...allowed,
     [workbookId]:[...new Set([...agencyRanges,...agencySettlementRanges])],
     [launchWorkbookId]:poniqRanges.launch,[sourcingWorkbookId]:poniqRanges.sourcing
   }});
@@ -183,6 +234,15 @@ export function installOfficeSheets(win,config){
     const response=await reader.readRanges({spreadsheetId:sns,ranges:snsRosterRanges,principal,refresh:force});
     if(principal!==getPrincipal())throw Object.assign(Error('session_changed'),{code:'session_changed'});
     return {...projectSnsRoster(response),error:response.error??null};
+  }
+  async function readNaverMetrics({force=false}={}){
+    const principal=getPrincipal();
+    if(principal)await prepareNaverMetricsSource(principal);
+    const id=principal&&naverMetricsSource(principal);
+    if(!id)throw Object.assign(Error('naver_metrics_source_unconfigured'),{code:'naver_metrics_source_unconfigured'});
+    const response=await reader.readRanges({spreadsheetId:id,ranges:naverMetricsRanges,principal,refresh:force});
+    if(getPrincipal()!==principal||naverMetricsSource(principal)!==id)throw Object.assign(Error('session_changed'),{code:'session_changed'});
+    return {...projectNaverMetrics(response),error:response.error??null};
   }
   function hasCrm(channel){return CRM_CHANNELS.has(channel)&&hasChannel(channel)&&studioCrmRanges(channel).length>0;}
   async function readCrm(channel,{force=false}={}){
@@ -256,7 +316,7 @@ export function installOfficeSheets(win,config){
     if(getPrincipal()!==principal)throw Object.assign(Error('session_changed'),{code:'session_changed'});
     return {revenueRecords:applyManuscriptFees(records,fees),feeState,observedAt:res.observedAt,stale:res.stale,error:res.error??null};
   }
-  const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,readEducation,hasEducation:()=>!!educationSource(getPrincipal()),prepareGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),groupbuyDiagnostic:()=>({...groupbuyDiag,hasSource:!!groupbuySource(getPrincipal())}),hasSnsRoster:()=>!!sns,readSnsRoster,hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
+  const host=Object.freeze({hasRevenue:()=>!!revenue,readRevenue,hasCrmChannel:hasCrm,readCrm,readGroupbuy,readEducation,hasEducation:()=>!!educationSource(getPrincipal()),prepareGroupbuy,hasGroupbuy:()=>!!groupbuySource(getPrincipal()),groupbuyDiagnostic:()=>({...groupbuyDiag,hasSource:!!groupbuySource(getPrincipal())}),hasSnsRoster:()=>!!sns,readSnsRoster,hasNaverMetrics:()=>!!naverMetricsSource(getPrincipal()),readNaverMetrics,prepareNaverMetrics:async()=>{const principal=getPrincipal();if(!principal)return false;await prepareNaverMetricsSource(principal);return getPrincipal()===principal&&!!naverMetricsSource(principal);},hasChannel,readChannel,...createAgencyOwnerBridge({...config,reader}),...createPoniqOwnerHost({...config,reader})});
   win.OfficeSheets=host;
   win.addEventListener('pickle:auth-cleared',reader.clear);
   // Page unload (building move) clears memory only; the tab-session
@@ -266,6 +326,7 @@ export function installOfficeSheets(win,config){
   win.addEventListener('pickle:auth-cleared',clearFeeLink);
   win.addEventListener('pagehide',e=>{if(!e.persisted)clearFeeLink();});
   win.addEventListener('pickle:auth-cleared',clearGroupbuyLink);
+  win.addEventListener('pickle:auth-cleared',clearNaverLink);
   win.addEventListener('pagehide',e=>{if(!e.persisted)clearGroupbuyLink();});
   win.dispatchEvent(new Event('pickle:sheets-ready'));
   return host;

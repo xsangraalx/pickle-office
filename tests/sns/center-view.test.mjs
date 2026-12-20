@@ -45,3 +45,24 @@ test('latest source index fills its KST day without inventing a date for undated
  assert.deepEqual(idx.points,[{date:'2026-12-15',label:'준최6',value:57}]);
  assert.deepEqual(indexData({index:{label:'준최6'}},now).points,[]);
 });
+
+test('creator shop is a single row directly below naver clip, without an invented link',()=>{
+ const d=directory([{channels:[
+   {id:'nb-beauty',platform:'네이버 블로그',name:'매력녀곰뎅',url:'https://blog.naver.com/xsangraalx'},
+   {id:'ne-clip-gomdeng',platform:'네이버 클립',name:'곰뎅 클립'},
+   {id:'yt-revkt',platform:'유튜브',name:'RevKT'},
+   {id:'th-leeboot',platform:'스레드',name:'leeboot'},
+   {id:'th-beauty',platform:'스레드',name:'xsangraalx'},
+ ]}]);
+ assert.deepEqual(d.map(x=>x[0]),['네이버 블로그','네이버 클립','네이버 크리에이터샵','유튜브','스레드']);
+ const shop=d[2][1];
+ assert.equal(shop.length,1);assert.equal(shop[0].url,null);
+ // 확인된 계정 주소는 원장 URL이 비어 있어도 표시된다.
+ assert.equal(d[1][1][0].url,'https://clip.naver.com/@2737haha');
+ assert.equal(d[1][1][0].accountId,'@2737haha');
+ assert.equal(d[3][1][0].url,'https://www.youtube.com/@RevKT');
+ assert.deepEqual(d[4][1].map(r=>r.url),['https://www.threads.com/@leeboot_417','https://www.threads.com/@xsangraalx']);
+ const linked=directory([{channels:[{id:'ne-clip-gomdeng',platform:'네이버 클립',name:'클립'}]}],
+   {creatorshopEntryUrl:'https://brandconnect.naver.com/'});
+ assert.equal(linked[1][1][0].url,'https://brandconnect.naver.com/');
+});

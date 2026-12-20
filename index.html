@@ -1707,7 +1707,7 @@ body[data-lock="1"] #pensive-insights{display:none}
 #sns-body .asset-channel-list li>:nth-child(4){grid-column:2;text-align:right}
 #sns-body .asset-tabs button{padding:6px 9px;font-size:12px;min-height:38px}
 #sns-body .sc-top{flex-wrap:wrap}#sns-body .sc-mets{gap:5px}}
-</style><style>#sns-body .asset-tabs{gap:4px;margin:6px 0}#sns-body .asset-tabs button{padding:5px 8px;font-size:12px;min-height:32px;border-radius:8px}#sns-body .sns-ch{padding:8px}#sns-body .sc-mets{gap:5px}#sns-body .sc-mets b{font-size:14px}#sns-body .sc-h{font-size:11px;overflow-wrap:anywhere}#sns-body .sc-own{font-size:11px}#sns-body .sns-grid{gap:6px}#sns-body .sc-mets small{font-size:10px}</style><link rel="stylesheet" href="./assets/css/sns-center.css?v=20261213-renew">
+</style><style>#sns-body .asset-tabs{gap:4px;margin:6px 0}#sns-body .asset-tabs button{padding:5px 8px;font-size:12px;min-height:32px;border-radius:8px}#sns-body .sns-ch{padding:8px}#sns-body .sc-mets{gap:5px}#sns-body .sc-mets b{font-size:14px}#sns-body .sc-h{font-size:11px;overflow-wrap:anywhere}#sns-body .sc-own{font-size:11px}#sns-body .sns-grid{gap:6px}#sns-body .sc-mets small{font-size:10px}</style><link rel="stylesheet" href="./assets/css/sns-center.css?v=20261220-sns-center">
 <style>
 @media(max-width:760px){body.office-hq #hq-today:not([hidden]){display:block!important}#hq-today .hq-today-rows{list-style:none;padding:0;margin:4px 0;max-height:11em;overflow:auto}#hq-today .hq-today-rows li{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:5px;font-size:12px;padding:4px 0;border-top:1px solid var(--av-line)}#hq-today .hq-today-name{overflow-wrap:anywhere}}
 #sns-groupbuy-open{margin-left:auto;white-space:nowrap}
@@ -5461,10 +5461,12 @@ body[data-lock="1"] #pensive-insights{display:none}
       "</ul></div>";
   }
 
-  let snsStudioJob=null,snsStudioHost=null,snsStudioDue=0,snsStudioEvidence={};
+  let snsStudioJob=null,snsStudioHost=null,snsStudioDue=0,snsStudioEvidence={},snsRankingByKind={};
+  let snsNaver=null,snsNaverJob=null,snsNaverDue=0;
   let snsRoster=null,snsRosterHost=null,snsRosterJob=null,snsRosterStatus="",snsRosterDue=0;
   function clearSnsRoster() {
-    snsStudioJob=null;snsStudioHost=null;snsStudioDue=0;snsStudioEvidence={};
+    snsStudioJob=null;snsStudioHost=null;snsStudioDue=0;snsStudioEvidence={};snsRankingByKind={};
+    snsNaver=null;snsNaverJob=null;snsNaverDue=0;
     snsRoster=null;snsRosterHost=null;snsRosterJob=null;snsRosterStatus="";snsRosterDue=0;
     snsCenter?.clear();
   }
@@ -5499,16 +5501,33 @@ body[data-lock="1"] #pensive-insights{display:none}
     const active=()=>snsStudioJob===job&&host===snsStudioHost&&host===window.OfficeSheets&&uid===officeGateUid&&uid===host.getPrincipal();
     snsStudioDue=Date.now()+60000;
     await Promise.all(channels.map(async key=>{
-      try{const out=await host.readChannel(key,{includeRanking:false});if(active())Object.assign(snsStudioEvidence,out.publicationEvidence??{});}
-      catch(e){if(active()&&e?.code==="access_denied")snsStudioEvidence={};}
+      try{const out=await host.readChannel(key,{includeRanking:true});if(active()){Object.assign(snsStudioEvidence,out.publicationEvidence??{});const snap=out.keyword_top3?.[0];if(snap)snsRankingByKind[key]=snap;}}
+      catch(e){if(active()&&e?.code==="access_denied"){snsStudioEvidence={};snsRankingByKind={};}}
     }));
     if(active()){snsStudioJob=null;if(officeLoaded)assetRender(sns.channel_board);}
   }
-  for(const type of ["hashchange","pickle:sheets-ready"])window.addEventListener(type,()=>{void readSnsRoster();void readSnsStudio();});
-  window.addEventListener("pickle:sheets-authorized",()=>{void readSnsRoster(true);void readSnsStudio();});
+  async function readSnsNaver(force=false){
+    const host=window.OfficeSheets, uid=host?.getPrincipal?.();
+    if(location.hash!=="#sns"||!uid||uid!==officeGateUid||!host.isAuthorized?.()||typeof host.readNaverMetrics!=="function")return;
+    if(snsNaverJob||(!force&&Date.now()<snsNaverDue))return;
+    const job={};snsNaverJob=job;snsNaverDue=Date.now()+60000;
+    const current=()=>snsNaverJob===job&&window.OfficeSheets===host&&host.getPrincipal()===uid&&officeGateUid===uid;
+    try{
+      const next=await host.readNaverMetrics({force});
+      if(!current())return;
+      snsNaver=next;
+    }catch(e){
+      if(!current())return;
+      if(e?.code==="access_denied"||e?.code==="naver_metrics_source_unconfigured")snsNaver=null;
+    }finally{
+      if(current()){snsNaverJob=null;if(officeLoaded)assetRender(sns.channel_board);}
+    }
+  }
+  for(const type of ["hashchange","pickle:sheets-ready"])window.addEventListener(type,()=>{void readSnsRoster();void readSnsStudio();void readSnsNaver();});
+  window.addEventListener("pickle:sheets-authorized",()=>{void readSnsRoster(true);void readSnsStudio();void readSnsNaver(true);});
   window.addEventListener("pickle:auth-cleared",clearSnsRoster);
   let mergeSnsRoster, snsCenter;
-  Promise.all([import("./modules/sns/roster-sheet.mjs"),import("./modules/sns/center-view.mjs?v=20261215-evidence")]).then(([roster,ui])=>{
+  Promise.all([import("./modules/sns/roster-sheet.mjs"),import("./modules/sns/center-view.mjs?v=20261220-sns-center")]).then(([roster,ui])=>{
     mergeSnsRoster=roster.combineSnsRoster;
     snsCenter=ui.createCenter($("#sns-center"));
     if(officeLoaded)assetRender(sns.channel_board);
@@ -5516,11 +5535,11 @@ body[data-lock="1"] #pensive-insights{display:none}
   }).catch(()=>{});
   function assetRender(snapshot) {
     const board=mergeSnsRoster?.(snsRoster,snapshot)||snapshot;
-    snsCenter?.render({snapshot:board,sns,status:snsRosterStatus,hasRoster:!!snsRoster,publicationEvidence:snsStudioEvidence});
+    snsCenter?.render({snapshot:board,sns,status:snsRosterStatus,hasRoster:!!snsRoster,publicationEvidence:snsStudioEvidence,naverMetrics:snsNaver,rankingByKind:snsRankingByKind});
   }
   function renderSns(){
     if(!officeLoaded)return;
-    void readSnsRoster();void readSnsStudio();assetRender(sns.channel_board);
+    void readSnsRoster();void readSnsStudio();void readSnsNaver();assetRender(sns.channel_board);
   }
   /* 로그인 잠금 — 비로그인에는 데이터 대신 잠금판만 보입니다. */
   function snsSetGate(on, note) {
@@ -9415,7 +9434,7 @@ try{window.firebase?.auth?.().onAuthStateChanged(syncPensive);}catch(e){}
 syncPensive();
 </script>
 <script type="module" src="./js/agency-settlement-host.js?v=20261212-home-task-split"></script>
-<script type="module" src="./modules/sheets/office-host.mjs?v=20261217-groupbuy-edu"></script>
+<script type="module" src="./modules/sheets/office-host.mjs?v=20261220-sns-center"></script>
 <style>
 #poniqBoard[open]{position:fixed!important;inset:0 0 0 220px!important;margin:0!important;width:calc(100% - 220px)!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important}
 #poniqBoard [data-home-poniq-menu]{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:var(--av-nav,#eeeee4);padding:12px;z-index:10001;border-right:1px solid var(--av-line,#dedfd3);box-sizing:border-box;color:var(--av-ink,#354435)}
@@ -9439,6 +9458,6 @@ syncPensive();
   <div data-poniq-body></div>
 </dialog>
 <script type="module" src="./js/home-poniq-route.mjs?v=20261214-read-retry"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261217-groupbuy-edu"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261220-sns-center"></script>
 </body>
 </html>
