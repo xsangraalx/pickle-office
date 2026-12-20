@@ -4984,7 +4984,8 @@ body[data-lock="1"] #pensive-insights{display:none}
   const HOME_REMAINING_POLL_MS=300000;
   let homeRemainingPolledAt=Date.now();
   function pollHomeRemaining(){
-    if(document.hidden||!officeLoaded)return;
+    if(document.hidden||!officeLoaded||!officeGateUid)return;
+    if(location.hash&&!["#home","#board"].includes(location.hash))return;
     if(Date.now()-homeRemainingPolledAt<HOME_REMAINING_POLL_MS)return;
     homeRemainingPolledAt=Date.now();
     void refreshDeadlineSnapshot();
