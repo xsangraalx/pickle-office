@@ -1,4 +1,4 @@
-import {normalizeDeviceConfig} from './device-config.mjs?v=20261214-revenue-direct';
+import {normalizeDeviceConfig} from './device-config.mjs?v=20261221-groupbuy-x-edu';
 
 // Reuse the existing per-UID private settings namespace. Only connection
 // identifiers live here; no authorization tokens, sheet rows or duplicate ledgers.

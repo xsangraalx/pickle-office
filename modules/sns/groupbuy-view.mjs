@@ -96,6 +96,7 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   add('정산금액',won(row.settlement));
   if(row.crm)add('CRM','공구 후 링크 유지');
   add('원고 준비',row.draftReady?'확인 · 배포와 별개':'미확인');
+  if(row.photo)add('사진 촬영일',row.photo);
   if(row.startNote)add('시작 원장 표기',row.startNote);
   if(row.endNote)add('종료 원장 표기',row.endNote);
   if(row.intervalUnclear)add('일정','시작·종료일 순서 확인 필요');
@@ -126,7 +127,10 @@ export function mountGroupbuy(root,{onRefresh=null}={}){
   const chip=node('span',received?'✓ 수령 완료':'수령 미확인','gb-chip');
   chip.dataset.done=String(received);
   const stepDefs=[['수령',received],['사진촬영',row.stages?.[3]===true],['원고',row.draftReady===true],['발행',row.stages?.[4]===true]];
-  const currentIdx=stepDefs.findIndex(([,done])=>!done);
+  // Only highlight the step right after the last confirmed one: a blank
+  // 사진촬영 cell must not mark '사진촬영' current on an already published row.
+  const lastStepDone=stepDefs.reduce((last,[,done],i)=>done?i:last,-1);
+  const currentIdx=stepDefs.findIndex(([,done],i)=>i>lastStepDone&&!done);
   const steps=node('ol',null,'gb-steps');
   stepDefs.forEach(([label,done],i)=>{
    const li=node('li',null,'gb-step');

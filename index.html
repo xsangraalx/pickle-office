@@ -4811,8 +4811,8 @@ body[data-lock="1"] #pensive-insights{display:none}
   });
   window.addEventListener("pickle:auth-cleared",()=>{resetPoniqCalendar();renderWeeklySchedule();});
   let groupbuyState=null,groupbuyRequest=null,groupbuyReadAt=-Infinity,groupbuyPanel=null,groupbuyStartedAt=0;
-  const groupbuyView=()=>import("./modules/sns/groupbuy-view.mjs?v=20261217-groupbuy-fold");
-  const groupbuyParser=()=>import("./modules/sns/groupbuy-sheet.mjs?v=20261217-groupbuy-page");
+  const groupbuyView=()=>import("./modules/sns/groupbuy-view.mjs?v=20261221-groupbuy-x-edu");
+  const groupbuyParser=()=>import("./modules/sns/groupbuy-sheet.mjs?v=20261221-groupbuy-x-edu");
   const groupbuyRoute=()=>["","#home","#board","#groupbuy"].includes(location.hash);
   // Reuse the existing signed-in blog-operations link, no stored extra ID.
   window.OfficeGroupbuySource=principal=>{
@@ -9434,7 +9434,7 @@ try{window.firebase?.auth?.().onAuthStateChanged(syncPensive);}catch(e){}
 syncPensive();
 </script>
 <script type="module" src="./js/agency-settlement-host.js?v=20261212-home-task-split"></script>
-<script type="module" src="./modules/sheets/office-host.mjs?v=20261220-sns-center"></script>
+<script type="module" src="./modules/sheets/office-host.mjs?v=20261221-groupbuy-x-edu"></script>
 <style>
 #poniqBoard[open]{position:fixed!important;inset:0 0 0 220px!important;margin:0!important;width:calc(100% - 220px)!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important}
 #poniqBoard [data-home-poniq-menu]{position:fixed;left:0;top:0;bottom:0;width:220px;overflow:auto;background:var(--av-nav,#eeeee4);padding:12px;z-index:10001;border-right:1px solid var(--av-line,#dedfd3);box-sizing:border-box;color:var(--av-ink,#354435)}
@@ -9458,6 +9458,6 @@ syncPensive();
   <div data-poniq-body></div>
 </dialog>
 <script type="module" src="./js/home-poniq-route.mjs?v=20261214-read-retry"></script>
-<script type="module" src="./js/office-sheets-bootstrap.js?v=20261220-sns-center"></script>
+<script type="module" src="./js/office-sheets-bootstrap.js?v=20261221-groupbuy-x-edu"></script>
 </body>
 </html>
