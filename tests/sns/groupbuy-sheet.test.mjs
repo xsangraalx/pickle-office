@@ -65,3 +65,14 @@ test('four types, end-date closure, always-on, year-less dates, money fields',()
  assert.equal(rows[1].start,'2026-12-20');assert.equal(rows[1].end,'2026-12-27');
  assert.equal(rows[1].closed,false);assert.equal(rows[1].salePrice,29900);
 });
+test('X photo column: blank is unconfirmed and never pulls a delivered row back to 사진 촬영',()=>{
+ const {rows}=p(
+  r({시작:'2026-12-15',종료:'2026-12-25',제품수령:'2026-12-08',원고완료:'2026-12-09',배포완료:'2026-12-10'},71),
+  r({시작:'2026-12-15',종료:'2026-12-25',제품수령:'2026-12-08',원고완료:'',배포완료:''},72),
+  r({시작:'2026-12-15',종료:'2026-12-25',제품수령:'2026-12-08',원고완료:'',배포완료:'',사진촬영:'2026-12-09'},73));
+ assert.deepEqual(rows[0].stages,[true,true,true,false,true,false]);
+ assert.equal(rows[0].currentStage,'공구 마감');assert.equal(rows[0].currentStageIndex,5);assert.equal(rows[0].photo,null);
+ assert.equal(rows[1].currentStage,'사진 촬영');assert.equal(rows[1].currentStageIndex,3);assert.equal(rows[1].photo,null);
+ assert.equal(rows[2].stages[3],true);assert.equal(rows[2].photo,'2026-12-09');
+ assert.equal(rows[2].currentStage,'원고 배포');assert.equal(rows[2].currentStageIndex,4);
+});

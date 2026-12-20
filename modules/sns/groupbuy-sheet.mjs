@@ -97,17 +97,26 @@ export function parseGroupbuySheet(values,{observedAt=null,now=Date.now()}={}){
   const cancelled=[startRaw,endRaw,closeRaw,get('수락'),get('배포완료')].some(x=>canceled.has(key(x)));
   const closed=!cancelled&&!always&&([endRaw,closeRaw].some(x=>terminal.has(key(x))||x===true)||Boolean(end&&end<today));
   const acceptance=flag(get('수락'),today,agreed);
+  const photoRaw=get('사진촬영'), photoDate=groupbuyDate(photoRaw,today);
   const stages=[acceptance||flag(opt(options.negotiation),today,agreed),acceptance,flag(get('제품수령'),today,received),
-    flag(get('사진촬영'),today,photos),flag(get('배포완료'),today,pub),closed];
+    flag(photoRaw,today,photos),flag(get('배포완료'),today,pub),closed];
   const completed=stages.filter(Boolean).length;
   const negotiation=['협의','공구협의','협의중','검토중','협의예정'].some(v=>
    [opt(options.negotiation),get('수락'),closeRaw].some(x=>key(x)===v));
-  const stageIndex=cancelled||closed?-1:completed>0?stages.indexOf(false):negotiation?0:-1;
+  // X열 '사진촬영' is blank on almost every row (unconfirmed, not "not done").
+  // Advance from the last confirmed stage so an empty earlier cell never pulls a
+  // later-confirmed row back to 사진 촬영 / 제품 수령.
+  let stageIndex=-1;
+  if(!cancelled&&!closed){
+   if(completed>0){const lastDone=stages.lastIndexOf(true);stageIndex=stages.findIndex((done,i)=>i>lastDone&&!done);}
+   else if(negotiation)stageIndex=0;
+  }
   const next=cancelled?'취소':closed?'공구 마감':stageIndex>=0?GROUPBUY_STAGES[stageIndex]:null;
   rows.push({sheetRow,sourceNo,channel,product,round,type,always,start:intervalConfirmed?start:null,end:intervalConfirmed?end:null,
    productPrice:money(optGet(moneyHeaders.productPrice)),salePrice:money(optGet(moneyHeaders.salePrice)),
    saleQty:money(optGet(moneyHeaders.saleQty)),settlement:money(optGet(moneyHeaders.settlement)),adFee:money(optGet(moneyHeaders.adFee)),
    startNote:!start?text(startRaw).slice(0,160):'',endNote:!end?text(endRaw).slice(0,160):'',
+   photo:photoDate ?? null,
    intervalUnclear:!intervalConfirmed,cancelled,closed,closedExplicitly:closed,stages,completed,currentStage:next,currentStageIndex:stageIndex,
    draftReady:flag(get('원고완료'),today,wrote),guide:secureLink(get('가이드 링크')),sale:secureLink(get('판매 링크')),
    crm:secureLink(get('CRM링크(공구 후)')),keywords:text(get('키워드')).slice(0,350),benefits:text(get('공구혜택')).slice(0,700),

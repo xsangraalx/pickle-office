@@ -71,14 +71,11 @@ export function installOfficeSheets(win,config){
     return m?m[1]:/^[\w-]{10,180}$/.test(raw)?raw:null;
   }
   function educationIdFromRegistry(registry){
-    const entries=Object.entries(registry??{});
-    const byTab=entries.find(([,ent])=>{
-      const tabs=Array.isArray(ent?.tabs)?ent.tabs.map(t=>t?.name):Object.keys(ent?.tabs??{});
-      return tabs.includes('콘텐츠관리');
-    });
-    if(byTab)return registryIdOf(byTab[1]);
-    const byKey=entries.find(([key])=>/edu|crm|content/i.test(key));
-    return byKey?registryIdOf(byKey[1]):null;
+    // Only an explicit links.sheets.education entry may select the education
+    // ledger. Never infer it from a tab name (콘텐츠관리 is shared by other
+    // automation workbooks): when it is missing, stay unconfigured.
+    if(!Object.hasOwn(registry??{},'education'))return null;
+    return registryIdOf(registry.education);
   }
   function groupbuyIdFromRegistry(registry){
     const idOf=ent=>{
@@ -280,14 +277,23 @@ export function installOfficeSheets(win,config){
     if(getPrincipal()!==principal||educationSource(principal)!==id)throw Object.assign(Error('session_changed'),{code:'session_changed'});
     const [core=[],titles=[],links=[],states=[]]=result.valueRanges?.map(r=>r?.values??[])??[];
     const cell=v=>typeof v==='string'?v.trim():v==null?'':String(v);
+    // UNFORMATTED_VALUE returns date serials (e.g. 46361). Show the sheet's own
+    // M/D notation instead of the raw serial on the card.
+    const dateCell=v=>{
+      if(typeof v==='number'&&Number.isFinite(v)&&v>0){
+        const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000),y=d.getUTCFullYear();
+        if(y>=2000&&y<=2100)return (d.getUTCMonth()+1)+'/'+d.getUTCDate();
+      }
+      return cell(v);
+    };
     const rows=[];
     for(let i=0;i<core.length;i++){
       const [contentId,company,account,keyword]=[0,1,2,3].map(j=>cell(core[i]?.[j]));
       if(!contentId&&!company)continue;
       rows.push({id:contentId||('edu-'+(i+2)),company,account,keyword,
         title:cell(titles[i]?.[0]),affiliate:cell(links[i]?.[0]),
-        status:cell(states[i]?.[0]),planned:cell(states[i]?.[1]),
-        published:cell(states[i]?.[2]),url:cell(states[i]?.[3])});
+        status:cell(states[i]?.[0]),planned:dateCell(states[i]?.[1]),
+        published:dateCell(states[i]?.[2]),url:cell(states[i]?.[3])});
     }
     return {rows,observedAt:result.observedAt,stale:result.stale,error:result.error??null};
   }
