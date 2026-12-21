@@ -60,7 +60,7 @@ const STUDIO_STYLE=`
 .winter-studio .st-toolbar .crm-entry{margin-inline-start:auto;background:#5e3e83;color:#fff;border-color:#5e3e83}
 `;
 const CHANNEL_STYLE=`
-.winter-studio>.studio-channels{display:flex;flex-wrap:wrap;gap:5px;background:transparent;padding:4px 0 10px;border-bottom:1px solid var(--av-line,#e6dcd6)}
+.winter-studio>.studio-channels{position:static!important;display:flex;flex-wrap:wrap;gap:5px;background:transparent;padding:4px 0 10px;border-bottom:1px solid var(--av-line,#e6dcd6)}
 .winter-studio>.studio-channels button{padding:7px 11px;border:1px solid transparent;border-radius:7px;background:transparent;font:inherit;color:inherit}
 .winter-studio>.studio-channels button[aria-pressed=true]{background:var(--av-card,#fcf9f7);border-color:var(--av-line,#e6dcd6);font-weight:600}
 .winter-studio[data-studio-channel]:not([data-studio-channel=교육]):not([data-studio-channel=전체])>#studio-education,.winter-studio[data-studio-crm=true]>#studio-education{display:none!important}
