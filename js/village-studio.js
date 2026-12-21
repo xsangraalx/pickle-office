@@ -4,7 +4,7 @@
  * 여기서는 그 신호로 패널을 붙이고, 닫을 때는 붙인 것을 떼어 비공개 값을 메모리에서 버립니다.
  * ?demo=1 은 합성 자료(demo-fixture)로만 그립니다 — 실제 원고·시트 값은 읽지 않습니다.
  */
-import { mountStudio } from '../modules/studio/panel.mjs?v=20261221-automation-main';
+import { mountStudio } from '../modules/studio/panel.mjs?v=20261221-dark-pipeline';
 import { createPageTransport } from '../modules/studio/page-source.mjs?v=20261212-publication-qa';
 import { demoSession } from '../modules/studio/demo-fixture.mjs?v=20261207g';
 
@@ -19,7 +19,7 @@ function openPanel() {
       win: window,
       transport: DEMO ? demoSession : createPageTransport,
       initialChannel: ({beauty:'뷰티',living:'리빙',health:'생건',agency:'대행',education:'교육'})[new URLSearchParams(location.search).get('studioChannel')]||'리빙',
-      initialMenu: new URLSearchParams(location.search).get('studioTab')==='ranking'?'순위 대응':'한눈에 보기'
+      initialMenu: new URLSearchParams(location.search).get('studioTab')==='ranking'?'순위 대응':'자동화 메인'
     });
   }
 }
@@ -65,7 +65,7 @@ if (!DEMO && new URLSearchParams(location.search).get('building') === 'automatio
     loading.hidden = true;
     loading.style.display = 'none';
     board.classList.add('is-open');
-    Object.assign(board.style, { position:'fixed', inset:'0', width:'auto', zIndex:'71', background:'#fffdf8', borderRadius:'0' });
+    Object.assign(board.style, { position:'fixed', inset:'0', width:'auto', zIndex:'71', background:'#0f172a', borderRadius:'0' });
     const content = document.getElementById('studioBody');
     if (content) Object.assign(content.style, { overflow:'auto', minHeight:'0', flex:'1' });
     openPanel();
