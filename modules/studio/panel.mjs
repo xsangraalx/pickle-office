@@ -67,6 +67,32 @@ const STUDIO_STYLE=`
 .winter-studio .st-rank-compact{gap:5px}
 .winter-studio .st-empty{color:#66736a;font-size:13px}
 .winter-studio .st-toolbar .crm-entry{margin-inline-start:auto;background:#5e3e83;color:#fff;border-color:#5e3e83}
+
+/* ── 다크 파이프라인 테마 (2026-12-21 시안: #0f172a/#1e293b/#263449/#334155, accent #38bdf8) ── */
+.winter-studio{background:#0f172a;color:#f8fafc;padding:16px;border-radius:16px}
+.winter-studio nav button{background:#1e293b;border-color:#334155;color:#94a3b8;border-radius:10px;font-weight:600}
+.winter-studio nav button[aria-pressed=true]{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#38bdf8;color:#fff}
+.winter-studio .st-block,.winter-studio .st-card{background:#1e293b;border-color:#334155;border-radius:14px;padding:14px}
+.winter-studio .auto-stage{background:#263449;border-color:#334155;color:#f8fafc;border-radius:12px;padding:12px 4px}
+.winter-studio .auto-stage[aria-pressed=true]{background:#263449;border-color:#38bdf8;color:#f8fafc;box-shadow:0 0 0 1px rgba(56,189,248,.35)}
+.winter-studio .auto-stage small{color:#38bdf8;font-weight:700}
+.winter-studio small,.winter-studio summary,.winter-studio .st-empty{color:#94a3b8}
+.winter-studio .st-btn{background:#263449;border-color:#334155;color:#f8fafc;border-radius:10px;font-weight:600}
+.winter-studio .st-btn:hover{border-color:#38bdf8}
+.winter-studio .st-toolbar .crm-entry{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#38bdf8;color:#fff}
+.winter-studio textarea,.winter-studio input[type=search],.winter-studio select{background:#0f172a!important;border:1px solid #334155!important;color:#f8fafc!important;border-radius:10px}
+.winter-studio pre{background:#0f172a;color:#cbd5e1;border:1px solid #334155}
+.winter-studio .st-keywords li{background:rgba(168,85,247,.18);color:#d8b4fe;border:1px solid rgba(168,85,247,.4)}
+.winter-studio a{color:#38bdf8}
+.winter-studio .st-account{border-top-color:#334155}
+.winter-studio>.studio-channels{border-bottom-color:#334155}
+.winter-studio>.studio-channels button{color:#94a3b8}
+.winter-studio>.studio-channels button[aria-pressed=true]{background:#263449;border-color:#334155;color:#f8fafc}
+.winter-studio [style*="background:#edf2eb"],.winter-studio [style*="background:#f7f3ee"],.winter-studio [style*="background:#fff"],.winter-studio [style*="background:#fff3e8"]{background:#263449!important;color:#f8fafc!important;border-color:#334155!important}
+.winter-studio [style*="background:#f3e7dc"]{background:rgba(245,158,11,.18)!important;color:#fcd34d!important}
+.winter-studio [style*="background:#f0eafa"]{background:rgba(168,85,247,.18)!important;color:#d8b4fe!important}
+.winter-studio [style*="color:#385441"]{color:#38bdf8!important}
+.winter-studio table th,.winter-studio table td{border-bottom-color:#334155}
 `;
 const CHANNEL_STYLE=`
 .winter-studio>.studio-channels{position:static!important;display:flex;flex-wrap:wrap;gap:5px;background:transparent;padding:4px 0 10px;border-bottom:1px solid var(--av-line,#e6dcd6)}
@@ -80,11 +106,11 @@ const COPY_FAILED='원고를 복사하지 못했습니다. 본문을 직접 선�
 const COPY_EMPTY='복사할 원고 본문이 연결되지 않았습니다.';
 const COPY_DONE='원고 본문을 클립보드에 복사했습니다.';
 
-export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null,now=Date.now,initialChannel='리빙',initialMenu='한눈에 보기'}={}){
+export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null,now=Date.now,initialChannel='리빙',initialMenu='자동화 메인'}={}){
   const agencyToday=new Date((typeof now==='function'?now():now)+9*3600000).toISOString().slice(0,10);
   const agencyState={month:agencyToday.slice(0,7),day:agencyToday,filter:'전체'};
   let workFilter='전체',workQuery='',workLimit=20,autoStage=0;const restartSent=new Set();
-  let menu=TAB_LABELS.includes(initialMenu)?initialMenu:'한눈에 보기',status='',version=0,stopped=false,session;
+  let menu=TAB_LABELS.includes(initialMenu)?initialMenu:'자동화 메인',status='',version=0,stopped=false,session;
   let activeChannel=[...Object.keys(channels),'대행','교육'].includes(initialChannel)?initialChannel:'리빙';
   const rankState=createResponseState(),rankProjection=new Map();
   const accounts=initialChannel==='대행'?['대행',...Object.keys(channels)]:[...Object.keys(channels),'대행'];
