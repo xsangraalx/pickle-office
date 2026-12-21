@@ -4,7 +4,7 @@ export const GROUPBUY_TAB='3. 공동구매';
 const text=x=>typeof x==='string' ? x.trim() : (typeof x==='number'&&Number.isFinite(x)?String(x):'');
 const key=x=>text(x).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
 const terminal=new Set(['종료','마감','마감완료','종료완료','공구마감','공구종료','판매종료','공구마감완료','공구종료완료']);
-const canceled=new Set(['취소','취소완료','공구취소','진행취소','판매취소']);
+const canceled=new Set(['취소','취소됨','취소완료','공구취소','진행취소','판매취소']);
 function validDate(y,m,d){
  if(y<2000||y>2100||m<1||m>12||d<1||d>31)return null;
  const at=new Date(Date.UTC(y,m-1,d));

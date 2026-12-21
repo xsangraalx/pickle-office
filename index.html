@@ -4810,9 +4810,10 @@ body[data-lock="1"] #pensive-insights{display:none}
     renderHqToday();
   });
   window.addEventListener("pickle:auth-cleared",()=>{resetPoniqCalendar();renderWeeklySchedule();});
-  let groupbuyState=null,groupbuyRequest=null,groupbuyReadAt=-Infinity,groupbuyPanel=null,groupbuyStartedAt=0;
+  let groupbuyState=null,groupbuyRequest=null,groupbuyReadAt=-Infinity,groupbuyPanel=null;
+  const GROUPBUY_RECHECK_MS=120000;
   const groupbuyView=()=>import("./modules/sns/groupbuy-view.mjs?v=20261217-groupbuy-fold");
-  const groupbuyParser=()=>import("./modules/sns/groupbuy-sheet.mjs?v=20261217-groupbuy-page");
+  const groupbuyParser=()=>import("./modules/sns/groupbuy-sheet.mjs?v=20261222-groupbuy-freshness");
   const groupbuyRoute=()=>["","#home","#board","#groupbuy"].includes(location.hash);
   // Reuse the existing signed-in blog-operations link, no stored extra ID.
   window.OfficeGroupbuySource=principal=>{
@@ -4861,7 +4862,7 @@ body[data-lock="1"] #pensive-insights{display:none}
     if(groupbuyRequest||(!force&&Date.now()-groupbuyReadAt<60000))return groupbuyRequest;
     groupbuyReadAt=Date.now();
     const generation=officeGateGeneration;
-    const current=()=>host===window.OfficeSheets&&host.getPrincipal()===owner&&(!officeGateUid||owner===officeGateUid);
+    const current=()=>generation===officeGateGeneration&&groupbuyRequest===job&&host===window.OfficeSheets&&host.getPrincipal()===owner&&(!officeGateUid||owner===officeGateUid);
     const job=Promise.resolve().then(async()=>{
       try{
         const [data,parser]=await Promise.all([host.readGroupbuy({force}),groupbuyParser()]);
@@ -4876,11 +4877,12 @@ body[data-lock="1"] #pensive-insights{display:none}
         groupbuyState=previous?{...previous,status:"stale",errorCode:e?.code??"error"}:{rows:null,events:[],status:e?.code==="groupbuy_source_unconfigured"?"unlinked":"error",errorCode:e?.code??"error"};
         window.dispatchEvent(new Event("pickle:groupbuy-source-checked"));
       }finally{
+        const stillCurrent=current();
         if(groupbuyRequest===job)groupbuyRequest=null;
-        if(current()){renderGroupbuyPanel();renderWeeklySchedule();updateScheduleHeader();}
+        if(stillCurrent){renderGroupbuyPanel();renderWeeklySchedule();updateScheduleHeader();}
       }
     });
-    groupbuyRequest=job;groupbuyStartedAt=Date.now();renderGroupbuyPanel();updateScheduleHeader();return job;
+    groupbuyRequest=job;renderGroupbuyPanel();updateScheduleHeader();return job;
   }
   async function ensureGroupbuyPanel(){
     if(location.hash!=="#groupbuy")return;
@@ -4897,7 +4899,15 @@ body[data-lock="1"] #pensive-insights{display:none}
   for(const event of ["hashchange","pickle:sheets-ready"])window.addEventListener(event,()=>{void ensureGroupbuyPanel();void readGroupbuy();});
   window.addEventListener("pickle:sheets-authorized",()=>{void ensureGroupbuyPanel();void readGroupbuy(true);});
   window.addEventListener("pickle:auth-cleared",clearGroupbuy);
-  setInterval(()=>{if(location.hash==="#groupbuy")renderGroupbuyPanel();},3000);
+  function recheckVisibleGroupbuy(){
+    if(location.hash!=="#groupbuy"||document.visibilityState!=="visible")return;
+    renderGroupbuyPanel();
+    if(Date.now()-groupbuyReadAt>=GROUPBUY_RECHECK_MS)void readGroupbuy();
+  }
+  // Refresh the existing read-only source, not just the rendered snapshot.
+  // No background reads or auth prompts when the tab is hidden or unlinked.
+  setInterval(recheckVisibleGroupbuy,3000);
+  document.addEventListener("visibilitychange",recheckVisibleGroupbuy);
   function scheduleDaysWithGroupbuy(planDays){
     const days=new Map((planDays||[]).map(d=>[d.date,{...d,events:[...(Array.isArray(d.events)?d.events:[])]}]));
     const today=kstTodayISO(), until=new Date(Date.parse(today+"T00:00:00Z")+6*86400000).toISOString().slice(0,10);
