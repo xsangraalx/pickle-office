@@ -9,7 +9,7 @@
 .winter-studio li span,.winter-studio article small{display:inline-block;margin:0 .5em}
 .winter-studio article div{display:flex;gap:4px;margin-top:5px}.winter-studio button:disabled{opacity:.65}
 @media(max-width:600px){.winter-studio{padding:8px}.winter-studio button,.winter-studio a{min-height:36px}.winter-studio li strong{display:block}}
-.winter-studio .studio-channels{position:sticky;top:0;z-index:1;background:var(--pav-work-bg,#faf7f2);padding:4px 0}
+.winter-studio .studio-channels{position:static;background:var(--pav-work-bg,#faf7f2);padding:4px 0}
 .winter-studio .rank-scroll{display:block;overflow-x:auto;max-width:100%}
 .winter-studio table{border-collapse:collapse;width:100%;font-size:.9em}.winter-studio th,.winter-studio td{text-align:left;vertical-align:top;padding:6px;border-bottom:1px solid #ddd7ce}
 .winter-studio td small,.winter-studio td a{display:block}.winter-studio figure{margin:8px 0}.winter-studio figure div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.winter-studio meter{width:4rem}
