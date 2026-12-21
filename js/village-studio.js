@@ -4,7 +4,7 @@
  * 여기서는 그 신호로 패널을 붙이고, 닫을 때는 붙인 것을 떼어 비공개 값을 메모리에서 버립니다.
  * ?demo=1 은 합성 자료(demo-fixture)로만 그립니다 — 실제 원고·시트 값은 읽지 않습니다.
  */
-import { mountStudio } from '../modules/studio/panel.mjs?v=20261221-menu-static';
+import { mountStudio } from '../modules/studio/panel.mjs?v=20261221-automation-main';
 import { createPageTransport } from '../modules/studio/page-source.mjs?v=20261212-publication-qa';
 import { demoSession } from '../modules/studio/demo-fixture.mjs?v=20261207g';
 
@@ -142,46 +142,76 @@ function mountEducation() {
         if (hit) return hit.replace(' ', '');
         return v.length <= 12 ? v : '기타';
       };
-      const byCompany = new Map(), byStatus = new Map();
+      const byCompany = new Map();
       for (const r of eduRows) {
         const co = shortLabel(r.company, '업체 미입력');
-        byCompany.set(co, (byCompany.get(co) ?? 0) + 1);
         const st = shortLabel(r.status, '상태 미입력');
-        byStatus.set(st, (byStatus.get(st) ?? 0) + 1);
+        if (!/발행완료/.test(st)) byCompany.set(co, (byCompany.get(co) ?? 0) + 1);
       }
       note.textContent = '';
-      const chips = document.createElement('div');
-      chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px';
-      const addChips = (label, m) => {
-        for (const [k, v] of [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)) {
-          const chip = document.createElement('span');
-          chip.textContent = label + ' ' + k + ' ' + v + '건';
-          chip.style.cssText = 'background:#f3e7dc;color:#7a3b26;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600';
-          chips.append(chip);
+      const remain = document.createElement('div');
+      remain.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px';
+      const remainTitle = document.createElement('strong');
+      remainTitle.textContent = '업체별 잔여 원고';
+      remain.append(remainTitle);
+      if (!byCompany.size) { const s=document.createElement('span'); s.textContent='잔여 원고 없음'; remain.append(s); }
+      for (const [k, v] of [...byCompany.entries()].sort((a, b) => b[1] - a[1])) {
+        const chip = document.createElement('span');
+        chip.textContent = k + ' ' + v + '건';
+        chip.style.cssText = 'background:#f3e7dc;color:#7a3b26;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600';
+        remain.append(chip);
+      }
+      note.append(remain);
+      list.replaceChildren();
+      const parseDate = (raw) => {
+        const m = String(raw || '').match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+        return m ? m[1] + '-' + m[2].padStart(2,'0') + '-' + m[3].padStart(2,'0') : null;
+      };
+      const byDate = new Map();
+      for (const r of eduRows) {
+        const d = parseDate(r.published) || parseDate(r.planned);
+        if (!d) continue;
+        if (!byDate.has(d)) byDate.set(d, []);
+        byDate.get(d).push(r);
+      }
+      const today = new Date(Date.now() + 9*3600000).toISOString().slice(0,10);
+      let cursor = (today.slice(0,7));
+      const calHead = document.createElement('div');
+      calHead.style.cssText='display:flex;align-items:center;gap:8px;margin:8px 0';
+      const prev=document.createElement('button');prev.textContent='이전 달';prev.type='button';
+      const next=document.createElement('button');next.textContent='다음 달';next.type='button';
+      const calTitle=document.createElement('strong');
+      calHead.append(prev,calTitle,next);
+      const grid=document.createElement('div');
+      grid.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px';
+      list.append(calHead,grid);
+      const renderCal=()=>{
+        const [y,m]=cursor.split('-').map(Number);
+        calTitle.textContent=y+'년 '+m+'월';
+        grid.replaceChildren();
+        for(const d of ['일','월','화','수','목','금','토']){const h=document.createElement('div');h.textContent=d;h.style.cssText='text-align:center;font-weight:700;font-size:12px';grid.append(h);}
+        const first=new Date(Date.UTC(y,m-1,1)).getUTCDay();
+        const days=new Date(Date.UTC(y,m,0)).getUTCDate();
+        for(let i=0;i<first;i++)grid.append(document.createElement('div'));
+        for(let day=1;day<=days;day++){
+          const ds=y+'-'+String(m).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+          const cell=document.createElement('div');
+          cell.style.cssText='border:1px solid #e4e9df;border-radius:8px;padding:6px;min-height:54px;background:'+(ds===today?'#fff3e8':'#fff');
+          const num=document.createElement('strong');num.textContent=String(day);cell.append(num);
+          for(const r of byDate.get(ds)||[]){
+            const href=safeUrl(r.url);
+            const el=document.createElement(href?'a':'div');
+            el.textContent=String(r.title||r.keyword||r.id||'발행 글').slice(0,30);
+            el.style.cssText='display:block;font-size:12px;overflow-wrap:anywhere;margin-top:3px';
+            if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer';}
+            cell.append(el);
+          }
+          grid.append(cell);
         }
       };
-      addChips('상태', byStatus);
-      addChips('업체', byCompany);
-      note.append(chips);
-      list.replaceChildren();
-      for (const r of eduRows) {
-        const card = document.createElement('details');
-        card.style.cssText = 'border:1px solid #e4e9df;background:#fff;border-radius:10px;padding:9px 11px';
-        const summary = document.createElement('summary');
-        summary.textContent = [String(r.title || r.keyword || r.id || '').slice(0, 60), shortLabel(r.company, '업체 미입력'), shortLabel(r.status, '상태 미입력'),
-          r.published ? '발행 ' + r.published : r.planned ? '예정 ' + r.planned : '일정 미입력'].join(' · ');
-        card.append(summary);
-        const detail = document.createElement('p');
-        detail.textContent = [r.account, r.keyword].filter(Boolean).join(' · ') || '계정·키워드 미입력';
-        card.append(detail);
-        for (const [label, raw] of [['발행 글', r.url], ['제휴 링크', r.affiliate]]) {
-          const href = safeUrl(raw); if (!href) continue;
-          const a = document.createElement('a');
-          a.textContent = label; a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
-          a.style.marginRight = '10px'; card.append(a);
-        }
-        list.append(card);
-      }
+      const move=(delta)=>{const [y,m]=cursor.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+delta,1));cursor=d.toISOString().slice(0,7);renderCal();};
+      prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+      renderCal();
       loading = false;
       if (pendingForce) { pendingForce = false; load(true); }
     } catch (e) {

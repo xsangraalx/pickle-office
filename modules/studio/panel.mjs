@@ -17,7 +17,9 @@ import {renderRankWorkspace} from './rank-workspace.mjs?v=20261219-response2';
  *   · 합성 데모: ?demo=1 에서만 (demo-fixture.mjs) — 화면에 `합성 데모`로 표시
  * 값이 없으면 0을 만들지 않고 `미확인`으로 적습니다.
  */
-const TAB_LABELS=['한눈에 보기','순위 대응','원고 관리','발행 관리'];
+const TAB_LABELS=['자동화 메인','한눈에 보기','순위 대응','발행 관리'];
+const AUTO_STAGES=[['가이드수집','꼬미'],['원고·이미지','채티'],['시트·드라이브','꼬미'],['공구 캐러셀','곰뎅'],['인스타','뮤즈']];
+const SETTALK_URL='https://chat.gonipro.app/a/yD5nJxXPBuR';
 
 
 export function freshnessChip(freshness,{sample=false,observedAt=null}={}){
@@ -38,6 +40,13 @@ const STUDIO_STYLE=`
 .winter-studio{display:grid;gap:8px;min-width:0;color:#24352b;font-size:14px}
 .winter-studio h3,.winter-studio h4,.winter-studio p{margin:0}
 .winter-studio nav{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.winter-studio .auto-stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.winter-studio .auto-stage{border:1px solid #d9ddd5;background:#f7f3ee;border-radius:10px;padding:10px 4px;text-align:center;font:inherit;cursor:pointer;min-width:0}
+.winter-studio .auto-stage[aria-pressed=true]{background:#385441;color:#fff}
+.winter-studio .auto-stage small{display:block}
+.winter-studio textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #d9ddd5;border-radius:8px;font:inherit}
+.winter-studio pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f3ee;border-radius:8px;padding:9px;font:inherit;font-size:13px;margin:0}
+@media(max-width:700px){.winter-studio .auto-stages{grid-template-columns:repeat(5,minmax(0,1fr));font-size:11px}}
 .winter-studio .st-account{display:grid;gap:6px;min-width:0;border-top:1px solid #e2e5de;padding-block:10px}
 .winter-studio .st-account>.st-title{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between}
 .winter-studio .st-account h3{overflow-wrap:anywhere}
@@ -64,7 +73,7 @@ const CHANNEL_STYLE=`
 .winter-studio>.studio-channels button{padding:7px 11px;border:1px solid transparent;border-radius:7px;background:transparent;font:inherit;color:inherit}
 .winter-studio>.studio-channels button[aria-pressed=true]{background:var(--av-card,#fcf9f7);border-color:var(--av-line,#e6dcd6);font-weight:600}
 .winter-studio[data-studio-channel]:not([data-studio-channel=교육]):not([data-studio-channel=전체])>#studio-education,.winter-studio[data-studio-crm=true]>#studio-education{display:none!important}
-.winter-studio[data-studio-menu=순위대응]>#studio-education{display:none!important}
+.winter-studio[data-studio-menu=순위대응]>#studio-education,.winter-studio[data-studio-menu=자동화메인]>#studio-education{display:none!important}
 @media(max-width:650px){.winter-studio>nav button{font-size:12px;padding:9px 2px}.winter-studio>.studio-channels button{font-size:13px;padding:8px}}
 `;
 const COPY_FAILED='원고를 복사하지 못했습니다. 본문을 직접 선택해 주세요.';
@@ -74,7 +83,7 @@ const COPY_DONE='원고 본문을 클립보드에 복사했습니다.';
 export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null,now=Date.now,initialChannel='리빙',initialMenu='한눈에 보기'}={}){
   const agencyToday=new Date((typeof now==='function'?now():now)+9*3600000).toISOString().slice(0,10);
   const agencyState={month:agencyToday.slice(0,7),day:agencyToday,filter:'전체'};
-  let workFilter='전체',workQuery='',workLimit=20;
+  let workFilter='전체',workQuery='',workLimit=20,autoStage=0;const restartSent=new Set();
   let menu=TAB_LABELS.includes(initialMenu)?initialMenu:'한눈에 보기',status='',version=0,stopped=false,session;
   let activeChannel=[...Object.keys(channels),'대행','교육'].includes(initialChannel)?initialChannel:'리빙';
   const rankState=createResponseState(),rankProjection=new Map();
@@ -87,7 +96,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
   const doc=root.ownerDocument;
   const crm=createStudioCrmPane({win,getBridge:()=>session?.active()?win.OfficeSheets:null,redraw:draw,
     onOpenDraft(nextChannel,workId,workState){
-      crm.close();activeChannel=nextChannel;workAccount=nextChannel;menu=workState==='발행 완료'?'발행 관리':'원고 관리';
+      crm.close();activeChannel=nextChannel;workAccount=nextChannel;menu=workState==='발행 완료'?'발행 관리':'자동화 메인';
       workFilter='전체';workQuery=workId??'';workLimit=20;draw();
     }});
   function rankingData(){
@@ -418,6 +427,83 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       else node(recovered,'small','표시할 재진입 키워드 없음');
     }
   }
+
+  function stageOf(row){
+    if(row.state==='발행 완료')return 5;
+    if(row.state==='발행 예정'||row.state==='발행 준비 완료')return 5;
+    if(row.state==='검수 완료')return 3;
+    if(row.state==='검수 대기')return 2;
+    return 2;
+  }
+  function automationMain(rootEl,source,channel,view){
+    const items=blogItems(source,channel,view,typeof now==='function'?now():now);
+    const q=(!workAccount||workAccount===channel?workQuery:'').trim().toLowerCase();
+    const searched=items.filter(r=>!q||(r.title+' '+r.workId).toLowerCase().includes(q));
+    const box=node(rootEl,'section');box.className='st-block';
+    const head=node(box,'div');head.className='st-card-head';node(head,'h4','자동화 메인 · '+channel);
+    const start=node(head,'button','+ 새 가이드 시작');start.type='button';start.className='st-btn st-btn--primary';
+    const startBox=node(box,'div');startBox.hidden=true;
+    const startInput=node(startBox,'textarea');startInput.placeholder='새 가이드 내용·링크를 입력하세요';startInput.rows=3;startInput.setAttribute('aria-label','새 가이드 내용');
+    const startPreview=node(startBox,'pre');startPreview.hidden=true;
+    const startActions=node(startBox,'div');startActions.className='st-actions';
+    const startSend=node(startActions,'button','지시문 미리보기');startSend.type='button';startSend.className='st-btn';
+    start.onclick=()=>{startBox.hidden=!startBox.hidden;if(!startBox.hidden)startInput.focus();};
+    startSend.onclick=async()=>{
+      const text='@꼬미 새 가이드 시작 · '+channel+' 채널\n'+(startInput.value.trim()||'내용 미입력');
+      if(startPreview.hidden){startPreview.textContent=text;startPreview.hidden=false;startSend.textContent='복사하고 셋톡 열기';return;}
+      const result=await copyText(win,text);
+      toast(result==='copied'?'지시문을 복사했습니다. 셋톡에 붙여넣어 주세요.':'복사 실패',result==='copied'?'ok':'warn');
+      win.open?.(SETTALK_URL,'_blank','noopener');
+    };
+    const stagesBox=node(box,'div');stagesBox.className='auto-stages';
+    AUTO_STAGES.forEach(([name,owner],i)=>{
+      const count=searched.filter(r=>stageOf(r)===i+1).length;
+      const b=node(stagesBox,'button');b.type='button';b.className='auto-stage';b.setAttribute('aria-pressed',String(autoStage===i+1));
+      node(b,'span',(i+1)+' '+name);node(b,'strong',owner);node(b,'small',count+'건');
+      b.onclick=()=>{autoStage=autoStage===i+1?0:i+1;draw();};
+    });
+    node(box,'small','공구 건만 4단계 진행 · 일반·체험단 건은 건너뜀 · 티스토리는 개별 지시 1일 1건 이하');
+    const need=searched.filter(r=>r.state==='원고 확인'||r.state==='검수 대기').length;
+    const doing=searched.filter(r=>r.state!=='발행 완료').length;
+    tiles(box,[['내 확인 필요',need],['진행 중',doing],['발행 완료',searched.filter(r=>r.state==='발행 완료').length]]);
+    const visible=searched.filter(r=>!autoStage||stageOf(r)===autoStage);
+    const list=node(rootEl,'section');list.className='st-block';
+    node(list,'h4','원고 카드 · '+visible.length+'건');
+    if(!visible.length){node(list,'small',items.length?'조건에 해당하는 원고 없음':'연결된 개별 원고 미확인');return;}
+    for(const row of visible.slice(0,workLimit)){
+      const stage=stageOf(row),owner=AUTO_STAGES[stage-1][1];
+      const card=node(list,'article');card.className='st-card';
+      const ch=node(card,'div');ch.className='st-card-head';
+      node(ch,'strong',row.title);
+      pill(ch,'span',channel+' · '+stage+'단계 '+AUTO_STAGES[stage-1][0]+' · '+owner,'stage');
+      node(card,'small','원고 '+(row.workId||'번호 미확인')+' · 상태 '+row.state+' · 마감 D-day 미확인 · 이미지 재사용 태그 미확인');
+      node(card,'small','확인 사유 · '+(row.state==='원고 확인'?'원고 상태 확인 필요':row.state==='검수 대기'?'검수 필요':row.state==='발행 완료'?'발행 URL 회수·마감':'다음 단계 진행'));
+      if(row.post)file(card,'발행 URL',row.post);
+      if(row.date)node(card,'small','발행일 '+row.date+' · 저장완료≠발행완료');
+      const actions=node(card,'div');actions.className='st-actions';
+      copyControl(actions,row);
+      file(actions,'이미지 폴더',row.folder?.url);file(actions,'원본 시트',row.sheet);
+      if(row.draft)file(actions,'원고 문서',row.draft);
+      if(row.image)file(actions,'이미지',row.image);
+      const input=node(card,'textarea');input.rows=2;input.placeholder='수정사항 입력 (비우면 기존 방향으로 재시작)';input.setAttribute('aria-label','수정사항');
+      const preview=node(card,'pre');preview.hidden=true;
+      const send=node(card,'button','수정사항 포함해 재시작 지시 보내기');send.type='button';send.className='st-btn st-btn--primary';
+      const copyBtn=node(card,'button','지시문 복사');copyBtn.type='button';copyBtn.className='st-btn';
+      const key=row.workId+'-'+stage;
+      const build=()=>'@'+owner+' 원고 '+(row.workId||'번호 미확인')+' '+stage+'단계 '+AUTO_STAGES[stage-1][0]+' 여기서 재시작 부탁드립니다.\n채널: '+channel+'\n제목: '+row.title+'\n수정사항: '+(input.value.trim()||'없음')+'\n링크: '+[row.sheet,row.folder?.url,row.draft].filter(Boolean).join(' ') ;
+      copyBtn.onclick=async()=>{const result=await copyText(win,build());toast(result==='copied'?'지시문 복사 완료':'복사 실패',result==='copied'?'ok':'warn');};
+      send.onclick=async()=>{
+        if(restartSent.has(key)){toast('같은 원고·단계 재시작 지시는 이미 보냈습니다.','warn');return;}
+        if(preview.hidden){preview.textContent=build();preview.hidden=false;send.textContent='복사하고 셋톡 열기';return;}
+        const result=await copyText(win,build());
+        if(result!=='copied'){toast('전달 실패 · 지시문 복사를 이용해 주세요.','warn');return;}
+        restartSent.add(key);send.disabled=true;send.textContent='전달됨 · 착수 확인 대기';
+        toast('지시문을 복사했습니다. 셋톡에 붙여넣으면 전달됩니다.','ok');
+        win.open?.(SETTALK_URL,'_blank','noopener');
+      };
+    }
+    if(visible.length>workLimit){const more=node(list,'button','20개 더 보기');more.className='st-btn';more.onclick=()=>{workLimit+=20;draw();};}
+  }
   function renderAccount(parent,channel){
     const key=selectedFeed(channel), source=feedCache.get(key)?.data;
     const section=node(parent,'section');section.className='st-account';
@@ -436,11 +522,12 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       node(section,'small',(source.agencyDirectSheets?'대행 원본 확인 · ':'대행 원본 갱신 · ')+(at||'미확인'));
       if(source.agencyDirectStale||feedCache.get('agency')?.stale)node(section,'small','대행 원본 조회 실패 · 마지막 정상 데이터');
       if(typeof session.readAgency!=='function'&&!source.agencyDirectSheets){agency(section,source);return;}
-      if(menu==='원고 관리')renderAgencyDrafts(section,source.agencyDirectSheets,agencyState,draw);
+      if(menu==='자동화 메인')renderAgencyDrafts(section,source.agencyDirectSheets,agencyState,draw);
       else renderAgencyCalendar(section,source.agencyDirectSheets,agencyState,draw,menu==='발행 관리'?{mode:'publication'}:undefined);
       return;
     }
     const view=channelView(source,channel,typeof now==='function'?now():now);
+    if(menu==='자동화 메인'){automationMain(section,source,channel,view);return;}
     if(menu==='한눈에 보기'){
       overviewMetrics(section,source,channel,view);
       if(channel==='뷰티'||channel==='리빙'){
@@ -511,11 +598,11 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       b.onclick=()=>{activeChannel=channel;workAccount=null;workFilter='전체';workQuery='';workLimit=20;rankState.page=0;draw();};
     }
     if(menu==='순위 대응'){
-      if(!['전체','뷰티','리빙'].includes(activeChannel)){node(root,'p','이 채널은 키워드챌린지 순위 대응 대상이 아닙니다. 원고 관리와 발행 관리를 이용하세요.');return;}
+      if(!['전체','뷰티','리빙'].includes(activeChannel)){node(root,'p','이 채널은 키워드챌린지 순위 대응 대상이 아닙니다. 자동화 메인과 발행 관리를 이용하세요.');return;}
       const key=activeChannel==='전체'?null:selectedFeed(activeChannel);
       if(key&&errors.has(key))node(root,'small',errors.get(key)).setAttribute('role','status');
       renderRankWorkspace(root,{state:rankState,channel:activeChannel,getData:rankingData,win,canUse:()=>!stopped&&session?.active(),
-        onOpenDraft(channel,id){activeChannel=channel;menu='원고 관리';workAccount=channel;workFilter='전체';workQuery=id;workLimit=20;draw();},
+        onOpenDraft(channel,id){activeChannel=channel;menu='자동화 메인';workAccount=channel;workFilter='전체';workQuery=id;workLimit=20;draw();},
         onOpenCrm(channel){crm.open(channel);draw();}});
       return;
     }
@@ -523,14 +610,14 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     let search;
     if(menu!=='한눈에 보기'){
       const box=node(root,'div');box.className='st-block';
-      const states=menu==='발행 관리'?['검수 완료','발행 준비 완료','발행 예정','발행 완료']:['작성 중','검수 대기','검수 완료','발행 준비 완료','발행 예정','원고 확인'];
+      if(menu==='발행 관리'){const states=['검수 완료','발행 준비 완료','발행 예정','발행 완료'];
       const filters=node(box,'div');filters.className='st-actions';
-      for(const k of ['전체',...states]){const btn=node(filters,'button',k);btn.type='button';btn.className='st-btn'+(workFilter===k?' st-btn--primary':'');btn.setAttribute('aria-pressed',String(workFilter===k));btn.onclick=()=>{workFilter=k;workLimit=20;draw();};}
+      for(const k of ['전체',...states]){const btn=node(filters,'button',k);btn.type='button';btn.className='st-btn'+(workFilter===k?' st-btn--primary':'');btn.setAttribute('aria-pressed',String(workFilter===k));btn.onclick=()=>{workFilter=k;workLimit=20;draw();};}}
       search=node(box,'input');search.type='search';search.placeholder='블로그 원고 제목 또는 ID 검색';search.value=workQuery;search.style.cssText='width:100%;box-sizing:border-box;padding:10px;border:1px solid #d9ddd5;border-radius:8px';search.setAttribute('aria-label','원고 검색');
 
     }
     const redrawAccounts=accounts.filter(channel=>activeChannel==='전체'||channel===activeChannel).map(channel=>renderAccount(root,channel)).filter(fn=>typeof fn==='function');
-    if(search)search.oninput=()=>{workQuery=search.value;workAccount=null;workLimit=20;redrawAccounts.forEach(fn=>fn());};
+    if(search)search.oninput=()=>{workQuery=search.value;workAccount=null;workLimit=20;if(menu==='자동화 메인'){const v=search.value,pos=search.selectionStart;draw();const n=root.querySelector?.('input[type=search]');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch{}}}else redrawAccounts.forEach(fn=>fn());};
   }
   let loading=false;
   function reset(mode=false){
