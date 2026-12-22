@@ -81,7 +81,7 @@ export function blogItems(raw,name,view,now=Date.now()){
     const ms=typeof date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(date)?Date.parse(date+'T00:00:00Z'):NaN;
     const published=post && Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10)===date &&
       date<=new Date(now+9*3600000).toISOString().slice(0,10);
-    const state=['작성 중','검수 대기','검수 완료','발행 예정','발행 준비 완료'].includes(r.draftState)?r.draftState:null;
+    const state=['자료 대기','보류','저장 완료','작성 중','검수 대기','검수 완료','발행 예정','발행 준비 완료'].includes(r.draftState)?r.draftState:null;
     const body=draftBody(r.body ?? r.draftBody), folder=draftFolder(r);
     if(!draft && !state && !published && !body && !folder?.url && !sheet && !image)return;
     const sched=(kind,v)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?{kind,date:v}:null;
@@ -92,6 +92,10 @@ export function blogItems(raw,name,view,now=Date.now()){
       post:published?post:null,date:published?date:null,body,folder,workId:r.workId,
       owner:typeof r.owner==='string'&&r.owner.trim()?r.owner.trim().slice(0,20):null,
       kind:typeof r.kind==='string'&&r.kind.trim()?r.kind.trim().slice(0,20):null,
+      stock:r.stock===true,publishRequested:r.publishRequested===true,
+      carouselRequired:r.carouselRequired===true,carouselDone:r.carouselDone===true,
+      instagramRequired:r.instagramRequired===true,inpockRequired:r.inpockRequired===true,
+      inpockDone:r.inpockDone===true,inpockOwner:typeof r.inpockOwner==='string'?r.inpockOwner.slice(0,20):null,
       schedules,insta,history};
     if(records.has(r.workId) && JSON.stringify(records.get(r.workId))!==JSON.stringify(item))ambiguous.add(r.workId);
     records.set(r.workId,item);

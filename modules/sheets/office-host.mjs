@@ -1,5 +1,5 @@
 import {rankingRanges,projectRanking,projectRecommendations} from '../studio/ranking-sheets.mjs';
-import {studioChannelRanges,readStudioChannelSheet,applyStudioChannelSheet} from '../studio/channel-sheets.mjs?v=20261212-backlog';
+import {studioChannelRanges,readStudioChannelSheet,applyStudioChannelSheet} from '../studio/channel-sheets.mjs?v=wb1';
 import {snsRosterRanges,projectSnsRoster} from '../sns/roster-sheet.mjs';
 import {naverMetricsRanges,projectNaverMetrics} from '../sns/naver-metrics-sheet.mjs';
 import {channels} from '../studio/source.mjs';

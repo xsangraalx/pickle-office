@@ -20,21 +20,21 @@ test('four views support channel tabs and the existing all-account view, isolate
   const account=name=>groups().find(e=>e.getAttribute('data-studio-account')===name);
   const verify=()=>{
     assert.deepEqual(groups().map(e=>e.getAttribute('data-studio-account')),['리빙','뷰티','생건','대행']);
-    assert.deepEqual(elements(root,e=>e.tagName==='NAV')[0].children.map(x=>x.textContent),['한눈에 보기','순위 대응','원고 관리','발행 관리']);
+    assert.deepEqual(elements(root,e=>e.tagName==='NAV')[0].children.map(x=>x.textContent),['자동화 메인','한눈에 보기','순위 대응','발행 관리']);
     assert.equal(elements(root,e=>e.className==='studio-channels').length,1);
   };
   try{
-    await tick();pressByText(root,'전체');verify();assert.equal(calls.length,4);
-    pressByText(root,'원고 관리');verify();
-    assert.match(account('리빙').textContent,/리빙 테스트 원고/);
-    assert.match(account('뷰티').textContent,/원장을 읽을 수 없어요/);
+    await tick();pressByText(root,'한눈에 보기');pressByText(root,'전체');verify();assert.equal(calls.length,4);
+    pressByText(root,'자동화 메인');
+    assert.match(root.textContent,/리빙 테스트 원고/);
+    assert.match(root.textContent,/원장을 읽을 수 없어요/);
     pressByText(root,'발행 관리');verify();assert.equal(calls.length,4);
     fresh=true;pressByText(root,'원본 새로고침');await tick();
-    pressByText(root,'원고 관리');
-    assert.match(account('뷰티').textContent,/뷰티 테스트 원고/);
+    pressByText(root,'자동화 메인');
+    assert.match(root.textContent,/뷰티 테스트 원고/);
     denied=true;pressByText(root,'원본 새로고침');await tick();
-    assert.doesNotMatch(account('뷰티').textContent,/뷰티 테스트 원고/);
-    assert.match(account('리빙').textContent,/리빙 테스트 원고/);
+    assert.doesNotMatch(root.textContent,/뷰티 테스트 원고/);
+    assert.match(root.textContent,/리빙 테스트 원고/);
     active=false;pressByText(root,'한눈에 보기');assert.equal(groups().length,0);
   }finally{close();}
 });

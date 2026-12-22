@@ -222,6 +222,11 @@ export function studioItems(node){
         publishedOn:typeof row.publishedOn==='string'?row.publishedOn.slice(0,10):null,
         publishedUrl:url(row.publishedUrl),draftUrl:url(row.draftUrl),imageUrl:url(row.imageUrl),
         imageId:typeof row.imageId==='string'?row.imageId:null,sheetRowUrl:url(row.sheetRowUrl),
+        owner:row.owner,kind:row.kind,submitOn:row.submitOn,groupbuyOpenOn:row.groupbuyOpenOn,
+        publishOn:row.publishOn,scheduledOn:row.scheduledOn,deadlineOn:row.deadlineOn,
+        instagramUrl:url(row.instagramUrl),history:row.history,stock:row.stock,publishRequested:row.publishRequested,
+        carouselRequired:row.carouselRequired,carouselDone:row.carouselDone,instagramRequired:row.instagramRequired,
+        inpockRequired:row.inpockRequired,inpockDone:row.inpockDone,inpockOwner:row.inpockOwner,
         body:draftBody(row.body),folderName:name,folderUrl
       });
     }
