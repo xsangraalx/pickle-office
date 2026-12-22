@@ -31,7 +31,7 @@ export function agencySettlementComplete(note){
 export function agencySettlementTasks(model){
  return (model?.rounds||[]).filter(r=>r.used===10&&!agencySettlementComplete(r.settlement?.status)).map(r=>({id:'agency-dawon-2026-settlement-'+r.round,round:r.round,title:'다원손해사정 '+r.round+'차 '+(/청구\s*완료/.test(r.settlement?.status||'')?'입금 확인':'정산 확인'),status:'pending'}));
 }
-export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={}){
+export function renderAgencyCalendar(root,input,state,redraw){
  const doc=root.ownerDocument;
  const el=(p,t,s,cls)=>{const n=doc.createElement(t);if(s!=null)n.textContent=s;if(cls)n.className=cls;p.append(n);return n;};
  const btn=(p,s,fn)=>{const n=el(p,'button',s);n.type='button';n.onclick=fn;return n;};
@@ -55,9 +55,9 @@ export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={
 @media(max-width:700px){.winter-studio:has(.agency-calendar){gap:6px!important}.winter-studio:has(.agency-calendar)>nav,.winter-studio:has(.agency-calendar)>.studio-channels{position:static!important;margin:0!important;padding:0!important;gap:4px!important}.winter-studio:has(.agency-calendar)>nav button,.winter-studio:has(.agency-calendar)>.studio-channels button{padding:6px 2px!important;min-height:32px!important;font-size:12px!important}.winter-studio:has(.agency-calendar)>.st-toolbar{margin:0!important}.winter-studio .agency-calendar{gap:7px}.winter-studio .agency-calendar article{padding:8px}.winter-studio .agency-calendar .agency-grid>button{min-height:42px}.winter-studio .agency-calendar .agency-layout{grid-template-columns:minmax(0,1fr)!important}}
 `);
  const model=agencyModel(input,state.month), current=model?.rounds.find(r=>r.used<10)||model?.rounds.at(-1);
- el(box,'h3',mode==='publication'?'다원손해사정 · 발행 관리':'다원손해사정 · 대행 운영관리');
- if(!model)el(box,'small','구글시트 직접 조회 미연결 · 실적 및 정산 미확인');
- const kpis=el(box,'div',null,'agency-kpis');if(mode==='publication')kpis.hidden=true;
+ el(box,'h3','다원손해사정 · 대행 운영관리');
+ if(!model){el(box,'small','구글시트 직접 조회 미연결 · 실적 및 정산 미확인');return;}
+ const kpis=el(box,'div',null,'agency-kpis');
  for(const [label,value,max] of [['월 블로그 발행 목표',model?.blog,10],['계약 소진',current?.used,10],['당근 새소식 · 정산 제외',model?.carrot,null]]){const c=el(kpis,'article');el(c,'small',label);el(c,'strong',value==null?'미확인':value+(max?' / '+max:'회'));if(max&&value!=null){const p=el(c,'progress');p.max=max;p.value=Math.min(value,max);}}
  const layout=el(box,'div',null,'agency-layout'),cal=el(layout,'article'),bar=el(cal,'div',null,'agency-toolbar');
  const shift=n=>{const [y,m]=state.month.split('-').map(Number);state.month=new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7);state.day=state.month+'-01';redraw();};
@@ -83,7 +83,12 @@ export function renderAgencyCalendar(root,input,state,redraw,{mode='overview'}={
  const settle=el(side,'article');el(settle,'h4','대행비 정산 관리');
  if(!model?.rounds.length)el(settle,'small','계약 차수 및 입금 기록 미확인');
  for(const r of model?.rounds||[]){el(settle,'p',r.round+'차 ('+((r.round-1)*10+1)+'~'+r.round*10+'회) · '+r.used+'/10');el(settle,'small',r.settlement?.status|| (r.used===10?'청구 가능 · 정산 기록 확인 필요':'진행 중'));if(r.settlement?.amount!=null)el(settle,'small',Number(r.settlement.amount).toLocaleString('ko-KR')+'원');const p=el(settle,'progress');p.max=10;p.value=r.used;}
- if(mode==='publication'){const history=el(box,'article');el(history,'h4','월간 발행 이력');if(!model)el(history,'small','원본 조회 연결 후 표시됩니다.');else if(!visible.length)el(history,'small','확인된 발행 일정 없음');for(const e of [...visible].sort((a,b)=>a.date.localeCompare(b.date)))el(history,'p',e.date+' · '+e.kind+' · '+(e.title||e.id)+' · '+(e.done?'발행 완료':'예정'));}
+ const history=el(box,'details');
+ history.open=!!state.historyOpen;
+ history.ontoggle=()=>{state.historyOpen=history.open;};
+ el(history,'summary','월간 발행 이력 · '+visible.length+'건');
+ for(const e of [...visible].sort((a,b)=>a.date.localeCompare(b.date)))
+   el(history,'p',e.date+' · '+e.kind+' · '+(e.title||e.id)+' · '+(e.done?'발행 완료':'예정'));
  if(model?.issues.length)el(box,'small','원본 기록 확인 필요');
 }
 

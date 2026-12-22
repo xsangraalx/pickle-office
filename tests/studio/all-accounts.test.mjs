@@ -39,3 +39,25 @@ test('four views support channel tabs and the existing all-account view, isolate
   }finally{close();}
 });
 
+
+test('disconnected studio shows one prompt, ranking only offers supported channels',async()=>{
+  const {doc,root}=createDom();
+  let connected=false;
+  const win={document:doc,addEventListener(){},removeEventListener(){},OfficeSheets:{
+    hasChannel:()=>true,isAuthorized:()=>connected,readChannel:async()=>({})
+  }};
+  const close=mountStudio(root,{win,transport:()=>({active:()=>true})});
+  try{
+    await tick();
+    assert.match(root.textContent,/Google Sheets를 연결/);
+    assert.equal(elements(root,e=>e.getAttribute('data-studio-account')).length,0);
+    connected=true;
+    pressByText(root,'한눈에 보기');
+    pressByText(root,'교육');
+    assert.doesNotMatch(root.textContent,/CRM 관리/);
+    pressByText(root,'순위 대응');
+    const bar=elements(root,e=>e.className==='studio-channels')[0];
+    assert.deepEqual(bar.children.map(e=>e.textContent),['전체','리빙','뷰티']);
+    assert.equal(bar.children[0].getAttribute('aria-pressed'),'true');
+  }finally{close();}
+});
