@@ -65,3 +65,8 @@ test('four types, end-date closure, always-on, year-less dates, money fields',()
  assert.equal(rows[1].start,'2026-12-20');assert.equal(rows[1].end,'2026-12-27');
  assert.equal(rows[1].closed,false);assert.equal(rows[1].salePrice,29900);
 });
+test('취소됨 in the start column is terminal and does not cancel a different row sharing its number',()=>{
+ const {rows}=p(r({시작:'취소됨'},90),r({제품명:'다른 공구',시작:'2026-12-21',종료:'2026-12-23'},90));
+ assert.deepEqual(rows.map(row=>row.cancelled),[true,false]);
+ assert.deepEqual(groupbuyScheduleEvents(rows).map(e=>e.sheetRow),[5,5]);
+});
