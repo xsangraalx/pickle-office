@@ -70,3 +70,13 @@ test('publication dates with time or dotted format still count',()=>{
  let s=legacy([['p','발행완료','','','2026-12-06 10:30'],['q','발행완료','','','2026. 12. 07.']],[[URL(21)],[URL(22)]],[['a'],['b']]);
  assert.deepEqual(s.publicationDays.map(x=>x.count),[1,1,null,null,null]);
 });
+
+test('원고 재고와 발행일, 보류를 분리하고 발행 집계는 바꾸지 않는다',()=>{
+ const sheet=legacy([['x','원고완료','','키챌 CRM'],['y','발행예정','','체험단','2026-12-15'],['z','보류']],[],[['초안'],['발행 예정'],['보류']]);
+ const rows=applyStudioChannelSheet({},sheet).blogItems[account];
+ assert.equal(rows[0].stock,true);
+ assert.equal(rows[0].kind,'키챌 · CRM');
+ assert.equal(rows[1].publishOn,'2026-12-15');
+ assert.equal(rows[2].draftState,'보류');
+ assert.equal(sheet.manuscriptSeries.published,0);
+});

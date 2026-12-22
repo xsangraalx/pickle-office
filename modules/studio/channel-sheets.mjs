@@ -78,6 +78,7 @@ export function parseStudioChannelSheet({channel,account,valueRanges,now=Date.no
     if(!former||(!former.publishedUrl&&url))archiveClaims.set(id,stored);
   }
   for(const [id,candidate] of archiveClaims)if(!invalidIds.has(id))archive.set(id,candidate);
+  const extra=[],metadata=new Map();
   const seen=new Set(),dated=new Map(),drafts=[],publicationById=new Map();
   for(const [id,x] of archive)if(x.publishedUrl)publicationById.set(id,x);
   let total=0,published=0,ready=0,hold=0,unknownState=0,unknownPublishDate=0,unverifiedPublication=0,archiveConflicts=0;
@@ -90,6 +91,10 @@ export function parseStudioChannelSheet({channel,account,valueRanges,now=Date.no
     if(state==='보류')hold++;
     else if(has(DRAFT_STATES,state))ready++;
     const title=norm(h?row[5]:second[i]?.[0]);
+    const kind=norm(row[3]).match(/공동구매|공구|체험단|키챌|CRM|일반정보|브랜드커넥트/g)?.join(' · ');
+    const publishOn=h||state===PUBLISHED?null:validDate(row[4]);
+    metadata.set(workId,{kind,publishOn,stock:state==='원고완료'&&!publishOn});
+    if(state==='보류'&&title&&!publicationById.has(workId))extra.push({workId,title,draftState:'보류',kind});
     if(state===PUBLISHED){
       published++;
       const source=archive.get(workId);
@@ -120,10 +125,10 @@ export function parseStudioChannelSheet({channel,account,valueRanges,now=Date.no
     dated.set(item.publishedOn,(dated.get(item.publishedOn)??0)+1);
     if(item.title)posts.push({...item,account,channel,draftState:null});
   }
-  const items=[...drafts,...posts];
+  const items=[...drafts,...posts].map(item=>({...item,...metadata.get(item.workId)}));
   const coverage=new Set(Array.isArray(completePublicationDates)?completePublicationDates.map(validDate):[]);
   const publicationDays=dates.map(date=>({date,count:dated.has(date)?dated.get(date):coverage.has(date)&&!unknownPublishDate&&!unknownState&&!unverifiedPublication&&!invalidArchive&&!archiveConflicts?0:null}));
-  return {channel,account,observedAt:Number.isFinite(observedAt)?observedAt:null,publicationDays,items,
+  return {channel,account,observedAt:Number.isFinite(observedAt)?observedAt:null,publicationDays,items,extra,
     manuscriptSeries:{name:channel,channel,count:total,published:unknownState?null:published,ready:unknownState?null:ready,hold:unknownState?null:hold,readyNow:null,
       note:unknownState?'원장 상태 확인 필요':unknownPublishDate?'일부 발행 날짜 확인 필요':null},
     issues:{unknownState,unknownPublishDate,unverifiedPublication,invalidArchive,archiveConflicts,archiveUnmatched:[...archive.keys()].filter(i=>!seen.has(i)).length}};
@@ -147,7 +152,7 @@ export function applyStudioChannelSheet(raw,s){
   const evidence={rows:s.publicationDays,observedAt:s.observedAt,stale:s.stale===true,error:s.error??null,issues:s.issues};
   const sheetKey={리빙:'living',뷰티:'beauty',생건:'health'}[s.channel];
   return {...raw,publicationEvidence:{...raw.publicationEvidence,[s.account]:evidence},
-    blogItems:{...raw.blogItems,[s.account]:s.items},
+    blogItems:{...raw.blogItems,[s.account]:[...s.items,...(s.extra||[])]},
     sheetLinks:s.sourceUrl?{...raw.sheetLinks,[sheetKey]:{url:s.sourceUrl}}:raw.sheetLinks,
     manuscripts:{...raw.manuscripts,series:[...prev.filter(row=>(row.channel??row.name)!==s.channel),s.manuscriptSeries]}};
 }

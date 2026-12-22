@@ -64,7 +64,7 @@ test('Studio reuses one source read, adds rank navigation and clears selected pr
  try{
   await tick();const box=elements(root,e=>e.getAttribute('aria-label')==='키워드0000 선택')[0];box.checked=true;box.onchange();pressByText(root,'요청문 만들기');
   assert.match(elements(root,e=>e.tagName==='TEXTAREA')[0].value,/키워드0000/);
-  pressByText(root,'원고 관리');pressByText(root,'발행 관리');pressByText(root,'순위 대응');assert.equal(calls,1);
+  pressByText(root,'한눈에 보기');pressByText(root,'발행 관리');pressByText(root,'순위 대응');assert.equal(calls,1);
   assert.equal(elements(root,e=>e.tagName==='INPUT'&&e.getAttribute('aria-label')==='키워드0000 선택')[0].checked,true);
   active=false;pressByText(root,'한눈에 보기');assert.match(root.textContent,/소유자 확인 후/);assert.equal(elements(root,e=>e.tagName==='TEXTAREA').length,0);
  }finally{stop()}
