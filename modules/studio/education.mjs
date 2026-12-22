@@ -25,3 +25,13 @@ export function educationCalendar(rows){
   }
   return {byDate,byCompany,missing};
 }
+
+export function dailyCompanies(rows){
+  const groups=new Map();
+  for(const row of rows){
+    const company=row.company?.trim()||'업체 미입력';
+    if(!groups.has(company))groups.set(company,{company,posted:0,planned:0});
+    groups.get(company)[row.posted?'posted':'planned']++;
+  }
+  return [...groups.values()];
+}

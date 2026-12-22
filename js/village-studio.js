@@ -1,4 +1,4 @@
-import {educationCalendar} from '../modules/studio/education.mjs?v=wb2';
+import {educationCalendar,dailyCompanies} from '../modules/studio/education.mjs?v=wb3';
 /* 자동화 스튜디오 패널 — 마을 화면(village.html)과 modules/studio 를 잇는 얇은 층.
  *
  * 마을에서 `자동화 스튜디오` 건물을 누르면 인라인 코드가 `pav:studio-board {open:true}` 를 보냅니다.
@@ -165,13 +165,39 @@ function mountEducation() {
       const grid=document.createElement('div');
       grid.style.cssText='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px';
       const totals=document.createElement('small'),detail=document.createElement('div');
-      list.append(calHead,totals,grid,detail);
+      const legend=document.createElement('div');
+      legend.className='edu-legend';
+      grid.style.containerType='inline-size';
+      list.append(calHead,totals,legend,grid,detail);
+      const palette=new Map([
+        ['스픽',['스픽','#a6dcff','#184467']],['스터디파이',['스파','#dfcaff','#493569']],
+        ['미소',['미소','#ffc7db','#653349']],['클래스101',['클래스','#ffdaa0','#634221']]
+      ]);
+      function badge(company){
+        const [short,fg,bg]=palette.get(company)||[company.slice(0,2),'#e1e8f5','#39495f'];
+        const chip=document.createElement('span');
+        chip.style.cssText='display:block;max-width:100%;border-radius:5px;font-size:11px;line-height:18px;text-align:center;overflow-wrap:anywhere;color:'+fg+';background:'+bg;
+        chip.title=company;
+        const full=document.createElement('span'),compact=document.createElement('span');
+        full.className='edu-full';full.textContent=company;
+        compact.className='edu-short';compact.textContent=short;
+        chip.append(full,compact);
+        return chip;
+      }
       let selected=today;
       const renderCal=()=>{
         const [y,m]=cursor.split('-').map(Number);
         calTitle.textContent=y+'년 '+m+'월';
         grid.replaceChildren();detail.replaceChildren();
         const month=[...byDate].filter(([date])=>date.startsWith(cursor)).flatMap(([,rows])=>rows);
+        legend.replaceChildren();
+        for(const {company} of dailyCompanies(month)){
+          const chip=badge(company);
+          const short=palette.get(company)?.[0]??company.slice(0,2);
+          chip.textContent=short===company?company:short+' · '+company;
+          chip.style.padding='2px 6px';
+          legend.append(chip);
+        }
         const count=month.filter(r=>r.posted).length;
         totals.textContent='✓ 발행 '+count+'건　◷ 예정 '+(month.length-count)+'건';
 
@@ -189,16 +215,25 @@ function mountEducation() {
           const done=rows.filter(r=>r.posted).length;
           cell.setAttribute('aria-label',ds+' 발행 '+done+'건 예정 '+(rows.length-done)+'건');
           cell.setAttribute('aria-pressed',String(ds===selected));
-          for(const [n,icon,color] of [[done,'✓','#72ead2'],[rows.length-done,'◷','#ffd080']]){
-            if(!n)continue;
-            const tag=document.createElement('span');tag.textContent=icon+n;tag.style.color=color;cell.append(tag);
+          const groups=dailyCompanies(rows);
+          const description=groups.map(g=>g.company+' 발행 '+g.posted+'건 예정 '+g.planned+'건').join(', ');
+          if(description)cell.setAttribute('aria-label',ds+' '+description);
+          for(const {company,posted,planned} of groups){
+            const chip=badge(company);
+            chip.style.width='100%';
+            cell.append(chip);
+            for(const [n,icon,color] of [[posted,'✓','#72ead2'],[planned,'◷','#ffd080']]){
+              if(!n)continue;
+              const tag=document.createElement('span');
+              tag.textContent=icon+n;tag.style.color=color;cell.append(tag);
+            }
           }
           cell.onclick=()=>{selected=ds;renderCal();grid.querySelector('[aria-pressed=true]')?.focus();};
           if(ds===selected)detail.textContent=ds+' · '+rows.length+'건';
           for(const r of ds===selected?rows:[]){
             const href=safeUrl(r.url);
             const el=document.createElement(href?'a':'div');
-            el.textContent=(r.posted?'발행 · ':'예정 · ')+String(r.title||r.keyword||r.id||'발행 글');
+            el.textContent=(r.company||'업체 미입력')+' · '+(r.posted?'발행 · ':'예정 · ')+String(r.title||r.keyword||r.id||'발행 글');
             el.style.cssText='display:block;font-size:12px;overflow-wrap:anywhere;margin-top:3px';
             if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer';}
             detail.append(el);
