@@ -20,7 +20,7 @@ const CRM_CHANNELS=new Set(["리빙","뷰티"]);
 const GROUPBUY_RANGES=Object.freeze(["'3. 공동구매'!A3:W","'3. 공동구매'!X3:X"]);
 // Education blog automation ledger ('CRM 교육 블로그 자동화', tab 콘텐츠관리).
 // Read only the display columns; the 원고 본문 column is never fetched.
-const EDUCATION_RANGES=Object.freeze(["'콘텐츠관리'!A2:D","'콘텐츠관리'!J2:J","'콘텐츠관리'!P2:P","'콘텐츠관리'!V2:Y"]);
+const EDUCATION_RANGES=Object.freeze(["'콘텐츠관리'!A1:D","'콘텐츠관리'!J1:J","'콘텐츠관리'!P1:P","'콘텐츠관리'!V1:Y"]);
 const keyOk=x=>typeof x==='string'&&/^[\w-]{10,180}$/.test(x);
 export function installOfficeSheets(win,config){
   const {getPrincipal,workbookId,launchWorkbookId,sourcingWorkbookId,initTokenClient}=config;
@@ -61,7 +61,7 @@ export function installOfficeSheets(win,config){
   };
   const educationSource=principal=>{
     const cached=groupbuyLink?.principal===principal?groupbuyLink.eduId:null;
-    const linked=cached??config.educationWorkbookId;
+    const linked=config.educationWorkbookId??cached;
     return keyOk(linked)?linked:null;
   };
   function registryIdOf(ent){
@@ -71,14 +71,13 @@ export function installOfficeSheets(win,config){
     return m?m[1]:/^[\w-]{10,180}$/.test(raw)?raw:null;
   }
   function educationIdFromRegistry(registry){
-    const entries=Object.entries(registry??{});
-    const byTab=entries.find(([,ent])=>{
-      const tabs=Array.isArray(ent?.tabs)?ent.tabs.map(t=>t?.name):Object.keys(ent?.tabs??{});
-      return tabs.includes('콘텐츠관리');
+    const candidates=Object.entries(registry??{}).filter(([key,ent])=>{
+      const tabs=Array.isArray(ent?.tabs)?ent.tabs.map(t=>t?.name??t):Object.keys(ent?.tabs??{});
+      const label=[key,ent?.title,ent?.name].join(' ');
+      return registryIdOf(ent)&&!Object.values(books).includes(registryIdOf(ent))&&
+        (!tabs.length||tabs.includes('콘텐츠관리'))&&/교육|edu|crm.*블로그|crm.*blog|^crm /i.test(label);
     });
-    if(byTab)return registryIdOf(byTab[1]);
-    const byKey=entries.find(([key])=>/edu|crm|content/i.test(key));
-    return byKey?registryIdOf(byKey[1]):null;
+    return candidates.length===1?registryIdOf(candidates[0][1]):null;
   }
   function groupbuyIdFromRegistry(registry){
     const idOf=ent=>{
@@ -280,11 +279,14 @@ export function installOfficeSheets(win,config){
     if(getPrincipal()!==principal||educationSource(principal)!==id)throw Object.assign(Error('session_changed'),{code:'session_changed'});
     const [core=[],titles=[],links=[],states=[]]=result.valueRanges?.map(r=>r?.values??[])??[];
     const cell=v=>typeof v==='string'?v.trim():v==null?'':String(v);
+    const headers=[...(core[0]??[]).slice(0,2),...(states[0]??[])].map(v=>cell(v).replace(/\s/g,''));
+    if(headers.join('|')!=='콘텐츠ID|업체명|발행상태|발행예정일|실제발행일|발행URL')
+      throw Object.assign(Error('education_headers'),{code:'education_headers'});
     const rows=[];
-    for(let i=0;i<core.length;i++){
+    for(let i=1;i<core.length;i++){
       const [contentId,company,account,keyword]=[0,1,2,3].map(j=>cell(core[i]?.[j]));
       if(!contentId&&!company)continue;
-      rows.push({id:contentId||('edu-'+(i+2)),company,account,keyword,
+      rows.push({id:contentId||('edu-'+(i+1)),company,account,keyword,
         title:cell(titles[i]?.[0]),affiliate:cell(links[i]?.[0]),
         status:cell(states[i]?.[0]),planned:cell(states[i]?.[1]),
         published:cell(states[i]?.[2]),url:cell(states[i]?.[3])});

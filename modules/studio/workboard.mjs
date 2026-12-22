@@ -64,10 +64,10 @@ export function renderBoard(root,items,filter,open,today,partial){
   const q=el(controls,'input','');
   q.type='search'; q.placeholder='원고 ID · 제목 · 담당자 검색';q.value=filter.q;
   q.setAttribute('aria-label','원고 검색');
-  const update=()=>{filter.mode='진행 대상';filter.step=-1;paint();};
+  const update=()=>{filter.step=-1;paint();};
   q.oninput=()=>{filter.q=q.value;update();};
   select.onchange=()=>{filter.type=select.value==='전체 유형'?'':select.value;update();};
-  button(controls,'','초기화',()=>{q.value=filter.q=filter.type='';select.value='전체 유형';update();});
+  button(controls,'','초기화',()=>{filter.mode='진행 대상';q.value=filter.q=filter.type='';select.value='전체 유형';update();});
   const result=el(wrap,'div','');
   function paint(limit=30){
     result.replaceChildren();
@@ -77,7 +77,7 @@ export function renderBoard(root,items,filter,open,today,partial){
     const count=n=>partial&&!items.length?'—':n;
     const matches=(r,m)=>m==='전체 이력'||m===r.bucket||
       (m==='내 확인 필요'&&r.check)||(m==='오늘 완료'&&r.bucket==='완료'&&r.date===today)||
-      (m==='오늘 발행 예정'&&!r.posted&&r.bucket==='진행 대상'&&r.schedules.some(s=>s.kind==='발행'&&s.date===today));
+      (m==='미발행'&&!r.posted||m==='오늘 발행 예정'&&!r.posted&&r.bucket==='진행 대상'&&r.schedules.some(s=>s.kind==='발행'&&s.date===today));
     const summary=el(result,'div','wb-summary');
     const tabs=(p,names)=>names.forEach(m=>{
       const b=button(p,'',m,()=>{filter.mode=m;filter.step=-1;paint();},filter.mode===m&&filter.step<0);
@@ -98,7 +98,7 @@ export function renderBoard(root,items,filter,open,today,partial){
       el(el(b,'span','wb-bar'),'i','').style.width=pct+'%';
     });
     const nav=el(result,'div','wb-tabs');
-    tabs(nav,['진행 대상','재고','완료','보류','전체 이력']);
+    tabs(nav,['진행 대상','미발행','재고','완료','보류','전체 이력']);
     const shown=all.filter(r=>matches(r,filter.mode)&&(filter.step<0||r.index===filter.step));
     el(nav,'small','',(partial?'조회된 원장 기준 · ':'')+(steps[filter.step]||filter.mode)+' '+count(shown.length)+'건');
     if(!shown.length){el(result,'div','wb-empty',partial&&!items.length?'원장 연결 상태를 확인해 주세요.':'조건에 맞는 원고가 없습니다.');return;}
@@ -243,7 +243,7 @@ export const boardCSS=`
 .winter-studio .wb-tasks :is(th,td):nth-child(n+2){border-left:1px solid #304159;width:24%;font-size:13px}
 .winter-studio .wb-tasks th{background:#202f49;color:#c1cde0}
 .winter-studio .wb-tasks tr:last-child td{border-bottom:0}
-.wb-chip{display:inline-block;border-radius:30px;padding:4px 13px;font-size:13px;font-weight:600}
+.wb-chip{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;align-self:center;width:max-content;line-height:1.4;border-radius:30px;padding:4px 13px;font-size:13px;font-weight:600}
 .wb-tasks tr.live{background:#1b304d}
 .wb-tasks tr.done{--tone:#57ddbf}.wb-tasks tr.live{--tone:#81d1ff}.wb-tasks tr.warn{--tone:#ffc277}
 .winter-studio .wb-tasks td:last-child{color:var(--tone,#a7bad5)}
