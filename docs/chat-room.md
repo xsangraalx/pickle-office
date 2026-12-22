@@ -287,3 +287,21 @@ PATCH /messages/{id}.json
 | 04 지수·방문자 | 네이버 공개 RSS·방문자수 재수집 → 병합·업로드 | 실제 실행 |
 | 06 발행·원고 | `pickle-ops/data/content-inventory.json` 대조·반영 → 병합·업로드 | 실제 실행 |
 | 05 키챌·레이더 | 네이버 **비로그인 공개 페이지**(`in.naver.com/{ID}/challenge`)에서 참여 키워드 전체 수와 최근 갱신 20개(＋추적 키워드)의 순위를 다시 읽어 레이더·키챌 항목 반영 → 병합·업로드. 로그인 조작·등록·클릭은 하지 않음 | 실제 실행 |
+
+## 자동화 메인 직접 지시 (2026-12-21)
+
+자동화 스튜디오 [자동화 메인]의 재시작·새 가이드 지시는 복사·붙여넣기 없이 마을 채팅
+`/messages`에 직접 기록합니다. 대표 개입은 수정사항 입력과 미리보기 확인 1회뿐입니다.
+
+- 잠금 키: 재시작은 `auto-{원고ID}-s{단계}` 결정적 키를 메시지 키로 써서 같은 원고·단계
+  지시를 두 번 만들지 않습니다(조건부 PUT `If-Match` ETag, 경합 시 기존 지시 상태 반환).
+  새 가이드는 `auto-guide-{시각}-{난수}` 키를 씁니다.
+- 메시지 필드: 기존 계약(`sender: 대표님`, `senderId: boss`, `target`/`mentions`에 담당 AI,
+  `status: pending`, `room: pickle-office`)에 `automation: {kind, workId, stage, channel,
+  owner, lockKey, version: 1}`를 더합니다. 새 RTDB 노드를 만들지 않아 규칙 변경이 없습니다.
+- 상태 표시: `pending`=수신 대기, `received`/`working`=착수함, `answered`/`done`=완료,
+  `error`/`failed`=전달 실패(같은 잠금 키로 재시도하면 `retryCount`를 올려 다시 `pending`).
+  화면은 카드에서 상태를 읽어 표시하고, 수신 대기 동안 10초 간격으로 확인합니다.
+- 담당이 뮤즈(5단계)면 기존 `@뮤즈` 암호화 릴레이(`/meta/museMentions`)도 함께 보냅니다.
+  릴레이가 실패하면 화면에 알리고 지시문 복사 예비 수단을 보여 줍니다.
+- 전달 자체가 실패할 때만 [지시문 복사 (예비)] 버튼이 나타납니다. 셋톡 방은 열지 않습니다.

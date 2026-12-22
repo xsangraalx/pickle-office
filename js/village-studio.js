@@ -4,8 +4,8 @@
  * 여기서는 그 신호로 패널을 붙이고, 닫을 때는 붙인 것을 떼어 비공개 값을 메모리에서 버립니다.
  * ?demo=1 은 합성 자료(demo-fixture)로만 그립니다 — 실제 원고·시트 값은 읽지 않습니다.
  */
-import { mountStudio } from '../modules/studio/panel.mjs?v=20261221-dark-pipeline';
-import { createPageTransport } from '../modules/studio/page-source.mjs?v=20261212-publication-qa';
+import { mountStudio } from '../modules/studio/panel.mjs?v=20261221-direct-dark';
+import { createPageTransport } from '../modules/studio/page-source.mjs?v=20261221-direct';
 import { demoSession } from '../modules/studio/demo-fixture.mjs?v=20261207g';
 
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
@@ -98,7 +98,7 @@ function mountEducation() {
   const section = document.createElement('section');
   section.id = 'studio-education';
   section.setAttribute('aria-label', '교육 블로그 자동화');
-  section.style.cssText = 'margin:24px 0 0;padding:20px 0 4px;border-top:1px solid #dedfd8;box-sizing:border-box;width:100%';
+  section.style.cssText = 'margin:24px 0 0;padding:16px;border:1px solid #334155;border-radius:14px;background:#1e293b;color:#f8fafc;box-sizing:border-box;width:100%';
   const title = document.createElement('h3');
   title.textContent = '교육 블로그 자동화';
   const note = document.createElement('p');
@@ -158,7 +158,7 @@ function mountEducation() {
       for (const [k, v] of [...byCompany.entries()].sort((a, b) => b[1] - a[1])) {
         const chip = document.createElement('span');
         chip.textContent = k + ' ' + v + '건';
-        chip.style.cssText = 'background:#f3e7dc;color:#7a3b26;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600';
+        chip.style.cssText = 'background:rgba(245,158,11,.16);color:#fcd34d;border:1px solid rgba(245,158,11,.45);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600';
         remain.append(chip);
       }
       note.append(remain);
@@ -196,7 +196,7 @@ function mountEducation() {
         for(let day=1;day<=days;day++){
           const ds=y+'-'+String(m).padStart(2,'0')+'-'+String(day).padStart(2,'0');
           const cell=document.createElement('div');
-          cell.style.cssText='border:1px solid #e4e9df;border-radius:8px;padding:6px;min-height:54px;background:'+(ds===today?'#fff3e8':'#fff');
+          cell.style.cssText='border:1px solid #334155;border-radius:8px;padding:6px;min-height:54px;color:#f8fafc;background:'+(ds===today?'rgba(56,189,248,.18)':'#263449');
           const num=document.createElement('strong');num.textContent=String(day);cell.append(num);
           for(const r of byDate.get(ds)||[]){
             const href=safeUrl(r.url);

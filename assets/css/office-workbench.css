@@ -515,3 +515,18 @@ body .sins{
   --sins-navy:var(--av-active);--sins-indigo:var(--av-link);--sins-violet:var(--av-link);
   --sins-emerald:var(--av-green-ink);--sins-coral:var(--av-pink-ink);--sins-sky:var(--av-blue-ink)
 }
+
+/* Automation Studio dark pipeline — overrides shared light card hierarchy for studio only. */
+body #studioBoard,body #studioBoard .winter-studio,body #studioBoard .winter-studio .studio-channels{
+  background:#0f172a;border-color:#334155;color:#f8fafc}
+body #studioBoard .winter-studio :is(.st-block,.st-card,.st-chip,li,article){
+  background:#1e293b;border-color:#334155;color:#f8fafc;box-shadow:none}
+body #studioBoard .winter-studio :is(.st-block p,.st-block h4,.st-card p,.st-chip small,.st-ms span,.st-folder small){color:#94a3b8}
+body #studioBoard .winter-studio :is(.st-block h4,.st-card strong,.st-tile strong){color:#f8fafc}
+body #studioBoard .winter-studio .st-tile{background:#263449;border-color:#334155;color:#f8fafc}
+body #studioBoard .winter-studio .st-tile strong{color:#38bdf8}
+body #studioBoard .winter-studio .auto-stage{background:#263449;border-color:#334155;color:#f8fafc}
+body #studioBoard .winter-studio :is(.st-nav button,.studio-channels button)[aria-pressed=true]{
+  background:#263449;border-color:#38bdf8;color:#f8fafc}
+body #studioBoard .winter-studio>nav button[aria-pressed=true]{
+  background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#38bdf8;color:#fff}
