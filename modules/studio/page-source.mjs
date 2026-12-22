@@ -321,7 +321,27 @@ async function readNode(win,path,token){
   return value;
 }
 
-/* 화면 안에서만 쓰는 읽기 전용 세션 — 소유자로 확인된 동안에만 노드를 읽습니다. */
+/* 자동화 메인 직접 지시 — 마을 채팅(/messages)이 상태 큐입니다.
+ * 원고ID+단계로 만든 결정적 키를 잠금으로 써서 같은 지시를 두 번 만들지 않습니다.
+ * 상태: pending=수신 대기, received/working=착수함, answered/done=완료, error=전달 실패(재시도 가능).
+ * 새 RTDB 노드를 만들지 않으므로 규칙 변경 없이 기존 허용 노드만 씁니다. */
+export const INSTRUCTION_OWNERS=Object.freeze({'꼬미':'kkoomi','채티':'chati','곰뎅':'gomdeng','뮤즈':'muse','포로리':'porori','뭉치':'mungchi'});
+export function instructionKey(workId,stage){
+  const id=String(workId||'').trim(), n=Number(stage);
+  if(!/^[\w-]{1,80}$/.test(id)||![1,2,3,4,5].includes(n))return null;
+  return 'auto-'+id+'-s'+n;
+}
+export function instructionStatusLabel(status){
+  if(status==='pending')return '수신 대기';
+  if(['received','seen','reading','working','running'].includes(status))return '착수함';
+  if(['answered','done'].includes(status))return '완료';
+  if(['error','failed'].includes(status))return '전달 실패 · 재시도 가능';
+  return '수신 대기';
+}
+const MUSE_RELAY_PUB_B64="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5zzdanAs0mTRE+c8HCA8a6g9dW7sXaBIzFADcEw+5Px3c0afEnXzZLxXSVCeV89bm7zsJTemSUtWmoHmIyZdT/ES1VgdENr5t0nYfbZUAcg2HgZkiigSs/3QfxEgdzsfLV8l3qMETUgBS6kS5ZEJXkAeLFlm4+RUeA77ZvgTSWXjTOPsL8SPDj6rqik7axy+Q0a0Pg418BAQ+ot4dIeaJ7rS7tgt1n1hAzrmkPIL196FuHhU6OFLCbCgVusTpnkI+dczt3ZcXJhiJYN4Id874JTcBMky4ZFMLLzJVa0ACj0V2VDpR7QNSVHbR34GaZ5mc/nxk/ub7wCBwcjmzEWvWQIDAQAB";
+function b64buf(buf){let bin='';const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=1)bin+=String.fromCharCode(b[i]);return btoa(bin);}
+
+/* 화면 안에서만 쓰는 세션 — 소유자로 확인된 동안에만 노드를 읽고, 직접 지시를 기록합니다. */
 export function createPageTransport(win,{now=Date.now()}={}){
   const initialUser=win.firebase?.auth()?.currentUser;
   const active=()=>!!initialUser&&win.firebase?.auth()?.currentUser===initialUser&&snsOwnerUid(win)===initialUser.uid;
@@ -365,5 +385,82 @@ export function createPageTransport(win,{now=Date.now()}={}){
     const raw=buildStudioRaw({sns,office,studio:studio||legacy?mergeStudioNodes(studio,legacy):null,now:typeof now==='function'?now():now});
     return {...raw,detailStatus:detailStatus(settled.slice(2))};
   }
-  return {active,read,readAgency};
+  async function authedFetch(path,{method='GET',body=null,headers={}}={}){
+    const sameSession=ownerSession();
+    const user=win.firebase.auth().currentUser;
+    const token=await user.getIdToken();
+    if(!token||!sameSession())throw Error('세션 변경');
+    const url=new URL(path,config.databaseURL);
+    url.searchParams.set('auth',token);
+    const res=await win.fetch(url,{method,cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+      signal:AbortSignal.timeout(TIMEOUT),
+      headers:{...(body==null?{}:{'Content-Type':'application/json'}),...headers},
+      ...(body==null?{}:{body:JSON.stringify(body)})});
+    if(!sameSession())throw Error('세션 변경');
+    return res;
+  }
+  async function relayMuse(text,at){
+    const cryptoApi=win.crypto||globalThis.crypto;
+    if(!cryptoApi?.subtle)throw Error('릴레이 암호화 불가');
+    const der=Uint8Array.from(atob(MUSE_RELAY_PUB_B64),c=>c.charCodeAt(0));
+    const pub=await cryptoApi.subtle.importKey('spki',der,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+    const aes=await cryptoApi.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
+    const iv=cryptoApi.getRandomValues(new Uint8Array(12));
+    const data=await cryptoApi.subtle.encrypt({name:'AES-GCM',iv},aes,new TextEncoder().encode(text));
+    const raw=await cryptoApi.subtle.exportKey('raw',aes);
+    const wrapped=await cryptoApi.subtle.encrypt({name:'RSA-OAEP'},pub,raw);
+    const res=await authedFetch('/meta/museMentions.json',{method:'POST',
+      body:{at,iv:b64buf(iv),key:b64buf(wrapped),data:b64buf(data),v:1}});
+    if(!res.ok)throw Error('뮤즈 릴레이 실패');
+  }
+  async function readInstruction(key){
+    if(!/^[A-Za-z0-9_-]{1,120}$/.test(String(key||'')))return null;
+    const res=await authedFetch('/messages/'+key+'.json');
+    if(!res.ok)throw Error('지시 상태 조회 불가');
+    const value=await res.json().catch(()=>null);
+    if(!value||typeof value!=='object'||value.automation?.lockKey!==key)return null;
+    return {key,status:value.status||'pending',label:instructionStatusLabel(value.status),
+      createdAt:value.createdAt||null,retryCount:value.retryCount||0,errorReason:value.errorReason||''};
+  }
+  async function sendInstruction({key,owner,text,workId=null,stage=null,channel='',kind='restart'}={}){
+    if(!/^[A-Za-z0-9_-]{1,120}$/.test(String(key||'')))throw Error('지시 잠금 키 확인 필요');
+    if(!INSTRUCTION_OWNERS[owner])throw Error('담당 AI 확인 필요');
+    const body=String(text||'').trim();
+    if(!body||body.length>5000)throw Error('지시문 확인 필요');
+    const path='/messages/'+key+'.json';
+    const before=await authedFetch(path,{headers:{'X-Firebase-ETag':'true'}});
+    if(!before.ok)throw Error('지시 큐 조회 불가');
+    const etag=before.headers?.get?.('ETag')||before.headers?.get?.('etag')||null;
+    const existing=await before.json().catch(()=>null);
+    const nowMs=Date.now();
+    if(existing&&typeof existing==='object'){
+      if(existing.automation?.lockKey!==key)throw Error('같은 키의 다른 지시가 있습니다');
+      if(!['error','failed'].includes(existing.status)){
+        return {key,status:existing.status||'pending',label:instructionStatusLabel(existing.status),duplicate:true};
+      }
+      const retry=await authedFetch(path,{method:'PATCH',body:{text:body,status:'pending',errorReason:'',
+        retryCount:(Number(existing.retryCount)||0)+1,retriedAt:nowMs,
+        automation:{kind,workId,stage,channel,owner,lockKey:key,version:1}}});
+      if(!retry.ok)throw Error('지시 재전송 불가');
+    }else{
+      const user=win.firebase.auth().currentUser;
+      const payload={sender:'대표님',senderId:'boss',authorUid:user.uid,target:'@'+owner,mentions:['@'+owner],
+        text:body,createdAt:nowMs,createdAtISO:new Date(nowMs).toISOString(),status:'pending',
+        room:'pickle-office',v:1,automation:{kind,workId,stage,channel,owner,lockKey:key,version:1}};
+      const put=await authedFetch(path,{method:'PUT',body:payload,
+        headers:etag?{'If-Match':etag}:{}});
+      if(put.status===412){
+        const again=await readInstruction(key);
+        if(again)return {...again,duplicate:true};
+        throw Error('지시 잠금 경합');
+      }
+      if(!put.ok)throw Error('지시 전달 불가');
+    }
+    try{await authedFetch('/meta.json',{method:'PATCH',
+      body:{lastMessageAt:nowMs,lastSenderId:'boss',updatedAtISO:new Date(nowMs).toISOString()}});}catch{}
+    let relayFailed=false;
+    if(owner==='뮤즈'){try{await relayMuse(body,nowMs);}catch{relayFailed=true;}}
+    return {key,status:'pending',label:'수신 대기',duplicate:false,relayFailed};
+  }
+  return {active,read,readAgency,sendInstruction,readInstruction};
 }

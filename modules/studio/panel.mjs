@@ -93,6 +93,38 @@ const STUDIO_STYLE=`
 .winter-studio [style*="background:#f0eafa"]{background:rgba(168,85,247,.18)!important;color:#d8b4fe!important}
 .winter-studio [style*="color:#385441"]{color:#38bdf8!important}
 .winter-studio table th,.winter-studio table td{border-bottom-color:#334155}
+.winter-studio{background:#0f172a!important;color:#f8fafc!important}
+.winter-studio .st-block,.winter-studio .st-card{background:#1e293b!important;border:1px solid #334155!important;color:#f8fafc!important;box-shadow:none!important}
+.winter-studio :is(h3,h4,strong,p,li,td,th,span,div){color:inherit}
+.winter-studio .st-btn--primary{background:linear-gradient(135deg,#0284c7,#2563eb)!important;border-color:#38bdf8!important;color:#fff!important}
+.winter-studio .st-btn:disabled{opacity:.55;cursor:default}
+.winter-studio .st-tiles{display:grid;gap:8px;margin:8px 0}
+.winter-studio .st-tile{background:#263449;border:1px solid #334155;border-radius:12px;padding:12px 6px;text-align:center;min-width:0;font:inherit;color:#f8fafc}
+.winter-studio button.st-tile{cursor:pointer}
+.winter-studio button.st-tile:hover{border-color:#38bdf8}
+.winter-studio .st-tile small{display:block;font-size:12px;color:#94a3b8;word-break:keep-all}
+.winter-studio .st-tile strong{display:block;font-size:24px;line-height:1.25;color:#38bdf8;margin-top:2px}
+.winter-studio .auto-stages{gap:8px}
+.winter-studio .auto-stage{display:grid;gap:5px;justify-items:start;text-align:left;padding:14px 12px;min-height:118px;align-content:start;word-break:keep-all}
+.winter-studio .auto-stage .auto-step{font-size:11px;font-weight:700;letter-spacing:.06em;color:#94a3b8}
+.winter-studio .auto-stage .auto-name{font-size:16px;font-weight:800;line-height:1.3;color:#f8fafc;word-break:keep-all}
+.winter-studio .auto-stage .auto-owner{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.45)}
+.winter-studio .auto-stage .auto-count{font-size:12px;color:#94a3b8}
+.winter-studio .auto-stage .auto-count b{color:#38bdf8;font-size:14px}
+@media(max-width:900px){.winter-studio .auto-stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.winter-studio{padding:10px;border-radius:12px}.winter-studio .auto-stages{grid-template-columns:repeat(2,minmax(0,1fr))}.winter-studio .auto-stage{min-height:104px;padding:12px 10px}.winter-studio .auto-stage .auto-name{font-size:15px}.winter-studio .st-block,.winter-studio .st-card{padding:12px}.winter-studio nav{grid-template-columns:repeat(4,minmax(0,1fr))}.winter-studio nav button{font-size:12px;padding:9px 1px;white-space:nowrap}}
+.winter-studio .st-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.4)}
+.winter-studio .st-pill--warn{background:rgba(245,158,11,.16);color:#fcd34d;border-color:rgba(245,158,11,.45)}
+.winter-studio .st-pill--live{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.4)}
+.winter-studio .st-chips{display:flex;flex-wrap:wrap;gap:6px}
+.winter-studio .st-chip{background:#263449;border:1px solid #334155;color:#f8fafc;border-radius:999px;padding:5px 10px;font-size:12px}
+.winter-studio .st-chip small{display:block;color:#94a3b8}
+.winter-studio .st-toast{background:#263449;border:1px solid #38bdf8;color:#f8fafc;border-radius:10px;padding:10px 12px;font-size:13px}
+.winter-studio .st-toast--warn{border-color:#f59e0b;color:#fcd34d}
+.winter-studio .st-rank-line{font-size:13px;background:rgba(168,85,247,.16);color:#e9d5ff;border:1px solid rgba(168,85,247,.35);border-radius:8px;padding:7px 9px;overflow-wrap:anywhere}
+.winter-studio input:not([type=checkbox]),.winter-studio select{background:#0f172a!important;border:1px solid #334155!important;color:#f8fafc!important;border-radius:10px;padding:8px}
+.winter-studio ol,.winter-studio ul{color:#cbd5e1}
+.winter-studio details{background:#263449;border:1px solid #334155;border-radius:10px;padding:8px 10px}
 `;
 const CHANNEL_STYLE=`
 .winter-studio>.studio-channels{position:static!important;display:flex;flex-wrap:wrap;gap:5px;background:transparent;padding:4px 0 10px;border-bottom:1px solid var(--av-line,#e6dcd6)}
@@ -109,7 +141,7 @@ const COPY_DONE='원고 본문을 클립보드에 복사했습니다.';
 export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLedger=null,now=Date.now,initialChannel='리빙',initialMenu='자동화 메인'}={}){
   const agencyToday=new Date((typeof now==='function'?now():now)+9*3600000).toISOString().slice(0,10);
   const agencyState={month:agencyToday.slice(0,7),day:agencyToday,filter:'전체'};
-  let workFilter='전체',workQuery='',workLimit=20,autoStage=0;const restartSent=new Set();
+  let workFilter='전체',workQuery='',workLimit=20,autoStage=0;const instructionState=new Map();
   let menu=TAB_LABELS.includes(initialMenu)?initialMenu:'자동화 메인',status='',version=0,stopped=false,session;
   let activeChannel=[...Object.keys(channels),'대행','교육'].includes(initialChannel)?initialChannel:'리빙';
   const rankState=createResponseState(),rankProjection=new Map();
@@ -366,12 +398,12 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     show();return show;
   }
   function tiles(parent,values,targetId=null){
-    const grid=node(parent,'div');grid.style.cssText='display:grid;grid-template-columns:repeat('+values.length+',minmax(0,1fr));gap:6px;margin:8px 0';
+    const grid=node(parent,'div');grid.className='st-tiles';grid.style.gridTemplateColumns='repeat('+values.length+',minmax(0,1fr))';
     for(const [label,value,target] of values){
       const dest=target||targetId;
-      const tile=node(grid,dest?'button':'div');tile.style.cssText='background:#edf2eb;border:0;border-radius:9px;padding:10px 3px;text-align:center;min-width:0;font:inherit;'+(dest?'cursor:pointer':'');
+      const tile=node(grid,dest?'button':'div');tile.className='st-tile';
       if(dest){tile.type='button';tile.title=label+' 목록으로 이동';tile.onclick=()=>{if(dest.startsWith('st-ranks-')){activeChannel=dest.slice('st-ranks-'.length);menu='순위 대응';draw();}else doc.getElementById?.(dest)?.scrollIntoView?.({behavior:'smooth',block:'start'});};}
-      const name=node(tile,'small',label);name.style.fontSize='12px';const count=node(tile,'strong',value==null?'—':String(value));count.style.cssText='display:block;font-size:22px;color:#385441';
+      node(tile,'small',label);node(tile,'strong',value==null?'—':String(value));
     }
   }
   function daily(root,source,channel,view){
@@ -414,7 +446,7 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     for(const g of groups){
       const rep=g.representative, others=g.members.filter(r=>r!==rep);
       const line=node(list,'li');
-      line.style.cssText='font-size:13px;background:#f0eafa;color:#463359;border-radius:6px;padding:6px 8px;overflow-wrap:anywhere';
+      line.className='st-rank-line';
       const head=node(line,'strong',rep.keyword+' ('+(rep.from?rep.from+'위→':'')+rep.rank+'위)');
       if(others.length)node(line,'span',' · '+others.map(r=>r.keyword+' '+r.rank+'위').join(', '));
       const action=rep.recommendation||g.members.find(r=>r.recommendation)?.recommendation;
@@ -472,20 +504,41 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
     const startInput=node(startBox,'textarea');startInput.placeholder='새 가이드 내용·링크를 입력하세요';startInput.rows=3;startInput.setAttribute('aria-label','새 가이드 내용');
     const startPreview=node(startBox,'pre');startPreview.hidden=true;
     const startActions=node(startBox,'div');startActions.className='st-actions';
-    const startSend=node(startActions,'button','지시문 미리보기');startSend.type='button';startSend.className='st-btn';
+    const startSend=node(startActions,'button','지시문 미리보기');startSend.type='button';startSend.className='st-btn st-btn--primary';
+    const startCopy=node(startActions,'button','지시문 복사 (예비)');startCopy.type='button';startCopy.className='st-btn';startCopy.hidden=true;
+    const guideText=()=>'@꼬미 새 가이드 시작 · '+channel+' 채널\n'+(startInput.value.trim()||'내용 미입력');
     start.onclick=()=>{startBox.hidden=!startBox.hidden;if(!startBox.hidden)startInput.focus();};
+    startCopy.onclick=async()=>{const result=await copyText(win,guideText());toast(result==='copied'?'지시문 복사 완료':'복사 실패',result==='copied'?'ok':'warn');};
     startSend.onclick=async()=>{
-      const text='@꼬미 새 가이드 시작 · '+channel+' 채널\n'+(startInput.value.trim()||'내용 미입력');
-      if(startPreview.hidden){startPreview.textContent=text;startPreview.hidden=false;startSend.textContent='복사하고 셋톡 열기';return;}
-      const result=await copyText(win,text);
-      toast(result==='copied'?'지시문을 복사했습니다. 셋톡에 붙여넣어 주세요.':'복사 실패',result==='copied'?'ok':'warn');
-      win.open?.(SETTALK_URL,'_blank','noopener');
+      const text=guideText();
+      if(startPreview.hidden){startPreview.textContent=text;startPreview.hidden=false;startSend.textContent='마을 채팅으로 직접 보내기';return;}
+      if(!startInput.value.trim()){toast('새 가이드 내용을 입력해 주세요.','warn');startInput.focus();return;}
+      if(typeof session?.sendInstruction!=='function'){
+        const result=await copyText(win,text);startCopy.hidden=false;
+        toast(result==='copied'?'직접 전달 연결이 없어 지시문을 복사했습니다.':'전달 실패 · 지시문 복사를 이용해 주세요.','warn');
+        if(result==='copied')win.open?.(SETTALK_URL,'_blank','noopener');
+        return;
+      }
+      startSend.disabled=true;startSend.textContent='전달 중…';
+      try{
+        const key='auto-guide-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+        const sent=await session.sendInstruction({key,owner:'꼬미',text,channel,kind:'guide'});
+        startSend.textContent='전달됨 · '+sent.label;
+        toast('꼬미에게 직접 전달했습니다 · '+sent.label,'ok');
+      }catch{
+        startSend.disabled=false;startSend.textContent='마을 채팅으로 직접 보내기';startCopy.hidden=false;
+        toast('전달 실패 · 지시문 복사(예비)를 이용해 주세요.','warn');
+      }
     };
     const stagesBox=node(box,'div');stagesBox.className='auto-stages';
     AUTO_STAGES.forEach(([name,owner],i)=>{
       const count=searched.filter(r=>stageOf(r)===i+1).length;
       const b=node(stagesBox,'button');b.type='button';b.className='auto-stage';b.setAttribute('aria-pressed',String(autoStage===i+1));
-      node(b,'span',(i+1)+' '+name);node(b,'strong',owner);node(b,'small',count+'건');
+      const stepEl=node(b,'span','STEP '+(i+1));stepEl.className='auto-step';
+      const nameEl=node(b,'strong',name);nameEl.className='auto-name';
+      const ownerEl=node(b,'span',owner+' 담당');ownerEl.className='auto-owner';
+      const countEl=node(b,'span');countEl.className='auto-count';
+      const countNum=node(countEl,'b',String(count));node(countEl,'span','건');
       b.onclick=()=>{autoStage=autoStage===i+1?0:i+1;draw();};
     });
     node(box,'small','공구 건만 4단계 진행 · 일반·체험단 건은 건너뜀 · 티스토리는 개별 지시 1일 1건 이하');
@@ -514,18 +567,54 @@ export function mountStudio(root,{win=window,transport=ownerTransport,verifiedLe
       const input=node(card,'textarea');input.rows=2;input.placeholder='수정사항 입력 (비우면 기존 방향으로 재시작)';input.setAttribute('aria-label','수정사항');
       const preview=node(card,'pre');preview.hidden=true;
       const send=node(card,'button','수정사항 포함해 재시작 지시 보내기');send.type='button';send.className='st-btn st-btn--primary';
-      const copyBtn=node(card,'button','지시문 복사');copyBtn.type='button';copyBtn.className='st-btn';
-      const key=row.workId+'-'+stage;
+      const copyBtn=node(card,'button','지시문 복사 (예비)');copyBtn.type='button';copyBtn.className='st-btn';copyBtn.hidden=true;
+      const statusEl=node(card,'small','');statusEl.hidden=true;
+      const key='auto-'+row.workId+'-s'+stage;
       const build=()=>'@'+owner+' 원고 '+(row.workId||'번호 미확인')+' '+stage+'단계 '+AUTO_STAGES[stage-1][0]+' 여기서 재시작 부탁드립니다.\n채널: '+channel+'\n제목: '+row.title+'\n수정사항: '+(input.value.trim()||'없음')+'\n링크: '+[row.sheet,row.folder?.url,row.draft].filter(Boolean).join(' ') ;
+      const paintStatus=st=>{
+        if(!st)return;
+        instructionState.set(key,st);
+        statusEl.hidden=false;statusEl.textContent='지시 상태 · '+st.label+(st.duplicate?' · 중복 전송 방지됨':'');
+        if(!['error','failed'].includes(st.status)){send.disabled=true;send.textContent='전달됨 · '+st.label;}
+        else{send.disabled=false;send.textContent='재시작 지시 다시 보내기';}
+      };
+      const pollStatus=()=>{
+        if(typeof session?.readInstruction!=='function')return;
+        setTimeout(async()=>{
+          if(stopped||!send.isConnected)return;
+          try{const st=await session.readInstruction(key);if(st){paintStatus(st);
+            if(st.status==='pending')pollStatus();}}catch{}
+        },10000);
+      };
+      if(instructionState.has(key))paintStatus(instructionState.get(key));
+      else if(typeof session?.readInstruction==='function'){
+        session.readInstruction(key).then(st=>{if(st&&send.isConnected){paintStatus(st);if(st.status==='pending')pollStatus();}}).catch(()=>{});
+      }
       copyBtn.onclick=async()=>{const result=await copyText(win,build());toast(result==='copied'?'지시문 복사 완료':'복사 실패',result==='copied'?'ok':'warn');};
       send.onclick=async()=>{
-        if(restartSent.has(key)){toast('같은 원고·단계 재시작 지시는 이미 보냈습니다.','warn');return;}
-        if(preview.hidden){preview.textContent=build();preview.hidden=false;send.textContent='복사하고 셋톡 열기';return;}
-        const result=await copyText(win,build());
-        if(result!=='copied'){toast('전달 실패 · 지시문 복사를 이용해 주세요.','warn');return;}
-        restartSent.add(key);send.disabled=true;send.textContent='전달됨 · 착수 확인 대기';
-        toast('지시문을 복사했습니다. 셋톡에 붙여넣으면 전달됩니다.','ok');
-        win.open?.(SETTALK_URL,'_blank','noopener');
+        const known=instructionState.get(key);
+        if(known&&!['error','failed'].includes(known.status)){toast('같은 원고·단계 지시는 이미 전달됐습니다 · '+known.label,'warn');return;}
+        if(preview.hidden){preview.textContent=build();preview.hidden=false;send.textContent='마을 채팅으로 직접 보내기';return;}
+        preview.textContent=build();
+        if(typeof session?.sendInstruction!=='function'){
+          const result=await copyText(win,build());copyBtn.hidden=false;
+          toast(result==='copied'?'직접 전달 연결이 없어 지시문을 복사했습니다.':'전달 실패 · 지시문 복사(예비)를 이용해 주세요.','warn');
+          if(result==='copied')win.open?.(SETTALK_URL,'_blank','noopener');
+          return;
+        }
+        send.disabled=true;send.textContent='전달 중…';
+        try{
+          const sent=await session.sendInstruction({key,owner,text:build(),workId:row.workId,stage,channel,kind:'restart'});
+          paintStatus(sent);copyBtn.hidden=!sent.relayFailed;
+          toast(sent.duplicate?'이미 전달된 지시입니다 · '+sent.label
+            :sent.relayFailed?'마을 채팅에는 기록됐으나 뮤즈 릴레이가 실패했습니다 · 복사 예비 수단을 확인해 주세요.'
+            :owner+'에게 직접 전달했습니다 · '+sent.label,sent.relayFailed?'warn':'ok');
+          if(sent.status==='pending')pollStatus();
+        }catch{
+          send.disabled=false;send.textContent='마을 채팅으로 직접 보내기';copyBtn.hidden=false;
+          statusEl.hidden=false;statusEl.textContent='지시 상태 · 전달 실패';
+          toast('전달 실패 · 지시문 복사(예비)를 이용해 주세요.','warn');
+        }
       };
     }
     if(visible.length>workLimit){const more=node(list,'button','20개 더 보기');more.className='st-btn';more.onclick=()=>{workLimit+=20;draw();};}
