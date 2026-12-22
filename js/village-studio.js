@@ -5,7 +5,7 @@ import {educationCalendar,dailyCompanies} from '../modules/studio/education.mjs?
  * 여기서는 그 신호로 패널을 붙이고, 닫을 때는 붙인 것을 떼어 비공개 값을 메모리에서 버립니다.
  * ?demo=1 은 합성 자료(demo-fixture)로만 그립니다 — 실제 원고·시트 값은 읽지 않습니다.
  */
-import { mountStudio } from '../modules/studio/panel.mjs?v=20261222-wb2';
+import { mountStudio } from '../modules/studio/panel.mjs?v=20261222-wb4';
 import { createPageTransport } from '../modules/studio/page-source.mjs?v=wb1';
 import { demoSession } from '../modules/studio/demo-fixture.mjs?v=20261207g';
 
@@ -113,14 +113,25 @@ function mountEducation() {
   let stopped = false, tries = 0, loading = false, pendingForce = false;
   // Keep the section inside the studio scroll flow. The studio panel
   // redraws with replaceChildren(), so re-append if a redraw drops it.
-  body.append(section);
-  const keepInFlow = new MutationObserver(() => {
-    if (!stopped && section.parentNode !== body) body.append(section);
-  });
+  const visible = () => body.dataset.studioChannel === '교육' &&
+    ['한눈에보기','발행관리'].includes(body.dataset.studioMenu) &&
+    body.dataset.studioCrm !== 'true' && window.OfficeSheets?.isAuthorized?.() === true;
+  function syncSection(force = false) {
+    if (stopped) return;
+    if (!visible()) {
+      section.remove();
+      return;
+    }
+    if (section.parentNode !== body) {
+      body.append(section);
+      if (!loading) load(force);
+    } else if (force) load(true);
+  }
+  const keepInFlow = new MutationObserver(() => syncSection());
   keepInFlow.observe(body, { childList: true });
   const safeUrl = (raw) => { try { const u = new URL(raw); return u.protocol === 'https:' && !u.username && !u.password ? u.href : null; } catch { return null; } };
   async function load(force = false) {
-    if (stopped) return;
+    if (stopped || !visible()) return;
     if (loading) { pendingForce = pendingForce || force; return; }
     loading = true;
     const host = window.OfficeSheets;
@@ -256,14 +267,16 @@ function mountEducation() {
       if (pendingForce) { pendingForce = false; load(true); }
     }
   }
-  const reload = () => { tries = 0; load(true); };
+  const reload = () => { tries = 0; syncSection(true); };
   window.addEventListener('pickle:sheets-authorized', reload);
   window.addEventListener('pickle:sheets-ready', reload);
   window.addEventListener('studio:refresh', reload);
-  load();
+  window.addEventListener('pickle:auth-cleared', reload);
+  syncSection();
   eduCleanup = () => { stopped = true; keepInFlow.disconnect();
     window.removeEventListener('pickle:sheets-authorized', reload);
     window.removeEventListener('pickle:sheets-ready', reload);
     window.removeEventListener('studio:refresh', reload);
+    window.removeEventListener('pickle:auth-cleared', reload);
     section.remove(); eduCleanup = null; };
 }
