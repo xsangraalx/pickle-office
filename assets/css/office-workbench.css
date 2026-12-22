@@ -284,8 +284,8 @@ body #view-chat .msg-body > .bubble, body #view-board .msg-body > .bubble {
   body.office-hq #hq-lite>#hq-shortcuts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;grid-area:2/1/3/-1}
   body.office-hq #hq-lite>#hq-decisions{grid-area:3/1/4/2}
   body.office-hq #hq-lite>#hq-today{display:block!important;grid-area:3/2/4/3}
-  body.office-hq #hq-lite>#hq-work{grid-area:4/1/5/-1}
-  body.office-hq #hq-lite>#hq-chat{grid-area:5/1/6/-1}
+  body.office-hq #hq-lite>#hq-work{grid-area:6/1/7/-1}
+  body.office-hq #hq-lite>#hq-chat{grid-area:7/1/8/-1}
   body.office-hq #hq-work :is(#hq-work-title,#hq-lite-metrics,#desk-list){display:none!important}
   body.office-hq #hq-agent-table,body.office-hq #hq-decision-count{display:block!important}
   body.office-hq #hq-work #hq-agents{margin-top:0}
@@ -429,61 +429,61 @@ body #view-chat .msg-body > .bubble, body #view-board .msg-body > .bubble {
   body.office-hq #hq-lite :is(a,button):focus-visible{outline-color:var(--hq-violet)}
 }
 
-/* Home phone schedule: compact shared list, not a second schedule component. */
+/* HQ phone schedule: compact shared list, not a second schedule component. */
 @media (max-width:680px) {
-  body.office-home #home-schedule-title{font-size:17px;line-height:1.25;font-weight:700;margin-bottom:5px}
-  body.office-home #ws-home-slot{margin:0 0 8px}
-  body.office-home #ws-home-slot #ws{padding:7px;border-radius:10px}
-  body.office-home #ws-home-slot #ws .ws-head{margin:0 0 3px;gap:3px 6px;align-items:center}
-  body.office-home #ws-home-slot #ws .ws-head h2{margin:0;display:block;min-width:0;font-size:11px;line-height:1.25;font-weight:500}
-  body.office-home #ws :is(.ws-heading-label,#ws-count){display:none!important}
-  body.office-home #ws #ws-range{font-size:11px;font-weight:500;overflow-wrap:anywhere}
-  body.office-home #ws .ws-tools{gap:4px;max-width:100%}
-  body.office-home #ws .ws-tools button,body.office-home #ws .ws-restore-list button{font-size:10px;min-height:24px;padding:2px 5px;font-weight:600}
-  body.office-home #ws #ws-refresh-status{font-size:10px;line-height:1.25;margin:0 0 2px;font-weight:400;color:var(--av-muted)}
-  body.office-home #ws .ws-filters{gap:4px;margin:3px 0 4px}
-  body.office-home #ws .ws-filters button{height:28px;min-height:28px;min-width:0;font-size:11px;font-weight:600;line-height:1.12;padding:1px 2px;border-radius:7px;overflow-wrap:anywhere}
-  body.office-home #ws #ws-body{gap:0;min-width:0}
-  body.office-home #ws #ws-body .ws-row{grid-template-columns:52px minmax(0,1fr);min-height:22px;gap:4px;padding:0 3px;border:0;border-radius:0;box-shadow:none}
-  body.office-home #ws #ws-body .ws-row+.ws-row{box-shadow:inset 0 1px var(--av-line)}
-  body.office-home #ws #ws-body .ws-row:has(label) .ws-day{align-self:start;padding-top:8px}
-  body.office-home #ws #ws-body .ws-row.is-today{border-radius:4px}
-  body.office-home #ws #ws-body .ws-row .ws-day{display:flex!important;flex-direction:row!important;align-items:center!important;gap:2px!important;white-space:nowrap;min-width:0}
-  body.office-home #ws #ws-body .ws-row .ws-day b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  body.office-home #ws #ws-body .ws-row .ws-day small{font-size:11px;font-weight:500;line-height:1.1}
-  body.office-home #ws #ws-body .ws-in{display:grid;min-width:0;gap:0;padding:0}
-  body.office-home #ws #ws-body .ws-in>.ws-none{font-size:10px;font-weight:400;line-height:1.2;color:var(--av-muted)}
-  body.office-home #ws #ws-body :is(.ws-chip,.ws-due){display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;min-width:0;min-height:28px;gap:4px;margin:0;padding:2px 0;background:transparent;border:0;border-radius:0;box-shadow:none;line-height:1.2;font-size:12px;font-weight:500;white-space:normal;overflow:visible}
-  body.office-home #ws #ws-body .ws-in label+label{box-shadow:inset 0 1px var(--av-line)}
-  body.office-home #ws #ws-body :is(.ws-chip>span,.ws-due-title){font-size:12px;font-weight:500;white-space:normal;overflow:visible;overflow-wrap:anywhere}
-  body.office-home #ws #ws-body .ws-review[data-kind="뷰티"] .ws-due-title{color:#914960}
-  body.office-home #ws #ws-body .ws-review[data-kind="리빙"] .ws-due-title{color:#326f73}
-  body.office-home #ws #ws-body .ws-poniq .ws-due-title{color:#705d83}
-  body.office-home #ws #ws-body :is(.ws-chip,.ws-due)>b{font-size:11px;font-weight:600;line-height:1.2;margin:0;justify-self:end;text-align:right;max-width:62px;overflow-wrap:anywhere}
-  body.office-home #ws #ws-body .ws-check{width:14px;height:14px;margin:0;flex:none}
-  body.office-home #ws #ws-body .home-review-item{margin:0;min-width:0;border-bottom:1px solid var(--av-line)}
-  body.office-home #ws #ws-body .home-review-item .hr-row{display:grid;grid-template-columns:57px 14px minmax(0,1fr) auto;grid-template-rows:minmax(13px,auto) auto;min-height:28px;margin:0;padding:1px 3px;column-gap:4px;row-gap:0;align-items:center;background:transparent;border:0;border-radius:0;box-shadow:none}
-  body.office-home #ws .home-review-item .hr-check-dd{display:contents}
-  body.office-home #ws .home-review-item .hr-check-dd .ws-check{grid-column:2;grid-row:1/3}
-  body.office-home #ws .home-review-item .hr-dd{grid-column:4;grid-row:1/3;justify-self:end;font-size:11px;font-weight:600;padding:0}
-  body.office-home #ws .home-review-item .hr-row>span:nth-child(2){grid-column:3;grid-row:1/3;min-width:0}
-  body.office-home #ws .home-review-item .hr-date{grid-column:1;grid-row:1/3}
-  body.office-home #ws .home-review-item .hr-date small{display:none}
-  body.office-home #ws .home-review-item .hr-date b{display:block;font-size:11px;font-weight:500;line-height:1.05;overflow-wrap:anywhere}
-  body.office-home #ws .home-review-item.ws-same-review-day .hr-date{visibility:hidden}
-  body.office-home #ws .home-review-item .hr-title{font-size:12px;font-weight:500;line-height:1.1;overflow-wrap:anywhere}
-  body.office-home #ws .home-review-item .hr-meta{font-size:10px;font-weight:400;line-height:1.05}
-  body.office-home #ws #ws-body .home-review-item .hr-state{grid-column:4;grid-row:2;font-size:10px;font-weight:400;line-height:1.05;text-align:right;max-width:63px;overflow-wrap:anywhere}
-  body.office-home #ws #ws-body .home-review-item .hr-dd{grid-row:1}
+  body.office-hq #hq-week .ws-heading-label{font-size:16px;font-weight:700}
+  body.office-hq #hq-week{margin:0 0 8px}
+  body.office-hq #hq-week #ws{padding:7px;border-radius:10px}
+  body.office-hq #hq-week #ws .ws-head{margin:0 0 3px;gap:3px 6px;align-items:center}
+  body.office-hq #hq-week #ws .ws-head h2{margin:0;display:block;min-width:0;font-size:11px;line-height:1.25;font-weight:500}
+  body.office-hq #ws #ws-count{display:none!important}
+  body.office-hq #ws #ws-range{font-size:11px;font-weight:500;overflow-wrap:anywhere}
+  body.office-hq #ws .ws-tools{gap:4px;max-width:100%}
+  body.office-hq #ws .ws-tools button,body.office-hq #ws .ws-restore-list button{font-size:10px;min-height:24px;padding:2px 5px;font-weight:600}
+  body.office-hq #ws #ws-refresh-status{font-size:10px;line-height:1.25;margin:0 0 2px;font-weight:400;color:var(--av-muted)}
+  body.office-hq #ws .ws-filters{gap:4px;margin:3px 0 4px}
+  body.office-hq #ws .ws-filters button{height:28px;min-height:28px;min-width:0;font-size:11px;font-weight:600;line-height:1.12;padding:1px 2px;border-radius:7px;overflow-wrap:anywhere}
+  body.office-hq #ws #ws-body{gap:0;min-width:0}
+  body.office-hq #ws #ws-body .ws-row{grid-template-columns:52px minmax(0,1fr);min-height:22px;gap:4px;padding:0 3px;border:0;border-radius:0;box-shadow:none}
+  body.office-hq #ws #ws-body .ws-row+.ws-row{box-shadow:inset 0 1px var(--av-line)}
+  body.office-hq #ws #ws-body .ws-row:has(label) .ws-day{align-self:start;padding-top:8px}
+  body.office-hq #ws #ws-body .ws-row.is-today{border-radius:4px}
+  body.office-hq #ws #ws-body .ws-row .ws-day{display:flex!important;flex-direction:row!important;align-items:center!important;gap:2px!important;white-space:nowrap;min-width:0}
+  body.office-hq #ws #ws-body .ws-row .ws-day b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  body.office-hq #ws #ws-body .ws-row .ws-day small{font-size:11px;font-weight:500;line-height:1.1}
+  body.office-hq #ws #ws-body .ws-in{display:grid;min-width:0;gap:0;padding:0}
+  body.office-hq #ws #ws-body .ws-in>.ws-none{font-size:10px;font-weight:400;line-height:1.2;color:var(--av-muted)}
+  body.office-hq #ws #ws-body :is(.ws-chip,.ws-due){display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;min-width:0;min-height:28px;gap:4px;margin:0;padding:2px 0;background:transparent;border:0;border-radius:0;box-shadow:none;line-height:1.2;font-size:12px;font-weight:500;white-space:normal;overflow:visible}
+  body.office-hq #ws #ws-body .ws-in label+label{box-shadow:inset 0 1px var(--av-line)}
+  body.office-hq #ws #ws-body :is(.ws-chip>span,.ws-due-title){font-size:12px;font-weight:500;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+  body.office-hq #ws #ws-body .ws-review[data-kind="뷰티"] .ws-due-title{color:#914960}
+  body.office-hq #ws #ws-body .ws-review[data-kind="리빙"] .ws-due-title{color:#326f73}
+  body.office-hq #ws #ws-body .ws-poniq .ws-due-title{color:#705d83}
+  body.office-hq #ws #ws-body :is(.ws-chip,.ws-due)>b{font-size:11px;font-weight:600;line-height:1.2;margin:0;justify-self:end;text-align:right;max-width:62px;overflow-wrap:anywhere}
+  body.office-hq #ws #ws-body .ws-check{width:14px;height:14px;margin:0;flex:none}
+  body.office-hq #ws #ws-body .home-review-item{margin:0;min-width:0;border-bottom:1px solid var(--av-line)}
+  body.office-hq #ws #ws-body .home-review-item .hr-row{display:grid;grid-template-columns:57px 14px minmax(0,1fr) auto;grid-template-rows:minmax(13px,auto) auto;min-height:28px;margin:0;padding:1px 3px;column-gap:4px;row-gap:0;align-items:center;background:transparent;border:0;border-radius:0;box-shadow:none}
+  body.office-hq #ws .home-review-item .hr-check-dd{display:contents}
+  body.office-hq #ws .home-review-item .hr-check-dd .ws-check{grid-column:2;grid-row:1/3}
+  body.office-hq #ws .home-review-item .hr-dd{grid-column:4;grid-row:1/3;justify-self:end;font-size:11px;font-weight:600;padding:0}
+  body.office-hq #ws .home-review-item .hr-row>span:nth-child(2){grid-column:3;grid-row:1/3;min-width:0}
+  body.office-hq #ws .home-review-item .hr-date{grid-column:1;grid-row:1/3}
+  body.office-hq #ws .home-review-item .hr-date small{display:none}
+  body.office-hq #ws .home-review-item .hr-date b{display:block;font-size:11px;font-weight:500;line-height:1.05;overflow-wrap:anywhere}
+  body.office-hq #ws .home-review-item.ws-same-review-day .hr-date{visibility:hidden}
+  body.office-hq #ws .home-review-item .hr-title{font-size:12px;font-weight:500;line-height:1.1;overflow-wrap:anywhere}
+  body.office-hq #ws .home-review-item .hr-meta{font-size:10px;font-weight:400;line-height:1.05}
+  body.office-hq #ws #ws-body .home-review-item .hr-state{grid-column:4;grid-row:2;font-size:10px;font-weight:400;line-height:1.05;text-align:right;max-width:63px;overflow-wrap:anywhere}
+  body.office-hq #ws #ws-body .home-review-item .hr-dd{grid-row:1}
 }
 
 /* Match the latest reference: warm white, lavender selection, rose today. */
 @media (max-width:680px) {
   body.office-home #office-home-links #home-schedule-title{color:#25202b;font-size:17px!important;line-height:1.25;font-weight:700;margin-bottom:5px}
-  body.office-home #ws-home-slot section#ws{background:var(--av-card);border-color:var(--av-line);box-shadow:none}
-  body.office-home #ws-home-slot section#ws .ws-filters button[aria-pressed=true]{background:var(--av-lavender);border-color:var(--av-lavender-line);color:var(--av-lavender-ink)}
-  body.office-home #ws-home-slot section#ws .ws-row.is-today{background:var(--av-pink)}
-  body.office-home #ws-home-slot section#ws .ws-row.is-today :is(.ws-day b,.ws-day small){color:var(--av-pink-ink)}
+  body.office-hq #hq-week section#ws{background:var(--av-card);border-color:var(--av-line);box-shadow:none}
+  body.office-hq #hq-week section#ws .ws-filters button[aria-pressed=true]{background:var(--av-lavender);border-color:var(--av-lavender-line);color:var(--av-lavender-ink)}
+  body.office-hq #hq-week section#ws .ws-row.is-today{background:var(--av-pink)}
+  body.office-hq #hq-week section#ws .ws-row.is-today :is(.ws-day b,.ws-day small){color:var(--av-pink-ink)}
 }
 
 /* Apply reference colors at shared interface boundaries, independent of viewport. */
