@@ -59,6 +59,7 @@ export function renderBoard(root,items,filter,open,today,partial){
     const opt=el(select,'option','',value);
     opt.value=value;
   }
+  select.hidden=select.children.length<=1;
   select.value=filter.type||'전체 유형';
   if(!select.value){filter.type='';select.value='전체 유형';}
   const q=el(controls,'input','');
@@ -83,7 +84,7 @@ export function renderBoard(root,items,filter,open,today,partial){
       const b=button(p,'',m,()=>{filter.mode=m;filter.step=-1;paint();},filter.mode===m&&filter.step<0);
       el(b,'b','',count(all.filter(r=>matches(r,m)).length));
     });
-    tabs(summary,['내 확인 필요','오늘 발행 예정','진행 대상','오늘 완료']);
+    tabs(summary,['내 확인 필요','오늘 발행 예정','오늘 완료']);
     const board=el(result,'div','wb-stages');
     steps.forEach((name,i)=>{
       const n=active.filter(r=>r.index===i).length;
@@ -100,7 +101,7 @@ export function renderBoard(root,items,filter,open,today,partial){
     const nav=el(result,'div','wb-tabs');
     tabs(nav,['진행 대상','미발행','재고','완료','보류','전체 이력']);
     const shown=all.filter(r=>matches(r,filter.mode)&&(filter.step<0||r.index===filter.step));
-    el(nav,'small','',(partial?'조회된 원장 기준 · ':'')+(steps[filter.step]||filter.mode)+' '+count(shown.length)+'건');
+    if(filter.step>=0||partial)el(nav,'small','',(partial?'조회된 원장 기준 ':'')+(steps[filter.step]||''));
     if(!shown.length){el(result,'div','wb-empty',partial&&!items.length?'원장 연결 상태를 확인해 주세요.':'조건에 맞는 원고가 없습니다.');return;}
     const table=el(result,'div','wb-table');
     const header=el(table,'div','wb-line wb-head');

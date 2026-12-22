@@ -13,6 +13,7 @@ test('compact daily badges count only selected categories, preserving selected-d
  const redraw=()=>{root.replaceChildren();renderAgencyCalendar(root,input,state,redraw);};
  const find=(name)=>elements(root,n=>n.getAttribute('aria-label')===name)[0];
  redraw();
+ assert.match(root.textContent,/월간 발행 이력 · 3건/);
  assert.ok(find('이전 달'));assert.ok(find('다음 달'));
  const cell=find('2026-12-01 · 블로그 2건 · 당근 1건');
  assert.ok(cell);assert.deepEqual(elements(cell,n=>n.className.includes('agency-count')).map(n=>n.textContent),['블2','당1']);
@@ -24,5 +25,6 @@ test('compact daily badges count only selected categories, preserving selected-d
  assert.equal(find('2026-12-01 · 블로그 2건 · 당근 1건'),undefined);
  find('다음 달').onclick();assert.equal(state.month,'2027-01');
  root.replaceChildren();renderAgencyCalendar(root,null,state,()=>{});
- assert.ok(find('2027-01-01 · 원본 미연결'));
+ assert.match(root.textContent,/직접 조회 미연결/);
+ assert.equal(elements(root,n=>n.tagName==='BUTTON').length,0);
 });
