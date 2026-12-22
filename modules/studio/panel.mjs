@@ -153,7 +153,7 @@ const CHANNEL_STYLE=`
 .winter-studio>.studio-channels{position:static!important;display:flex;flex-wrap:wrap;gap:5px;background:transparent;padding:4px 0 10px;border-bottom:1px solid var(--av-line,#e6dcd6)}
 .winter-studio>.studio-channels button{padding:7px 11px;border:1px solid transparent;border-radius:7px;background:transparent;font:inherit;color:inherit}
 .winter-studio>.studio-channels button[aria-pressed=true]{background:var(--av-card,#fcf9f7);border-color:var(--av-line,#e6dcd6);font-weight:600}
-.winter-studio[data-studio-channel]:not([data-studio-channel=교육]):not([data-studio-channel=전체])>#studio-education,.winter-studio[data-studio-crm=true]>#studio-education{display:none!important}
+.winter-studio[data-studio-channel]:not([data-studio-channel=교육])>#studio-education,.winter-studio[data-studio-crm=true]>#studio-education{display:none!important}
 .winter-studio[data-studio-menu=순위대응]>#studio-education,.winter-studio[data-studio-menu=대행]>#studio-education{display:none!important}
 @media(max-width:650px){.winter-studio>nav button{font-size:12px;padding:9px 2px}.winter-studio>.studio-channels button{font-size:13px;padding:8px}}
 `;
