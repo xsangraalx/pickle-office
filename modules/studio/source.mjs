@@ -84,8 +84,15 @@ export function blogItems(raw,name,view,now=Date.now()){
     const state=['작성 중','검수 대기','검수 완료','발행 예정','발행 준비 완료'].includes(r.draftState)?r.draftState:null;
     const body=draftBody(r.body ?? r.draftBody), folder=draftFolder(r);
     if(!draft && !state && !published && !body && !folder?.url && !sheet && !image)return;
+    const sched=(kind,v)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?{kind,date:v}:null;
+    const schedules=[sched('제출',r.submitOn),sched('공구 오픈',r.groupbuyOpenOn),sched('발행',r.publishOn??r.scheduledOn),sched('마감',r.deadlineOn)].filter(Boolean);
+    let insta=null;try{const u=new URL(r.instagramUrl);if(u.origin==='https://www.instagram.com'&&!u.username&&!u.password)insta=u.href;}catch{}
+    const history=Array.isArray(r.history)?r.history.filter(h=>h&&typeof h.label==='string'&&h.label.trim()).slice(0,20).map(h=>({at:typeof h.at==='string'?h.at.slice(0,30):null,label:h.label.trim().slice(0,120)})):[];
     const item={title:r.title.trim().slice(0,180),draft,image,sheet,state:published?'발행 완료':state||'원고 확인',
-      post:published?post:null,date:published?date:null,body,folder,workId:r.workId};
+      post:published?post:null,date:published?date:null,body,folder,workId:r.workId,
+      owner:typeof r.owner==='string'&&r.owner.trim()?r.owner.trim().slice(0,20):null,
+      kind:typeof r.kind==='string'&&r.kind.trim()?r.kind.trim().slice(0,20):null,
+      schedules,insta,history};
     if(records.has(r.workId) && JSON.stringify(records.get(r.workId))!==JSON.stringify(item))ambiguous.add(r.workId);
     records.set(r.workId,item);
   }
