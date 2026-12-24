@@ -4993,6 +4993,19 @@ body[data-lock="1"] #pensive-insights{display:none}
     });
     return request;
   }
+  const HOME_REMAINING_POLL_MS=300000;
+  let homeRemainingPolledAt=Date.now();
+  function pollHomeRemaining(){
+    if(document.hidden||!officeLoaded||!officeGateUid)return;
+    if(location.hash&&!["#home","#board"].includes(location.hash))return;
+    if(Date.now()-homeRemainingPolledAt<HOME_REMAINING_POLL_MS)return;
+    homeRemainingPolledAt=Date.now();
+    void refreshDeadlineSnapshot();
+    void readPoniqCalendar(true);
+    window.dispatchEvent(new CustomEvent("pickle:home-remaining-refresh"));
+  }
+  setInterval(pollHomeRemaining,30000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollHomeRemaining();});
   let wsFilter="all";
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ws-filter]");if(!b)return;wsFilter=b.dataset.wsFilter;document.querySelectorAll("[data-ws-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderWeeklySchedule();});
   document.addEventListener("click", (e) => {

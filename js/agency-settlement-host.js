@@ -18,6 +18,6 @@ function sync(){
   active.controller.syncAuth();
   if(bridge.getPrincipal())void active.controller.refresh();
 }
-for(const type of ['pickle:sheets-ready','pickle:sheets-authorized','pickle:auth-cleared','hashchange'])
+for(const type of ['pickle:sheets-ready','pickle:sheets-authorized','pickle:auth-cleared','hashchange','pickle:home-remaining-refresh'])
   window.addEventListener(type,sync);
 sync();
