@@ -1,0 +1,62 @@
+/* AI 마을 디자인 기준 (2027-01-01)
+   1 간격 4의 배수  2 모서리 단추 8 / 카드 12
+   3 제목·단추·아이콘 왼쪽 줄  4 아이콘 한 벌·글자색
+   5 글자는 크기와 색으로  6 그래프 강조는 핵심 값 하나만
+   홈 배경·표지판·클릭 이동은 건드리지 않는다. */
+
+:root{
+  --ds-1:4px; --ds-2:8px; --ds-3:12px; --ds-4:16px;
+  --ds-5:20px; --ds-6:24px; --ds-8:32px;
+  --ds-radius-btn:8px; --ds-radius-card:12px;
+  --ds-accent:#c96f4a; --ds-muted:rgba(90,74,58,.72);
+  --ds-track:rgba(90,74,58,.16);
+}
+
+/* 1. 간격: 주요 묶음의 여백과 간격을 4의 배수로 */
+.card,.oh-card,.hq-section,.sect-head,.sec-h,.p-head{margin-bottom:var(--ds-4)}
+.card,.oh-card{padding:var(--ds-4)}
+.sect-head,.sec-h,.p-head{gap:var(--ds-2);padding-bottom:var(--ds-2)}
+.hq-role-row,.sysrow,.brief-row,.note-item{gap:var(--ds-2);padding-top:var(--ds-2);padding-bottom:var(--ds-2)}
+.tag,.ltag,.ct-chip,.as-chip,.pl-chip{padding:var(--ds-1) var(--ds-2)}
+.qlink,.lbtn,.btn,.xbtn{padding:var(--ds-2) var(--ds-3)}
+
+/* 2. 모서리: 단추 8, 카드 12 두 가지만 */
+button,.btn,.lbtn,.xbtn,.qlink,.modetab,.drtab,
+input,select,textarea{border-radius:var(--ds-radius-btn)}
+.card,.oh-card,[class*="-card"],[class*="-panel"]{border-radius:var(--ds-radius-card)}
+
+/* 3. 왼쪽 줄: 제목·단추·아이콘이 한 선에서 시작 */
+h1,h2,h3,.sect-title,.sect-head,.sec-h,.p-head{text-align:left;margin-left:0}
+.sect-head,.sec-h,.p-head{align-items:flex-start;justify-content:flex-start}
+.card>button:first-child,.oh-card>button:first-child{margin-left:0}
+
+/* 4. 아이콘: 한 벌처럼, 색은 글자와 같게 */
+.oh-icon,.hq-sketch-icon,.mt-ico,.bi{color:inherit}
+button svg,.btn svg,.lbtn svg,.qlink svg,
+.oh-icon svg,.hq-sketch-icon svg,.mt-ico svg{color:currentColor;fill:currentColor;flex:none}
+
+/* 5. 글자: 굵기 대신 크기와 색으로 구분 */
+body{font-weight:400}
+h1{font-size:28px;font-weight:600;line-height:1.25}
+h2{font-size:20px;font-weight:600;line-height:1.3}
+h3{font-size:16px;font-weight:600;line-height:1.35}
+strong,b{font-weight:600}
+small,.foot-note,.sect-sub,.pl-note,.chat-gate-note{font-size:12px;color:var(--ds-muted);font-weight:400}
+
+/* 6. 그래프: 바탕은 흐린 색, 강조는 핵심 값 하나만 */
+.bar,.histbar{background:var(--ds-track);border-radius:var(--ds-radius-btn)}
+.bar>i,.bar>span,.histbar>i,.histbar>span{background:var(--ds-track)}
+.bar>i:first-child,.bar>span:first-child,
+.histbar>i:first-child,.histbar>span:first-child{background:var(--ds-accent)}
+progress{accent-color:var(--ds-accent)}
+
+/* 모바일: 상단 고정 영역이 본문을 가리지 않게 */
+@media (max-width:720px){
+  .topbar,.quicknav,.qnav,.common-office-nav,.village-office-nav,.subnav{
+    padding:var(--ds-2) var(--ds-3);max-height:56px;overflow:hidden}
+  .topbar-in,.qnav-in{gap:var(--ds-2);align-items:center}
+  body{scroll-padding-top:64px}
+  section,[id]{scroll-margin-top:64px}
+  .card,.oh-card{padding:var(--ds-3);margin-bottom:var(--ds-3)}
+  h1{font-size:24px} h2{font-size:18px}
+}
